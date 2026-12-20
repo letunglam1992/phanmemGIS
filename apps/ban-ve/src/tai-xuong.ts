@@ -24,6 +24,26 @@ const MO_TA: Record<string, string> = {
   txt: "Văn bản",
 };
 
+type TayCamTep = { name: string; createWritable(): Promise<{ write(b: Blob): Promise<void>; close(): Promise<void> }> };
+const tayCamDaLuu = new Map<string, TayCamTep>();
+
+/**
+ * "Lưu" không hỏi lại: ghi đè đúng tệp đã chọn bằng `taiXuong` trước đó (`noi` = giá trị taiXuong trả về).
+ * Bản cài: lệnh Rust chỉ nhận tệp đã chọn qua hộp thoại trong phiên. Trình duyệt: dùng lại tay cầm tệp; không có → null.
+ */
+export async function ghiLaiTep(bytes: Uint8Array, noi: string): Promise<string | null> {
+  if (laBanCai()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke<string>("ghi_lai_tep", bytes as never, { headers: { "duong-dan": encodeURIComponent(noi) } });
+  }
+  const t = tayCamDaLuu.get(noi);
+  if (!t) return null;
+  const ghi = await t.createWritable();
+  await ghi.write(new Blob([bytes as Uint8Array<ArrayBuffer>]));
+  await ghi.close();
+  return t.name;
+}
+
 export async function taiXuong(bytes: Uint8Array, ten: string, mime = "application/octet-stream"): Promise<string | null> {
   const duoi = (/\.([a-z0-9]+)$/i.exec(ten)?.[1] ?? "").toLowerCase();
   if (laBanCai()) {
@@ -39,6 +59,7 @@ export async function taiXuong(bytes: Uint8Array, ten: string, mime = "applicati
       const ghi = await tep.createWritable();
       await ghi.write(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: mime }));
       await ghi.close();
+      tayCamDaLuu.set(tep.name, tep);
       return tep.name;
     } catch (e) {
       if ((e as Error).name === "AbortError") return null;

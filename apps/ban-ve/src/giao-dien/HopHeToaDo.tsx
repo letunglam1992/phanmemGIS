@@ -2,6 +2,7 @@
  * Hệ tọa độ của lớp: (1) KHAI BÁO hệ — chỉ gắn nhãn, không đổi số liệu; (2) CHUYỂN hệ — tạo lớp MỚI ở hệ đích,
  * lớp gốc giữ nguyên. Xem trước tọa độ trước/sau và cảnh báo bất thường trước khi xác nhận.
  */
+import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { useMemo, useState } from "react";
 import { hamDoi, kiemTraBatThuong, laHeDiaLy, tenHe, type HeToaDo } from "../loi/he-toa-do";
 import { doiHeDoiTuong } from "../loi/phan-tich/chuan-bi";
@@ -41,7 +42,7 @@ export function HopHeToaDo({ lop, onKhaiBao, onChuyen, onDong }: Props) {
       const f = hamDoi(lop.he, heDich);
       return mau.map((t) => ({ t, s: f(t) }));
     } catch (e) {
-      return (e as Error).message;
+      return thongDiepLoi(e);
     }
   }, [cheDo, lop.he, heDich, mau]);
   const batThuong = useMemo(() => {

@@ -13,6 +13,7 @@ import VectorLayer from "ol/layer/Vector";
 import VectorImageLayer from "ol/layer/VectorImage";
 import ImageLayer from "ol/layer/Image";
 import XYZ from "ol/source/XYZ";
+import { taiOCoDuPhong } from "./tai-o-nen";
 import VectorSource from "ol/source/Vector";
 import ImageCanvasSource from "ol/source/ImageCanvas";
 import Feature, { type FeatureLike } from "ol/Feature";
@@ -35,7 +36,7 @@ export type NenBanDo = "ve-tinh" | "ban-do" | "dia-hinh" | "khong";
 export type CheDo = "chon" | "do-dai" | "do-dien-tich" | "khoanh" | "ve-diem" | "ve-duong" | "ve-vung" | "diem-khong-che";
 
 export const NGUON_NEN: Record<Exclude<NenBanDo, "khong">, { ten: string; url: string; ghiNguon: string; toiDa: number }> = {
-  "ve-tinh": { ten: "Ảnh vệ tinh (Esri World Imagery)", url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", ghiNguon: "Ảnh: Esri, Maxar, Earthstar Geographics", toiDa: 19 },
+  "ve-tinh": { ten: "Ảnh vệ tinh (Esri World Imagery)", url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", ghiNguon: "Ảnh: Esri, Maxar, Earthstar Geographics", toiDa: 20 },
   "ban-do": { ten: "Bản đồ OpenStreetMap", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", ghiNguon: "© Những người đóng góp OpenStreetMap", toiDa: 19 },
   "dia-hinh": { ten: "Bản đồ địa hình (Esri World Topo)", url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", ghiNguon: "Bản đồ: Esri, HERE, Garmin, USGS", toiDa: 19 },
 };
@@ -60,6 +61,8 @@ export interface ApiBanDo {
   chupAnh(): Promise<Uint8Array>;
   /** Khung nhìn hiện tại [minLon, minLat, maxLon, maxLat]. */
   khungNhin(): [number, number, number, number];
+  /** Tâm khung nhìn (kinh, vĩ độ) và mức zoom. */
+  tamNhin(): { lon: number; lat: number; z: number };
 }
 
 interface Props {
@@ -67,6 +70,8 @@ interface Props {
   /** Lỗi khi dựng hình một lớp ở luồng nền (vd. hết bộ nhớ). */
   onLoiVe?: (thongBao: string) => void;
   nen: NenBanDo;
+  /** Mốc ảnh vệ tinh lịch sử (Esri Wayback) thay cho ảnh hiện hành — chỉ khi nền là "ve-tinh". */
+  anhLichSu?: { url: string; ngay: string } | null;
   cheDo: CheDo;
   chon: DoiTuongChon | null;
   ketQua: KetQuaChongLan[];
@@ -190,10 +195,13 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
       n.setVisible(false);
       return;
     }
-    const c = NGUON_NEN[p.nen];
-    n.setSource(new XYZ({ url: c.url, crossOrigin: "anonymous", maxZoom: c.toiDa, attributions: c.ghiNguon }));
+    const c0 = NGUON_NEN[p.nen];
+    const ls = p.nen === "ve-tinh" ? p.anhLichSu : null;
+    const c = ls ? { ...c0, url: ls.url, ghiNguon: `${c0.ghiNguon} — Esri World Imagery Wayback, bản phát hành ${ls.ngay.split("-").reverse().join("/")}` } : c0;
+    // Phóng to quá mức có ảnh: lấy ô cha phóng lên thay vì để ô xám "Map data not yet available" (tai-o-nen.ts)
+    n.setSource(new XYZ({ url: c.url, crossOrigin: "anonymous", maxZoom: c.toiDa, attributions: c.ghiNguon, tileLoadFunction: taiOCoDuPhong(c.url) }));
     n.setVisible(true);
-  }, [p.nen]);
+  }, [p.nen, p.anhLichSu]);
 
   // Lớp dữ liệu: dựng lại chỉ lớp có đối tượng thay đổi
   useEffect(() => {
@@ -433,6 +441,11 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
         });
         map.renderSync();
       });
+    },
+    tamNhin() {
+      const v = banDo.current!.getView();
+      const [lon, lat] = toLonLat(v.getCenter() ?? [0, 0]);
+      return { lon: lon!, lat: lat!, z: v.getZoom() ?? 10 };
     },
     khungNhin() {
       const map = banDo.current!;

@@ -6,6 +6,12 @@
 import type { ReactNode } from "react";
 
 const P: Record<string, ReactNode> = {
+  luuThanh: <><path d="M5 4h10l4 4v5" /><path d="M5 4v15a1 1 0 0 0 1 1h6" /><path d="M8 4v4h6V4" /><path d="M14.5 20.5l1-3.5 4.5-4.5 2.5 2.5-4.5 4.5z" /></>,
+  dong: <><rect x="3.5" y="3.5" width="17" height="17" rx="2" /><path d="M9 9l6 6M15 9l-6 6" /></>,
+  anhAi: <><rect x="3" y="4" width="13" height="11" rx="1.5" /><path d="M6 8h7M6 11h4" /><path d="M18 13l.9 2.1L21 16l-2.1.9L18 19l-.9-2.1L15 16l2.1-.9z" /><path d="M8 19h5" /></>,
+  bangToaDo: <><rect x="3.5" y="4" width="17" height="16" rx="1.5" /><path d="M3.5 9h17M3.5 14h17M9 4v16" /></>,
+  caiDat: <><circle cx="12" cy="12" r="3" /><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" /></>,
+  lichSu: <><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" /><path d="M3 4v4h4" /><path d="M12 7.5V12l3 2" /></>,
   moTep: <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
   banPhim: <><rect x="2.5" y="6" width="19" height="12" rx="2" /><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6 13.5h.01M18 13.5h.01M9 14.5h6" /></>,
   cad: <><path d="M12 3v3M12 6l-6.5 15M12 6l6.5 15" /><circle cx="12" cy="6" r="1.6" /><path d="M7.2 16.5c3 1.4 6.6 1.4 9.6 0" /></>,

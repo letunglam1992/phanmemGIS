@@ -6,6 +6,7 @@
  * - Ảnh chụp có GPS (EXIF): tạo điểm vị trí chụp (WGS-84) — không phải nắn ảnh.
  * - Ảnh chụp bảng tọa độ: nhận dạng chữ (Tesseract, tiếng Việt, chạy trên máy) → hộp nhập bảng để soát lại.
  */
+import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { bangTuOcr, docGeoTiff, docGpsExif, nanAnh, type Affine, type DiemKhongChe, type KetQuaNan } from "../loi/nhap/anh";
 import type { O } from "../loi/nhap/bang";
@@ -103,7 +104,7 @@ export function HopAnh(p: Props) {
         }
         if (p.mime === "image/jpeg" || p.mime === "image/tiff") datGps(await docGpsExif(p.u8).catch(() => null));
       } catch (e) {
-        datLoi(`Không đọc được ảnh: ${(e as Error).message}`);
+        datLoi(`Không đọc được ảnh: ${thongDiepLoi(e)}`);
       }
     })();
     return () => {
@@ -120,7 +121,7 @@ export function HopAnh(p: Props) {
     try {
       return nanAnh(ds, pp);
     } catch (e) {
-      return (e as Error).message;
+      return thongDiepLoi(e);
     }
   }, [hopLe, pp, affineSan]);
   const affine = affineSan ?? (nan && typeof nan !== "string" ? nan.affine : null);
@@ -201,7 +202,7 @@ export function HopAnh(p: Props) {
       if (!b.bang.length) return datOcr("Không tìm thấy dòng nào có số tọa độ trong ảnh.");
       p.onBang(b.bang, `Nhận dạng chữ từ ảnh "${p.tenTep}" (Tesseract, tiếng Việt) — ${b.bang.length} dòng có số, bỏ ${b.soDongBoQua} dòng. PHẢI đối chiếu lại với ảnh gốc trước khi dùng.`);
     } catch (e) {
-      datOcr(`Lỗi nhận dạng: ${(e as Error).message}`);
+      datOcr(`Lỗi nhận dạng: ${thongDiepLoi(e)}`);
     }
   };
 

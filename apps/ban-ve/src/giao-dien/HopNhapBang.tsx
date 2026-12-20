@@ -106,6 +106,9 @@ export function HopNhapBang(p: Props) {
         <button onClick={p.onDong}>Hủy</button>
         <button className="chinh" disabled={!kq.diem.length || !!loiHe} onClick={nhap} data-nut="tao-lop">Tạo lớp từ bảng</button>
       </>}>
+      {p.ghiChu.includes("\n") && (
+        <div className="ghi-chu-nguon" data-ghi-chu="nguon">{p.ghiChu.split("\n").map((d, i) => <p key={i} className={i ? "canh-bao" : "chu-phu"}>{d}</p>)}</div>
+      )}
       <div className="luoi-2">
         <div className="cot">
           {p.trang.length > 1 && (

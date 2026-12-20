@@ -3,6 +3,8 @@ import { docDgn, docDxf, vaxDouble } from "@gpmb/gis";
 import { ghiDgn, vaxTuIeee } from "../src/loi/xuat/dgn";
 import { ghiDxf } from "../src/loi/xuat/dxf";
 import type { LopXuat } from "../src/loi/xuat/chung";
+import { ghiDwg } from "../src/loi/xuat/dwg";
+import { DwgReader } from "@node-projects/acad-ts";
 import { chuCuaPhanTu } from "../src/loi/nhap/cad";
 import type { ToaDo } from "../src/loi/kieu";
 
@@ -137,5 +139,28 @@ describe("nhãn vùng từ chữ", () => {
     expect(ds[0]!.nhan).toBe("12");
     expect(ds[1]!.nhan).toBeUndefined();
     expect(ds[2]!.nhan).toBeUndefined();
+  });
+});
+
+describe("DWG ghi trực tiếp (acad-ts)", () => {
+  it.each(["2018", "2007", "2004", "2000"] as const)("AutoCAD %s: đọc lại đủ lớp, màu, nét, tọa độ nguyên giá trị, chữ tiếng Việt", (ban) => {
+    const lopNet: LopXuat[] = [{ ...lop[0]! }, { ...lop[1]!, kieuNet: "dut" }];
+    const b = ghiDwg(lopNet, { soThapPhan: 3 }, ban);
+    expect(new TextDecoder().decode(b.subarray(0, 6))).toBe({ "2018": "AC1032", "2007": "AC1021", "2004": "AC1018", "2000": "AC1015" }[ban]);
+    const doc = DwgReader.readFromStream(b.slice().buffer);
+    const lp = Object.fromEntries([...doc.layers!].map((l) => [l.name, l]));
+    expect(lp["MOC_RANH"]!.color.index).toBe(1);
+    expect(lp["RANH_THUA"]!.lineType!.name).toBe("DASHED");
+    const ds = [...doc.entities!];
+    const poly = ds.filter((e) => e.objectName === "LWPOLYLINE") as unknown as { vertices: { location: { x: number; y: number } }[]; isClosed: boolean }[];
+    expect(poly).toHaveLength(3);
+    expect(poly[0]!.isClosed).toBe(true);
+    expect(poly[0]!.vertices.map((v) => [v.location.x, v.location.y])).toEqual(vung.map(([x, y]) => [x, y]));
+    expect(poly[1]!.isClosed).toBe(false);
+    expect(poly[1]!.vertices).toHaveLength(250);
+    expect(poly[1]!.vertices[7]!.location.y).toBe(nhieuDinh[7]![1]);
+    expect(ds.filter((e) => e.objectName === "POINT")).toHaveLength(2);
+    const chu = ds.filter((e) => e.objectName === "TEXT").map((e) => (e as unknown as { value: string }).value);
+    expect(chu).toContain(ban >= "2007" ? "Mốc 2" : "M\\U+1ED1c 2");
   });
 });

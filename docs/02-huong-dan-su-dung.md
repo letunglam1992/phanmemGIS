@@ -30,6 +30,21 @@ Mỗi lớp: hiện/ẩn, màu, độ đục nét/nền, độ dày, kiểu nét
 ## 4. Bản đồ
 Công cụ: chọn (xem thuộc tính), đo dài, đo diện tích, vẽ điểm/đường/vùng, khoanh vùng phân tích. Nền: ảnh vệ tinh / địa hình / OSM / không nền. 2D ↔ 3D, phóng toàn bộ, lưu ảnh PNG, ô tìm (vĩ độ, kinh độ hoặc X Y theo hệ làm việc).
 Đo đạc tính trên mặt phẳng của hệ làm việc (nếu đã chọn), nếu không tính trắc địa trên mặt cầu — kết quả ghi rõ cách tính.
+- **Phóng sâu**: ảnh vệ tinh Esri cho phóng tới mức 20; nơi máy chủ chưa có ô ảnh ở mức đó ("Map data not yet available"), phần mềm lấy ô ảnh mức thấp hơn (tới 6 mức) phóng to lên thay vì để ô xám.
+- **Ảnh theo thời gian** (nút đồng hồ trên thanh bản đồ, như ảnh lịch sử của Google Earth): thanh trượt hiện ngay trên thanh bản đồ (bấm lại nút đồng hồ hoặc × để ẩn); kéo (cũ → mới) hoặc bấm ‹ › để đổi mốc ảnh Esri World Imagery Wayback, bấm ô ngày mốc để mở chi tiết; mặc định chỉ liệt kê các mốc có ảnh thay đổi tại tâm bản đồ ("Dò lại tại đây" sau khi di chuyển). Dòng dưới ghi ngày phát hành, ngày chụp, nguồn, độ phân giải theo siêu dữ liệu Esri. "Ảnh hiện hành" để trở lại. Chỉ có ở bản đồ 2D.
+
+## 4a. Thanh công cụ
+Nhóm **Dự án**: Mới (Ctrl+N), Mở (Ctrl+O), Nhập tọa độ, Tọa độ từ ảnh (AI), Lưu (Ctrl+S — lần sau ghi lại đúng tệp đã chọn), Lưu thành (Ctrl+Shift+S), Đóng (hỏi lại).
+Nhóm **Xuất**: Xuất CAD, KML/KMZ, Google Earth, Tọa độ (Excel các lớp đang hiện), Chuyển hệ. Nhóm **Kiểm tra**: So sánh, Chồng lấn. Nhóm **Chuyên đề**: Bản đồ rừng.
+Các nhóm ngăn bằng vạch dọc (không ghi tên nhóm); màn hình hẹp thì nút thu gọn, không xuống dòng. Hoàn tác/Làm lại ở góc trái thanh trạng thái dưới cùng (Ctrl+Z / Ctrl+Y).
+
+## 4b. Tọa độ từ ảnh (AI)
+Chụp màn hình bảng tọa độ (STT | X | Y), bấm "Tọa độ từ ảnh", dán (Ctrl+V), chọn tệp hoặc kéo thả (nhiều ảnh theo thứ tự trang) → "Bóc tách". AI chép nguyên số trên ảnh; phần mềm không sửa số, chỉ cảnh báo ô thiếu, điểm trùng, STT ngắt quãng, nghi đảo X/Y. Kiểm lại bảng rồi "Tiếp tục" → hộp Nhập bảng tọa độ: **tự chọn hệ** (tên hệ đọc được trên ảnh chỉ để tham khảo, phần mềm không tự áp) và kiểu "vùng" để nối thành vùng.
+Cấu hình (mục "Cài đặt AI", lưu trong máy, không ghi vào tệp dự án):
+1. **Máy chủ Apps Script** dùng chung với phần mềm quản lý dự án đầu tư: dán URL Web App (`https://script.google.com/macros/s/…/exec`) và mã truy cập; khóa Gemini/Cloudflare nằm ở Script Properties của máy chủ (`GEMINI_API_KEY`, `CF_ACCOUNT_ID`, `CF_API_TOKEN`).
+2. **Gemini trực tiếp**: khóa API Gemini, model (mặc định `gemini-3.5-flash`).
+3. **Cloudflare Workers AI trực tiếp** (chỉ bản cài): Account ID, API token, model thị giác.
+Ảnh được gửi tới dịch vụ AI đã chọn — không chụp kèm thông tin cá nhân.
 
 ## 5. Bảng tọa độ
 Sửa trực tiếp X/Y từng đỉnh (ghi nhật ký, hoàn tác được), thêm điểm, xóa đối tượng, xuất Excel.
@@ -82,8 +97,9 @@ Tệp chỉ được đọc, không sửa; bảng thuộc tính đọc ở luồ
 "Chuyển hệ tọa độ" với lớp đang chọn: **Khai báo** (lớp đã ở hệ đó, không đổi số) hoặc **Chuyển** (tạo lớp mới đã đổi tọa độ), có bảng trước/sau và cảnh báo bất thường (điểm lệch xa, ra ngoài Việt Nam).
 
 ## 8. Xuất
-- **Xuất CAD**: DGN (MicroStation V7), DXF (R12), DWG (qua ODA). Chọn lớp, Level DGN, giữ hệ gốc hoặc chuyển sang hệ chọn, chiều cao chữ, cỡ ký hiệu, bỏ dấu tiếng Việt, một tệp hay mỗi lớp một tệp.
+- **Xuất CAD**: DGN (MicroStation V7), DXF (R12), DWG (ghi trực tiếp, chọn phiên bản AutoCAD 2018/2013/2010/2007/2004/2000; bản 2004 trở về trước chữ tiếng Việt ghi dạng \\U+XXXX). Chọn lớp, Level DGN, giữ hệ gốc hoặc chuyển sang hệ chọn, chiều cao chữ, cỡ ký hiệu, bỏ dấu tiếng Việt, một tệp hay mỗi lớp một tệp.
 - **Xuất KML/KMZ**: kiểu nét, màu, độ đục theo lớp; tùy chọn mở bằng Google Earth Pro.
-- **Lưu dự án** (Ctrl+S) `.bvtd`; hoàn tác Ctrl+Z, làm lại Ctrl+Y.
+- **Tọa độ**: Excel tọa độ các lớp đang hiện.
+- **Lưu dự án** (Ctrl+S) `.bvtd`, Lưu thành (Ctrl+Shift+S); hoàn tác Ctrl+Z, làm lại Ctrl+Y.
 
 Bản cài: mọi lệnh xuất mở hộp thoại chọn nơi lưu — không ghi đè tệp gốc nếu không xác nhận.

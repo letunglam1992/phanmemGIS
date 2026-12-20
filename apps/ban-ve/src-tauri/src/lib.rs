@@ -31,7 +31,7 @@ fn thu_muc_tam(ten: &str) -> Result<PathBuf, String> {
 
 /// Hộp thoại "Lưu thành" của Windows; người dùng chọn thư mục, tên. Trả đường dẫn đã lưu, None khi bấm Hủy.
 #[tauri::command]
-async fn luu_tep_chon_noi(app: tauri::AppHandle, request: Request<'_>) -> Result<Option<String>, String> {
+async fn luu_tep_chon_noi(app: tauri::AppHandle, da_luu: tauri::State<'_, TepDaLuu>, request: Request<'_>) -> Result<Option<String>, String> {
     let du_lieu = than(&request)?;
     let ten = ten_tep_an_toan(&tieu_de(&request, "ten-tep")?);
     let loai = tieu_de(&request, "loai-tep").unwrap_or_else(|_| "Tệp".into());
@@ -58,7 +58,54 @@ async fn luu_tep_chon_noi(app: tauri::AppHandle, request: Request<'_>) -> Result
     let tam = dich.with_extension("bvtd-tam");
     fs::write(&tam, &du_lieu).map_err(|e| format!("Không ghi được {}: {e}", tam.display()))?;
     fs::rename(&tam, &dich).map_err(|e| format!("Không ghi được {}: {e}", dich.display()))?;
+    da_luu.0.lock().map_err(|e| e.to_string())?.insert(dich.clone());
     Ok(Some(dich.display().to_string()))
+}
+
+/// Tệp người dùng đã chọn qua hộp thoại "Lưu thành" trong phiên này — chỉ những tệp này được "Lưu" ghi lại không hỏi.
+#[derive(Default)]
+struct TepDaLuu(std::sync::Mutex<std::collections::HashSet<PathBuf>>);
+
+/// "Lưu": ghi lại đúng tệp đã chọn trước đó (tiêu đề `duong-dan`, mã hóa URL). Từ chối đường dẫn chưa qua hộp thoại.
+#[tauri::command]
+async fn ghi_lai_tep(da_luu: tauri::State<'_, TepDaLuu>, request: Request<'_>) -> Result<String, String> {
+    let du_lieu = than(&request)?;
+    let dich = PathBuf::from(tieu_de(&request, "duong-dan")?);
+    if !da_luu.0.lock().map_err(|e| e.to_string())?.contains(&dich) {
+        return Err("Tệp này chưa được chọn qua hộp thoại Lưu thành trong phiên làm việc — dùng Lưu thành.".into());
+    }
+    let tam = dich.with_extension("bvtd-tam");
+    fs::write(&tam, &du_lieu).map_err(|e| format!("Không ghi được {}: {e}", tam.display()))?;
+    fs::rename(&tam, &dich).map_err(|e| format!("Không ghi được {}: {e}", dich.display()))?;
+    Ok(dich.display().to_string())
+}
+
+/// Gọi Cloudflare Workers AI (REST `accounts/{id}/ai/run/{model}`) thay cho webview — API Cloudflare không mở CORS.
+/// Chỉ tới api.cloudflare.com; mã tài khoản 32 ký tự hex, tên model dạng `@cf/...`. Khóa không ghi ra nhật ký.
+#[tauri::command]
+async fn goi_cloudflare_ai(tai_khoan: String, khoa: String, model: String, than_json: String) -> Result<String, String> {
+    if tai_khoan.len() != 32 || !tai_khoan.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err("Account ID Cloudflare phải gồm 32 ký tự 0–9, a–f.".into());
+    }
+    if !model.starts_with("@cf/") || !model.chars().all(|c| c.is_ascii_alphanumeric() || "@/._-".contains(c)) {
+        return Err(format!("Tên model không hợp lệ: {model}"));
+    }
+    let url = format!("https://api.cloudflare.com/client/v4/accounts/{tai_khoan}/ai/run/{model}");
+    let kq = reqwest::Client::new()
+        .post(url)
+        .bearer_auth(khoa.trim())
+        .header("content-type", "application/json")
+        .body(than_json)
+        .timeout(std::time::Duration::from_secs(120))
+        .send()
+        .await
+        .map_err(|e| format!("Không kết nối được Cloudflare: {}", e.without_url()))?;
+    let ma = kq.status();
+    let chu = kq.text().await.map_err(|e| e.to_string())?;
+    if !ma.is_success() {
+        return Err(format!("Cloudflare Workers AI báo lỗi (HTTP {}): {}", ma.as_u16(), chu.chars().take(400).collect::<String>()));
+    }
+    Ok(chu)
 }
 
 /// Thư mục người dùng đã chọn để ghi nhiều tệp (gói bản đồ rừng theo xã). Chỉ ghi vào đúng thư mục này.
@@ -172,7 +219,8 @@ async fn chuyen_dwg(request: Request<'_>) -> Result<Response, String> {
 pub fn run() {
     tauri::Builder::default()
         .manage(ThuMucGhi::default())
-        .invoke_handler(tauri::generate_handler![luu_tep_chon_noi, mo_bang_ung_dung_mac_dinh, chuyen_dwg, chon_thu_muc_ghi, ghi_vao_thu_muc])
+        .manage(TepDaLuu::default())
+        .invoke_handler(tauri::generate_handler![luu_tep_chon_noi, ghi_lai_tep, goi_cloudflare_ai, mo_bang_ung_dung_mac_dinh, chuyen_dwg, chon_thu_muc_ghi, ghi_vao_thu_muc])
         .run(tauri::generate_context!())
         .expect("Không khởi động được ứng dụng");
 }

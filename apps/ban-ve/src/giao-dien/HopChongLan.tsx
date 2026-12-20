@@ -96,8 +96,8 @@ export function HopChongLan({ duAn, phamViLonLat, onKhoanh, onXong, onDong }: Pr
             <label className="chk"><input type="radio" checked={pv === "hai-lop"} onChange={() => datPv("hai-lop")} /> Hai bản vẽ / hai lớp</label>
             {pv === "hai-lop" && (
               <div className="luoi-2 nho">
-                <label>Lớp A<select value={a} onChange={(e) => datA(e.target.value)}>{lopVe.map((l) => <option key={l.id} value={l.id}>{l.ten}</option>)}</select></label>
-                <label>Lớp B<select value={b} onChange={(e) => datB(e.target.value)}>{lopVe.map((l) => <option key={l.id} value={l.id}>{l.ten}</option>)}</select></label>
+                <label>Lớp A<select value={a} title={lopVe.find((l) => l.id === a)?.ten} data-truong="lop-a" onChange={(e) => datA(e.target.value)}>{lopVe.map((l) => <option key={l.id} value={l.id}>{l.ten}</option>)}</select></label>
+                <label>Lớp B<select value={b} title={lopVe.find((l) => l.id === b)?.ten} data-truong="lop-b" onChange={(e) => datB(e.target.value)}>{lopVe.map((l) => <option key={l.id} value={l.id}>{l.ten}</option>)}</select></label>
               </div>
             )}
             <label className="chk"><input type="radio" checked={pv === "chon-lop"} onChange={() => datPv("chon-lop")} /> Các lớp được chọn</label>

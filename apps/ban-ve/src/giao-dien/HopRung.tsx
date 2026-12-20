@@ -3,6 +3,7 @@
  * xác nhận mã, tách lớp 03 loại rừng và hiện trạng, thống kê, xuất GeoPackage, đưa lên bản đồ chính, kiểm tra hình học
  * và chồng lấn. Bảng thuộc tính đọc ở luồng nền; hình học đọc qua GDAL (luồng riêng) thẳng từ tệp gốc — không sửa tệp.
  */
+import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Hop } from "./Hop";
 import { ChonHe } from "./ChonHe";
@@ -95,7 +96,7 @@ export function HopRung(p: PropsHopRung) {
       p.onBao("thong-tin", `${nhan.replace(/…$/, "")}: xong sau ${((performance.now() - t0) / 1000).toFixed(1)} s`);
       return r;
     } catch (e) {
-      const s = (e as Error).message ?? String(e);
+      const s = thongDiepLoi(e);
       datLoi(s);
       p.onBao("loi", `${nhan.replace(/…$/, "")}: ${s}`);
       return undefined;
@@ -219,7 +220,7 @@ export function HopRung(p: PropsHopRung) {
         if (!cs?.he && laMau) datHeTep({ goc: cs!.goc, ghiChu: [...cs!.ghiChu, "Datum khai WGS 84 không kèm tham số — đã điền VN-2000 KTT 104°, múi 3° theo xác nhận của người dùng ngày 20/12/2026 cho bộ dữ liệu này. Kiểm tra lại nếu là bộ dữ liệu khác."] });
         datKhoaHe((k) => k + 1);
       } catch (e) {
-        datHeTep({ goc: `Không đọc được hệ tọa độ qua GDAL: ${(e as Error).message}`, ghiChu: [] });
+        datHeTep({ goc: `Không đọc được hệ tọa độ qua GDAL: ${thongDiepLoi(e)}`, ghiChu: [] });
       }
     });
 

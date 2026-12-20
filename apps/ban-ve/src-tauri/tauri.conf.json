@@ -23,7 +23,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://services.arcgisonline.com https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; worker-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost https://server.arcgisonline.com https://services.arcgisonline.com https://tile.openstreetmap.org data: blob:; font-src 'self' data:"
+      "csp": "default-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://services.arcgisonline.com https://tile.openstreetmap.org https://wayback.maptiles.arcgis.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; worker-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost https://server.arcgisonline.com https://services.arcgisonline.com https://tile.openstreetmap.org https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://s3-us-west-2.amazonaws.com https://generativelanguage.googleapis.com https://script.google.com https://script.googleusercontent.com data: blob:; font-src 'self' data:"
     }
   },
   "bundle": {

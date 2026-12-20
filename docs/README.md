@@ -46,9 +46,11 @@ Mọi xử lý chạy trên máy; chỉ nền bản đồ (Esri/OSM) cần Inter
 | Mở DGN V7/V8, DXF; MapInfo MIF/MID, TAB gốc (kèm MAP/DAT/ID); SHP, GPKG, GeoJSON | Đã chạy, đã kiểm thử (đối chiếu diện tích với GDAL/pyogrio) |
 | Mở DWG | Cần cài ODA File Converter (miễn phí) — chỉ chạy trong bản cài Windows; chưa chạy thử với ODA thật |
 | Xuất DXF R12, DGN V7 2D | Đã kiểm thử đọc lại bằng packages/gis và GDAL/OGR; **chưa mở thử trong MicroStation/AutoCAD** |
-| Xuất DWG | Qua ODA File Converter (DXF → DWG thật, không đổi đuôi); chưa chạy thử với ODA thật |
+| Xuất DWG | Ghi trực tiếp bằng thư viện acad-ts (MIT), AutoCAD 2000–2018; đã kiểm đọc lại bằng acad-ts và LibreDWG `dwgread` (lớp, màu, tọa độ, vùng đóng, chữ tiếng Việt); **chưa mở thử trong AutoCAD** |
 | Xuất KML/KMZ | Đã kiểm thử cấu trúc, đọc lại; **chưa mở thử trong Google Earth Pro** |
 | Bản đồ 2D/3D, đo, vẽ, tìm tọa độ, chụp ảnh bản đồ | Đã chạy (Playwright). Nền ảnh vệ tinh cần Internet; không nhúng được Google Earth nên địa cầu 3D dùng CesiumJS |
+| Phóng sâu ảnh vệ tinh (lấy ô mức thấp phóng to), ảnh theo thời gian (Esri Wayback) | Đã chạy (Playwright, máy chủ ảnh giả lập). **Chưa kiểm với máy chủ Esri thật** (môi trường chặn); địa cầu 3D chưa có hai chức năng này |
+| Tọa độ từ ảnh (AI: Apps Script / Gemini / Cloudflare) | Đã chạy (Playwright với phản hồi Gemini giả lập: gửi ảnh, đọc 5 điểm, tạo vùng). **Chưa gọi thật Gemini, Cloudflare, Apps Script** (môi trường chặn); Cloudflare trực tiếp chỉ chạy trong bản cài (lệnh Rust); độ chính xác phụ thuộc AI — phải soát bảng trước khi tạo lớp |
 | Kiểm tra chồng lấn, so sánh bản vẽ, báo cáo Excel/PDF | Đã chạy, đã kiểm thử (18 tình huống mẫu) |
 | Mở tệp nặng (luồng nền, vẽ theo gói, tự lưu theo gói) | Đã chạy (Playwright, DGN tổng hợp 72 MB / 400 nghìn đối tượng: treo dài nhất ~0,4 s khi mở). Địa cầu 3D bỏ qua lớp > 15 000 đối tượng |
 | Module bản đồ rừng MapInfo | Đã chạy, đã kiểm thử tự động (bộ mẫu) và trên giao diện (Chromium) với bản đồ rừng thật toàn tỉnh (300 347 lô, .MAP 552 MB): 10 bước, kể cả tách 204 gói theo xã cũ, tách theo ranh giới GeoJSON 75 xã/phường mới và bật/tắt xã — xem 03-kiem-thu. **Hạn chế**: chưa có báo cáo PDF kèm bản đồ (dùng báo cáo Excel); nạp cả 150 nghìn lô một lúc lên bản đồ thì kéo bản đồ giật ~1 s (nên dùng gói theo xã); tách theo ranh giới gán nguyên lô (không cắt hình lô theo ranh; lô cắt ranh được đánh dấu tỷ lệ ngoài đơn vị); bản cài Windows chưa chạy thật với bảng này (ghi thư mục qua lệnh Rust mới) |

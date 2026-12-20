@@ -2,6 +2,7 @@
  * Mở nhiều tệp một lần, gom theo tên gốc: bộ MapInfo TAB (.tab + .map + .dat + .id), MIF + MID, Shapefile
  * (.shp + .shx + .dbf + .prj), ảnh + world file / TAB ảnh. Tệp lẻ còn lại đi qua `nhapTep`.
  */
+import { thongDiepLoi } from "../thong-diep-loi";
 import { DUOI_CHINH_GDAL, DUOI_GDAL, chuyenSangMif, type GdalJs, type LopGdal } from "./gdal-mapinfo";
 import { docTabRaster, loaiTab, type KetQuaTabRaster } from "./mapinfo";
 import { LoiNhap, loaiAnh, nhapTep, type KetQuaNhapTep } from "./tep";
@@ -80,7 +81,7 @@ export async function nhapNhomTep(ds: TepVao[], layGdal: () => Promise<GdalJs>, 
         }
       }
     } catch (e) {
-      loi.push({ ten: nhom.map((t) => t.ten).join(", "), loi: (e as Error).message });
+      loi.push({ ten: nhom.map((t) => t.ten).join(", "), loi: thongDiepLoi(e) });
       nhom.forEach((t) => daDung.add(t));
     }
   }
@@ -93,7 +94,7 @@ export async function nhapNhomTep(ds: TepVao[], layGdal: () => Promise<GdalJs>, 
     try {
       ketQua.push(await nhap(t.ten, t.u8));
     } catch (e) {
-      loi.push({ ten: t.ten, loi: (e as Error).message });
+      loi.push({ ten: t.ten, loi: thongDiepLoi(e) });
     }
   }
   return { ketQua, loi };

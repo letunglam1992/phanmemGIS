@@ -1,16 +1,18 @@
 /**
- * Xuất bản vẽ: DGN (MicroStation V7), DXF (R12), DWG (qua ODA File Converter nếu đã cài — chỉ bản cài Windows),
+ * Xuất bản vẽ: DGN (MicroStation V7), DXF (R12), DWG (ghi trực tiếp bằng acad-ts, AutoCAD 2000–2018),
  * KML/KMZ (Google Earth). Đổi hệ khi xuất chỉ làm khi mọi lớp đã khai báo hệ; không thì ghi nguyên số liệu gốc.
  */
+import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { useMemo, useState } from "react";
 import { ghiDgn } from "../loi/xuat/dgn";
 import { ghiDxf } from "../loi/xuat/dxf";
+import { ghiDwg, type PhienBanDwg } from "../loi/xuat/dwg";
 import { ghiKml, ghiKmz, type LopKml } from "../loi/xuat/kml";
 import { TUY_CHON_BAN_VE, type LopXuat, type TuyChonBanVe } from "../loi/xuat/chung";
 import { laHeDiaLy, tenHe, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import { doiHeDoiTuong } from "../loi/phan-tich/chuan-bi";
 import type { DuAn, LopDuLieu } from "../loi/kieu";
-import { chuyenDwg, laBanCai, moBangUngDung, taiXuong } from "../tai-xuong";
+import { moBangUngDung, taiXuong } from "../tai-xuong";
 import { ChonHe } from "./ChonHe";
 import { Hop } from "./Hop";
 
@@ -37,6 +39,7 @@ export function HopXuat(p: Props) {
   const [heDich, datHeDich] = useState<HeToaDo | null>(p.duAn.heLamViec);
   const [tc, datTc] = useState<TuyChonBanVe>({ ...TUY_CHON_BAN_VE });
   const [khongDau, datKhongDau] = useState(false);
+  const [banDwg, datBanDwg] = useState<PhienBanDwg>("2018");
   const [level, datLevel] = useState<Record<string, number>>(() => Object.fromEntries(p.duAn.lop.map((l, i) => [l.id, Math.min(63, i + 1)])));
   const [ten, datTen] = useState(tenTepAn(p.duAn.ten));
   const [mot, datMot] = useState(true);
@@ -85,9 +88,8 @@ export function HopXuat(p: Props) {
     if (dd === "kml") return { bytes: new TextEncoder().encode(ghiKml(tenGoc, ds.map(lopKml))), ten: `${tenGoc}.kml`, mime: "application/vnd.google-earth.kml+xml" };
     if (dd === "kmz") return { bytes: ghiKmz(tenGoc, ds.map(lopKml)), ten: `${tenGoc}.kmz`, mime: "application/vnd.google-earth.kmz" };
     if (dd === "dgn") return { bytes: ghiDgn(ds.map(lopXuat), { ...tcRa, khongDau }), ten: `${tenGoc}.dgn`, mime: "application/octet-stream" };
-    const dxf = new TextEncoder().encode(ghiDxf(ds.map(lopXuat), tcRa));
-    if (dd === "dxf") return { bytes: dxf, ten: `${tenGoc}.dxf`, mime: "application/dxf" };
-    return { bytes: await chuyenDwg(dxf, `${tenGoc}.dxf`, "dxf-sang-dwg"), ten: `${tenGoc}.dwg`, mime: "application/acad" };
+    if (dd === "dxf") return { bytes: new TextEncoder().encode(ghiDxf(ds.map(lopXuat), tcRa)), ten: `${tenGoc}.dxf`, mime: "application/dxf" };
+    return { bytes: ghiDwg(ds.map(lopXuat), tcRa, banDwg), ten: `${tenGoc}.dwg`, mime: "application/acad" };
   };
 
   const xuat = async (moGe = false) => {
@@ -106,7 +108,7 @@ export function HopXuat(p: Props) {
       }
       p.onDong();
     } catch (e) {
-      p.onBao("loi", `Xuất ${dd.toUpperCase()} không thành công: ${(e as Error).message}`);
+      p.onBao("loi", `Xuất ${dd.toUpperCase()} không thành công: ${thongDiepLoi(e)}`);
     } finally {
       datDang(false);
     }
@@ -134,13 +136,16 @@ export function HopXuat(p: Props) {
             {(laKml ? (["kmz", "kml"] as const) : (["dgn", "dxf", "dwg"] as const)).map((k) => (
               <label key={k} className="chk">
                 <input type="radio" name="dd" checked={dd === k} onChange={() => datDd(k)} />
-                {{ dgn: "DGN — MicroStation V7 (ISFF 2D)", dxf: "DXF — AutoCAD R12 (mở được bằng AutoCAD, MicroStation, QGIS)", dwg: "DWG — AutoCAD 2018 (chuyển từ DXF bằng ODA File Converter)", kmz: "KMZ — KML nén (Google Earth Pro, Google Earth Web)", kml: "KML — văn bản XML" }[k]}
+                {{ dgn: "DGN — MicroStation V7 (ISFF 2D)", dxf: "DXF — AutoCAD R12 (mở được bằng AutoCAD, MicroStation, QGIS)", dwg: "DWG — AutoCAD (ghi trực tiếp, không cần phần mềm khác)", kmz: "KMZ — KML nén (Google Earth Pro, Google Earth Web)", kml: "KML — văn bản XML" }[k]}
               </label>
             ))}
             {dd === "dwg" && (
-              <small className={laBanCai() ? "" : "canh-bao"}>
-                DWG là định dạng đóng của Autodesk; phần mềm không tự ghi DWG mà gọi <b>ODA File Converter</b> (miễn phí, Open Design Alliance — người dùng tự cài) để chuyển tệp DXF vừa tạo sang DWG.
-                {laBanCai() ? " Nếu chưa cài, sẽ có thông báo hướng dẫn." : " Chức năng này chỉ có ở bản cài Windows."}
+              <small>
+                Ghi DWG trực tiếp bằng thư viện mã nguồn mở acad-ts (MIT) — không cần AutoCAD hay ODA File Converter. Lớp, màu, kiểu nét, điểm, đường, vùng, chữ như bản DXF; tọa độ ghi nguyên giá trị.{" "}
+                <label>Phiên bản: <select value={banDwg} onChange={(e) => datBanDwg(e.target.value as PhienBanDwg)} data-truong="ban-dwg">
+                  {(["2018", "2013", "2010", "2007", "2004", "2000"] as const).map((v) => <option key={v} value={v}>AutoCAD {v}</option>)}
+                </select></label>
+                {banDwg <= "2004" && " Bản trước 2007 không lưu Unicode: chữ tiếng Việt ghi dạng \\U+XXXX (AutoCAD hiển thị đúng dấu)."}
               </small>
             )}
             {dd === "dgn" && <small>DGN V7 ghi trực tiếp (không đổi tên DXF): mỗi lớp một Level, đơn vị chính m, phụ mm, gốc tọa độ toàn cục đặt tại tâm dữ liệu để giữ độ chính xác. MicroStation V8 mở và lưu lại thành V8 được.</small>}

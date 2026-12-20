@@ -1,6 +1,6 @@
 # Kiểm thử
 
-## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 93 kiểm thử
+## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 110 kiểm thử
 | Tệp | Nội dung |
 |---|---|
 | he-toa-do.test.ts | VN-2000 ↔ WGS-84 (7 tham số QĐ 05/2007), UTM, khứ hồi, chuỗi PROJ |
@@ -9,6 +9,9 @@
 | mapinfo.test.ts | CoordSys, MIF/MID (vùng có lỗ, TCVN3), TAB gốc qua gdal3.js — diện tích khớp đáp án đọc bằng GDAL/pyogrio (`test/mau/mapinfo/dap-an.json`), ghép tệp đi kèm |
 | xuat-cad.test.ts | DXF/DGN ghi rồi đọc lại bằng packages/gis (tọa độ, điểm, chữ, Level), gán nhãn từ chữ |
 | chong-lan.test.ts | 20 tình huống hình học: chồng một phần, nằm trong, trùng ranh 60,00 m, chạm góc, cắt, điểm sát, khác hệ |
+| xuat-cad.test.ts (DWG) | DWG 2018/2007/2004/2000 ghi rồi đọc lại bằng acad-ts: đầu tệp, lớp, màu, DASHED, vùng đóng 250 đỉnh, điểm, chữ |
+| o-du-phong.test.ts, wayback.test.ts | Ô ảnh cha khi phóng sâu, nhận ô xám Esri; cấu hình Wayback, ô tại điểm, mức siêu dữ liệu |
+| ai-toa-do.test.ts | Đọc trả lời AI (Gemini/Apps Script/Cloudflare), cảnh báo thiếu/trùng/ngắt STT/đảo trục, không đổi số |
 | bao-cao.test.ts, du-an.test.ts | Excel/PDF, tệp dự án, hoàn tác |
 | rung.test.ts | Module rừng trên bộ mẫu tự tạo (34 lô): đọc .DAT native, nhận diện trường, phân loại A/B, lỗi mã/diện tích, WOR, GPKG nhiều lớp, GEOS; tách gói theo xã (liệt kê, bảng ghép, .gpkg hình + `thuoc_tinh`, đọc lại theo nhóm), bộ lọc `-spat` còn dính và `datLaiBoLoc`; tách theo ranh GeoJSON tự tạo (2 đơn vị, ranh cắt qua cột lô: 30 %/70 %, hình nơ giữ đủ 2 thùy, lô ngoài ranh, gói theo nhóm FID, cột `ty_le_ngoai_dv`) |
 
@@ -31,8 +34,12 @@ Bộ "Ban do 3 loai rung" (SONLA_RUNG: 304 811 bản ghi, 300 347 hợp lệ; .M
   ghi nối đủ giá trị; mở gói, bật/tắt xã đúng; không lỗi trang. Thử không có 7 tham số: 1 144 lô ngoài ranh theo điểm (có tham số: 458) —
   ranh đúng là WGS-84.
 
+## Giao diện (Playwright, máy chủ ngoài giả lập)
+Thanh công cụ theo nhóm (một hàng từ 1280 px), hoàn tác ở thanh dưới; hộp Kiểm tra chồng lấn với tên lớp dài không đè chữ; tên tệp tiếng Việt có ký tự đặc biệt mở bình thường; phóng tới mức 20 không còn ô xám; thanh thời gian dò 3 mốc thay đổi, kéo về mốc cũ đổi ảnh, hiện ngày chụp; AI: gửi ảnh kèm khóa, đọc 5 điểm, ghi chú hệ trên ảnh sang bước nhập, tạo 1 lớp vùng; xuất DWG trong trình duyệt (đầu AC1032); không lỗi trang.
+DWG xuất ra đọc bằng LibreDWG 0.13.3 (`dwgread`, dựng tại máy xây dựng): 0 lỗi với bản 2018/2004/2000.
+
 ## Chưa kiểm thử được
-MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong môi trường xây dựng); nền ảnh vệ tinh (môi trường chặn máy chủ ảnh); bản cài Windows chạy thật (CSP với Cesium/gdal3.js) — kiểm khi cài bộ cài từ CI.
+MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong môi trường xây dựng); nền ảnh vệ tinh, Esri Wayback, Gemini, Cloudflare, Apps Script (môi trường chặn — đã giả lập); bản cài Windows chạy thật (CSP với Cesium/gdal3.js) — kiểm khi cài bộ cài từ CI.
 
 ## Dữ liệu mẫu (`apps/ban-ve/mau/`, tổng hợp, không phải dữ liệu thật)
 Sinh lại: `npm -w @gpmb/ban-ve run mau`. Gồm `ranh-du-an.dgn` (không đưa vào kho vì `.gitignore` chặn `*.dgn` — chạy lệnh để sinh), `thua-dat.dxf`, `rung.mif/.mid`, `diem-gps.kmz`, `toa-do-moc.csv`;

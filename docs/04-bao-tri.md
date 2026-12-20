@@ -16,6 +16,9 @@ npm -w @gpmb/ban-ve run mau
 
 ## Quy ước
 - Xử lý nghiệp vụ đặt ở `src/loi/` (thuần, có kiểm thử); giao diện chỉ gọi vào. Mọi xuất tệp qua `taiXuong` (`src/tai-xuong.ts`): bản cài mở hộp thoại lưu của Windows, bản trình duyệt tải về.
+- Báo lỗi dùng `thongDiepLoi` (`src/loi/thong-diep-loi.ts`): lệnh Tauri trả lỗi dạng chuỗi, `(e as Error).message` cho `undefined`.
+- DWG ghi bằng `@node-projects/acad-ts` (`src/loi/xuat/dwg.ts`), không cần ODA; mở DWG vẫn qua ODA.
+- AI: `src/loi/ai/` (yêu cầu, đọc trả lời, cảnh báo); khóa chỉ lưu localStorage `bvtd-cau-hinh-ai`, không đưa vào kho/tệp dự án. Cloudflare gọi qua lệnh Rust `goi_cloudflare_ai` (reqwest, API Cloudflare không có CORS).
 - Không sửa tọa độ gốc trong lớp; thao tác đổi dữ liệu đi qua `capNhat`/`suaLop` (ghi nhật ký, hoàn tác được).
 - Không thêm giá trị mặc định cho hệ tọa độ/kinh tuyến trục; chỉ thêm tỉnh vào `KTT_THAM_KHAO` (`src/loi/he-toa-do.ts`) khi đã đối chiếu văn bản (Thông tư 973/2001/TT-TCĐC) và ghi căn cứ.
 - Bảng màu, biểu tượng theo phần mềm GPMB: biến CSS ở `:root` của `src/giao-dien/giao-dien.css` (theo `apps/desktop/src/giao-dien.css` của kho phanmemGPMB), biểu tượng nét `src/giao-dien/BieuTuong.tsx`.
@@ -48,7 +51,7 @@ npm -w @gpmb/ban-ve run mau
 
 ## Lưu ý Tauri
 `src-tauri/Cargo.lock` ghim `tauri 2.12.0`, `tauri-macros 2.7.0`, `tauri-build 2.7.0` như phần mềm GPMB. Không `cargo update` tràn: tổ hợp tauri 2.11.x + tauri-macros 2.8.x không biên dịch được (lỗi `UnexpectedMenuKind`).
-CSP (`tauri.conf.json`) chỉ mở máy chủ ảnh nền Esri/OSM; `'wasm-unsafe-eval' 'unsafe-eval'` cần cho gdal3.js/Cesium. Thêm nguồn nền mới phải thêm máy chủ vào CSP và `NGUON_NEN` (`BanDo2D.tsx`).
+CSP (`tauri.conf.json`) chỉ mở máy chủ ảnh nền Esri/OSM, Esri Wayback (wayback/metadata.maptiles.arcgis.com, s3-us-west-2.amazonaws.com cho tệp cấu hình), Gemini và Apps Script; `'wasm-unsafe-eval' 'unsafe-eval'` cần cho gdal3.js/Cesium. `Lưu` ghi lại tệp qua lệnh `ghi_lai_tep`, chỉ với đường dẫn người dùng đã chọn trong phiên (`TepDaLuu`). Thêm nguồn nền mới phải thêm máy chủ vào CSP và `NGUON_NEN` (`BanDo2D.tsx`).
 
 ## CI
 `.github/workflows/build-windows.yml`: kiểm thử (Ubuntu) → `cargo test` + bộ cài NSIS (Windows), tệp ở Artifacts `ban-ve-toa-do-windows-setup`. Chạy mỗi lần đẩy mã.

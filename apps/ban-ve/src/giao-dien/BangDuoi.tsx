@@ -1,4 +1,5 @@
 /** Bảng dưới bản đồ: tọa độ (sửa được) của lớp đang chọn, thuộc tính đối tượng, kết quả kiểm tra chồng lấn, nhật ký. */
+import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { useMemo, useState } from "react";
 import type { DoiTuongChon } from "./BanDo2D";
 import type { PhienPhanTich } from "./HopChongLan";
@@ -110,7 +111,7 @@ function TabToaDo({ lop, chon, suaLop, onChonDoiTuong, bao }: Props) {
       const noi = await taiXuong(await xuatBangToaDo([lop], tp), `${tenTep(lop.ten)}_toa-do.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       if (noi) bao("thong-tin", `Đã xuất bảng tọa độ: ${noi}`);
     } catch (e) {
-      bao("loi", `Xuất Excel không thành công: ${(e as Error).message}`);
+      bao("loi", `Xuất Excel không thành công: ${thongDiepLoi(e)}`);
     }
   };
   return (
@@ -198,7 +199,7 @@ function TabKetQua({ duAn, phien, kqChon, onChonKetQua, onXoaKetQua, chupBanDo, 
       const noi = await taiXuong(u8, `${tenTep(duAn.ten)}_kiem-tra-chong-lan.${loai}`, loai === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       if (noi) bao("thong-tin", `Đã xuất báo cáo ${loai.toUpperCase()}: ${noi}`);
     } catch (e) {
-      bao("loi", `Xuất báo cáo không thành công: ${(e as Error).message}`);
+      bao("loi", `Xuất báo cáo không thành công: ${thongDiepLoi(e)}`);
     } finally {
       datDang(false);
     }
