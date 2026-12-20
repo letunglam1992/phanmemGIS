@@ -19,12 +19,16 @@ interface Props {
   ketQua: KetQuaChongLan[];
   heKetQua: HeToaDo | null;
   onChon(c: DoiTuongChon | null): void;
+  /** Báo lớp không vẽ ở 3D vì quá nhiều đối tượng. */
+  onCanhBao?: (thongBao: string) => void;
   onConTro(lonLat: [number, number] | null): void;
 }
 
 export type ApiDiaCau = Pick<ApiBanDo, "phongToi" | "chupAnh" | "phongToiLonLat">;
 
 const mau = (hex: string, a: number) => Cesium.Color.fromCssColorString(hex).withAlpha(a);
+
+const GIOI_HAN_3D = 15_000;
 
 export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
   const khung = useRef<HTMLDivElement>(null);
@@ -88,8 +92,17 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
     const v = viewer.current!;
     v.entities.suspendEvents();
     v.entities.removeAll();
+    // Địa cầu 3D vẽ từng đối tượng thành thực thể Cesium: quá ~15 000 đối tượng sẽ rất chậm/treo.
+    // Lớp vượt ngân sách còn lại thì bỏ qua và báo — xem lớp đó ở bản đồ 2D (vẽ dạng ảnh, chịu được lớp rất lớn).
+    let conLai = GIOI_HAN_3D;
+    const boQua: string[] = [];
     for (const lop of p.duAn.lop) {
       if (!lop.he || !lop.hien) continue;
+      if (lop.doiTuong.length > conLai) {
+        boQua.push(`"${lop.ten}" (${lop.doiTuong.length.toLocaleString("vi-VN")} đối tượng)`);
+        continue;
+      }
+      conLai -= lop.doiTuong.length;
       const f = sangWgs84(lop.he);
       const k = lop.kieu;
       const vt = (td: ToaDo[]) => Cesium.Cartesian3.fromDegreesArray(td.flatMap((d) => f(d)));
@@ -114,6 +127,7 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
         }
       }
     }
+    if (boQua.length) p.onCanhBao?.(`Địa cầu 3D không vẽ lớp ${boQua.join(", ")} vì quá nhiều đối tượng (giới hạn ${GIOI_HAN_3D.toLocaleString("vi-VN")}) — xem các lớp này ở bản đồ 2D.`);
     if (p.heKetQua) {
       const f = hamDoi(p.heKetQua, WGS84);
       for (const k of p.ketQua) {

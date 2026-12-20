@@ -164,6 +164,10 @@ table.bang tr.canh-bao td { color: var(--vang); }
 .thanh-trang-thai .xu-ly { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 .thanh-trang-thai .xu-ly.loi { color: var(--do); }
 .thanh-trang-thai .xu-ly.canh-bao { color: var(--vang); }
+.thanh-trang-thai .quay { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--vien-dam); border-top-color: var(--chinh); animation: quay 0.8s linear infinite; flex: none; }
+@keyframes quay { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .thanh-trang-thai .quay { animation-duration: 2.4s; } }
+.thanh-trang-thai .huy-nen { padding: 0 8px; font-size: 11.5px; }
 .thanh-trang-thai .phien-ban { color: var(--chu-mo); }
 
 /* ---------- hộp thoại ---------- */

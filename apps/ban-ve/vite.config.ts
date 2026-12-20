@@ -74,6 +74,8 @@ export default defineConfig({
   plugins: [react(), taiNguyenMay()],
   define: { __PHIEN_BAN__: JSON.stringify(PHIEN_BAN) },
   base: "./",
+  // Luồng nền (src/nen) dùng import động (exceljs, gdal3.js) → cần định dạng ES cho worker.
+  worker: { format: "es" },
   clearScreen: false,
   server: { port: 5183, strictPort: true, fs: { allow: ["../.."] } },
   build: { target: "es2022", chunkSizeWarningLimit: 8000 },

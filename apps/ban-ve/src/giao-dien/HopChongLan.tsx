@@ -1,7 +1,8 @@
 /** Thiết lập và chạy kiểm tra chồng lấn hình học (JSTS) giữa các lớp. Kết quả hiện ở bảng "Kết quả kiểm tra". */
 import { useState } from "react";
-import { TEN_KET_QUA, TUY_CHON_MAC_DINH, phanTichChongLan, type KetQuaChongLan, type LoaiKetQua, type ThongKe, type TuyChonPhanTich } from "../loi/phan-tich/chong-lan";
-import { LoiChuanBi, chuanBiPhanTich } from "../loi/phan-tich/chuan-bi";
+import { TEN_KET_QUA, TUY_CHON_MAC_DINH, type KetQuaChongLan, type LoaiKetQua, type ThongKe, type TuyChonPhanTich } from "../loi/phan-tich/chong-lan";
+import { LoiChuanBi, chonHePhanTich } from "../loi/phan-tich/chuan-bi";
+import { goiNen } from "../nen/may-nen";
 import { hamDoi, tenHe, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import type { DuAn, ToaDo } from "../loi/kieu";
 import { Hop } from "./Hop";
@@ -49,38 +50,35 @@ export function HopChongLan({ duAn, phamViLonLat, onKhoanh, onXong, onDong }: Pr
     if (pv === "hai-lop" && a === b) return datLoi("Chọn hai lớp khác nhau.");
     if (ds.length < (cungLop ? 1 : 2)) return datLoi("Cần ít nhất hai lớp (hoặc một lớp khi bật so sánh trong cùng lớp).");
     if (!(so(nguong) >= 0) || !(so(nguongDt) >= 0)) return datLoi("Ngưỡng phải là số không âm.");
-    let cb: ReturnType<typeof chuanBiPhanTich>;
+    // Kiểm tra hệ ngay (báo lỗi tức thì), phần nặng (đổi hệ + phân tích) chạy ở luồng nền.
     try {
-      cb = chuanBiPhanTich(ds, duAn.heLamViec);
+      chonHePhanTich(ds, duAn.heLamViec);
     } catch (e) {
       return datLoi(e instanceof LoiChuanBi ? e.message : String(e));
     }
-    const phamVi = dungKhoanh && phamViLonLat ? phamViLonLat.map(hamDoi(WGS84, cb.he)) : null;
-    const tuyChon: TuyChonPhanTich = {
+    const tuyChonNen: Omit<TuyChonPhanTich, "phamVi"> = {
       nguong: so(nguong),
       nguongDienTich: so(nguongDt),
       trongCungLop: cungLop,
       capLop: pv === "hai-lop" ? [[a, b]] : null,
-      phamVi,
       boQua: [...boQua],
     };
     datDang(true);
-    setTimeout(() => {
-      try {
-        const r = phanTichChongLan(cb.lop, tuyChon);
+    goiNen("phanTichLop", [ds, duAn.heLamViec, tuyChonNen, dungKhoanh && phamViLonLat ? phamViLonLat : null])
+      .then((r) => {
+        const { phamVi, ...conLai } = r;
         onXong({
-          ...r,
-          he: cb.he,
-          tuyChon,
+          ...conLai,
+          tuyChon: { ...tuyChonNen, phamVi },
           moTaPhamVi: `${pv === "hai-lop" ? "Hai lớp" : pv === "chon-lop" ? "Các lớp đã chọn" : "Tất cả lớp"}${phamVi ? ", trong vùng khoanh trên bản đồ" : ""}${cungLop ? ", gồm cả trong cùng lớp" : ""}`,
           dsLop: ds.map((l) => ({ ten: l.ten, tenTep: l.tenTep, soDoiTuong: l.doiTuong.length })),
           luc: new Date().toISOString(),
         });
-      } catch (e) {
-        datLoi(`Lỗi phân tích: ${(e as Error).message}`);
+      })
+      .catch((e: Error) => {
+        datLoi(e instanceof LoiChuanBi ? e.message : `Lỗi phân tích: ${e.message}`);
         datDang(false);
-      }
-    }, 30);
+      });
   };
 
   return (

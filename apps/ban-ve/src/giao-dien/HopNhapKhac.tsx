@@ -2,7 +2,8 @@
  * Hộp nhập bản vẽ CAD (DGN/DXF/DWG đã chuyển) và bản đồ MapInfo/Shapefile: khai báo hệ tọa độ (bắt buộc để hiện
  * trên ảnh vệ tinh — CAD không lưu hệ), tách lớp theo Level/Layer, chọn bảng mã và cột nhãn (MapInfo).
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { goiNen } from "../nen/may-nen";
 import { tachTheoLop, type KetQuaNhapCad } from "../loi/nhap/cad";
 import { docLopMif } from "../loi/nhap/gdal-mapinfo";
 import { TEN_MA_HOA, type MaHoaMapInfo } from "../loi/nhap/mapinfo";
@@ -61,18 +62,32 @@ export function HopNhapCad(p: { tenTep: string; nguon: NguonLop; kq: KetQuaNhapC
 
 export function HopNhapMapInfo(p: { tenTep: string; lop: LopGdal[]; quaGdal: boolean; thuTuLop: number; onXong(ds: LopDuLieu[]): void; onDong(): void }) {
   const [ma, datMa] = useState<MaHoaMapInfo | undefined>(undefined);
-  const doc = useMemo(() => {
-    try {
-      return p.lop.map((l) => ({ l, r: docLopMif(l.mif, l.mid, p.lop.length > 1 ? l.tenLop : p.tenTep, ma) }));
-    } catch (e) {
-      return (e as Error).message;
-    }
+  // Đọc MIF/MID ở luồng nền (bản đồ rừng toàn tỉnh có thể hàng trăm nghìn vùng) — đọc lại khi đổi bảng mã.
+  const [doc, datDoc] = useState<{ l: LopGdal; r: ReturnType<typeof docLopMif> }[] | string | null>(null);
+  const [he, datHe] = useState<HeToaDo | null>(null);
+  const [khoaHe, datKhoaHe] = useState(0);
+  const nguoiChonHe = useRef(false);
+  useEffect(() => {
+    let huy = false;
+    datDoc(null);
+    Promise.all(p.lop.map(async (l) => ({ l, r: await goiNen("docLopMif", [l.mif, l.mid, p.lop.length > 1 ? l.tenLop : p.tenTep, ma]) })))
+      .then((d) => {
+        if (huy) return;
+        datDoc(d);
+        if (!nguoiChonHe.current) {
+          datHe(d[0]?.r.coordSys?.he ?? null);
+          datKhoaHe((k) => k + 1);
+        }
+      })
+      .catch((e: Error) => !huy && datDoc(e.message));
+    return () => {
+      huy = true;
+    };
   }, [p.lop, p.tenTep, ma]);
-  const dau = typeof doc === "string" ? null : doc[0]?.r;
-  const [he, datHe] = useState<HeToaDo | null>(() => dau?.coordSys?.he ?? null);
+  const dau = Array.isArray(doc) ? doc[0]?.r : undefined;
   const [cotNhan, datCotNhan] = useState<string>("");
   const nhap = () => {
-    if (typeof doc === "string") return;
+    if (!Array.isArray(doc)) return;
     p.onXong(
       doc.map(({ l, r }, i) => {
         const lop = taoLop(p.lop.length > 1 ? l.tenLop : p.tenTep.replace(/\.[^.]+$/, ""), /\.shp$/i.test(p.tenTep) ? "shp" : "mapinfo", he, r.doiTuong.map((d) => (cotNhan && d.loai !== "chu" ? { ...d, nhan: String(d.thuocTinh[cotNhan] ?? "") } : d)), p.thuTuLop + i);
@@ -92,9 +107,11 @@ export function HopNhapMapInfo(p: { tenTep: string; lop: LopGdal[]; quaGdal: boo
     <Hop tieuDe={`Mở bản đồ MapInfo — ${p.tenTep}`} rong={980} onDong={p.onDong}
       chan={<>
         <button onClick={p.onDong}>Hủy</button>
-        <button className="chinh" disabled={typeof doc === "string"} onClick={nhap} data-nut="nhap-mapinfo">{he ? "Nhập và hiển thị trên bản đồ" : "Nhập (chưa khai báo hệ)"}</button>
+        <button className="chinh" disabled={!Array.isArray(doc)} onClick={nhap} data-nut="nhap-mapinfo">{he ? "Nhập và hiển thị trên bản đồ" : "Nhập (chưa khai báo hệ)"}</button>
       </>}>
-      {typeof doc === "string" ? (
+      {doc === null ? (
+        <div className="tt">Đang đọc {p.lop.length > 1 ? `${p.lop.length} lớp` : p.tenTep} ở luồng nền…</div>
+      ) : typeof doc === "string" ? (
         <div className="loi">{doc}</div>
       ) : (
         <div className="luoi-2">
@@ -106,7 +123,7 @@ export function HopNhapMapInfo(p: { tenTep: string; lop: LopGdal[]; quaGdal: boo
                 {dau.coordSys.ghiChu.join(" ")}
               </div>
             )}
-            <ChonHe giaTri={he} onDoi={datHe} nhan="Hệ tọa độ của lớp" />
+            <ChonHe key={khoaHe} giaTri={he} onDoi={(h) => ((nguoiChonHe.current = true), datHe(h))} nhan="Hệ tọa độ của lớp" />
             <label>
               Bảng mã chữ ({dau?.goiY.chacChan ? "xác định từ tệp" : "cần kiểm tra"}: {dau?.goiY.lyDo})
               <select value={ma ?? dau?.maHoa} onChange={(e) => datMa(e.target.value as MaHoaMapInfo)} data-truong="ma-hoa">

@@ -17,26 +17,88 @@ function moCsdl(): Promise<IDBDatabase> {
     r.onerror = () => loi(r.error);
   });
 }
+type DsDoiTuong = DuAn["lop"][number]["doiTuong"];
+/** tachLop: đối tượng mỗi lớp lưu riêng, chia gói `lop:<id>:<n>` (số gói ở `goi`). */
+type BanGhiTuLuu = { duAn: DuAn; luc: string; tachLop?: boolean; goi?: Record<string, number> };
+const GOI_LUU = 20_000;
+
 export async function docTuLuu(): Promise<{ duAn: DuAn; luc: string } | null> {
   try {
     const db = await moCsdl();
-    return await new Promise((ok) => {
-      const r = db.transaction("tu-luu").objectStore("tu-luu").get(KHOA);
-      r.onsuccess = () => ok((r.result as { duAn: DuAn; luc: string } | undefined) ?? null);
-      r.onerror = () => ok(null);
+    const kho = db.transaction("tu-luu").objectStore("tu-luu");
+    const lay = <T,>(k: string) => new Promise<T | undefined>((ok) => {
+      const r = kho.get(k);
+      r.onsuccess = () => ok(r.result as T | undefined);
+      r.onerror = () => ok(undefined);
     });
+    const bg = await lay<BanGhiTuLuu>(KHOA);
+    if (!bg) return null;
+    if (!bg.tachLop) return bg;
+    // Bản tự lưu tách lớp: ghép lại đối tượng của từng lớp.
+    const lop = await Promise.all(
+      bg.duAn.lop.map(async (l) => {
+        const goi = await Promise.all(Array.from({ length: bg.goi?.[l.id] ?? 0 }, (_, n) => lay<DsDoiTuong>(`lop:${l.id}:${n}`)));
+        return { ...l, doiTuong: goi.flatMap((g) => g ?? []) };
+      }),
+    );
+    return { duAn: { ...bg.duAn, lop }, luc: bg.luc };
   } catch {
     return null;
   }
 }
-async function ghiTuLuu(duAn: DuAn | null) {
+
+/** Đối tượng từng lớp đã ghi lần trước (so tham chiếu) + số gói — chỉ ghi lại lớp có dữ liệu đổi. */
+const daGhi = new Map<string, { ds: unknown; goi: number }>();
+const nghi = () => new Promise<void>((ok) => setTimeout(ok, 0));
+let dangGhi = false;
+let choGhi: { duAn: DuAn | null } | null = null;
+async function ghiTuLuu(duAn: DuAn | null): Promise<void> {
+  if (dangGhi) {
+    choGhi = { duAn }; // lần ghi trước chưa xong (dự án lớn) — ghi bản mới nhất ngay sau đó
+    return;
+  }
+  dangGhi = true;
   try {
     const db = await moCsdl();
-    const tx = db.transaction("tu-luu", "readwrite");
-    if (duAn) tx.objectStore("tu-luu").put({ duAn, luc: new Date().toISOString() }, KHOA);
-    else tx.objectStore("tu-luu").delete(KHOA);
+    const giaoDich = (f: (kho: IDBObjectStore) => void) =>
+      new Promise<void>((ok) => {
+        const tx = db.transaction("tu-luu", "readwrite");
+        f(tx.objectStore("tu-luu"));
+        tx.oncomplete = tx.onerror = tx.onabort = () => ok();
+      });
+    if (!duAn) {
+      await giaoDich((k) => k.clear());
+      daGhi.clear();
+      return;
+    }
+    const conId = new Set(duAn.lop.map((l) => l.id));
+    for (const [id, cu] of [...daGhi]) {
+      if (conId.has(id)) continue;
+      await giaoDich((k) => { for (let n = 0; n < cu.goi; n++) k.delete(`lop:${id}:${n}`); });
+      daGhi.delete(id);
+    }
+    // Mỗi gói một giao dịch, nghỉ giữa các gói: sao chép dữ liệu vào IndexedDB không chặn giao diện lâu.
+    for (const l of duAn.lop) {
+      const cu = daGhi.get(l.id);
+      if (cu?.ds === l.doiTuong) continue;
+      const soGoi = Math.ceil(l.doiTuong.length / GOI_LUU);
+      for (let n = 0; n < soGoi; n++) {
+        await giaoDich((k) => k.put(l.doiTuong.slice(n * GOI_LUU, (n + 1) * GOI_LUU), `lop:${l.id}:${n}`));
+        await nghi();
+      }
+      if (cu) await giaoDich((k) => { for (let n = soGoi; n < cu.goi; n++) k.delete(`lop:${l.id}:${n}`); });
+      daGhi.set(l.id, { ds: l.doiTuong, goi: soGoi });
+    }
+    const goi = Object.fromEntries(duAn.lop.map((l) => [l.id, daGhi.get(l.id)?.goi ?? 0]));
+    const ban: BanGhiTuLuu = { duAn: { ...duAn, lop: duAn.lop.map((l) => ({ ...l, doiTuong: [] })) }, luc: new Date().toISOString(), tachLop: true, goi };
+    await giaoDich((k) => k.put(ban, KHOA));
   } catch {
     /* trình duyệt chặn IndexedDB: bỏ tự lưu */
+  } finally {
+    dangGhi = false;
+    const tiep = choGhi;
+    choGhi = null;
+    if (tiep) void ghiTuLuu(tiep.duAn);
   }
 }
 
@@ -92,7 +154,9 @@ export function useDuAn() {
 
   useEffect(() => {
     if (!daSua.current) return;
-    const t = setTimeout(() => void ghiTuLuu(duAn), 2000);
+    // Dự án lớn: đợi lâu hơn sau thay đổi cuối để không ghi liên tục khi đang thao tác.
+    const soDt = duAn.lop.reduce((n, l) => n + l.doiTuong.length, 0);
+    const t = setTimeout(() => void ghiTuLuu(duAn), soDt > 50_000 ? 8000 : 2000);
     return () => clearTimeout(t);
   }, [duAn]);
 

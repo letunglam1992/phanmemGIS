@@ -24,7 +24,7 @@ const duoi = (ten: string) => (/\.([a-z0-9]+)$/i.exec(ten)?.[1] ?? "").toLowerCa
 const goc = (ten: string) => ten.replace(/\.[^.]+$/, "").toLowerCase();
 const WORLD = ["jgw", "pgw", "tfw", "wld", "bpw", "gfw"];
 
-export async function nhapNhomTep(ds: TepVao[], layGdal: () => Promise<GdalJs>): Promise<{ ketQua: KetQuaNhom[]; loi: { ten: string; loi: string }[] }> {
+export async function nhapNhomTep(ds: TepVao[], layGdal: () => Promise<GdalJs>, nhap: (ten: string, u8: Uint8Array) => Promise<KetQuaNhapTep> = nhapTep): Promise<{ ketQua: KetQuaNhom[]; loi: { ten: string; loi: string }[] }> {
   const theoGoc = new Map<string, TepVao[]>();
   for (const t of ds) theoGoc.set(goc(t.ten), [...(theoGoc.get(goc(t.ten)) ?? []), t]);
   const ketQua: KetQuaNhom[] = [];
@@ -91,7 +91,7 @@ export async function nhapNhomTep(ds: TepVao[], layGdal: () => Promise<GdalJs>):
       continue;
     }
     try {
-      ketQua.push(await nhapTep(t.ten, t.u8));
+      ketQua.push(await nhap(t.ten, t.u8));
     } catch (e) {
       loi.push({ ten: t.ten, loi: (e as Error).message });
     }

@@ -105,18 +105,20 @@ export function ganNhanTuChu(ds: DoiTuong[]): number {
   if (!chu.length) return 0;
   const vung = ds.filter((d) => d.loai === "vung" && !d.nhan);
   const kb = khungBao(chu.map((c) => c.toaDo[0]!))!;
-  const o = Math.max((kb[2] - kb[0]) / 256, (kb[3] - kb[1]) / 256, 1e-6);
+  const oLuoi = Math.max((kb[2] - kb[0]) / 256, (kb[3] - kb[1]) / 256, 1e-6);
   const luoi = new Map<string, DoiTuong[]>();
   for (const c of chu) {
-    const k = `${Math.floor(c.toaDo[0]![0] / o)},${Math.floor(c.toaDo[0]![1] / o)}`;
-    luoi.set(k, [...(luoi.get(k) ?? []), c]);
+    const k = `${Math.floor(c.toaDo[0]![0] / oLuoi)},${Math.floor(c.toaDo[0]![1] / oLuoi)}`;
+    const o = luoi.get(k);
+    if (o) o.push(c);
+    else luoi.set(k, [c]);
   }
   let n = 0;
   for (const v of vung) {
     const b = khungBao(v.toaDo)!;
     const thay: DoiTuong[] = [];
-    for (let i = Math.floor(b[0] / o); i <= Math.floor(b[2] / o); i++)
-      for (let j = Math.floor(b[1] / o); j <= Math.floor(b[3] / o); j++)
+    for (let i = Math.floor(b[0] / oLuoi); i <= Math.floor(b[2] / oLuoi); i++)
+      for (let j = Math.floor(b[1] / oLuoi); j <= Math.floor(b[3] / oLuoi); j++)
         for (const c of luoi.get(`${i},${j}`) ?? []) if (c.thuocTinh.lop === v.thuocTinh.lop && trongVanh(c.toaDo[0]!, v.toaDo) && !(v.lo ?? []).some((l) => trongVanh(c.toaDo[0]!, l))) thay.push(c);
     if (thay.length === 1) {
       v.nhan = thay[0]!.nhan!.trim();

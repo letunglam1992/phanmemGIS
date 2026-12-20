@@ -24,6 +24,7 @@ import { doiHeDoiTuong } from "../loi/phan-tich/chuan-bi";
 import { taoId, taoLop, type DuAn, type LopDuLieu, type NguonLop, type ToaDo } from "../loi/kieu";
 import { chuyenDwg, laBanCai, moBangUngDung, taiXuong } from "../tai-xuong";
 import { BieuTuong } from "./BieuTuong";
+import { goiNen, huyViecNen } from "../nen/may-nen";
 
 const DiaCau3D = lazy(() => import("./DiaCau3D"));
 
@@ -186,7 +187,9 @@ export function UngDung() {
         const can = vao.filter((t) => t.u8.length);
         const canGdal = can.some((t) => /\.(tab|shp|gpkg|geojson)$/i.test(t.ten));
         if (canGdal) datDang("Đang nạp GDAL (WebAssembly ~40 MB, lần đầu vài giây) để đọc MapInfo TAB / Shapefile…");
-        const r = await nhapNhomTep(can, layGdalTrinhDuyet);
+        else datDang(`Đang đọc ${can.map((t) => t.ten).join(", ")} ở luồng nền — vẫn thao tác được trên bản đồ…`);
+        // Đọc DGN/DXF/KML/Excel ở luồng nền (không treo giao diện); chuyển giao bộ đệm tệp, không sao chép.
+        const r = await nhapNhomTep(can, layGdalTrinhDuyet, (ten, u8) => goiNen("nhapTep", [ten, u8], u8.byteOffset === 0 && u8.byteLength === u8.buffer.byteLength ? [u8.buffer as ArrayBuffer] : []));
         r.loi.forEach((l) => bao("loi", `${l.ten}: ${l.loi}`));
         if (r.loi.length) datHop({ loai: "thong-bao", tieuDe: "Không mở được một số tệp", noiDung: r.loi.map((l) => `${l.ten}: ${l.loi}`) });
         datHangDoi((h) => [...h, ...r.ketQua.map((k) => (k.dang === "cad" && /\.dxf$/i.test(k.tenTep) && files.some((f) => f.name.toLowerCase() === k.tenTep.replace(/\.dxf$/i, ".dwg").toLowerCase()) ? { ...k, nguon: "dwg" as never } : k))]);
@@ -490,6 +493,7 @@ export function UngDung() {
               <BanDo2D
                 ref={ban2d}
                 duAn={duAn}
+                onLoiVe={(s) => bao("loi", s)}
                 nen={nen}
                 cheDo={cheDo}
                 chon={chon}
@@ -508,7 +512,7 @@ export function UngDung() {
             </div>
             {la3d && (
               <Suspense fallback={<div className="tt giua">Đang nạp địa cầu 3D…</div>}>
-                <DiaCau3D ref={ban3d} duAn={duAn} nen={nen} ketQua={phien?.ketQua ?? []} heKetQua={phien?.he ?? null} onChon={(c) => (datChon(c), c && (datLopChon(c.lopId), datTab("thuoc-tinh")))} onConTro={datConTro} />
+                <DiaCau3D ref={ban3d} duAn={duAn} nen={nen} ketQua={phien?.ketQua ?? []} heKetQua={phien?.he ?? null} onChon={(c) => (datChon(c), c && (datLopChon(c.lopId), datTab("thuoc-tinh")))} onConTro={datConTro} onCanhBao={(s) => bao("canh-bao", s)} />
               </Suspense>
             )}
             {lopChuaHe > 0 && (
@@ -545,7 +549,9 @@ export function UngDung() {
         <span className="con-tro" data-con-tro>{toaDoConTro}</span>
         <span>{!la3d && tyLe ? `Tỷ lệ ≈ 1:${Math.round(tyLe).toLocaleString("vi-VN")}` : ""}</span>
         <span>{duAn.lop.length} lớp · {soDoiTuong.toLocaleString("vi-VN")} đối tượng</span>
+        {dang && <span className="quay" aria-hidden />}
         <span className={`xu-ly ${thongBao?.muc ?? ""}`}>{dang ?? thongBao?.s ?? "Sẵn sàng"}</span>
+        {dang && <button className="nho huy-nen" onClick={() => (huyViecNen(), datDang(null))} title="Dừng việc đang chạy ở luồng nền">Hủy</button>}
         <span className="phien-ban">v{__PHIEN_BAN__}{laBanCai() ? "" : " (trình duyệt)"}</span>
       </footer>
 
