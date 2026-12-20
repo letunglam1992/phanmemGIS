@@ -124,5 +124,7 @@ describe("Bản đồ rừng MapInfo — tách gói theo xã", () => {
     expect(r.doiTuong).toHaveLength(soA2);
     expect(r.doiTuong.every((d) => d.thuocTinh.nhom_3lr === "A2" && d.thuocTinh.xa === "Xa Mau B")).toBe(true);
     expect(r.doiTuong.every((d) => Number(d.thuocTinh.nguon_stt) >= b.sttTu && Number(d.thuocTinh.nguon_stt) <= b.sttDen)).toBe(true);
+    await gdal.close(gp);
+    await gdal.xoa([p!]); // trong Node, /input là thư mục mẫu thật (NODEFS) — không để lại tệp
   }, 120000);
 });
