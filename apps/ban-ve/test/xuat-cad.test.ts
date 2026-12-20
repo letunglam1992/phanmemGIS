@@ -165,6 +165,31 @@ describe("DWG ghi trực tiếp (acad-ts)", () => {
   });
 });
 
+describe("Khung nhìn khi mở trong AutoCAD (không mở ra trống)", () => {
+  // Lỗi đã gặp: tệp đủ đối tượng nhưng khung nhìn *Active ở (0,0) cao 10 m, $EXTMIN/$EXTMAX = 0 → AutoCAD hiện trống
+  it.each(["2018", "2000"] as const)("DWG %s: phạm vi và *Active bao trọn dữ liệu VN-2000", (ban) => {
+    const doc = DwgReader.readFromStream(ghiDwg(lop, {}, ban).slice().buffer);
+    const h = doc.header!;
+    expect(h.modelSpaceExtMin.x).toBeLessThanOrEqual(432095.875);
+    expect(h.modelSpaceExtMax.y).toBeGreaterThanOrEqual(2357300);
+    expect(h.modelSpaceExtMin.x).toBeGreaterThan(432000);
+    const vp = [...doc.vPorts!].find((v) => v.name.toLowerCase() === "*active")!;
+    expect(vp.center.x).toBeGreaterThan(432095);
+    expect(vp.center.x).toBeLessThan(433400);
+    expect(vp.center.y).toBeGreaterThan(2356200);
+    expect(vp.center.y).toBeLessThan(2357300);
+    expect(vp.viewHeight).toBeGreaterThan(1100); // 2357300 − 2356200
+  });
+  it("DXF: có VPORT *ACTIVE tâm giữa dữ liệu", () => {
+    const t = ghiDxf(lop);
+    const m = /VPORT\r?\n\s*2\r?\n\*ACTIVE[\s\S]*?\n\s*12\r?\n([-\d.]+)\r?\n\s*22\r?\n([-\d.]+)/.exec(t);
+    expect(m).not.toBeNull();
+    expect(Number(m![1])).toBeGreaterThan(432095);
+    expect(Number(m![2])).toBeGreaterThan(2356200);
+    expect(docDxf(new TextEncoder().encode(t)).phanTu.length).toBeGreaterThan(0); // bảng VPORT không làm hỏng việc đọc
+  });
+});
+
 describe("Mở DWG trực tiếp (không cần ODA)", () => {
   it.each(["2018", "2004", "2000"] as const)("DWG %s do phần mềm ghi → nhapTep đọc lại đúng tọa độ, vùng, chữ", async (ban) => {
     const { nhapTep } = await import("../src/loi/nhap/tep");

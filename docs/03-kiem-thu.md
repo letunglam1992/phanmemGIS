@@ -1,6 +1,6 @@
 # Kiểm thử
 
-## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 119 kiểm thử (+5 tệp mẫu AutoCAD khi đặt `BVTD_DWG_MAU`)
+## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 122 kiểm thử (+5 tệp mẫu AutoCAD khi đặt `BVTD_DWG_MAU`)
 | Tệp | Nội dung |
 |---|---|
 | he-toa-do.test.ts | VN-2000 ↔ WGS-84 (7 tham số QĐ 05/2007), UTM, khứ hồi, chuỗi PROJ |
@@ -11,6 +11,7 @@
 | chong-lan.test.ts | 20 tình huống hình học: chồng một phần, nằm trong, trùng ranh 60,00 m, chạm góc, cắt, điểm sát, khác hệ |
 | xuat-cad.test.ts (DWG) | DWG 2018/2007/2004/2000 ghi rồi đọc lại bằng acad-ts: đầu tệp, lớp, màu, DASHED, vùng đóng 250 đỉnh, điểm, chữ |
 | xuat-cad.test.ts (mở DWG) | DWG 2018/2004/2000 do phần mềm ghi → `nhapTep` đọc lại đúng tọa độ; tệp giả đuôi .dwg báo lỗi; tệp mẫu AutoCAD thật khi đặt `BVTD_DWG_MAU` |
+| xuat-cad.test.ts (khung nhìn) | DWG 2018/2000 và DXF: `$EXTMIN/$EXTMAX` và khung nhìn *Active bao trọn dữ liệu VN-2000 (trước đây ở gốc 0,0 → AutoCAD mở ra trống) |
 | o-du-phong.test.ts, wayback.test.ts | Ô ảnh cha khi phóng sâu, nhận ô xám Esri; cấu hình Wayback, ô tại điểm, mức siêu dữ liệu |
 | ai-toa-do.test.ts | Đọc trả lời AI (Gemini/Apps Script/Cloudflare), cảnh báo thiếu/trùng/ngắt STT/đảo trục, không đổi số |
 | goi-rung-xa.test.ts | Gói rừng theo xã: mã hóa/giải mã khứ hồi (đa vùng, có lỗ, tọa độ âm), từ chối điểm lệch lưới 1 cm, loại trường cá nhân, kiểm tra gói, dựng lớp |

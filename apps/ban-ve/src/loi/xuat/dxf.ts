@@ -95,6 +95,20 @@ export function ghiDxf(dsLop: LopXuat[], tuyChon: Partial<TuyChonBanVe> = {}): s
   // TABLES
   g(0, "SECTION");
   g(2, "TABLES");
+  // Khung nhìn *Active bao trọn dữ liệu: thiếu bảng này AutoCAD có thể mở ở gốc (0,0) và trông như trống
+  {
+    const le = tc.coKyHieu + tc.chieuCaoChu * 2;
+    const rong = Math.max(kb[2] - kb[0] + 2 * le, 1), cao = Math.max(kb[3] - kb[1] + 2 * le, 1);
+    g(0, "TABLE"); g(2, "VPORT"); g(70, "1");
+    g(0, "VPORT"); g(2, "*ACTIVE"); g(70, "0");
+    g(10, 0); g(20, 0); g(11, 1); g(21, 1);
+    g(12, (kb[0] + kb[2]) / 2); g(22, (kb[1] + kb[3]) / 2);
+    g(13, 0); g(23, 0); g(14, 1); g(24, 1); g(15, 0); g(25, 0);
+    g(16, 0); g(26, 0); g(36, 1); g(17, 0); g(27, 0); g(37, 0);
+    g(40, Math.max(cao, rong / 1.6) * 1.1); g(41, 1.6); g(42, 50); g(43, 0); g(44, 0); g(50, 0); g(51, 0);
+    g(71, "0"); g(72, "100"); g(73, "1"); g(74, "3"); g(75, "0"); g(76, "0"); g(77, "0"); g(78, "0");
+    g(0, "ENDTAB");
+  }
   g(0, "TABLE"); g(2, "LTYPE"); g(70, "3");
   const ltype = (ten: string, moTa: string, mau: number[]) => {
     g(0, "LTYPE"); g(2, ten); g(70, "0"); g(3, moTa); g(72, "65"); g(73, String(mau.length));

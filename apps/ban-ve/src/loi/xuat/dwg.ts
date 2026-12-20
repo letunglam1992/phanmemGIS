@@ -101,5 +101,32 @@ export function ghiDwg(dsLop: LopXuat[], tuyChon: Partial<TuyChonBanVe> = {}, ph
       }
     }
   }
+  datKhungNhin(doc, dsLop, tc.coKyHieu + tc.chieuCaoChu * 2);
   return DwgWriter.writeToBuffer(doc);
+}
+
+/**
+ * Ghi phạm vi bản vẽ ($EXTMIN/$EXTMAX) và khung nhìn *Active bao trọn dữ liệu.
+ * Mặc định acad-ts để khung nhìn ở gốc (0,0) cao 10 đơn vị → AutoCAD mở ra trống dù đủ đối tượng
+ * (tọa độ VN-2000 ở hàng trăm nghìn mét). Chỉ đổi vùng nhìn, không đổi tọa độ đối tượng.
+ */
+function datKhungNhin(doc: CadDocument, dsLop: LopXuat[], le: number) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const l of dsLop) for (const d of l.doiTuong) for (const [x, y] of d.toaDo) {
+    if (x < x0) x0 = x; if (x > x1) x1 = x;
+    if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  if (!Number.isFinite(x0)) return;
+  x0 -= le; y0 -= le; x1 += le; y1 += le;
+  const h = doc.header!;
+  h.modelSpaceExtMin = new XYZ(x0, y0, 0);
+  h.modelSpaceExtMax = new XYZ(x1, y1, 0);
+  const rong = Math.max(x1 - x0, 1), cao = Math.max(y1 - y0, 1);
+  const tiLe = 1.6; // tỷ lệ khung màn hình thường gặp; AutoCAD tự co theo cửa sổ thật
+  for (const vp of doc.vPorts!) {
+    if (vp.name.toLowerCase() !== "*active") continue;
+    vp.center = new XY((x0 + x1) / 2, (y0 + y1) / 2);
+    vp.viewHeight = Math.max(cao, rong / tiLe) * 1.1;
+    vp.aspectRatio = tiLe;
+  }
 }
