@@ -29,6 +29,7 @@ import { goiNen, huyViecNen } from "../nen/may-nen";
 import { HopRung } from "./HopRung";
 import { HopAiToaDo } from "./HopAiToaDo";
 import { ThanhLichSu } from "./ThanhLichSu";
+import { BangRungXa } from "./BangRungXa";
 import type { MocWayback } from "../loi/nen/wayback";
 import { xuatBangToaDo } from "../loi/xuat/bao-cao";
 
@@ -71,6 +72,8 @@ export function UngDung() {
   const [hop, datHop] = useState<HopMo>(null);
   // Module rừng giữ trạng thái (bảng đã phân tích, cấu hình mã) khi tạm đóng để khoanh vùng / kiểm tra chồng lấn.
   const [rungDaMo, datRungDaMo] = useState(false);
+  const [moRungXa, datMoRungXa] = useState(() => localStorage.getItem("bvtd-mo-rung-xa") === "1");
+  useEffect(() => localStorage.setItem("bvtd-mo-rung-xa", moRungXa ? "1" : "0"), [moRungXa]);
   const [hangDoi, datHangDoi] = useState<KetQuaNhom[]>([]);
   const [nen, datNen] = useState<NenBanDo>("ve-tinh");
   const [la3d, datLa3d] = useState(false);
@@ -117,12 +120,14 @@ export function UngDung() {
   const lopHienTai = duAn.lop.find((l) => l.id === lopChon) ?? null;
 
   const themLop = useCallback(
-    (ds: LopDuLieu[], moTa: string) => {
+    (ds: LopDuLieu[], moTa: string, idPhong?: string) => {
       if (!ds.length) return;
       capNhat(moTa, (da) => ({ ...da, lop: [...da.lop, ...ds] }));
       datLopChon(ds[0]!.id);
       ds.forEach((l) => l.canhBao.filter((c) => /chưa khai báo|cần khai báo/i.test(c)).slice(0, 1).forEach((c) => ghiNhatKy("canh-bao", `${l.ten}: ${c}`)));
-      setTimeout(() => (ds.some((l) => l.he) ? ban2d.current?.phongToi(ds.find((l) => l.he)!.id) : undefined), 50);
+      const phong = ds.find((l) => l.id === idPhong) ?? ds.find((l) => l.he);
+      // Lớp lớn dựng hình theo gói (vài trăm ms–vài giây): phóng lại lần nữa khi hình đã có.
+      if (phong) [50, 1200, 3000].forEach((t) => setTimeout(() => ban2d.current?.phongToi(phong.id), t));
     },
     [capNhat, ghiNhatKy],
   );
@@ -400,7 +405,8 @@ export function UngDung() {
         </div>
         <div className="nhom" role="group" aria-label="Chuyên đề">
           <div className="nhom-nut">
-            {nut("Bản đồ rừng", "rung", () => (datRungDaMo(true), datHop({ loai: "rung" })), { tieuDe: "Quản lý bản đồ rừng MapInfo: phân tích, tách 03 loại rừng, rừng tự nhiên/trồng, thống kê, xuất GeoPackage, tách gói theo xã", ma: "ban-do-rung" })}
+            {nut("Rừng theo xã", "rung", () => datMoRungXa(!moRungXa), { tieuDe: "Bật/tắt lớp quy hoạch 3 loại rừng, hiện trạng rừng, ranh giới theo từng xã (dữ liệu nạp sẵn trong máy)", ma: "rung-xa", chon: moRungXa })}
+            {nut("Xử lý MapInfo", "caiDat", () => (datRungDaMo(true), datHop({ loai: "rung" })), { tieuDe: "Quản lý bản đồ rừng MapInfo: phân tích, tách 03 loại rừng, rừng tự nhiên/trồng, thống kê, xuất GeoPackage, tách gói theo xã", ma: "ban-do-rung" })}
           </div>
         </div>
         <input ref={tepVao} type="file" multiple hidden onChange={(e) => (void moTep([...(e.target.files ?? [])]), (e.target.value = ""))}
@@ -422,6 +428,10 @@ export function UngDung() {
             <button className="nut-he" onClick={() => datHop({ loai: "he-lam-viec" })} data-nut="he-lam-viec">{duAn.heLamViec ? tenHe(duAn.heLamViec) : "Chưa chọn — bấm để chọn"}</button>
             <small>Dùng để phân tích các lớp khác hệ, hiện tọa độ con trỏ, tìm theo X/Y, vẽ.</small>
           </section>
+          {moRungXa && (
+            <BangRungXa lop={duAn.lop} thuTuLop={duAn.lop.length} onThemLop={themLop} onBao={bao} onDong={() => datMoRungXa(false)}
+              onGoLop={(ids, moTa) => capNhat(moTa, (da) => ({ ...da, lop: da.lop.filter((x) => !ids.includes(x.id)) }))} />
+          )}
           <div className="nhan-muc">Lớp dữ liệu ({duAn.lop.length})</div>
           {!duAn.lop.length && (
             <div className="trong">

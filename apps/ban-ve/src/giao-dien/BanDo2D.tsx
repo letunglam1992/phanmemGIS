@@ -102,7 +102,7 @@ type LopVe = VectorLayer<VectorSource> | VectorImageLayer<VectorSource>;
 type MucLop = { lop: LopDuLieu; layer: LopVe | null; anh: ImageLayer<ImageCanvasSource> | null; phien: number; thuTu: number };
 
 /** Dựng đối tượng OpenLayers [tu, den) từ hình đã chiếu (mảng phẳng, không tạo mảng con cho từng đỉnh). */
-function dungDoiTuong(lopId: string, ds: LopDuLieu["doiTuong"], h: HinhPhang, tu: number, den: number, ra: Feature<Geometry>[]) {
+function dungDoiTuong(lopId: string, ds: LopDuLieu["doiTuong"], h: HinhPhang, tu: number, den: number, ra: Feature<Geometry>[], truongMau?: string) {
   for (let k = tu; k < den; k++) {
     const d = ds[k]!;
     const v0 = h.vanhDau[k]!, v1 = h.vanhDau[k + 1]!;
@@ -119,7 +119,7 @@ function dungDoiTuong(lopId: string, ds: LopDuLieu["doiTuong"], h: HinhPhang, tu
     }
     const ft = new Feature(g);
     ft.setId(d.id);
-    ft.setProperties({ lopId, nhan: d.nhan ?? "", loaiDt: d.loai }, true);
+    ft.setProperties({ lopId, nhan: d.nhan ?? "", loaiDt: d.loai, ...(truongMau ? { nhomMau: String(d.thuocTinh[truongMau] ?? "") } : {}) }, true);
     ra.push(ft);
   }
 }
@@ -247,7 +247,7 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
             const ft: Feature<Geometry>[] = [];
             for (let tu = 0; tu < ds.length; tu += GOI_VE) {
               if (!conHieuLuc()) return;
-              dungDoiTuong(lop.id, ds, h, tu, Math.min(ds.length, tu + GOI_VE), ft);
+              dungDoiTuong(lop.id, ds, h, tu, Math.min(ds.length, tu + GOI_VE), ft, lop.kieu.mauTheo?.truong);
               if (tu + GOI_VE < ds.length) await nghi();
             }
             const cur = hien.get(lop.id);
@@ -459,13 +459,19 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
 
 /** Kiểu nền dùng chung theo (kiểu lớp, loại đối tượng, đang chọn) — không tạo Style mới cho từng đối tượng mỗi lần vẽ. */
 const boKieu = new WeakMap<object, Map<string, Style>>();
-function kieuNen(k: LopDuLieu["kieu"], loai: string, daChon: boolean): Style {
+function kieuNen(k: LopDuLieu["kieu"], loai: string, daChon: boolean, mauRieng?: string): Style {
   let m = boKieu.get(k);
   if (!m) boKieu.set(k, (m = new Map()));
-  const khoa = `${loai}|${daChon ? 1 : 0}`;
+  const khoa = `${loai}|${daChon ? 1 : 0}|${mauRieng ?? ""}`;
   let st = m.get(khoa);
   if (!st) {
-    const mau = daChon ? "#00e5ff" : k.mau;
+    const mau = daChon ? "#00e5ff" : (mauRieng ?? k.mau);
+    // "none": chỉ vẽ viền mảnh, không tô nền (vd. lô ngoài quy hoạch — để thấy ảnh nền).
+    if (mau === "none") {
+      st = new Style({ stroke: new Stroke({ color: "rgba(255,255,255,0.45)", width: 0.8 }), image: new CircleStyle({ radius: k.coKyHieu, stroke: new Stroke({ color: "rgba(255,255,255,0.8)", width: 1 }) }) });
+      m.set(khoa, st);
+      return st;
+    }
     st = new Style({
       stroke: new Stroke({ color: mauRgba(mau, k.doDuc), width: daChon ? k.netDay + 2 : k.netDay, lineDash: NET[k.kieuNet] as number[] | undefined }),
       fill: new Fill({ color: mauRgba(mau, daChon ? Math.max(0.35, k.doDucNen) : k.doDucNen) }),
@@ -490,7 +496,8 @@ function kieuDoiTuong(ft: FeatureLike, res: number, lop: LopDuLieu, chon: DoiTuo
     const mau = daChon ? "#00e5ff" : k.mau;
     return new Style({ text: new Text({ text: (ft.get("nhan") as string) || "", font: "12px 'Be Vietnam Pro', sans-serif", fill: new Fill({ color: mauRgba(mau, k.doDuc) }), stroke: new Stroke({ color: "rgba(0,0,0,0.7)", width: 3 }) }) });
   }
-  const nen = kieuNen(k, loai, daChon);
+  const mt = k.mauTheo;
+  const nen = kieuNen(k, loai, daChon, mt ? (mt.bang[ft.get("nhomMau") as string] ?? mt.khac ?? k.mau) : undefined);
   if (!nhan) return nen;
   return [nen, new Style({ text: new Text({ text: nhan, offsetY: loai === "diem" ? -12 : 0, overflow: loai !== "vung", font: "600 12px 'Be Vietnam Pro', sans-serif", fill: NEN_CHU, stroke: VIEN_CHU }) })];
 }

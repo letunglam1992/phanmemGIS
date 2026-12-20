@@ -288,3 +288,20 @@ textarea.nhap-tay { font-family: ui-monospace, Consolas, monospace; font-size: 1
 .ai-toa-do details label.chk { flex-direction: row; }
 .ghi-chu-nguon { border: 1px solid var(--vien); background: var(--mat); border-radius: var(--r-md); padding: 6px 10px; margin-bottom: 10px; }
 .ghi-chu-nguon p { margin: 2px 0; }
+.ai-toa-do .hang-nut { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 4px 0 6px; }
+.ai-toa-do figcaption .nho { margin-left: 4px; }
+
+/* Bảng "Rừng theo xã" (cột trái) */
+.rung-xa { border-bottom: 1px solid var(--vien); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.rung-xa .dau { display: flex; align-items: center; justify-content: space-between; }
+.rung-xa .lop-chon { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.rung-xa .ds-xa { list-style: none; margin: 0; padding: 0; max-height: 34vh; overflow: auto; border: 1px solid var(--vien); border-radius: var(--r-md); }
+.rung-xa .ds-xa li { padding: 2px 6px; border-bottom: 1px solid var(--vien); }
+.rung-xa .ds-xa li:last-child { border-bottom: 0; }
+.rung-xa .ds-xa .chk { width: 100%; }
+.rung-xa .ds-xa .ten { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rung-xa .ds-xa small { color: var(--chu-phu); font-variant-numeric: tabular-nums; }
+.rung-xa .chu-giai { font-size: 12px; }
+.rung-xa .chu-giai > div { display: flex; align-items: center; gap: 6px; }
+.rung-xa .chu-giai .hang-nut { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.rung-xa .trong { text-align: center; }

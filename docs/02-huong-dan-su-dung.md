@@ -35,11 +35,12 @@ Công cụ: chọn (xem thuộc tính), đo dài, đo diện tích, vẽ điểm
 
 ## 4a. Thanh công cụ
 Nhóm **Dự án**: Mới (Ctrl+N), Mở (Ctrl+O), Nhập tọa độ, Tọa độ từ ảnh (AI), Lưu (Ctrl+S — lần sau ghi lại đúng tệp đã chọn), Lưu thành (Ctrl+Shift+S), Đóng (hỏi lại).
-Nhóm **Xuất**: Xuất CAD, KML/KMZ, Google Earth, Tọa độ (Excel các lớp đang hiện), Chuyển hệ. Nhóm **Kiểm tra**: So sánh, Chồng lấn. Nhóm **Chuyên đề**: Bản đồ rừng.
+Nhóm **Xuất**: Xuất CAD, KML/KMZ, Google Earth, Tọa độ (Excel các lớp đang hiện), Chuyển hệ. Nhóm **Kiểm tra**: So sánh, Chồng lấn. Nhóm **Chuyên đề**: Rừng theo xã, Xử lý MapInfo.
 Các nhóm ngăn bằng vạch dọc (không ghi tên nhóm); màn hình hẹp thì nút thu gọn, không xuống dòng. Hoàn tác/Làm lại ở thanh công cụ bản đồ (cạnh các nút vẽ) và góc trái thanh trạng thái dưới cùng (Ctrl+Z / Ctrl+Y).
 
 ## 4b. Tọa độ từ ảnh (AI)
-Chụp màn hình bảng tọa độ (STT | X | Y), bấm "Tọa độ từ ảnh", dán (Ctrl+V), chọn tệp hoặc kéo thả (nhiều ảnh theo thứ tự trang) → "Bóc tách". AI chép nguyên số trên ảnh; phần mềm không sửa số, chỉ cảnh báo ô thiếu, điểm trùng, STT ngắt quãng, nghi đảo X/Y. Kiểm lại bảng rồi "Tiếp tục" → hộp Nhập bảng tọa độ: **tự chọn hệ** (tên hệ đọc được trên ảnh chỉ để tham khảo, phần mềm không tự áp) và kiểu "vùng" để nối thành vùng.
+Chụp màn hình bảng tọa độ (STT | X | Y), bấm "Tọa độ từ ảnh", thêm **nhiều ảnh** theo thứ tự trang: Ctrl+V nhiều lần, nút "Dán ảnh từ bộ nhớ tạm", "Chọn ảnh (nhiều tệp)…" hoặc kéo thả; đổi thứ tự bằng ↑/↓, bỏ từng ảnh hoặc "Bỏ hết ảnh" → "Bóc tách".
+Dịch vụ AI quá tải tạm thời (HTTP 429/500/502/503/504, "high demand"): phần mềm tự thử lại 3 lần (chờ 10, 25, 45 giây, có đếm ngược). Vẫn lỗi thì hiện nút **"Đọc bằng OCR trong máy"** (Tesseract, không gửi ảnh ra ngoài) — soát kỹ hơn vì OCR dễ nhầm số hơn AI. AI chép nguyên số trên ảnh; phần mềm không sửa số, chỉ cảnh báo ô thiếu, điểm trùng, STT ngắt quãng, nghi đảo X/Y. Kiểm lại bảng rồi "Tiếp tục" → hộp Nhập bảng tọa độ: **tự chọn hệ** (tên hệ đọc được trên ảnh chỉ để tham khảo, phần mềm không tự áp) và kiểu "vùng" để nối thành vùng.
 Cấu hình (mục "Cài đặt AI", lưu trong máy, không ghi vào tệp dự án):
 1. **Máy chủ Apps Script** dùng chung với phần mềm quản lý dự án đầu tư: dán URL Web App (`https://script.google.com/macros/s/…/exec`) và mã truy cập; khóa Gemini/Cloudflare nằm ở Script Properties của máy chủ (`GEMINI_API_KEY`, `CF_ACCOUNT_ID`, `CF_API_TOKEN`).
 2. **Gemini trực tiếp**: khóa API Gemini, model (mặc định `gemini-3.5-flash`).
@@ -54,7 +55,15 @@ Phạm vi: tất cả lớp, hai bản vẽ, các lớp chọn, trong cùng lớ
 Kết quả (phép toán hình học JSTS trên hệ làm việc): chồng lấn một phần (diện tích, tỷ lệ), nằm trọn trong, trùng ranh (chiều dài), chạm góc, đường cắt/đi qua vùng, điểm trùng/sát, khoảng cách nhỏ hơn dung sai.
 Bấm dòng kết quả để tô sáng và phóng tới; lọc theo loại; xuất Excel/PDF (kèm ảnh bản đồ).
 
-## 6a. Quản lý bản đồ rừng MapInfo (nút "Bản đồ rừng MapInfo")
+## 6a. Rừng theo xã (nút "Rừng theo xã")
+Bật ranh giới quy hoạch 3 loại rừng, hiện trạng rừng và ranh giới xã/phường theo từng xã, không cần xử lý MapInfo.
+1. Lần đầu: bấm "Nạp gói dữ liệu rừng (.gpmbrung)" và chọn gói do người quản lý dữ liệu gửi (gói không nằm trong bộ cài; lưu trong máy, lần sau không phải nạp lại).
+2. Chọn lớp cần hiện (Quy hoạch 3 loại rừng / Hiện trạng rừng / Ranh giới xã), gõ tên xã để lọc, tích vào xã → các lớp được thêm vào Bảng lớp và bản đồ phóng tới xã. Bỏ tích thì gỡ lớp của xã đó.
+3. Màu: QH — đặc dụng xanh đậm, phòng hộ xanh lam, sản xuất xanh nhạt, ngoài quy hoạch chỉ viền; HT — rừng tự nhiên, rừng trồng, chưa có rừng chỉ viền; cam = chờ kiểm tra mã. Chú giải và nguồn dữ liệu ở mục "Chú giải màu, nguồn dữ liệu".
+4. Tọa độ giữ nguyên VN-2000 KTT 104°00′ múi 3° như dữ liệu gốc; ranh xã dùng WGS-84. Gói chỉ có số hiệu lô, mã loại đất loại rừng, diện tích, phân loại — không có tên chủ rừng hay thông tin cá nhân.
+5. "Xóa dữ liệu khỏi máy" xóa gói đã nạp (hỏi lại trước khi xóa).
+
+## 6b. Quản lý bản đồ rừng MapInfo (nút "Xử lý MapInfo")
 Module xử lý bộ bản đồ rừng MapInfo (TAB native kèm DAT/MAP/ID/IND, WOR) — kể cả bảng toàn tỉnh hàng trăm nghìn lô.
 Tệp chỉ được đọc, không sửa; bảng thuộc tính đọc ở luồng nền, hình học đọc qua GDAL (luồng riêng) thẳng từ tệp gốc.
 

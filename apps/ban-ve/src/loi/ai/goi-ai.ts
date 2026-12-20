@@ -99,3 +99,8 @@ export async function anhTuTep(f: Blob): Promise<AnhGui & { url: string }> {
   for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode(...u8.subarray(i, i + 32768));
   return { mime: blob.type || "image/png", data: btoa(s), url: URL.createObjectURL(blob) };
 }
+
+/** Lỗi tạm thời của dịch vụ AI (quá tải, hết hạn mức theo phút) — nên tự thử lại sau ít giây. */
+export function laLoiTamThoi(thongDiep: string): boolean {
+  return /HTTP (429|500|502|503|504)\b|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand|overloaded|quá tải|try again later/i.test(thongDiep);
+}

@@ -36,6 +36,8 @@ export interface KieuHienThi {
   kieuNet: "lien" | "dut" | "cham";
   coKyHieu: number;
   hienNhan: boolean;
+  /** Tô màu theo giá trị một thuộc tính (vd. nhóm 3 loại rừng); giá trị không có trong bảng dùng `khac` hoặc `mau`. */
+  mauTheo?: { truong: string; bang: Record<string, string>; nhan?: Record<string, string>; khac?: string };
 }
 
 export type NguonLop = "bang" | "excel" | "txt" | "csv" | "nhap-tay" | "dgn" | "dxf" | "dwg" | "kml" | "kmz" | "mapinfo" | "shp" | "anh" | "geotiff" | "ve" | "ket-qua";

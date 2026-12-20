@@ -3,7 +3,8 @@
  * chuyển sang hộp "Nhập bảng tọa độ" (chọn thứ tự trục, hệ tọa độ, kiểu hình — mặc định điểm + vùng khép kín).
  */
 import { useEffect, useRef, useState } from "react";
-import { anhTuTep, bocTachToaDo, docCauHinhAi, kiemCauHinh, luuCauHinhAi } from "../loi/ai/goi-ai";
+import { anhTuTep, bocTachToaDo, docCauHinhAi, kiemCauHinh, laLoiTamThoi, luuCauHinhAi } from "../loi/ai/goi-ai";
+import { bangTuOcr } from "../loi/nhap/anh";
 import { bangTuKetQua, type AnhGui, type CachGoiAi, type CauHinhAi, type KetQuaBocTach } from "../loi/ai/toa-do-anh";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { laBanCai } from "../tai-xuong";
@@ -19,6 +20,12 @@ const TEN_CACH: Record<CachGoiAi, string> = {
   "may-chu": "Qua máy chủ Apps Script của phần mềm Quản lý dự án đầu tư (dùng chung khóa Gemini / Cloudflare đã khai báo ở đó)",
   gemini: "Gemini — khóa API riêng (Google AI Studio)",
   cloudflare: "Cloudflare Workers AI — Account ID + API Token riêng (bản cài)",
+};
+
+const doiCho = <T,>(ds: T[], i: number, j: number): T[] => {
+  const c = [...ds];
+  [c[i], c[j]] = [c[j]!, c[i]!];
+  return c;
 };
 
 export function HopAiToaDo(p: Props) {
@@ -44,6 +51,21 @@ export function HopAiToaDo(p: Props) {
     datKq(null);
   };
 
+  /** Nút "Dán ảnh": đọc ảnh trong bộ nhớ tạm (Clipboard API); máy/trình duyệt không cho đọc thì hướng dẫn dùng Ctrl+V. */
+  const danTuBoNho = async () => {
+    try {
+      const ds: Blob[] = [];
+      for (const muc of await navigator.clipboard.read()) {
+        const kieu = muc.types.find((t) => t.startsWith("image/"));
+        if (kieu) ds.push(await muc.getType(kieu));
+      }
+      if (!ds.length) return datLoi("Bộ nhớ tạm không có ảnh — chụp màn hình (Win+Shift+S) rồi bấm lại, hoặc Ctrl+V.");
+      await them(ds, "Ảnh dán");
+    } catch {
+      datLoi("Không đọc được bộ nhớ tạm bằng nút này — bấm Ctrl+V trong hộp thoại để dán ảnh.");
+    }
+  };
+
   useEffect(() => {
     const dan = (e: ClipboardEvent) => {
       const ds = [...(e.clipboardData?.items ?? [])].filter((i) => i.type.startsWith("image/")).map((i) => i.getAsFile()!).filter(Boolean);
@@ -56,17 +78,78 @@ export function HopAiToaDo(p: Props) {
   useEffect(() => () => anh.forEach((a) => URL.revokeObjectURL(a.url)), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loiCh = kiemCauHinh(ch);
+  const [trangThai, datTrangThai] = useState<string | null>(null);
+  const [goiYOcr, datGoiYOcr] = useState(false);
+  // Máy chủ AI quá tải (HTTP 503 "high demand") thường hết sau ít giây–ít phút: tự thử lại giãn cách, bấm Hủy để dừng.
+  const CHO_THU_LAI = [10, 25, 45];
+  const cho = (giay: number, tinHieu: AbortSignal, lan: number) =>
+    new Promise<void>((ok, loi) => {
+      let con = giay;
+      const tick = () => {
+        if (tinHieu.aborted) return loi(new DOMException("Đã hủy", "AbortError"));
+        if (con <= 0) return ok();
+        datTrangThai(`Máy chủ AI đang quá tải — tự thử lại lần ${lan + 1}/${CHO_THU_LAI.length + 1} sau ${con} giây… (Hủy để dừng)`);
+        con--;
+        setTimeout(tick, 1000);
+      };
+      tick();
+    });
   const chay = async () => {
     datDang(true);
     datLoi(null);
     datKq(null);
+    datGoiYOcr(false);
     huy.current = new AbortController();
+    const tinHieu = huy.current.signal;
     try {
       luuCauHinhAi(ch);
-      datKq(await bocTachToaDo(anh, ch, huy.current.signal));
+      for (let lan = 0; ; lan++) {
+        try {
+          datTrangThai(lan ? `Đang thử lại lần ${lan + 1}/${CHO_THU_LAI.length + 1}…` : null);
+          datKq(await bocTachToaDo(anh, ch, tinHieu));
+          break;
+        } catch (e) {
+          const tl = thongDiepLoi(e);
+          if ((e as Error).name === "AbortError" || !laLoiTamThoi(tl) || lan >= CHO_THU_LAI.length) throw e;
+          await cho(CHO_THU_LAI[lan]!, tinHieu, lan + 1);
+        }
+      }
     } catch (e) {
-      datLoi((e as Error).name === "AbortError" ? "Đã hủy." : thongDiepLoi(e));
+      const tl = thongDiepLoi(e);
+      datLoi((e as Error).name === "AbortError" ? "Đã hủy." : laLoiTamThoi(tl) ? `Máy chủ AI vẫn quá tải sau ${CHO_THU_LAI.length + 1} lần thử — thử lại sau ít phút, đổi cách gọi AI, hoặc đọc bằng OCR trong máy. (${tl.slice(0, 160)})` : tl);
+      if ((e as Error).name !== "AbortError") datGoiYOcr(true);
     } finally {
+      datTrangThai(null);
+      datDang(false);
+    }
+  };
+  /** Dự phòng không cần mạng: nhận dạng chữ Tesseract (tiếng Việt) ngay trong máy, ghép các ảnh theo thứ tự. */
+  const docOcr = async () => {
+    datDang(true);
+    datLoi(null);
+    try {
+      const { createWorker, OEM } = await import("tesseract.js");
+      const goc = new URL("./ocr/", document.baseURI).href;
+      const w = await createWorker("vie", OEM.LSTM_ONLY, {
+        workerPath: `${goc}worker.min.js`, corePath: goc.replace(/\/$/, ""), langPath: goc.replace(/\/$/, ""), gzip: true, workerBlobURL: false, cacheMethod: "none",
+        logger: (m: { status: string; progress: number }) => datTrangThai(`OCR trong máy: ${m.status} ${(m.progress * 100).toFixed(0)}%`),
+      });
+      const bang: string[][] = [["Tên điểm", "X", "Y"]];
+      let boQua = 0;
+      for (const [i, a] of anh.entries()) {
+        datTrangThai(`OCR trong máy: ảnh ${i + 1}/${anh.length}…`);
+        const r = await w.recognize(a.url);
+        const b = bangTuOcr(r.data.text);
+        bang.push(...(b.bang.slice(1) as string[][]));
+        boQua += b.soDongBoQua;
+      }
+      await w.terminate();
+      if (bang.length < 2) throw new Error("OCR không tìm thấy dòng nào có số tọa độ — chụp ảnh rõ hơn (phóng to bảng trước khi chụp).");
+      p.onBang(bang, `Nhận dạng chữ trong máy (Tesseract, tiếng Việt) từ ${anh.length} ảnh — ${bang.length - 1} dòng có số, bỏ ${boQua} dòng.\nOCR dễ đọc sai chữ số (dấu phẩy, số 1/7, 0/8): PHẢI đối chiếu từng dòng với ảnh gốc trước khi dùng.`, "Tọa độ từ ảnh (OCR)");
+    } catch (e) {
+      datLoi(`Lỗi OCR: ${thongDiepLoi(e)}`);
+    } finally {
+      datTrangThai(null);
       datDang(false);
     }
   };
@@ -88,7 +171,9 @@ export function HopAiToaDo(p: Props) {
   return (
     <Hop tieuDe="Tọa độ từ ảnh (AI)" rong={940} onDong={() => (huy.current?.abort(), p.onDong())}
       chan={<>
+        {trangThai && <span className="chu-phu" data-trang-thai="ai"><span className="quay" aria-hidden /> {trangThai}</span>}
         {loi && <span className="loi" data-loi="ai">{loi}</span>}
+        {goiYOcr && !dang && anh.length > 0 && <button onClick={() => void docOcr()} data-nut="ai-ocr" title="Không cần mạng; độ chính xác thấp hơn AI — phải soát lại">Đọc bằng OCR trong máy</button>}
         <button onClick={() => (huy.current?.abort(), p.onDong())}>Đóng</button>
         {dang && <button onClick={() => huy.current?.abort()}>Hủy</button>}
         {!kq ? (
@@ -100,14 +185,21 @@ export function HopAiToaDo(p: Props) {
       <div className="luoi-2 ai-toa-do" onDragOver={(e) => e.preventDefault()} onDrop={(e) => (e.preventDefault(), e.stopPropagation(), void them([...e.dataTransfer.files], "Ảnh"))}>
         <div className="cot">
           <fieldset>
-            <legend>Ảnh bảng tọa độ ({anh.length})</legend>
-            <p className="chu-phu">Chụp màn hình vùng bảng tọa độ rồi bấm <b>Ctrl+V</b> ở đây, hoặc chọn/kéo thả tệp ảnh. Bảng dài chụp nhiều ảnh: thêm theo thứ tự, AI ghép nối tiếp.</p>
-            <label className="nut-tep">Chọn ảnh…<input type="file" accept="image/*" multiple onChange={(e) => (void them([...(e.target.files ?? [])], "Ảnh"), (e.target.value = ""))} data-truong="ai-anh" /></label>
+            <legend>Ảnh bảng tọa độ ({anh.length}) — thêm được nhiều ảnh</legend>
+            <p className="chu-phu">Chụp màn hình vùng bảng tọa độ rồi bấm <b>Ctrl+V</b> ở đây — mỗi lần dán thêm một ảnh. Bảng dài (nhiều trang) thì chụp từng phần, dán lần lượt theo thứ tự; AI ghép nối tiếp các ảnh. Cũng có thể chọn nhiều tệp một lúc hoặc kéo thả.</p>
+            <div className="hang-nut">
+              <button className="nho" onClick={() => void danTuBoNho()} data-nut="ai-dan">Dán ảnh từ bộ nhớ tạm</button>
+              <label className="nut-tep">Chọn ảnh (nhiều tệp)…<input type="file" accept="image/*" multiple onChange={(e) => (void them([...(e.target.files ?? [])], "Ảnh"), (e.target.value = ""))} data-truong="ai-anh" /></label>
+              {anh.length > 1 && <button className="nho" onClick={() => (anh.forEach((a) => URL.revokeObjectURL(a.url)), datAnh([]), datKq(null))}>Bỏ hết ảnh</button>}
+            </div>
             <div className="ds-anh">
               {anh.map((a, i) => (
                 <figure key={a.url}>
                   <img src={a.url} alt={a.ten} />
-                  <figcaption>{i + 1}. {a.ten} <button className="nho" onClick={() => (URL.revokeObjectURL(a.url), datAnh(anh.filter((x) => x !== a)), datKq(null))} aria-label={`Bỏ ảnh ${i + 1}`}>×</button></figcaption>
+                  <figcaption>{i + 1}. {a.ten}
+                    {anh.length > 1 && <button className="nho" disabled={i === 0} onClick={() => (datAnh(doiCho(anh, i, i - 1)), datKq(null))} aria-label={`Đưa ảnh ${i + 1} lên trước`} title="Lên trước">↑</button>}
+                    {anh.length > 1 && <button className="nho" disabled={i === anh.length - 1} onClick={() => (datAnh(doiCho(anh, i, i + 1)), datKq(null))} aria-label={`Đưa ảnh ${i + 1} xuống sau`} title="Xuống sau">↓</button>}
+                    <button className="nho" onClick={() => (URL.revokeObjectURL(a.url), datAnh(anh.filter((x) => x !== a)), datKq(null))} aria-label={`Bỏ ảnh ${i + 1}`}>×</button></figcaption>
                 </figure>
               ))}
             </div>

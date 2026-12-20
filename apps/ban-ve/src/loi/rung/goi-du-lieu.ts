@@ -1,0 +1,233 @@
+/**
+ * Gói dữ liệu rừng theo xã (.gpmbrung) — dựng sẵn một lần từ bản đồ rừng MapInfo toàn tỉnh, nạp vào phần mềm bằng một nút,
+ * sau đó bật/tắt từng xã (lớp Quy hoạch 3 loại rừng, lớp Hiện trạng rừng, ranh xã).
+ *
+ * Tệp .gpmbrung là ZIP (không nén lại): `chi-muc.json` + `xa/<ma>.bin` (mỗi xã một khối đã nén deflate).
+ * Khối xã sau khi giải nén: "GRX1" | u32 độ dài JSON | JSON thuộc tính (theo cột) | dòng varint hình học.
+ * Hình học: tọa độ bản đồ rừng gốc nằm đúng lưới 1 cm (kiểm từng điểm khi dựng gói — lệch là dừng), nên lưu số nguyên
+ * cm, hiệu số liên tiếp, zigzag-varint: giải mã ra đúng giá trị gốc (n/100), không đơn giản hóa hình.
+ * Thuộc tính: CHỈ các trường trong `TRUONG_GIU` (số hiệu lô, loại đất loại rừng, mã quy hoạch, diện tích…) —
+ * không có tên chủ rừng, người nhận khoán, ngày sinh hay thông tin cá nhân nào khác.
+ */
+import { deflateSync, inflateSync, unzipSync, zipSync } from "fflate";
+import type { DoiTuong, ToaDo } from "../kieu";
+import type { HeToaDo } from "../he-toa-do";
+
+/** Trường được giữ trong gói (danh sách cho phép; trường nào không có ở đây thì không vào gói). */
+export const TRUONG_GIU = [
+  "nguon_stt", "tk", "khoanh", "lo_rs", "ddanh", "dtich", "MALDLR_23", "LDLR_23", "namtr", "captuoi",
+  "MALR3_QD326", "malr3_QD3248", "nhom_3lr", "nhom_hien_trang", "xa", "huyen", "ty_le_ngoai_dv",
+] as const;
+
+export const NHOM_QUY_HOACH: Record<string, { nhan: string; mau: string }> = {
+  A1: { nhan: "Rừng đặc dụng", mau: "#1b5e20" },
+  A2: { nhan: "Rừng phòng hộ", mau: "#1565c0" },
+  A3: { nhan: "Rừng sản xuất", mau: "#9ccc65" },
+  NGOAI_QH: { nhan: "Ngoài quy hoạch 3 loại rừng (chỉ vẽ viền)", mau: "none" },
+  CHO_KIEM_TRA: { nhan: "Chưa xác định (chờ kiểm tra)", mau: "#ff9800" },
+};
+export const NHOM_HIEN_TRANG: Record<string, { nhan: string; mau: string }> = {
+  B1: { nhan: "Rừng tự nhiên", mau: "#2e7d32" },
+  B2: { nhan: "Rừng trồng", mau: "#c6e43a" },
+  CHUA_CO_RUNG: { nhan: "Chưa có rừng / đất khác (chỉ vẽ viền)", mau: "none" },
+  CHO_KIEM_TRA: { nhan: "Chưa xác định (chờ kiểm tra)", mau: "#ffb74d" },
+};
+
+export interface XaTrongGoi {
+  ma: string;
+  ten: string;
+  soLo: number;
+  /** ha, cộng trường diện tích của bảng gốc */
+  dienTich: number;
+  tep: string;
+  /** [E min, N min, E max, N max] theo hệ của gói */
+  khung: [number, number, number, number];
+}
+
+export interface ChiMucGoiRung {
+  loai: "du-lieu-rung-theo-xa";
+  phienBan: 1;
+  ngayTao: string;
+  nguon: { tep: string; soBanGhi: number; ngayTach?: string };
+  he: HeToaDo;
+  moTaHe: string;
+  canCuPhanNhom: string;
+  quyTacGan: string;
+  truong: string[];
+  xa: XaTrongGoi[];
+  ghiChu: string[];
+}
+
+export interface LoRung {
+  /** các phần của lô (đa vùng); mỗi phần: vành ngoài + lỗ, mỗi vành giữ nguyên số điểm như nguồn */
+  phan: ToaDo[][][];
+  thuocTinh: Record<string, string | number>;
+}
+
+const CHU_KY = [0x47, 0x52, 0x58, 0x31]; // "GRX1"
+
+class Ghi {
+  b = new Uint8Array(1 << 16);
+  n = 0;
+  dam(k: number) {
+    if (this.n + k <= this.b.length) return;
+    let m = this.b.length * 2;
+    while (m < this.n + k) m *= 2;
+    const c = new Uint8Array(m);
+    c.set(this.b.subarray(0, this.n));
+    this.b = c;
+  }
+  uv(v: number) {
+    this.dam(10);
+    while (v >= 0x80) {
+      this.b[this.n++] = (v % 0x80) | 0x80;
+      v = Math.floor(v / 0x80);
+    }
+    this.b[this.n++] = v;
+  }
+  sv(v: number) {
+    this.uv(v < 0 ? -2 * v - 1 : 2 * v);
+  }
+  byte(u8: Uint8Array) {
+    this.dam(u8.length);
+    this.b.set(u8, this.n);
+    this.n += u8.length;
+  }
+}
+
+/** Đổi tọa độ (m) sang số nguyên cm; ném lỗi nếu điểm không nằm đúng lưới 1 cm (để không âm thầm làm tròn). */
+export function sangCm(v: number): number {
+  const n = Math.round(v * 100);
+  if (n / 100 !== v) throw new Error(`Tọa độ ${v} không nằm đúng lưới 1 cm — không đóng gói để tránh làm tròn số liệu gốc.`);
+  return n;
+}
+
+/** Mã hóa các lô của một xã → khối đã nén. */
+export function maHoaXa(dsLo: LoRung[], truong: string[]): Uint8Array {
+  const cot: Record<string, (string | number | null)[]> = {};
+  for (const t of truong) cot[t] = dsLo.map((l) => (l.thuocTinh[t] ?? null) as string | number | null);
+  const json = new TextEncoder().encode(JSON.stringify({ soLo: dsLo.length, truong, cot }));
+  const g = new Ghi();
+  g.byte(Uint8Array.from(CHU_KY));
+  g.byte(new Uint8Array(new Uint32Array([json.length]).buffer));
+  g.byte(json);
+  let px = 0, py = 0;
+  for (const l of dsLo) {
+    g.uv(l.phan.length);
+    for (const vanh of l.phan) {
+      g.uv(vanh.length);
+      for (const r of vanh) {
+        g.uv(r.length);
+        for (const [x, y] of r) {
+          const cx = sangCm(x), cy = sangCm(y);
+          g.sv(cx - px);
+          g.sv(cy - py);
+          px = cx;
+          py = cy;
+        }
+      }
+    }
+  }
+  return deflateSync(g.b.subarray(0, g.n), { level: 6 });
+}
+
+/** Giải mã khối xã → các lô. */
+export function giaiMaXa(khoi: Uint8Array): LoRung[] {
+  const b = inflateSync(khoi);
+  if (CHU_KY.some((c, i) => b[i] !== c)) throw new Error("Khối dữ liệu xã không đúng định dạng (thiếu chữ ký GRX1).");
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const dai = dv.getUint32(4, true);
+  const { soLo, truong, cot } = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + dai))) as { soLo: number; truong: string[]; cot: Record<string, (string | number | null)[]> };
+  let p = 8 + dai;
+  const uv = () => {
+    let v = 0, nhan = 1, c: number;
+    do {
+      c = b[p++]!;
+      v += (c & 0x7f) * nhan;
+      nhan *= 0x80;
+    } while (c & 0x80);
+    return v;
+  };
+  const sv = () => {
+    const u = uv();
+    return u % 2 ? -(u + 1) / 2 : u / 2;
+  };
+  let px = 0, py = 0;
+  const ra: LoRung[] = [];
+  for (let i = 0; i < soLo; i++) {
+    const phan: ToaDo[][][] = [];
+    const np = uv();
+    for (let a = 0; a < np; a++) {
+      const vanh: ToaDo[][] = [];
+      const nv = uv();
+      for (let v = 0; v < nv; v++) {
+        const n = uv();
+        const r: ToaDo[] = new Array(n);
+        for (let k = 0; k < n; k++) {
+          px += sv();
+          py += sv();
+          r[k] = [px / 100, py / 100];
+        }
+        vanh.push(r);
+      }
+      phan.push(vanh);
+    }
+    const thuocTinh: Record<string, string | number> = {};
+    for (const t of truong) {
+      const v = cot[t]![i];
+      if (v !== null && v !== undefined) thuocTinh[t] = v;
+    }
+    ra.push({ phan, thuocTinh });
+  }
+  if (p !== b.length) throw new Error("Khối dữ liệu xã thừa/thiếu byte — gói có thể bị hỏng.");
+  return ra;
+}
+
+/** Bỏ điểm cuối lặp điểm đầu (quy ước DoiTuong vùng). */
+const boLap = (r: ToaDo[]): ToaDo[] => (r.length > 1 && r[0]![0] === r[r.length - 1]![0] && r[0]![1] === r[r.length - 1]![1] ? r.slice(0, -1) : r);
+
+/** Lô → đối tượng vùng của phần mềm (mỗi phần của đa vùng một đối tượng, cùng thuộc tính). */
+export function loSangDoiTuong(dsLo: LoRung[], tienTo: string): DoiTuong[] {
+  const ra: DoiTuong[] = [];
+  dsLo.forEach((l, i) => {
+    const nhan = [l.thuocTinh.tk, l.thuocTinh.khoanh, l.thuocTinh.lo_rs].filter((v) => v !== undefined && v !== "").join("/");
+    l.phan.forEach((vanh, j) => {
+      if (!vanh[0] || vanh[0].length < 3) return;
+      ra.push({
+        id: `${tienTo}-${i}${l.phan.length > 1 ? `-${j}` : ""}`,
+        loai: "vung",
+        toaDo: boLap(vanh[0]),
+        ...(vanh.length > 1 ? { lo: vanh.slice(1).map(boLap) } : {}),
+        thuocTinh: { ...l.thuocTinh },
+        ...(nhan ? { nhan } : {}),
+      });
+    });
+  });
+  return ra;
+}
+
+/** Đóng gói: chỉ mục + khối từng xã → bytes .gpmbrung (ZIP lưu thẳng, khối đã nén sẵn). */
+export function dongGoi(chiMuc: ChiMucGoiRung, khoi: Record<string, Uint8Array>): Uint8Array {
+  const tep: Record<string, [Uint8Array, { level: 0 }]> = { "chi-muc.json": [new TextEncoder().encode(JSON.stringify(chiMuc, null, 1)), { level: 0 }] };
+  for (const [ten, b] of Object.entries(khoi)) tep[ten] = [b, { level: 0 }];
+  return zipSync(tep);
+}
+
+/** Mở gói .gpmbrung → chỉ mục + khối từng xã (chưa giải mã). Kiểm định dạng và đủ tệp. */
+export function moGoi(u8: Uint8Array): { chiMuc: ChiMucGoiRung; khoi: Record<string, Uint8Array> } {
+  let t: Record<string, Uint8Array>;
+  try {
+    t = unzipSync(u8);
+  } catch {
+    throw new Error("Tệp không phải gói dữ liệu rừng .gpmbrung (không đọc được ZIP).");
+  }
+  const cm = t["chi-muc.json"];
+  if (!cm) throw new Error("Gói thiếu chi-muc.json.");
+  const chiMuc = JSON.parse(new TextDecoder().decode(cm)) as ChiMucGoiRung;
+  if (chiMuc.loai !== "du-lieu-rung-theo-xa") throw new Error("chi-muc.json không phải gói dữ liệu rừng theo xã.");
+  const thieu = chiMuc.xa.filter((x) => !t[x.tep]).map((x) => x.ten);
+  if (thieu.length) throw new Error(`Gói thiếu dữ liệu của ${thieu.length} xã: ${thieu.slice(0, 5).join(", ")}…`);
+  const khoi: Record<string, Uint8Array> = {};
+  for (const x of chiMuc.xa) khoi[x.ma] = t[x.tep]!;
+  return { chiMuc, khoi };
+}
