@@ -17,7 +17,7 @@ npm -w @gpmb/ban-ve run mau
 ## Quy ước
 - Xử lý nghiệp vụ đặt ở `src/loi/` (thuần, có kiểm thử); giao diện chỉ gọi vào. Mọi xuất tệp qua `taiXuong` (`src/tai-xuong.ts`): bản cài mở hộp thoại lưu của Windows, bản trình duyệt tải về.
 - Báo lỗi dùng `thongDiepLoi` (`src/loi/thong-diep-loi.ts`): lệnh Tauri trả lỗi dạng chuỗi, `(e as Error).message` cho `undefined`.
-- DWG ghi bằng `@node-projects/acad-ts` (`src/loi/xuat/dwg.ts`), không cần ODA; mở DWG vẫn qua ODA.
+- DWG ghi bằng `@node-projects/acad-ts` (`src/loi/xuat/dwg.ts`), không cần ODA; mở DWG đọc bằng acad-ts (`src/loi/nhap/dwg.ts`) rồi qua bộ đọc DXF. acad-ts dựa vào tên lớp JS → `vite.config.ts` đặt `esbuild.keepNames` (thiếu sẽ lỗi "… is not a DXF subclass" ở bản dựng).
 - AI: `src/loi/ai/` (yêu cầu, đọc trả lời, cảnh báo); khóa chỉ lưu localStorage `bvtd-cau-hinh-ai`, không đưa vào kho/tệp dự án. Cloudflare gọi qua lệnh Rust `goi_cloudflare_ai` (reqwest, API Cloudflare không có CORS).
 - Không sửa tọa độ gốc trong lớp; thao tác đổi dữ liệu đi qua `capNhat`/`suaLop` (ghi nhật ký, hoàn tác được).
 - Không thêm giá trị mặc định cho hệ tọa độ/kinh tuyến trục; chỉ thêm tỉnh vào `KTT_THAM_KHAO` (`src/loi/he-toa-do.ts`) khi đã đối chiếu văn bản (Thông tư 973/2001/TT-TCĐC) và ghi căn cứ.

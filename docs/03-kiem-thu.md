@@ -1,6 +1,6 @@
 # Kiểm thử
 
-## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 110 kiểm thử
+## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 114 kiểm thử (+5 tệp mẫu AutoCAD khi đặt `BVTD_DWG_MAU`)
 | Tệp | Nội dung |
 |---|---|
 | he-toa-do.test.ts | VN-2000 ↔ WGS-84 (7 tham số QĐ 05/2007), UTM, khứ hồi, chuỗi PROJ |
@@ -10,6 +10,7 @@
 | xuat-cad.test.ts | DXF/DGN ghi rồi đọc lại bằng packages/gis (tọa độ, điểm, chữ, Level), gán nhãn từ chữ |
 | chong-lan.test.ts | 20 tình huống hình học: chồng một phần, nằm trong, trùng ranh 60,00 m, chạm góc, cắt, điểm sát, khác hệ |
 | xuat-cad.test.ts (DWG) | DWG 2018/2007/2004/2000 ghi rồi đọc lại bằng acad-ts: đầu tệp, lớp, màu, DASHED, vùng đóng 250 đỉnh, điểm, chữ |
+| xuat-cad.test.ts (mở DWG) | DWG 2018/2004/2000 do phần mềm ghi → `nhapTep` đọc lại đúng tọa độ; tệp giả đuôi .dwg báo lỗi; tệp mẫu AutoCAD thật khi đặt `BVTD_DWG_MAU` |
 | o-du-phong.test.ts, wayback.test.ts | Ô ảnh cha khi phóng sâu, nhận ô xám Esri; cấu hình Wayback, ô tại điểm, mức siêu dữ liệu |
 | ai-toa-do.test.ts | Đọc trả lời AI (Gemini/Apps Script/Cloudflare), cảnh báo thiếu/trùng/ngắt STT/đảo trục, không đổi số |
 | bao-cao.test.ts, du-an.test.ts | Excel/PDF, tệp dự án, hoàn tác |

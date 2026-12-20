@@ -164,3 +164,37 @@ describe("DWG ghi trực tiếp (acad-ts)", () => {
     expect(chu).toContain(ban >= "2007" ? "Mốc 2" : "M\\U+1ED1c 2");
   });
 });
+
+describe("Mở DWG trực tiếp (không cần ODA)", () => {
+  it.each(["2018", "2004", "2000"] as const)("DWG %s do phần mềm ghi → nhapTep đọc lại đúng tọa độ, vùng, chữ", async (ban) => {
+    const { nhapTep } = await import("../src/loi/nhap/tep");
+    const kq = await nhapTep("thu.dwg", ghiDwg(lop, { soThapPhan: 3 }, ban));
+    expect(kq.dang).toBe("cad");
+    if (kq.dang !== "cad") return;
+    expect(kq.nguon).toBe("dwg");
+    expect(kq.kq.canhBao[0]).toMatch(/Đọc trực tiếp DWG/);
+    const ds = kq.kq.doiTuong;
+    const v = ds.find((d) => d.loai === "vung" && (d.toaDo as ToaDo[]).length <= vung.length + 1);
+    expect(v).toBeTruthy();
+    expect((v!.toaDo as ToaDo[]).slice(0, vung.length).map(([x, y]) => [x, y])).toEqual(vung.map(([x, y]) => [x, y]));
+    const duong = ds.filter((d) => d.loai === "duong").find((d) => (d.toaDo as ToaDo[]).length === 250);
+    expect((duong!.toaDo as ToaDo[])[7]![1]).toBe(nhieuDinh[7]![1]);
+    expect(ds.some((d) => d.loai === "chu" && d.nhan === "Mốc 2")).toBe(true);
+  });
+
+  it("tệp đuôi .dwg nhưng không phải DWG → báo lỗi rõ ràng", async () => {
+    const { nhapTep } = await import("../src/loi/nhap/tep");
+    await expect(nhapTep("gia.dwg", new TextEncoder().encode("không phải dwg"))).rejects.toThrow(/không phải DWG/);
+  });
+
+  // Tệp mẫu AutoCAD thật (ACadSharp/samples, MIT) — chỉ chạy khi có biến môi trường trỏ tới thư mục chứa sample_AC10xx.dwg.
+  const thuMuc = process.env.BVTD_DWG_MAU;
+  it.skipIf(!thuMuc).each(["AC1015", "AC1018", "AC1024", "AC1027", "AC1032"])("tệp mẫu AutoCAD %s", async (ma) => {
+    const { readFileSync } = await import("node:fs");
+    const { nhapTep } = await import("../src/loi/nhap/tep");
+    const kq = await nhapTep(`sample_${ma}.dwg`, new Uint8Array(readFileSync(`${thuMuc}/sample_${ma}.dwg`)));
+    if (kq.dang !== "cad") throw new Error("không phải cad");
+    expect(kq.kq.doiTuong.length).toBeGreaterThan(90);
+    expect(kq.kq.canhBao.join(" ")).toMatch(/Bỏ qua phần tử chưa hỗ trợ/);
+  });
+});

@@ -6,7 +6,7 @@ chồng ghép lên ảnh vệ tinh 2D/địa cầu 3D, so sánh – kiểm tra c
 
 | Tài liệu | Nội dung |
 |---|---|
-| [01-cai-dat.md](01-cai-dat.md) | Cài đặt, ODA File Converter (DWG), chạy từ mã nguồn |
+| [01-cai-dat.md](01-cai-dat.md) | Cài đặt, DWG, chạy từ mã nguồn |
 | [02-huong-dan-su-dung.md](02-huong-dan-su-dung.md) | Hướng dẫn theo từng chức năng |
 | [03-kiem-thu.md](03-kiem-thu.md) | Đã kiểm thử gì, bằng cách nào; dữ liệu mẫu |
 | [04-bao-tri.md](04-bao-tri.md) | Cấu trúc mã, thêm định dạng, nâng phiên bản, lưu ý Tauri |
@@ -44,7 +44,7 @@ Mọi xử lý chạy trên máy; chỉ nền bản đồ (Esri/OSM) cần Inter
 |---|---|
 | Nhập CSV/TXT/Excel/dán, ảnh GeoTIFF/world file/TAB ảnh, nắn ảnh bằng điểm khống chế, EXIF GPS, OCR bảng tọa độ | Đã chạy, đã kiểm thử tự động |
 | Mở DGN V7/V8, DXF; MapInfo MIF/MID, TAB gốc (kèm MAP/DAT/ID); SHP, GPKG, GeoJSON | Đã chạy, đã kiểm thử (đối chiếu diện tích với GDAL/pyogrio) |
-| Mở DWG | Cần cài ODA File Converter (miễn phí) — chỉ chạy trong bản cài Windows; chưa chạy thử với ODA thật |
+| Mở DWG | Đọc trực tiếp AutoCAD 2000–2018 (acad-ts), không cần ODA, cả bản trình duyệt. Đã kiểm: 5 tệp mẫu AutoCAD (ACadSharp, AC1015–AC1032) và 1 tệp DWG thật của người dùng — khớp LibreDWG từng đỉnh (lệch < 1e-9 m). Phần tử chưa hỗ trợ (HATCH, DIMENSION, SPLINE, khối INSERT phức tạp…) bị bỏ qua và liệt kê trong ghi chú |
 | Xuất DXF R12, DGN V7 2D | Đã kiểm thử đọc lại bằng packages/gis và GDAL/OGR; **chưa mở thử trong MicroStation/AutoCAD** |
 | Xuất DWG | Ghi trực tiếp bằng thư viện acad-ts (MIT), AutoCAD 2000–2018; đã kiểm đọc lại bằng acad-ts và LibreDWG `dwgread` (lớp, màu, tọa độ, vùng đóng, chữ tiếng Việt); **chưa mở thử trong AutoCAD** |
 | Xuất KML/KMZ | Đã kiểm thử cấu trúc, đọc lại; **chưa mở thử trong Google Earth Pro** |

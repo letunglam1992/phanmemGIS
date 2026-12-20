@@ -78,5 +78,7 @@ export default defineConfig({
   worker: { format: "es" },
   clearScreen: false,
   server: { port: 5183, strictPort: true, fs: { allow: ["../.."] } },
+  // acad-ts (đọc DWG) dùng tên lớp (constructor.name) để ghi DXF — giữ tên lớp khi nén mã, nếu không sẽ lỗi "… is not a DXF subclass".
+  esbuild: { keepNames: true },
   build: { target: "es2022", chunkSizeWarningLimit: 8000 },
 });

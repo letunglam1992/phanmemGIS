@@ -23,7 +23,7 @@ import { hamDoi, laHeDiaLy, tenHe, WGS84, type HeToaDo } from "../loi/he-toa-do"
 import { ghiKmz } from "../loi/xuat/kml";
 import { doiHeDoiTuong } from "../loi/phan-tich/chuan-bi";
 import { taoId, taoLop, type DuAn, type LopDuLieu, type NguonLop, type ToaDo } from "../loi/kieu";
-import { chuyenDwg, ghiLaiTep, laBanCai, moBangUngDung, taiXuong } from "../tai-xuong";
+import { ghiLaiTep, laBanCai, moBangUngDung, taiXuong } from "../tai-xuong";
 import { BieuTuong } from "./BieuTuong";
 import { goiNen, huyViecNen } from "../nen/may-nen";
 import { HopRung } from "./HopRung";
@@ -185,20 +185,6 @@ export function UngDung() {
       datDang(`Đang đọc ${files.length} tệp…`);
       try {
         const vao: { ten: string; u8: Uint8Array; nguon: unknown }[] = await Promise.all(files.map(async (f) => ({ ten: f.name, u8: new Uint8Array(await f.arrayBuffer()) as Uint8Array, nguon: f as unknown })));
-        // DWG: chỉ bản cài Windows, chuyển sang DXF bằng ODA File Converter rồi đọc như DXF.
-        for (const t of vao) {
-          if (!/\.dwg$/i.test(t.ten)) continue;
-          if (!laBanCai()) continue;
-          datDang(`Đang chuyển ${t.ten} sang DXF bằng ODA File Converter…`);
-          try {
-            t.u8 = await chuyenDwg(t.u8, t.ten, "dwg-sang-dxf");
-            ghiNhatKy("thong-tin", `Đã chuyển ${t.ten} sang DXF (ODA File Converter) để đọc.`);
-            t.ten = t.ten.replace(/\.dwg$/i, ".dxf");
-          } catch (e) {
-            bao("loi", `${t.ten}: ${thongDiepLoi(e)}`);
-            t.u8 = new Uint8Array();
-          }
-        }
         const can = vao.filter((t) => t.u8.length);
         const canGdal = can.some((t) => /\.(tab|shp|gpkg|geojson)$/i.test(t.ten));
         if (canGdal) datDang("Đang nạp GDAL (WebAssembly ~40 MB, lần đầu vài giây) để đọc MapInfo TAB / Shapefile…");
@@ -207,7 +193,7 @@ export function UngDung() {
         const r = await nhapNhomTep(can, layGdalTrinhDuyet, (ten, u8) => goiNen("nhapTep", [ten, u8], u8.byteOffset === 0 && u8.byteLength === u8.buffer.byteLength ? [u8.buffer as ArrayBuffer] : []));
         r.loi.forEach((l) => bao("loi", `${l.ten}: ${l.loi}`));
         if (r.loi.length) datHop({ loai: "thong-bao", tieuDe: "Không mở được một số tệp", noiDung: r.loi.map((l) => `${l.ten}: ${l.loi}`) });
-        datHangDoi((h) => [...h, ...r.ketQua.map((k) => (k.dang === "cad" && /\.dxf$/i.test(k.tenTep) && files.some((f) => f.name.toLowerCase() === k.tenTep.replace(/\.dxf$/i, ".dwg").toLowerCase()) ? { ...k, nguon: "dwg" as never } : k))]);
+        datHangDoi((h) => [...h, ...r.ketQua]);
       } catch (e) {
         bao("loi", e instanceof LoiNhap ? e.message : `Lỗi đọc tệp: ${thongDiepLoi(e)}`);
       } finally {
@@ -506,6 +492,10 @@ export function UngDung() {
               ).map(([c, b, t]) => (
                 <button key={c} className={`nut-vuong${cheDo === c ? " chon" : ""}`} onClick={() => (datCheDo(c), datKetQuaDo(null))} title={t} aria-label={t} disabled={la3d && c !== "chon"} data-che-do={c}><BieuTuong ten={b} co={18} /></button>
               ))}
+            </div>
+            <div className="nhom-nho" role="group" aria-label="Hoàn tác">
+              <button className="nut-vuong" onClick={kho.hoanTac} disabled={!kho.coHoanTac} title={kho.buocHoanTac ? `Hoàn tác: ${kho.buocHoanTac} (Ctrl+Z)` : "Hoàn tác (Ctrl+Z)"} aria-label="Hoàn tác" data-nut="hoan-tac-bd"><BieuTuong ten="hoanTac" co={18} /></button>
+              <button className="nut-vuong" onClick={kho.lamLai} disabled={!kho.coLamLai} title={kho.buocLamLai ? `Làm lại: ${kho.buocLamLai} (Ctrl+Y)` : "Làm lại (Ctrl+Y)"} aria-label="Làm lại" data-nut="lam-lai-bd"><BieuTuong ten="lamLai" co={18} /></button>
             </div>
             <div className="nhom-nho">
               <select value={nen} onChange={(e) => datNen(e.target.value as NenBanDo)} aria-label="Bản đồ nền" data-truong="nen">

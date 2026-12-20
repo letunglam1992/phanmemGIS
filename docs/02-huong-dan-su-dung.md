@@ -11,7 +11,7 @@ Tham số chuyển VN-2000 ↔ WGS-84: mặc định 7 tham số theo Quyết đ
 | Loại | Cách mở | Ghi chú |
 |---|---|---|
 | DGN (V7/V8), DXF | Mở tệp → khai báo hệ tọa độ của bản vẽ | Bản vẽ CAD không lưu hệ; phải khai báo mới đưa lên ảnh vệ tinh được. Có thể tách lớp theo Level/Layer, bỏ chữ |
-| DWG | Mở tệp (bản cài, cần ODA File Converter) | Phần mềm chuyển DWG → DXF tạm rồi đọc |
+| DWG | Mở tệp AutoCAD 2000–2018 (không cần ODA) | Đọc trực tiếp bằng acad-ts, chuyển sang DXF trong bộ nhớ rồi đọc như DXF; phần tử chưa hỗ trợ (HATCH, DIMENSION, SPLINE…) được liệt kê trong ghi chú |
 | KML/KMZ | Mở tệp | Luôn là WGS-84 |
 | MapInfo TAB (bản đồ rừng…) | **Chọn cùng lúc** `.tab`, `.map`, `.dat`, `.id` (và `.ind` nếu có) | Hệ tọa độ đọc từ CoordSys, có thể sửa; chọn bảng mã chữ (UTF-8, TCVN3, Windows-1258) và xem trước tên thuộc tính; chọn cột làm nhãn |
 | MapInfo MIF/MID | Chọn cùng lúc `.mif` và `.mid` | Như trên |
@@ -36,7 +36,7 @@ Công cụ: chọn (xem thuộc tính), đo dài, đo diện tích, vẽ điểm
 ## 4a. Thanh công cụ
 Nhóm **Dự án**: Mới (Ctrl+N), Mở (Ctrl+O), Nhập tọa độ, Tọa độ từ ảnh (AI), Lưu (Ctrl+S — lần sau ghi lại đúng tệp đã chọn), Lưu thành (Ctrl+Shift+S), Đóng (hỏi lại).
 Nhóm **Xuất**: Xuất CAD, KML/KMZ, Google Earth, Tọa độ (Excel các lớp đang hiện), Chuyển hệ. Nhóm **Kiểm tra**: So sánh, Chồng lấn. Nhóm **Chuyên đề**: Bản đồ rừng.
-Các nhóm ngăn bằng vạch dọc (không ghi tên nhóm); màn hình hẹp thì nút thu gọn, không xuống dòng. Hoàn tác/Làm lại ở góc trái thanh trạng thái dưới cùng (Ctrl+Z / Ctrl+Y).
+Các nhóm ngăn bằng vạch dọc (không ghi tên nhóm); màn hình hẹp thì nút thu gọn, không xuống dòng. Hoàn tác/Làm lại ở thanh công cụ bản đồ (cạnh các nút vẽ) và góc trái thanh trạng thái dưới cùng (Ctrl+Z / Ctrl+Y).
 
 ## 4b. Tọa độ từ ảnh (AI)
 Chụp màn hình bảng tọa độ (STT | X | Y), bấm "Tọa độ từ ảnh", dán (Ctrl+V), chọn tệp hoặc kéo thả (nhiều ảnh theo thứ tự trang) → "Bóc tách". AI chép nguyên số trên ảnh; phần mềm không sửa số, chỉ cảnh báo ô thiếu, điểm trùng, STT ngắt quãng, nghi đảo X/Y. Kiểm lại bảng rồi "Tiếp tục" → hộp Nhập bảng tọa độ: **tự chọn hệ** (tên hệ đọc được trên ảnh chỉ để tham khảo, phần mềm không tự áp) và kiểu "vùng" để nối thành vùng.

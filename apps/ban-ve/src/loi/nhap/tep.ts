@@ -8,11 +8,12 @@ import { tachVanBan, type O } from "./bang";
 import { docXls, laXls } from "./xls";
 import { docKml, docKmz } from "./kml";
 import { nhapCad, type KetQuaNhapCad } from "./cad";
+import { dwgSangDxf, phienBanDwg } from "./dwg";
 import type { KetQuaKml } from "./kml";
 
 export type KetQuaNhapTep =
   | { dang: "bang"; tenTep: string; nguon: "excel" | "csv" | "txt"; trang: { ten: string; bang: O[][] }[]; ghiChu: string }
-  | { dang: "cad"; tenTep: string; nguon: "dgn" | "dxf"; kq: KetQuaNhapCad }
+  | { dang: "cad"; tenTep: string; nguon: "dgn" | "dxf" | "dwg"; kq: KetQuaNhapCad }
   | { dang: "kml"; tenTep: string; nguon: "kml" | "kmz"; kq: KetQuaKml }
   | { dang: "anh"; tenTep: string; u8: Uint8Array; mime: string };
 
@@ -65,7 +66,19 @@ export function giaiMaVanBan(u8: Uint8Array): string {
 
 export async function nhapTep(ten: string, u8: Uint8Array): Promise<KetQuaNhapTep> {
   const d = duoi(ten);
-  if (laDwg(u8) || d === "dwg") throw new LoiNhap(HUONG_DAN_DWG);
+  if (laDwg(u8) || d === "dwg") {
+    if (!laDwg(u8)) throw new LoiNhap(`Tệp có đuôi .dwg nhưng nội dung không phải DWG. ${HUONG_DAN_DWG}`);
+    const pb = phienBanDwg(u8);
+    let dxf: Uint8Array;
+    try {
+      dxf = dwgSangDxf(u8);
+    } catch (e) {
+      throw new LoiNhap(`Không đọc được DWG ${pb}: ${e instanceof Error ? e.message : String(e)}. ${HUONG_DAN_DWG}`);
+    }
+    const kq = nhapCad(dxf, ten);
+    kq.canhBao.unshift(`Đọc trực tiếp DWG ${pb} (thư viện acad-ts), qua DXF trong bộ nhớ — không cần ODA File Converter.`);
+    return { dang: "cad", tenTep: ten, nguon: "dwg", kq };
+  }
   if (laZip(u8) && d === "kmz") return { dang: "kml", tenTep: ten, nguon: "kmz", kq: docKmz(u8) };
   if (laZip(u8) && (d === "xlsx" || d === "xlsm" || d === "")) return { dang: "bang", tenTep: ten, nguon: "excel", trang: await docXlsx(u8), ghiChu: "Excel 2007+ (.xlsx)" };
   if (laCfb(u8) && laXls(u8)) return { dang: "bang", tenTep: ten, nguon: "excel", trang: docXls(u8), ghiChu: "Excel 97–2003 (.xls)" };

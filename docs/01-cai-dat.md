@@ -5,11 +5,9 @@
 2. Chạy bộ cài (cài cho người dùng hiện tại, không cần quyền quản trị). WebView2 có sẵn trên Windows 10/11; thiếu thì bộ cài tự tải.
 3. Tệp dự án `.bvtd` được gắn với phần mềm: nhấp đúp để mở.
 
-## Mở/xuất DWG: ODA File Converter (tùy chọn)
-DWG là định dạng đóng; phần mềm không tự đọc/ghi DWG mà gọi **ODA File Converter** (Open Design Alliance, miễn phí, người dùng tự cài):
-1. Tải tại https://www.opendesign.com/guestfiles/oda_file_converter, cài vào thư mục mặc định `C:\Program Files\ODA\ODAFileConverter x.y.z\`.
-2. Phần mềm tự tìm bản mới nhất trong `Program Files\ODA`; cài chỗ khác thì đặt biến môi trường `ODA_FILE_CONVERTER` = đường dẫn đầy đủ tới `ODAFileConverter.exe`.
-3. Không có ODA: vẫn mở/xuất DXF, DGN bình thường; nút DWG báo hướng dẫn cài.
+## Mở/xuất DWG: không cần cài thêm
+Phần mềm đọc và ghi DWG (AutoCAD 2000–2018) trực tiếp bằng thư viện mã nguồn mở acad-ts (MIT), chạy được cả bản cài lẫn bản trình duyệt — **không cần ODA File Converter**.
+DWG cũ hơn AutoCAD 2000 (R14 trở về trước) hoặc tệp hỏng/mã hóa: phần mềm báo lỗi và hướng dẫn lưu sang DXF trong phần mềm CAD.
 
 ## Google Earth Pro (tùy chọn)
 Nút "Google Earth Pro" xuất KMZ các lớp đang hiện vào thư mục tạm rồi mở bằng ứng dụng gắn với `.kmz` (Google Earth Pro nếu đã cài). Bản đồ trực tiếp trong phần mềm không cần Google Earth.
