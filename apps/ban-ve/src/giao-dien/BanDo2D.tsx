@@ -1,0 +1,448 @@
+/**
+ * Cửa sổ bản đồ 2D (OpenLayers, BSD-2): nền ảnh vệ tinh / bản đồ / địa hình trực tuyến (hoặc không nền khi không có mạng),
+ * các lớp dữ liệu chiếu từ hệ gốc của lớp sang Web Mercator CHỈ để hiển thị (dữ liệu gốc không đổi).
+ * Công cụ: chọn đối tượng, đo khoảng cách / diện tích, khoanh phạm vi, vẽ điểm/đường/vùng, đặt điểm khống chế ảnh.
+ * Đo đạc tính trên hệ phẳng làm việc của dự án nếu có (cùng cách tính với bản vẽ CAD); chưa có thì tính trắc địa trên mặt cầu
+ * (ol/sphere) và ghi rõ trên kết quả.
+ */
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import OlMap from "ol/Map";
+import View from "ol/View";
+import TileLayer from "ol/layer/Tile";
+import VectorLayer from "ol/layer/Vector";
+import ImageLayer from "ol/layer/Image";
+import XYZ from "ol/source/XYZ";
+import VectorSource from "ol/source/Vector";
+import ImageCanvasSource from "ol/source/ImageCanvas";
+import Feature, { type FeatureLike } from "ol/Feature";
+import { Point, LineString, Polygon, type Geometry } from "ol/geom";
+import { Style, Stroke, Fill, Circle as CircleStyle, Text } from "ol/style";
+import { fromLonLat, toLonLat, transformExtent } from "ol/proj";
+import { getLength, getArea } from "ol/sphere";
+import Draw from "ol/interaction/Draw";
+import ScaleLine from "ol/control/ScaleLine";
+import { boundingExtent, isEmpty as extentRong, type Extent } from "ol/extent";
+import type { DuAn, LopDuLieu, ToaDo } from "../loi/kieu";
+import { chieuDai, dienTichVanh } from "../loi/kieu";
+import { hamDoi, laHeDiaLy, sangWgs84, WGS84, type HeToaDo } from "../loi/he-toa-do";
+import type { KetQuaChongLan } from "../loi/phan-tich/chong-lan";
+import { apDung } from "../loi/nhap/anh";
+
+export type NenBanDo = "ve-tinh" | "ban-do" | "dia-hinh" | "khong";
+export type CheDo = "chon" | "do-dai" | "do-dien-tich" | "khoanh" | "ve-diem" | "ve-duong" | "ve-vung" | "diem-khong-che";
+
+export const NGUON_NEN: Record<Exclude<NenBanDo, "khong">, { ten: string; url: string; ghiNguon: string; toiDa: number }> = {
+  "ve-tinh": { ten: "Ảnh vệ tinh (Esri World Imagery)", url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", ghiNguon: "Ảnh: Esri, Maxar, Earthstar Geographics", toiDa: 19 },
+  "ban-do": { ten: "Bản đồ OpenStreetMap", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", ghiNguon: "© Những người đóng góp OpenStreetMap", toiDa: 19 },
+  "dia-hinh": { ten: "Bản đồ địa hình (Esri World Topo)", url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", ghiNguon: "Bản đồ: Esri, HERE, Garmin, USGS", toiDa: 19 },
+};
+
+export interface DoiTuongChon {
+  lopId: string;
+  dtId: string;
+}
+
+export interface KetQuaDo {
+  loai: "dai" | "dien-tich";
+  giaTri: number;
+  /** "phẳng (hệ làm việc)" | "trắc địa trên mặt cầu" */
+  cachTinh: string;
+}
+
+export interface ApiBanDo {
+  phongToi(lopId?: string): void;
+  phongToiDoiTuong(lopId: string, dtId: string): void;
+  phongToiKetQua(kq: KetQuaChongLan): void;
+  phongToiLonLat(lon: number, lat: number, z?: number): void;
+  chupAnh(): Promise<Uint8Array>;
+  /** Khung nhìn hiện tại [minLon, minLat, maxLon, maxLat]. */
+  khungNhin(): [number, number, number, number];
+}
+
+interface Props {
+  duAn: DuAn;
+  nen: NenBanDo;
+  cheDo: CheDo;
+  chon: DoiTuongChon | null;
+  ketQua: KetQuaChongLan[];
+  heKetQua: HeToaDo | null;
+  ketQuaChon: string | null;
+  phamVi: ToaDo[] | null;
+  diemKhongChe: { id: string; lonLat: [number, number]; ten: string }[];
+  onChon(c: DoiTuongChon | null): void;
+  onChonKetQua(id: string | null): void;
+  onConTro(lonLat: [number, number] | null): void;
+  onTyLe(tyLe: number): void;
+  onDo(kq: KetQuaDo | null): void;
+  /** Hình vẽ xong — tọa độ WGS-84 [kinh, vĩ]. */
+  onVeXong(loai: "diem" | "duong" | "vung" | "khoanh" | "diem-khong-che", lonLat: ToaDo[]): void;
+}
+
+const mauRgba = (hex: string, a: number) => {
+  const n = parseInt(hex.replace("#", ""), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
+const NET = { lien: undefined, dut: [10, 6], cham: [2, 5] } as const;
+
+/** Dựng nguồn vector cho một lớp (đổi sang Web Mercator để vẽ). */
+function nguonLop(lop: LopDuLieu): VectorSource | null {
+  if (!lop.he) return null;
+  const f = sangWgs84(lop.he);
+  const m = (d: ToaDo) => fromLonLat(f(d));
+  const ds: Feature<Geometry>[] = [];
+  for (const d of lop.doiTuong) {
+    let g: Geometry;
+    if (d.loai === "diem" || d.loai === "chu") g = new Point(m(d.toaDo[0]!));
+    else if (d.loai === "duong") g = new LineString(d.toaDo.map(m));
+    else {
+      const vanh = [d.toaDo, ...(d.lo ?? [])].map((v) => [...v.map(m), m(v[0]!)]);
+      g = new Polygon(vanh);
+    }
+    const ft = new Feature(g);
+    ft.setId(d.id);
+    ft.setProperties({ lopId: lop.id, nhan: d.nhan ?? "", loaiDt: d.loai });
+    ds.push(ft);
+  }
+  return new VectorSource({ features: ds });
+}
+
+export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
+  const khung = useRef<HTMLDivElement>(null);
+  const banDo = useRef<OlMap | null>(null);
+  const lopNen = useRef<TileLayer<XYZ> | null>(null);
+  const lopDuLieu = useRef(new Map<string, { lop: LopDuLieu; layer: VectorLayer<VectorSource> | null; anh: ImageLayer<ImageCanvasSource> | null }>());
+  const lopKetQua = useRef<VectorLayer<VectorSource> | null>(null);
+  const lopTam = useRef<VectorLayer<VectorSource> | null>(null);
+  const props = useRef(p);
+  props.current = p;
+  const chonRef = useRef(p.chon);
+  chonRef.current = p.chon;
+
+  // Khởi tạo bản đồ một lần
+  useEffect(() => {
+    const nen = new TileLayer<XYZ>({ zIndex: 0 });
+    lopNen.current = nen;
+    const kq = new VectorLayer({ source: new VectorSource(), zIndex: 900 });
+    lopKetQua.current = kq;
+    const tam = new VectorLayer({ source: new VectorSource(), zIndex: 950 });
+    lopTam.current = tam;
+    const map = new OlMap({
+      target: khung.current!,
+      layers: [nen, kq, tam],
+      view: new View({ center: fromLonLat([103.9, 21.3]), zoom: 9, maxZoom: 23 }),
+      controls: [new ScaleLine({ units: "metric" })],
+    });
+    banDo.current = map;
+    map.on("pointermove", (e) => props.current.onConTro(toLonLat(e.coordinate) as [number, number]));
+    map.getViewport()!.addEventListener("mouseleave", () => props.current.onConTro(null));
+    const baoTyLe = () => {
+      const v = map.getView();
+      const res = v.getResolution() ?? 1;
+      const lat = toLonLat(v.getCenter() ?? [0, 0])[1]!;
+      props.current.onTyLe(Math.round((res * Math.cos((lat * Math.PI) / 180) * 96) / 0.0254));
+    };
+    map.on("moveend", baoTyLe);
+    baoTyLe();
+    map.on("singleclick", (e) => {
+      if (props.current.cheDo !== "chon") return;
+      let thay = false;
+      map.forEachFeatureAtPixel(
+        e.pixel,
+        (ft, layer) => {
+          if (thay) return;
+          if (layer === kq) {
+            props.current.onChonKetQua(String(ft.getId()));
+            thay = true;
+            return;
+          }
+          const lopId = ft.get("lopId") as string | undefined;
+          if (lopId) {
+            props.current.onChon({ lopId, dtId: String(ft.getId()) });
+            thay = true;
+          }
+        },
+        { hitTolerance: 5 },
+      );
+      if (!thay) props.current.onChon(null);
+    });
+    return () => map.setTarget(undefined);
+  }, []);
+
+  // Nền
+  useEffect(() => {
+    const n = lopNen.current!;
+    if (p.nen === "khong") {
+      n.setVisible(false);
+      return;
+    }
+    const c = NGUON_NEN[p.nen];
+    n.setSource(new XYZ({ url: c.url, crossOrigin: "anonymous", maxZoom: c.toiDa, attributions: c.ghiNguon }));
+    n.setVisible(true);
+  }, [p.nen]);
+
+  // Lớp dữ liệu: dựng lại chỉ lớp có đối tượng thay đổi
+  useEffect(() => {
+    const map = banDo.current!;
+    const hien = lopDuLieu.current;
+    const idMoi = new Set(p.duAn.lop.map((l) => l.id));
+    for (const [id, v] of hien) {
+      if (!idMoi.has(id)) {
+        if (v.layer) map.removeLayer(v.layer);
+        if (v.anh) map.removeLayer(v.anh);
+        hien.delete(id);
+      }
+    }
+    p.duAn.lop.forEach((lop, i) => {
+      let v = hien.get(lop.id);
+      const doiHinh = !v || v.lop.doiTuong !== lop.doiTuong || v.lop.he !== lop.he || v.lop.anh !== lop.anh;
+      if (!v || doiHinh) {
+        if (v?.layer) map.removeLayer(v.layer);
+        if (v?.anh) map.removeLayer(v.anh);
+        const src = nguonLop(lop);
+        const layer = src ? new VectorLayer({ source: src, declutter: false }) : null;
+        if (layer) map.addLayer(layer);
+        const anh = lop.anh && lop.he ? lopAnh(lop) : null;
+        if (anh) map.addLayer(anh);
+        v = { lop, layer, anh };
+        hien.set(lop.id, v);
+      }
+      v.lop = lop;
+      const k = lop.kieu;
+      if (v.layer) {
+        v.layer.setZIndex(100 + i * 2 + 1);
+        v.layer.setVisible(lop.hien);
+        v.layer.setStyle((ft: FeatureLike, res: number) => kieuDoiTuong(ft, res, lop, chonRef.current));
+      }
+      if (v.anh) {
+        v.anh.setZIndex(100 + i * 2);
+        v.anh.setVisible(lop.hien);
+        v.anh.setOpacity(k.doDuc);
+      }
+    });
+  }, [p.duAn.lop]);
+
+  // Đổi đối tượng chọn → vẽ lại kiểu
+  useEffect(() => {
+    for (const v of lopDuLieu.current.values()) v.layer?.changed();
+  }, [p.chon]);
+
+  // Kết quả phân tích
+  useEffect(() => {
+    const src = lopKetQua.current!.getSource()!;
+    src.clear();
+    if (!p.heKetQua) return;
+    const f = hamDoi(p.heKetQua, WGS84);
+    const m = (d: ToaDo) => fromLonLat(f(d));
+    for (const k of p.ketQua) {
+      if (!k.hinh) continue;
+      for (const ph of k.hinh.phan) {
+        let geom: Geometry;
+        if (k.hinh.loai === "vung") geom = new Polygon([ph.ngoai, ...ph.lo].map((v) => v.map(m)));
+        else if (k.hinh.loai === "duong") geom = new LineString(ph.ngoai.map(m));
+        else geom = new Point(m(ph.ngoai[0]!));
+        const ft = new Feature(geom);
+        ft.setId(k.id);
+        ft.set("loai", k.loai);
+        src.addFeature(ft);
+      }
+    }
+    lopKetQua.current!.setStyle((ft) => {
+      const chon = ft.getId() === props.current.ketQuaChon;
+      const loai = ft.get("loai") as string;
+      const cao = loai.startsWith("CHONG_LAN") || loai === "NAM_TRONG";
+      const mau = cao ? "#ff1744" : loai === "GAN_KE" || loai === "GAN_TRUNG_DIEM" ? "#ff9100" : "#ffea00";
+      return new Style({
+        stroke: new Stroke({ color: chon ? "#00e5ff" : mau, width: chon ? 4 : 3 }),
+        fill: new Fill({ color: mauRgba(mau, chon ? 0.55 : 0.4) }),
+        image: new CircleStyle({ radius: chon ? 9 : 7, stroke: new Stroke({ color: chon ? "#00e5ff" : mau, width: 3 }), fill: new Fill({ color: "rgba(0,0,0,0.2)" }) }),
+      });
+    });
+  }, [p.ketQua, p.heKetQua, p.ketQuaChon]);
+
+  // Lớp tạm: phạm vi khoanh, điểm khống chế
+  useEffect(() => {
+    const src = lopTam.current!.getSource()!;
+    src.clear();
+    if (p.phamVi && p.phamVi.length >= 3 && p.duAn.heLamViec) {
+      const f = hamDoi(p.duAn.heLamViec, WGS84);
+      const pv = new Feature(new Polygon([[...p.phamVi, p.phamVi[0]!].map((d) => fromLonLat(f(d)))]));
+      pv.setStyle(new Style({ stroke: new Stroke({ color: "#00e5ff", width: 2, lineDash: [8, 6] }), fill: new Fill({ color: "rgba(0,229,255,0.06)" }) }));
+      src.addFeature(pv);
+    }
+    for (const d of p.diemKhongChe) {
+      const ft = new Feature(new Point(fromLonLat(d.lonLat)));
+      ft.setStyle(new Style({ image: new CircleStyle({ radius: 6, stroke: new Stroke({ color: "#fff", width: 2 }), fill: new Fill({ color: "#e91e63" }) }), text: new Text({ text: d.ten, offsetY: -14, font: "600 12px 'Be Vietnam Pro', sans-serif", fill: new Fill({ color: "#fff" }), stroke: new Stroke({ color: "#000", width: 3 }) }) }));
+      src.addFeature(ft);
+    }
+  }, [p.phamVi, p.diemKhongChe, p.duAn.heLamViec]);
+
+  // Công cụ vẽ / đo
+  useEffect(() => {
+    const map = banDo.current!;
+    if (p.cheDo === "chon") return;
+    const loai = p.cheDo === "do-dai" || p.cheDo === "ve-duong" ? "LineString" : p.cheDo === "ve-diem" || p.cheDo === "diem-khong-che" ? "Point" : "Polygon";
+    const src = new VectorSource();
+    const lop = new VectorLayer({ source: src, zIndex: 980, style: new Style({ stroke: new Stroke({ color: "#00e5ff", width: 2 }), fill: new Fill({ color: "rgba(0,229,255,0.15)" }), image: new CircleStyle({ radius: 5, fill: new Fill({ color: "#00e5ff" }) }) }) });
+    map.addLayer(lop);
+    const draw = new Draw({ source: src, type: loai });
+    map.addInteraction(draw);
+    const tinhDo = (g: Geometry): KetQuaDo | null => {
+      const he = props.current.duAn.heLamViec;
+      const lonlat = (g instanceof Polygon ? g.getCoordinates()[0]! : g instanceof LineString ? g.getCoordinates() : []).map((c) => toLonLat(c) as ToaDo);
+      if (g instanceof LineString) {
+        if (he && !laHeDiaLy(he)) return { loai: "dai", giaTri: chieuDai(lonlat.map(hamDoi(WGS84, he))), cachTinh: "trên mặt phẳng chiếu của hệ làm việc" };
+        return { loai: "dai", giaTri: getLength(g), cachTinh: "trắc địa trên mặt cầu (chưa chọn hệ phẳng làm việc)" };
+      }
+      if (g instanceof Polygon) {
+        if (he && !laHeDiaLy(he)) return { loai: "dien-tich", giaTri: dienTichVanh(lonlat.slice(0, -1).map(hamDoi(WGS84, he))), cachTinh: "trên mặt phẳng chiếu của hệ làm việc" };
+        return { loai: "dien-tich", giaTri: getArea(g), cachTinh: "trắc địa trên mặt cầu (chưa chọn hệ phẳng làm việc)" };
+      }
+      return null;
+    };
+    let ngheThayDoi: (() => void) | null = null;
+    draw.on("drawstart", (e) => {
+      src.clear();
+      const g = e.feature.getGeometry()!;
+      const f = () => (p.cheDo === "do-dai" || p.cheDo === "do-dien-tich" ? props.current.onDo(tinhDo(g)) : undefined);
+      g.on("change", f);
+      ngheThayDoi = () => g.un("change", f);
+    });
+    draw.on("drawend", (e) => {
+      ngheThayDoi?.();
+      const g = e.feature.getGeometry()!;
+      const cd = props.current.cheDo;
+      if (cd === "do-dai" || cd === "do-dien-tich") {
+        props.current.onDo(tinhDo(g));
+        return;
+      }
+      const td: ToaDo[] =
+        g instanceof Point ? [toLonLat(g.getCoordinates()) as ToaDo] : g instanceof LineString ? g.getCoordinates().map((c) => toLonLat(c) as ToaDo) : (g as Polygon).getCoordinates()[0]!.slice(0, -1).map((c) => toLonLat(c) as ToaDo);
+      setTimeout(() => src.clear(), 0);
+      props.current.onVeXong(cd === "ve-diem" ? "diem" : cd === "ve-duong" ? "duong" : cd === "ve-vung" ? "vung" : cd === "khoanh" ? "khoanh" : "diem-khong-che", td);
+    });
+    return () => {
+      map.removeInteraction(draw);
+      map.removeLayer(lop);
+    };
+  }, [p.cheDo]);
+
+  useImperativeHandle(ref, () => ({
+    phongToi(lopId) {
+      const map = banDo.current!;
+      let ext: Extent | null = null;
+      for (const [id, v] of lopDuLieu.current) {
+        if (lopId && id !== lopId) continue;
+        if (!v.lop.hien && !lopId) continue;
+        const e = v.layer?.getSource()?.getExtent();
+        if (e && !extentRong(e) && Number.isFinite(e[0])) ext = ext ? [Math.min(ext[0]!, e[0]!), Math.min(ext[1]!, e[1]!), Math.max(ext[2]!, e[2]!), Math.max(ext[3]!, e[3]!)] : e;
+        if (v.anh && v.lop.anh && v.lop.he) {
+          const f = sangWgs84(v.lop.he);
+          const a = v.lop.anh;
+          const g = [[0, 0], [a.rong, 0], [a.rong, a.cao], [0, a.cao]].map((c) => fromLonLat(f(apDung(a.affine, c as [number, number]))));
+          const e2 = boundingExtent(g);
+          ext = ext ? [Math.min(ext[0]!, e2[0]!), Math.min(ext[1]!, e2[1]!), Math.max(ext[2]!, e2[2]!), Math.max(ext[3]!, e2[3]!)] : e2;
+        }
+      }
+      if (ext) map.getView().fit(ext, { padding: [40, 40, 40, 40], maxZoom: 20, duration: 300 });
+    },
+    phongToiDoiTuong(lopId, dtId) {
+      const ft = lopDuLieu.current.get(lopId)?.layer?.getSource()?.getFeatureById(dtId);
+      const g = ft?.getGeometry();
+      if (g) banDo.current!.getView().fit(g.getExtent(), { padding: [80, 80, 80, 80], maxZoom: 20, duration: 300 });
+    },
+    phongToiKetQua(kq) {
+      const ds = lopKetQua.current!.getSource()!.getFeatures().filter((f) => f.getId() === kq.id);
+      if (!ds.length) return;
+      const e = boundingExtent(ds.flatMap((f) => {
+        const x = f.getGeometry()!.getExtent();
+        return [[x[0]!, x[1]!], [x[2]!, x[3]!]];
+      }));
+      banDo.current!.getView().fit(e, { padding: [120, 120, 120, 120], maxZoom: 21, duration: 300 });
+    },
+    phongToiLonLat(lon, lat, z = 17) {
+      banDo.current!.getView().animate({ center: fromLonLat([lon, lat]), zoom: z, duration: 300 });
+    },
+    async chupAnh() {
+      const map = banDo.current!;
+      return new Promise<Uint8Array>((ok, loi) => {
+        map.once("rendercomplete", () => {
+          try {
+            const size = map.getSize()!;
+            const c = document.createElement("canvas");
+            c.width = size[0]!;
+            c.height = size[1]!;
+            const ctx = c.getContext("2d")!;
+            ctx.fillStyle = "#fff";
+            ctx.fillRect(0, 0, c.width, c.height);
+            for (const cv of Array.from(map.getViewport()!.querySelectorAll<HTMLCanvasElement>(".ol-layer canvas, canvas.ol-layer"))) {
+              if (cv.width <= 0) continue;
+              const op = (cv.parentNode as HTMLElement | null)?.style.opacity || cv.style.opacity;
+              ctx.globalAlpha = op === "" ? 1 : Number(op);
+              const m = cv.style.transform.match(/^matrix\(([^)]*)\)$/);
+              if (m) ctx.setTransform(...(m[1]!.split(",").map(Number) as [number, number, number, number, number, number]));
+              else ctx.setTransform(1, 0, 0, 1, 0, 0);
+              ctx.drawImage(cv, 0, 0);
+            }
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            c.toBlob(async (b) => (b ? ok(new Uint8Array(await b.arrayBuffer())) : loi(new Error("Không tạo được ảnh (ảnh nền chặn chia sẻ chéo nguồn — thử tắt nền)"))), "image/png");
+          } catch (e) {
+            loi(e as Error);
+          }
+        });
+        map.renderSync();
+      });
+    },
+    khungNhin() {
+      const map = banDo.current!;
+      const e = transformExtent(map.getView().calculateExtent(map.getSize()), "EPSG:3857", "EPSG:4326");
+      return [e[0]!, e[1]!, e[2]!, e[3]!];
+    },
+  }));
+
+  return <div ref={khung} className="ban-do-2d" data-ban-do="2d" />;
+});
+
+function kieuDoiTuong(ft: FeatureLike, res: number, lop: LopDuLieu, chon: DoiTuongChon | null): Style {
+  const k = lop.kieu;
+  const daChon = chon?.lopId === lop.id && chon.dtId === ft.getId();
+  const mau = daChon ? "#00e5ff" : k.mau;
+  const loai = ft.get("loaiDt") as string;
+  const nhan = k.hienNhan && res < 20 ? (ft.get("nhan") as string) : "";
+  const net = new Stroke({ color: mauRgba(mau, k.doDuc), width: daChon ? k.netDay + 2 : k.netDay, lineDash: NET[k.kieuNet] as number[] | undefined });
+  if (loai === "chu")
+    return new Style({ text: new Text({ text: nhan || (ft.get("nhan") as string), font: "12px 'Be Vietnam Pro', sans-serif", fill: new Fill({ color: mauRgba(mau, k.doDuc) }), stroke: new Stroke({ color: "rgba(0,0,0,0.7)", width: 3 }) }) });
+  return new Style({
+    stroke: net,
+    fill: new Fill({ color: mauRgba(mau, daChon ? Math.max(0.35, k.doDucNen) : k.doDucNen) }),
+    image: new CircleStyle({ radius: k.coKyHieu, fill: new Fill({ color: mauRgba(mau, k.doDuc) }), stroke: new Stroke({ color: "rgba(255,255,255,0.9)", width: 1.5 }) }),
+    text: nhan
+      ? new Text({ text: nhan, offsetY: loai === "diem" ? -12 : 0, overflow: loai !== "vung", font: "600 12px 'Be Vietnam Pro', sans-serif", fill: new Fill({ color: "#fff" }), stroke: new Stroke({ color: "rgba(0,0,0,0.85)", width: 3 }) })
+      : undefined,
+  });
+}
+
+/** Lớp ảnh đã nắn: vẽ ảnh lên canvas theo phép affine ảnh → bản đồ (tuyến tính hóa tại 3 góc ảnh — đúng cho khu vực nhỏ). */
+function lopAnh(lop: LopDuLieu): ImageLayer<ImageCanvasSource> {
+  const a = lop.anh!;
+  const f = sangWgs84(lop.he!);
+  const img = new Image();
+  img.src = a.dataUrl;
+  const goc = [[0, 0], [a.rong, 0], [0, a.cao]].map((c) => fromLonLat(f(apDung(a.affine, c as [number, number]))));
+  const src = new ImageCanvasSource({
+    canvasFunction: (extent, _res, _pr, size) => {
+      const c = document.createElement("canvas");
+      c.width = size[0]!;
+      c.height = size[1]!;
+      if (!img.complete || !img.naturalWidth) return c;
+      const sx = size[0]! / (extent[2]! - extent[0]!), sy = size[1]! / (extent[3]! - extent[1]!);
+      const px = goc.map(([x, y]) => [(x! - extent[0]!) * sx, (extent[3]! - y!) * sy] as const);
+      const ctx = c.getContext("2d")!;
+      ctx.setTransform((px[1]![0] - px[0]![0]) / a.rong, (px[1]![1] - px[0]![1]) / a.rong, (px[2]![0] - px[0]![0]) / a.cao, (px[2]![1] - px[0]![1]) / a.cao, px[0]![0], px[0]![1]);
+      ctx.drawImage(img, 0, 0);
+      return c;
+    },
+    ratio: 1,
+  });
+  img.onload = () => src.changed();
+  return new ImageLayer({ source: src });
+}

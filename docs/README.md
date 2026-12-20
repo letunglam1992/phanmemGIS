@@ -1,0 +1,50 @@
+# Bản vẽ – Tọa độ Sơn La (apps/ban-ve)
+
+Phần mềm độc lập (Windows, Tauri 2), tách khỏi phần mềm GPMB (kho phanmemGPMB, không phụ thuộc lúc chạy), dùng để:
+nhập/trích xuất tọa độ, mở bản vẽ và bản đồ (DGN, DXF, DWG, KML/KMZ, MapInfo TAB/MIF, Shapefile, GeoPackage, Excel/CSV/TXT, ảnh),
+chồng ghép lên ảnh vệ tinh 2D/địa cầu 3D, so sánh – kiểm tra chồng lấn bằng phép toán hình học, xuất DGN/DXF/DWG/KML/KMZ, báo cáo Excel/PDF.
+
+| Tài liệu | Nội dung |
+|---|---|
+| [01-cai-dat.md](01-cai-dat.md) | Cài đặt, ODA File Converter (DWG), chạy từ mã nguồn |
+| [02-huong-dan-su-dung.md](02-huong-dan-su-dung.md) | Hướng dẫn theo từng chức năng |
+| [03-kiem-thu.md](03-kiem-thu.md) | Đã kiểm thử gì, bằng cách nào; dữ liệu mẫu |
+| [04-bao-tri.md](04-bao-tri.md) | Cấu trúc mã, thêm định dạng, nâng phiên bản, lưu ý Tauri |
+| [giay-phep.md](giay-phep.md) | Giấy phép thư viện, dịch vụ nền bản đồ |
+
+## Kiến trúc
+
+```
+apps/ban-ve/          (packages/gis: bộ đọc DGN V7/V8, DXF, CFB/DWG dùng chung với GPMB)
+  src/loi/            xử lý thuần (không phụ thuộc giao diện, kiểm thử bằng vitest)
+    kieu.ts           kiểu dữ liệu: Dự án → Lớp → Đối tượng (điểm/đường/vùng/chữ, lỗ, thuộc tính)
+    he-toa-do.ts      VN-2000 (kinh tuyến trục theo tỉnh, múi 3°/6°), WGS-84, UTM, chuỗi PROJ — proj4js
+    nhap/             bang (CSV/TXT/dán), xls, kml, cad (DGN/DXF qua packages/gis), mapinfo (MIF/MID, TAB ảnh),
+                      gdal-mapinfo (TAB gốc, SHP, GPKG, GeoJSON qua gdal3.js), anh (GeoTIFF, world file, EXIF, nắn ảnh), nhom (ghép tệp đi kèm)
+    xuat/             dxf (R12), dgn (V7 2D), kml/kmz, bao-cao (Excel/PDF)
+    phan-tich/        chong-lan (JSTS: giao, trùng ranh, nằm trong, cắt, điểm trùng/sát), chuan-bi (đưa về hệ chung)
+    du-an.ts          tệp dự án .bvtd, hoàn tác/làm lại, nhật ký thao tác
+  src/giao-dien/      React: thanh công cụ, bảng lớp, BanDo2D (OpenLayers), DiaCau3D (Cesium), bảng dưới, các hộp thoại
+  src-tauri/          vỏ Rust: hộp thoại lưu tệp, mở bằng ứng dụng mặc định (Google Earth Pro…), gọi ODA File Converter
+  tools/tao-du-lieu-mau.ts   sinh bộ dữ liệu mẫu tổng hợp (mau/)
+```
+
+Nguyên tắc dữ liệu: tọa độ gốc giữ nguyên trong lớp; chiếu sang Web Mercator chỉ để hiển thị; chuyển hệ/dịch chuyển tạo **lớp mới**,
+có xem trước và xác nhận; không tự gán hệ tọa độ hay kinh tuyến trục — thiếu thì phần mềm hỏi; mọi thao tác ghi nhật ký; tự lưu để khôi phục khi tắt đột ngột.
+Mọi xử lý chạy trên máy; chỉ nền bản đồ (Esri/OSM) cần Internet và không gửi dữ liệu hồ sơ đi.
+
+## Trạng thái và hạn chế (trung thực)
+
+| Chức năng | Trạng thái |
+|---|---|
+| Nhập CSV/TXT/Excel/dán, ảnh GeoTIFF/world file/TAB ảnh, nắn ảnh bằng điểm khống chế, EXIF GPS, OCR bảng tọa độ | Đã chạy, đã kiểm thử tự động |
+| Mở DGN V7/V8, DXF; MapInfo MIF/MID, TAB gốc (kèm MAP/DAT/ID); SHP, GPKG, GeoJSON | Đã chạy, đã kiểm thử (đối chiếu diện tích với GDAL/pyogrio) |
+| Mở DWG | Cần cài ODA File Converter (miễn phí) — chỉ chạy trong bản cài Windows; chưa chạy thử với ODA thật |
+| Xuất DXF R12, DGN V7 2D | Đã kiểm thử đọc lại bằng packages/gis và GDAL/OGR; **chưa mở thử trong MicroStation/AutoCAD** |
+| Xuất DWG | Qua ODA File Converter (DXF → DWG thật, không đổi đuôi); chưa chạy thử với ODA thật |
+| Xuất KML/KMZ | Đã kiểm thử cấu trúc, đọc lại; **chưa mở thử trong Google Earth Pro** |
+| Bản đồ 2D/3D, đo, vẽ, tìm tọa độ, chụp ảnh bản đồ | Đã chạy (Playwright). Nền ảnh vệ tinh cần Internet; không nhúng được Google Earth nên địa cầu 3D dùng CesiumJS |
+| Kiểm tra chồng lấn, so sánh bản vẽ, báo cáo Excel/PDF | Đã chạy, đã kiểm thử (18 tình huống mẫu) |
+
+Hạn chế khác: chữ Unicode trong DGN V7 chưa kiểm trong MicroStation; sai số khứ hồi PROJ khoảng 1 mm; MapInfo hệ NonEarth/Affine hoặc datum lạ phải khai báo hệ bằng tay;
+TAB gốc lưu tọa độ nguyên theo độ phân giải của Bounds (sai số theo tệp gốc); CSP của bản cài cho phép `unsafe-eval` (gdal3.js/Cesium cần); trang tham khảo phanmemtrichxuattoado.netlify.app không truy cập được khi xây dựng.

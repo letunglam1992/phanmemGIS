@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.log
+__pycache__/
+
+# Dữ liệu thật của người dùng – không đưa vào kho
+*.dgn
+*.DGN
+du-lieu-that/

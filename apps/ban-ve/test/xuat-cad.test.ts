@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest";
+import { docDgn, docDxf, vaxDouble } from "@gpmb/gis";
+import { ghiDgn, vaxTuIeee } from "../src/loi/xuat/dgn";
+import { ghiDxf } from "../src/loi/xuat/dxf";
+import type { LopXuat } from "../src/loi/xuat/chung";
+import { chuCuaPhanTu } from "../src/loi/nhap/cad";
+import type { ToaDo } from "../src/loi/kieu";
+
+// Bộ dữ liệu mẫu có tọa độ đã biết (VN-2000, KTT 104°, Sơn La) — số liệu tự lập, không phải hồ sơ thật.
+const vung: ToaDo[] = [
+  [432100.125, 2356200.5],
+  [432180.25, 2356210.75],
+  [432170.5, 2356290.125],
+  [432095.875, 2356280.0],
+];
+const nhieuDinh: ToaDo[] = Array.from({ length: 250 }, (_, i) => [433000 + i * 1.5, 2357000 + Math.sin(i / 10) * 20] as ToaDo);
+
+const lop: LopXuat[] = [
+  {
+    ten: "Mốc ranh",
+    mau: "#ff0000",
+    doiTuong: [
+      { id: "1", loai: "diem", toaDo: [vung[0]!], nhan: "M1", thuocTinh: {} },
+      { id: "2", loai: "diem", toaDo: [vung[1]!], nhan: "Mốc 2", thuocTinh: {} },
+    ],
+  },
+  {
+    ten: "Ranh thửa",
+    mau: "#0000ff",
+    doiTuong: [
+      { id: "3", loai: "vung", toaDo: vung, nhan: "Thửa 15", thuocTinh: {} },
+      { id: "4", loai: "duong", toaDo: nhieuDinh, thuocTinh: {} },
+      { id: "5", loai: "vung", toaDo: nhieuDinh.map(([x, y]) => [x, y + 100] as ToaDo).concat([[433400, 2357300]]), thuocTinh: {} },
+    ],
+  },
+];
+
+describe("số thực VAX D (TCB DGN)", () => {
+  it("vaxTuIeee là nghịch đảo của vaxDouble", () => {
+    for (const v of [0, 1, -1, 0.5, 2356200.5, -4321000000, 123456789.125, 1e-3]) {
+      const b = vaxTuIeee(v);
+      expect(vaxDouble(new DataView(b.buffer), 0)).toBeCloseTo(v, 9);
+    }
+  });
+});
+
+describe("ghi DGN V7", () => {
+  const u8 = ghiDgn(lop, { hienNhan: true, chieuCaoChu: 2.5 });
+  const ban = docDgn(u8);
+
+  it("đọc lại được, đơn vị m, 2D", () => {
+    expect(ban.tcb.soChieu).toBe(2);
+    expect(ban.tcb.donViChinh.trim()).toBe("m");
+    expect(ban.canhBao).toEqual([]);
+  });
+
+  it("tọa độ đúng tới 0,1 mm (độ phân giải UOR)", () => {
+    const shape = ban.phanTu.find((p) => p.loai === "VUNG" && !p.laThanhPhan)!;
+    expect(shape).toBeTruthy();
+    if (shape.loai !== "VUNG") throw new Error();
+    expect(shape.diem).toHaveLength(5); // khép kín: lặp điểm đầu
+    shape.diem.slice(0, 4).forEach((d, i) => {
+      expect(Math.abs(d.x - vung[i]![0])).toBeLessThan(1e-4);
+      expect(Math.abs(d.y - vung[i]![1])).toBeLessThan(1e-4);
+    });
+    expect(shape.lop).toBe(2);
+  });
+
+  it("đường > 101 đỉnh ghi thành chuỗi phức, đủ đỉnh", () => {
+    const phuc = ban.phanTu.filter((p) => p.loai === "CHUOI_PHUC");
+    expect(phuc).toHaveLength(1);
+    const p = phuc[0]!;
+    if (p.loai !== "CHUOI_PHUC") throw new Error();
+    expect(p.soThanhPhan).toBe(3);
+    // bộ đọc gộp các thành phần: có thể lặp điểm nối — so điểm đầu/cuối và tập điểm
+    expect(p.diem[0]!.x).toBeCloseTo(nhieuDinh[0]![0], 4);
+    expect(p.diem[p.diem.length - 1]!.x).toBeCloseTo(nhieuDinh[249]![0], 4);
+    const vungPhuc = ban.phanTu.filter((x) => x.loai === "VUNG_PHUC");
+    expect(vungPhuc).toHaveLength(1);
+  });
+
+  it("chữ ASCII và chữ Unicode tiếng Việt", () => {
+    const chu = ban.phanTu.filter((p) => p.loai === "CHU").map(chuCuaPhanTu);
+    expect(chu).toContain("M1");
+    expect(chu).toContain("Mốc 2");
+    expect(chu).toContain("Thửa 15");
+    const m1 = ban.phanTu.find((p) => p.loai === "CHU" && chuCuaPhanTu(p) === "M1")!;
+    if (m1.loai !== "CHU") throw new Error();
+    expect(m1.chieuCao).toBeCloseTo(2.5, 3);
+  });
+
+  it("điểm → đoạn thẳng độ dài 0 tại đúng vị trí", () => {
+    const d = ban.phanTu.find((p) => p.loai === "DUONG")!;
+    if (d.loai !== "DUONG") throw new Error();
+    expect(d.diem[0]!.x).toBeCloseTo(vung[0]![0], 4);
+    expect(d.diem[0]!.y).toBeCloseTo(vung[0]![1], 4);
+    expect(d.diem[1]).toEqual(d.diem[0]);
+  });
+});
+
+describe("ghi DXF R12", () => {
+  const vb = ghiDxf(lop, { soThapPhan: 4 });
+  const ban = docDxf(new TextEncoder().encode(vb));
+  it("đọc lại: lớp, vùng khép kín, tọa độ, chữ Unicode", () => {
+    expect(Object.values(ban.tenLop ?? {})).toEqual(expect.arrayContaining(["MOC_RANH", "RANH_THUA"]));
+    const v = ban.phanTu.find((p) => p.loai === "VUNG");
+    expect(v).toBeTruthy();
+    if (v?.loai !== "VUNG") throw new Error();
+    expect(v.diem[0]!.x).toBeCloseTo(vung[0]![0], 4);
+    const chu = ban.phanTu.filter((p) => p.loai === "CHU").map(chuCuaPhanTu);
+    expect(chu).toContain("Mốc 2");
+  });
+  it("tiêu đề AC1009", () => {
+    expect(vb).toContain("AC1009");
+  });
+});
+
+describe("nhập lại DGN", () => {
+  it("điểm (đường độ dài 0) đọc lại thành đối tượng điểm", async () => {
+    const { nhapCad } = await import("../src/loi/nhap/cad");
+    const u8 = ghiDgn([{ ten: "Moc", mau: "#ffffff", doiTuong: [{ id: "1", loai: "diem", toaDo: [[432000.123, 2356000.456]], thuocTinh: {} }] }], { hienNhan: false, coKyHieu: 0 });
+    const r = nhapCad(u8, "moc.dgn");
+    const d = r.doiTuong.find((x) => x.loai === "diem");
+    expect(d).toBeDefined();
+    expect(d!.toaDo[0]![0]).toBeCloseTo(432000.123, 4);
+    expect(r.doiTuong.some((x) => x.loai === "duong")).toBe(false);
+  });
+});
+
+describe("nhãn vùng từ chữ", () => {
+  it("vùng chứa đúng một chữ cùng lớp nhận nhãn; vùng chứa hai chữ không gán", async () => {
+    const { ganNhanTuChu } = await import("../src/loi/nhap/cad");
+    const v = (id: string, x: number): import("../src/loi/kieu").DoiTuong => ({ id, loai: "vung", toaDo: [[x, 0], [x + 10, 0], [x + 10, 10], [x, 10]], thuocTinh: { lop: "1" } });
+    const c = (id: string, x: number, nhan: string, lop = "1"): import("../src/loi/kieu").DoiTuong => ({ id, loai: "chu", toaDo: [[x, 5]], nhan, thuocTinh: { lop } });
+    const ds = [v("a", 0), v("b", 20), v("c", 40), c("t1", 5, "12"), c("t2", 22, "13"), c("t3", 28, "14"), c("t4", 45, "15", "2")];
+    expect(ganNhanTuChu(ds)).toBe(1);
+    expect(ds[0]!.nhan).toBe("12");
+    expect(ds[1]!.nhan).toBeUndefined();
+    expect(ds[2]!.nhan).toBeUndefined();
+  });
+});

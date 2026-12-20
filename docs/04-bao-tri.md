@@ -1,0 +1,39 @@
+# Bảo trì
+
+## Lệnh
+```bash
+npm -w @gpmb/ban-ve run typecheck
+```
+```bash
+npm -w @gpmb/ban-ve test
+```
+```bash
+cd apps/ban-ve/src-tauri && cargo test
+```
+```bash
+npm -w @gpmb/ban-ve run mau
+```
+
+## Quy ước
+- Xử lý nghiệp vụ đặt ở `src/loi/` (thuần, có kiểm thử); giao diện chỉ gọi vào. Mọi xuất tệp qua `taiXuong` (`src/tai-xuong.ts`): bản cài mở hộp thoại lưu của Windows, bản trình duyệt tải về.
+- Không sửa tọa độ gốc trong lớp; thao tác đổi dữ liệu đi qua `capNhat`/`suaLop` (ghi nhật ký, hoàn tác được).
+- Không thêm giá trị mặc định cho hệ tọa độ/kinh tuyến trục; chỉ thêm tỉnh vào `KTT_THAM_KHAO` (`src/loi/he-toa-do.ts`) khi đã đối chiếu văn bản (Thông tư 973/2001/TT-TCĐC) và ghi căn cứ.
+- Bảng màu, biểu tượng theo phần mềm GPMB: biến CSS ở `:root` của `src/giao-dien/giao-dien.css` (theo `apps/desktop/src/giao-dien.css` của kho phanmemGPMB), biểu tượng nét `src/giao-dien/BieuTuong.tsx`.
+
+## Thêm định dạng nhập
+1. Viết bộ đọc trả `LopDuLieu` trong `src/loi/nhap/` (giữ thuộc tính, ghi `canhBao`), kiểm thử với tệp mẫu tổng hợp trong `test/mau/`.
+2. Đăng ký đuôi tệp ở `nhap/tep.ts` hoặc `nhap/nhom.ts` (tệp đi kèm), thêm vào `accept` của ô chọn tệp trong `UngDung.tsx`.
+3. Định dạng GDAL đọc được: thêm đuôi vào `DUOI_GDAL` (`nhap/gdal-mapinfo.ts`) — dữ liệu chuyển qua MIF trong bộ nhớ rồi đọc bằng `docMif`.
+
+## Tài nguyên lớn
+`vite.config.ts` phục vụ/chép lúc dựng: `/cesium/`, `/gdal/` (gdal3.js ~40 MB WebAssembly), `/ocr/` (Tesseract + dữ liệu tiếng Việt), `/phong/`, `/fonts/` (thư mục `apps/ban-ve/tai-nguyen/`). Không tải gì từ Internet lúc chạy, trừ nền bản đồ.
+
+## Nâng phiên bản
+`apps/ban-ve/package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` (và mục `ban-ve-toa-do` trong `src-tauri/Cargo.lock`).
+
+## Lưu ý Tauri
+`src-tauri/Cargo.lock` ghim `tauri 2.12.0`, `tauri-macros 2.7.0`, `tauri-build 2.7.0` như phần mềm GPMB. Không `cargo update` tràn: tổ hợp tauri 2.11.x + tauri-macros 2.8.x không biên dịch được (lỗi `UnexpectedMenuKind`).
+CSP (`tauri.conf.json`) chỉ mở máy chủ ảnh nền Esri/OSM; `'wasm-unsafe-eval' 'unsafe-eval'` cần cho gdal3.js/Cesium. Thêm nguồn nền mới phải thêm máy chủ vào CSP và `NGUON_NEN` (`BanDo2D.tsx`).
+
+## CI
+`.github/workflows/build-windows.yml`: kiểm thử (Ubuntu) → `cargo test` + bộ cài NSIS (Windows), tệp ở Artifacts `ban-ve-toa-do-windows-setup`. Chạy mỗi lần đẩy mã.

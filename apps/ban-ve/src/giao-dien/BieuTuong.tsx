@@ -1,0 +1,44 @@
+/**
+ * Biểu tượng nét (SVG 24×24, nét 1.7, đầu tròn) — cùng phong cách bộ biểu tượng của phần mềm GPMB
+ * (kho phanmemGPMB, apps/desktop/src/thanh-phan/BieuDo.tsx). Một số nét dùng lại nguyên mẫu GPMB (thư mục, lưu, hoàn tác, lớp,
+ * cảnh báo, vị trí); các biểu tượng bản vẽ/bản đồ vẽ thêm theo cùng lưới.
+ */
+import type { ReactNode } from "react";
+
+const P: Record<string, ReactNode> = {
+  moTep: <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
+  banPhim: <><rect x="2.5" y="6" width="19" height="12" rx="2" /><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6 13.5h.01M18 13.5h.01M9 14.5h6" /></>,
+  cad: <><path d="M12 3v3M12 6l-6.5 15M12 6l6.5 15" /><circle cx="12" cy="6" r="1.6" /><path d="M7.2 16.5c3 1.4 6.6 1.4 9.6 0" /></>,
+  quaCau: <><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.6 2.5 3.8 5.3 3.8 8.5s-1.2 6-3.8 8.5c-2.6-2.5-3.8-5.3-3.8-8.5s1.2-6 3.8-8.5z" /></>,
+  traiDat: <><path d="M19.5 9.5A8.5 8.5 0 1 1 12 3.5" /><path d="M3.6 12h8M12 3.5c-2.4 2.4-3.6 5.3-3.6 8.5s1.2 6 3.6 8.5" /><path d="M18 2.5s-3 2.8-3 5a3 3 0 0 0 6 0c0-2.2-3-5-3-5z" /><circle cx="18" cy="7.5" r=".8" /></>,
+  doiHe: <><path d="M4 8h14M14 4l4 4-4 4" /><path d="M20 16H6M10 12l-4 4 4 4" /></>,
+  soSanh: <><rect x="3" y="3.5" width="11" height="11" rx="1.5" /><rect x="10" y="9.5" width="11" height="11" rx="1.5" /><path d="M10 9.5h4v5h-4z" fill="currentColor" fillOpacity=".22" stroke="none" /></>,
+  canhBao: <><path d="M12 4l9 16H3z" /><path d="M12 10v4M12 17.2v.3" /></>,
+  luu: <><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" /><path d="M8 3v5h7V3M8 21v-6h8v6" /></>,
+  moi: <><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4M12 11v6M9 14h6" /></>,
+  hoanTac: <><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></>,
+  lamLai: <><path d="M15 14l5-5-5-5" /><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" /></>,
+  lop: <><path d="M12 3l9 5-9 5-9-5z" /><path d="M3 12.5l9 5 9-5M3 16.5l9 5 9-5" /></>,
+  viTri: <><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.4" /></>,
+  conTro: <path d="M5 3.5l13 6.2-5.6 1.6 3.6 6.4-2.6 1.5-3.6-6.4L6 17z" />,
+  thuoc: <><path d="M3.5 15.5l12-12 5 5-12 12z" /><path d="M7 12l2 2M9.5 9.5l1.5 1.5M12 7l2 2M14.5 4.5l1.5 1.5" /></>,
+  dienTich: <><path d="M4 18l2.5-11L15 4l5 8-6 8z" fill="currentColor" fillOpacity=".14" /><circle cx="4" cy="18" r="1.3" /><circle cx="15" cy="4" r="1.3" /><circle cx="20" cy="12" r="1.3" /></>,
+  diem: <><circle cx="12" cy="12" r="3.2" fill="currentColor" /><path d="M12 3v4M12 17v4M3 12h4M17 12h4" /></>,
+  duong: <><path d="M3.5 18.5l5-7 5 3.5 7-10" /><circle cx="3.5" cy="18.5" r="1.3" /><circle cx="8.5" cy="11.5" r="1.3" /><circle cx="13.5" cy="15" r="1.3" /><circle cx="20.5" cy="5" r="1.3" /></>,
+  vung: <><path d="M12 3.5l8.5 6-3.2 10H6.7l-3.2-10z" /></>,
+  khoanh: <><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" /><path d="M8.5 12h7M12 8.5v7" /></>,
+  phongToan: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
+  chup: <><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13" r="3.5" /></>,
+  traCuu: <><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.3-4.3" /></>,
+  banDo: <><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" /><path d="M9 4v14M15 6v14" /></>,
+  xuong: <path d="M6 9l6 6 6-6" />,
+  len: <path d="M6 15l6-6 6 6" />,
+};
+
+export function BieuTuong({ ten, co = 20 }: { ten: keyof typeof P | string; co?: number }) {
+  return (
+    <svg width={co} height={co} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {P[ten]}
+    </svg>
+  );
+}

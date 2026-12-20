@@ -1,0 +1,143 @@
+/**
+ * Mô hình dữ liệu của phần mềm Bản vẽ – Tọa độ.
+ *
+ * Quy ước trục (quan trọng): mọi tọa độ lưu trong phần mềm theo thứ tự [Đông, Bắc] — với hệ phẳng là [E, N] (mét),
+ * với hệ địa lý là [kinh độ, vĩ độ] (độ). Bảng tọa độ VN-2000 theo quy ước trắc địa ghi X = Bắc, Y = Đông; bộ nhập
+ * đổi về [Đông, Bắc] khi người dùng xác nhận cột, và bảng hiển thị lại theo X (Bắc), Y (Đông).
+ *
+ * Tọa độ gốc không bao giờ bị sửa khi đổi hệ hiển thị: lớp giữ nguyên hệ tọa độ và số liệu nhập; phép chiếu chỉ tạo
+ * bản sao để vẽ hoặc phân tích.
+ */
+import type { HeToaDo } from "./he-toa-do";
+
+export type LoaiDoiTuong = "diem" | "duong" | "vung" | "chu";
+export type ToaDo = [number, number];
+
+export interface DoiTuong {
+  id: string;
+  loai: LoaiDoiTuong;
+  /** diem/chu: 1 điểm; duong: ≥ 2 điểm; vung: vành ngoài (không lặp điểm đầu ở cuối). */
+  toaDo: ToaDo[];
+  /** Lỗ thủng của vùng (nếu có), mỗi vành không lặp điểm đầu. */
+  lo?: ToaDo[][];
+  /** Thuộc tính giữ nguyên từ nguồn (tên điểm, STT, lớp DGN, layer DXF, ExtendedData KML…). */
+  thuocTinh: Record<string, string | number>;
+  /** Nhãn hiển thị (tên điểm, nội dung chữ). */
+  nhan?: string;
+}
+
+export interface KieuHienThi {
+  mau: string;
+  /** 0–1: độ đục của nét và điểm */
+  doDuc: number;
+  /** 0–1: độ đục của nền vùng */
+  doDucNen: number;
+  netDay: number;
+  kieuNet: "lien" | "dut" | "cham";
+  coKyHieu: number;
+  hienNhan: boolean;
+}
+
+export type NguonLop = "bang" | "excel" | "txt" | "csv" | "nhap-tay" | "dgn" | "dxf" | "dwg" | "kml" | "kmz" | "mapinfo" | "shp" | "anh" | "geotiff" | "ve" | "ket-qua";
+
+export interface LopDuLieu {
+  id: string;
+  ten: string;
+  nguon: NguonLop;
+  /** Tên tệp gốc (nếu nhập từ tệp). */
+  tenTep?: string;
+  /** null = chưa khai báo hệ tọa độ: chưa vẽ lên bản đồ nền, chưa phân tích chéo với lớp khác. */
+  he: HeToaDo | null;
+  doiTuong: DoiTuong[];
+  hien: boolean;
+  kieu: KieuHienThi;
+  /** Ghi chú khi nhập (cảnh báo bộ đọc, số dòng bỏ qua…). */
+  canhBao: string[];
+  /** Lớp ảnh nền đã nắn (ảnh quét, GeoTIFF). */
+  anh?: LopAnh;
+}
+
+/** Ảnh đã nắn: biến đổi affine pixel → tọa độ của lớp: E = a·c + b·r + c0, N = d·c + e·r + f0 (c: cột, r: hàng). */
+export interface LopAnh {
+  dataUrl: string;
+  rong: number;
+  cao: number;
+  affine: [number, number, number, number, number, number];
+}
+
+export interface DuAn {
+  phienBan: 1;
+  ten: string;
+  /** Hệ tọa độ làm việc của dự án — dùng để phân tích chồng lấn khi các lớp khác hệ; null = chưa chọn. */
+  heLamViec: HeToaDo | null;
+  lop: LopDuLieu[];
+  taoLuc: string;
+  suaLuc: string;
+}
+
+export const KIEU_MAC_DINH: KieuHienThi = {
+  mau: "#e53935",
+  doDuc: 1,
+  doDucNen: 0.25,
+  netDay: 2,
+  kieuNet: "lien",
+  coKyHieu: 5,
+  hienNhan: true,
+};
+
+/** Bảng màu phân biệt cho các lớp lần lượt nhập. */
+export const BANG_MAU_LOP = ["#e53935", "#1e88e5", "#fdd835", "#43a047", "#8e24aa", "#fb8c00", "#00acc1", "#d81b60", "#6d4c41", "#3949ab"];
+
+let dem = 0;
+export const taoId = (tienTo = "dt") => `${tienTo}-${Date.now().toString(36)}-${(dem++).toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+
+export function taoLop(ten: string, nguon: NguonLop, he: HeToaDo | null, doiTuong: DoiTuong[], thuTu = 0): LopDuLieu {
+  return {
+    id: taoId("lop"),
+    ten,
+    nguon,
+    he,
+    doiTuong,
+    hien: true,
+    kieu: { ...KIEU_MAC_DINH, mau: BANG_MAU_LOP[thuTu % BANG_MAU_LOP.length]! },
+    canhBao: [],
+  };
+}
+
+/** Khung bao [minE, minN, maxE, maxN] của các tọa độ, null khi rỗng. */
+export function khungBao(ds: Iterable<ToaDo>): [number, number, number, number] | null {
+  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+  for (const [x, y] of ds) {
+    if (x < a) a = x;
+    if (y < b) b = y;
+    if (x > c) c = x;
+    if (y > d) d = y;
+  }
+  return a === Infinity ? null : [a, b, c, d];
+}
+
+export function* moiToaDo(dt: DoiTuong): Generator<ToaDo> {
+  yield* dt.toaDo;
+  for (const v of dt.lo ?? []) yield* v;
+}
+
+/** Diện tích (công thức Shoelace, giá trị tuyệt đối) của vành [E, N] phẳng. */
+export function dienTichVanh(v: ToaDo[]): number {
+  // Tính tương đối so với đỉnh đầu: tọa độ VN-2000 cỡ 10⁶ m làm công thức shoelace trực tiếp mất ~10⁻⁴ m² do số thực.
+  if (v.length < 3) return 0;
+  const [x0, y0] = v[0]!;
+  let s = 0;
+  for (let i = 0; i < v.length; i++) {
+    const [x1, y1] = v[i]!;
+    const [x2, y2] = v[(i + 1) % v.length]!;
+    s += (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
+  }
+  return Math.abs(s) / 2;
+}
+
+export function chieuDai(ds: ToaDo[], kin = false): number {
+  let s = 0;
+  for (let i = 1; i < ds.length; i++) s += Math.hypot(ds[i]![0] - ds[i - 1]![0], ds[i]![1] - ds[i - 1]![1]);
+  if (kin && ds.length > 2) s += Math.hypot(ds[0]![0] - ds[ds.length - 1]![0], ds[0]![1] - ds[ds.length - 1]![1]);
+  return s;
+}

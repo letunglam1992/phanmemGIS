@@ -1,0 +1,13 @@
+!table
+!version 300
+!charset WindowsLatin1
+
+Definition Table
+  File "C:\Ban do\anh-quet.jpg"
+  Type "RASTER"
+  (432000,2356100) (0,0) Label "Pt 1",
+  (432100,2356100) (1000,0) Label "Pt 2",
+  (432100,2356000) (1000,1000) Label "Pt 3",
+  (432000,2356000) (0,1000) Label "Pt 4"
+  CoordSys Earth Projection 8, 9999, 28, -191.90441, -39.30318, -111.45032, -0.00928836, 0.01975479, -0.00427372, 0.252906278, 0, "m", 104, 0, 0.9999, 500000, 0
+  Units "m"

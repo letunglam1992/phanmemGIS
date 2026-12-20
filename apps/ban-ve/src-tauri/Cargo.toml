@@ -1,0 +1,25 @@
+[package]
+name = "ban-ve-toa-do"
+version = "0.1.0"
+description = "Bản vẽ – Tọa độ: nhập, chồng ghép, kiểm tra chồng lấn, xuất DGN/DXF/DWG/KML"
+edition = "2021"
+
+[lib]
+name = "ban_ve_toa_do_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+# Hộp thoại "Lưu thành" gọi từ Rust (cùng cách làm với apps/desktop, không dùng tauri-plugin-dialog)
+rfd = { version = "0.16", default-features = false, features = ["common-controls-v6", "gtk3"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

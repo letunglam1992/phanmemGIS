@@ -1,0 +1,16 @@
+{
+  "name": "phanmem-gis",
+  "private": true,
+  "description": "Bản vẽ – Tọa độ Sơn La: nhập/trích xuất tọa độ, mở DGN/DXF/DWG/KMZ/MapInfo, chồng ghép trên ảnh vệ tinh, kiểm tra chồng lấn, xuất DGN/DXF/DWG/KML",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm -w @gpmb/ban-ve run dev",
+    "build": "npm -w @gpmb/ban-ve run build",
+    "test": "npm test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "mau": "npm -w @gpmb/ban-ve run mau"
+  }
+}

@@ -1,0 +1,248 @@
+/** Bảng dưới bản đồ: tọa độ (sửa được) của lớp đang chọn, thuộc tính đối tượng, kết quả kiểm tra chồng lấn, nhật ký. */
+import { useMemo, useState } from "react";
+import type { DoiTuongChon } from "./BanDo2D";
+import type { PhienPhanTich } from "./HopChongLan";
+import { docSo } from "../loi/nhap/bang";
+import { laHeDiaLy, tenHe } from "../loi/he-toa-do";
+import { MUC_DO, TEN_KET_QUA, type KetQuaChongLan, type LoaiKetQua } from "../loi/phan-tich/chong-lan";
+import { xuatBangToaDo, xuatBaoCaoExcel, xuatBaoCaoPdf } from "../loi/xuat/bao-cao";
+import { chieuDai, dienTichVanh, taoId, type DoiTuong, type DuAn, type LopDuLieu } from "../loi/kieu";
+import type { DongNhatKy } from "../loi/du-an";
+import { taiXuong } from "../tai-xuong";
+
+type Tab = "toa-do" | "thuoc-tinh" | "ket-qua" | "nhat-ky";
+
+interface Props {
+  duAn: DuAn;
+  lop: LopDuLieu | null;
+  chon: DoiTuongChon | null;
+  phien: PhienPhanTich | null;
+  kqChon: string | null;
+  tab: Tab;
+  onTab(t: Tab): void;
+  an: boolean;
+  onAn(): void;
+  nhatKy: DongNhatKy[];
+  suaLop(id: string, moTa: string, f: (l: LopDuLieu) => LopDuLieu): void;
+  onChonDoiTuong(c: DoiTuongChon): void;
+  onChonKetQua(k: KetQuaChongLan): void;
+  onXoaKetQua(): void;
+  chupBanDo(): Promise<Uint8Array>;
+  bao(muc: "thong-tin" | "canh-bao" | "loi", s: string): void;
+}
+
+const TRANG = 300;
+const so = (v: number | undefined, d = 2) => (v === undefined ? "" : v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d }));
+const TEN_LOAI = { diem: "Điểm", duong: "Đường", vung: "Vùng", chu: "Chữ" } as const;
+const tenTep = (s: string) => s.replace(/[\\/:*?"<>|]+/g, "_");
+
+export function BangDuoi(p: Props) {
+  const tabs: [Tab, string][] = [
+    ["toa-do", `Bảng tọa độ${p.lop ? ` — ${p.lop.ten}` : ""}`],
+    ["thuoc-tinh", "Thuộc tính"],
+    ["ket-qua", `Kết quả kiểm tra${p.phien ? ` (${p.phien.ketQua.length})` : ""}`],
+    ["nhat-ky", `Nhật ký (${p.nhatKy.length})`],
+  ];
+  return (
+    <section className={`bang-duoi${p.an ? " an" : ""}`}>
+      <div className="the-tab" role="tablist">
+        {tabs.map(([k, t]) => (
+          <button key={k} role="tab" aria-selected={p.tab === k} className={p.tab === k ? "chon" : ""} onClick={() => p.onTab(k)} data-tab={k}>{t}</button>
+        ))}
+        <span className="gian" />
+        <button className="nho" onClick={p.onAn} title={p.an ? "Mở bảng" : "Thu gọn bảng"}>{p.an ? "▲" : "▼"}</button>
+      </div>
+      {!p.an && (
+        <div className="noi-dung-tab">
+          {p.tab === "toa-do" && <TabToaDo {...p} />}
+          {p.tab === "thuoc-tinh" && <TabThuocTinh {...p} />}
+          {p.tab === "ket-qua" && <TabKetQua {...p} />}
+          {p.tab === "nhat-ky" && (
+            <table className="bang">
+              <thead><tr><th>Thời gian</th><th>Mức</th><th>Nội dung</th></tr></thead>
+              <tbody>{p.nhatKy.map((n, i) => <tr key={i} className={n.muc}><td>{new Date(n.thoiGian).toLocaleTimeString("vi-VN")}</td><td>{{ "thong-tin": "Thông tin", "canh-bao": "Cảnh báo", loi: "Lỗi" }[n.muc]}</td><td>{n.noiDung}</td></tr>)}</tbody>
+            </table>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function TabToaDo({ lop, chon, suaLop, onChonDoiTuong, bao }: Props) {
+  const [trang, datTrang] = useState(0);
+  const [moi, datMoi] = useState({ ten: "", x: "", y: "" });
+  const dong = useMemo(() => {
+    const ds: { d: DoiTuong; iDt: number; vanh: number; dinh: number; x: number; y: number }[] = [];
+    lop?.doiTuong.forEach((d, iDt) => {
+      d.toaDo.forEach(([x, y], dinh) => ds.push({ d, iDt, vanh: 0, dinh, x, y }));
+      d.lo?.forEach((v, k) => v.forEach(([x, y], dinh) => ds.push({ d, iDt, vanh: k + 1, dinh, x, y })));
+    });
+    return ds;
+  }, [lop]);
+  if (!lop) return <div className="trong tt">Chọn một lớp ở bảng bên trái để xem tọa độ.</div>;
+  if (lop.anh) return <div className="trong tt">Lớp ảnh — tham số nắn: {lop.anh.affine.map((v) => v.toPrecision(10)).join("; ")}. {lop.canhBao[0]}</div>;
+  const dia = lop.he ? laHeDiaLy(lop.he) : false;
+  const tp = dia ? 9 : 3;
+  const soTrang = Math.max(1, Math.ceil(dong.length / TRANG));
+  const sua = (iDt: number, vanh: number, dinh: number, truc: 0 | 1, s: string, cu: number) => {
+    const v = docSo(s);
+    if (v === null) return bao("canh-bao", `"${s}" không phải số — giữ nguyên ${cu}.`);
+    if (v === cu) return;
+    suaLop(lop.id, `Sửa tọa độ ${truc === 1 ? (dia ? "vĩ độ" : "X") : dia ? "kinh độ" : "Y"} đối tượng ${iDt + 1}, đỉnh ${dinh + 1}: ${cu} → ${v}`, (l) => ({
+      ...l,
+      doiTuong: l.doiTuong.map((d, i) => {
+        if (i !== iDt) return d;
+        const doi = (ds: [number, number][]) => ds.map((t, j): [number, number] => (j === dinh ? (truc === 0 ? [v, t[1]] : [t[0], v]) : t));
+        return vanh === 0 ? { ...d, toaDo: doi(d.toaDo) } : { ...d, lo: d.lo!.map((r, k) => (k === vanh - 1 ? doi(r) : r)) };
+      }),
+    }));
+  };
+  const themDiem = () => {
+    const [x, y] = [docSo(moi.x), docSo(moi.y)];
+    if (x === null || y === null) return bao("canh-bao", "Nhập đủ hai số X (Bắc) và Y (Đông).");
+    suaLop(lop.id, `Thêm điểm ${moi.ten || ""} (${x}; ${y})`, (l) => ({ ...l, doiTuong: [...l.doiTuong, { id: taoId(), loai: "diem", toaDo: [dia ? [y, x] : [y, x]], nhan: moi.ten || undefined, thuocTinh: { ten: moi.ten, nguon: "nhập tay" } }] }));
+    datMoi({ ten: "", x: "", y: "" });
+  };
+  const xoaDt = (d: DoiTuong) => suaLop(lop.id, `Xóa đối tượng "${d.nhan ?? d.id}" khỏi lớp "${lop.ten}"`, (l) => ({ ...l, doiTuong: l.doiTuong.filter((x) => x.id !== d.id) }));
+  const xuat = async () => {
+    try {
+      const noi = await taiXuong(await xuatBangToaDo([lop], tp), `${tenTep(lop.ten)}_toa-do.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      if (noi) bao("thong-tin", `Đã xuất bảng tọa độ: ${noi}`);
+    } catch (e) {
+      bao("loi", `Xuất Excel không thành công: ${(e as Error).message}`);
+    }
+  };
+  return (
+    <>
+      <div className="thanh-nho">
+        <span className="tt">{lop.doiTuong.length} đối tượng · {dong.length} đỉnh · {tenHe(lop.he)} · {dia ? "kinh/vĩ độ" : "X = Bắc, Y = Đông (m)"}</span>
+        <span className="gian" />
+        {soTrang > 1 && (
+          <>
+            <button className="nho" disabled={trang === 0} onClick={() => datTrang(trang - 1)}>‹</button>
+            <span>Trang {trang + 1}/{soTrang}</span>
+            <button className="nho" disabled={trang >= soTrang - 1} onClick={() => datTrang(trang + 1)}>›</button>
+          </>
+        )}
+        <button className="nho" onClick={() => void xuat()} data-nut="xuat-bang">Xuất Excel</button>
+      </div>
+      <table className="bang">
+        <thead><tr><th>#</th><th>Đối tượng</th><th>Loại</th><th>Đỉnh</th><th>{dia ? "Vĩ độ" : "X (Bắc)"}</th><th>{dia ? "Kinh độ" : "Y (Đông)"}</th><th /></tr></thead>
+        <tbody>
+          {dong.slice(trang * TRANG, (trang + 1) * TRANG).map((r, i) => {
+            const laChon = chon?.dtId === r.d.id;
+            return (
+              <tr key={`${r.d.id}-${r.vanh}-${r.dinh}-${r.x}-${r.y}`} className={laChon ? "chon" : ""} onClick={() => onChonDoiTuong({ lopId: lop.id, dtId: r.d.id })}>
+                <td>{trang * TRANG + i + 1}</td>
+                <td>{r.d.nhan ?? r.d.thuocTinh.ten ?? r.iDt + 1}</td>
+                <td>{TEN_LOAI[r.d.loai]}{r.vanh ? ` (lỗ ${r.vanh})` : ""}</td>
+                <td>{r.dinh + 1}</td>
+                <td><input defaultValue={r.y.toFixed(tp)} onBlur={(e) => sua(r.iDt, r.vanh, r.dinh, 1, e.target.value, r.y)} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} /></td>
+                <td><input defaultValue={r.x.toFixed(tp)} onBlur={(e) => sua(r.iDt, r.vanh, r.dinh, 0, e.target.value, r.x)} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} /></td>
+                <td>{r.dinh === 0 && r.vanh === 0 && <button className="nho" onClick={(e) => (e.stopPropagation(), xoaDt(r.d))} title="Xóa đối tượng" aria-label="Xóa đối tượng">×</button>}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <form className="thanh-nho them-diem" onSubmit={(e) => (e.preventDefault(), themDiem())}>
+        <span>Thêm điểm:</span>
+        <input placeholder="Tên" value={moi.ten} onChange={(e) => datMoi({ ...moi, ten: e.target.value })} />
+        <input placeholder={dia ? "Vĩ độ" : "X (Bắc)"} value={moi.x} onChange={(e) => datMoi({ ...moi, x: e.target.value })} />
+        <input placeholder={dia ? "Kinh độ" : "Y (Đông)"} value={moi.y} onChange={(e) => datMoi({ ...moi, y: e.target.value })} />
+        <button className="nho" type="submit">Thêm</button>
+      </form>
+    </>
+  );
+}
+
+function TabThuocTinh({ duAn, chon }: Props) {
+  const lop = duAn.lop.find((l) => l.id === chon?.lopId);
+  const d = lop?.doiTuong.find((x) => x.id === chon?.dtId);
+  if (!lop || !d) return <div className="trong tt">Bấm vào một đối tượng trên bản đồ hoặc trong bảng tọa độ để xem thuộc tính.</div>;
+  const dia = lop.he ? laHeDiaLy(lop.he) : true;
+  const dt = d.loai === "vung" ? dienTichVanh(d.toaDo) - (d.lo ?? []).reduce((s, l) => s + dienTichVanh(l), 0) : null;
+  const cd = d.loai === "duong" ? chieuDai(d.toaDo) : d.loai === "vung" ? chieuDai(d.toaDo, true) : null;
+  return (
+    <table className="bang hai-cot">
+      <tbody>
+        <tr><th>Lớp</th><td>{lop.ten}{lop.tenTep ? ` (${lop.tenTep})` : ""}</td></tr>
+        <tr><th>Loại</th><td>{TEN_LOAI[d.loai]} · {d.toaDo.length} đỉnh{d.lo?.length ? ` · ${d.lo.length} lỗ` : ""}</td></tr>
+        {d.nhan && <tr><th>Nhãn</th><td>{d.nhan}</td></tr>}
+        {!dia && dt !== null && <tr><th>Diện tích (phẳng)</th><td>{so(dt)} m² ({so(dt / 10000, 4)} ha)</td></tr>}
+        {!dia && cd !== null && <tr><th>{d.loai === "vung" ? "Chu vi" : "Chiều dài"} (phẳng)</th><td>{so(cd, 3)} m</td></tr>}
+        {Object.entries(d.thuocTinh).map(([k, v]) => <tr key={k}><th>{k}</th><td>{String(v)}</td></tr>)}
+      </tbody>
+    </table>
+  );
+}
+
+function TabKetQua({ duAn, phien, kqChon, onChonKetQua, onXoaKetQua, chupBanDo, bao }: Props) {
+  const [loc, datLoc] = useState<LoaiKetQua | "">("");
+  const [dang, datDang] = useState(false);
+  if (!phien) return <div className="trong tt">Chưa chạy kiểm tra. Bấm "Kiểm tra chồng lấn" hoặc "So sánh bản vẽ" trên thanh công cụ.</div>;
+  const ds = loc ? phien.ketQua.filter((k) => k.loai === loc) : phien.ketQua;
+  const tk = phien.thongKe;
+  const tt = { tenDuAn: duAn.ten, he: phien.he, nguong: phien.tuyChon.nguong, nguongDienTich: phien.tuyChon.nguongDienTich, phamVi: phien.moTaPhamVi, dsLop: phien.dsLop, ngay: new Date(phien.luc).toLocaleString("vi-VN") };
+  const xuat = async (loai: "xlsx" | "pdf") => {
+    datDang(true);
+    try {
+      let u8: Uint8Array;
+      if (loai === "xlsx") u8 = await xuatBaoCaoExcel(phien.ketQua, tk, tt);
+      else {
+        const lay = async (f: string) => new Uint8Array(await (await fetch(new URL(`./phong/${f}`, document.baseURI))).arrayBuffer());
+        const anh = await chupBanDo().catch(() => undefined);
+        u8 = await xuatBaoCaoPdf(phien.ketQua, tk, tt, { thuong: await lay("LiberationSerif-Regular.ttf"), dam: await lay("LiberationSerif-Bold.ttf") }, anh);
+      }
+      const noi = await taiXuong(u8, `${tenTep(duAn.ten)}_kiem-tra-chong-lan.${loai}`, loai === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      if (noi) bao("thong-tin", `Đã xuất báo cáo ${loai.toUpperCase()}: ${noi}`);
+    } catch (e) {
+      bao("loi", `Xuất báo cáo không thành công: ${(e as Error).message}`);
+    } finally {
+      datDang(false);
+    }
+  };
+  return (
+    <>
+      <div className="thanh-nho">
+        <span className="tt">
+          {tk.soCap} cặp kết quả · {tk.soDoiTuongLienQuan} đối tượng liên quan · tổng diện tích chồng lấn {so(tk.tongDienTichChongLan)} m² · tổng chiều dài trùng {so(tk.tongChieuDaiTrung)} m · {tk.thoiGianMs} ms · hệ {tenHe(phien.he)} · ngưỡng {phien.tuyChon.nguong} m
+        </span>
+        <span className="gian" />
+        <select value={loc} onChange={(e) => datLoc(e.target.value as LoaiKetQua | "")} aria-label="Lọc loại">
+          <option value="">Mọi loại ({phien.ketQua.length})</option>
+          {(Object.keys(tk.theoLoai) as LoaiKetQua[]).map((k) => <option key={k} value={k}>{TEN_KET_QUA[k]} ({tk.theoLoai[k]})</option>)}
+        </select>
+        <button className="nho" disabled={dang} onClick={() => void xuat("xlsx")} data-nut="bao-cao-excel">Xuất Excel</button>
+        <button className="nho" disabled={dang} onClick={() => void xuat("pdf")} data-nut="bao-cao-pdf">Xuất PDF</button>
+        <button className="nho" onClick={onXoaKetQua}>Xóa kết quả</button>
+      </div>
+      {tk.canhBao.length > 0 && <div className="ds-loi">{tk.canhBao.map((c, i) => <div key={i} className="canh-bao">{c}</div>)}</div>}
+      {!phien.ketQua.length ? (
+        <div className="trong tt">Không phát hiện chồng lấn, trùng ranh, giao cắt hay điểm trùng trong phạm vi và ngưỡng đã chọn.</div>
+      ) : (
+        <table className="bang">
+          <thead><tr><th>#</th><th>Mức</th><th>Loại</th><th>Đối tượng A</th><th>Đối tượng B</th><th>Diện tích (m²)</th><th>Tỷ lệ A/B</th><th>Chiều dài (m)</th><th>K/c (m)</th><th>Mô tả</th></tr></thead>
+          <tbody>
+            {ds.slice(0, 2000).map((k, i) => (
+              <tr key={k.id} className={`${MUC_DO[k.loai]}${k.id === kqChon ? " chon" : ""}`} onClick={() => onChonKetQua(k)}>
+                <td>{i + 1}</td>
+                <td><span className={`muc ${MUC_DO[k.loai]}`}>{{ cao: "Cần xử lý", "trung-binh": "Xem xét", thap: "Thông tin" }[MUC_DO[k.loai]]}</span></td>
+                <td>{TEN_KET_QUA[k.loai]}</td>
+                <td title={k.a.tenTep}>{k.a.tenLop} · {k.a.nhan}</td>
+                <td title={k.b.tenTep}>{k.b.tenLop} · {k.b.nhan}</td>
+                <td>{so(k.dienTich)}</td>
+                <td>{k.tyLeA !== undefined ? `${so(k.tyLeA * 100, 1)}% / ${so((k.tyLeB ?? 0) * 100, 1)}%` : ""}</td>
+                <td>{so(k.chieuDai, 3)}</td>
+                <td>{so(k.khoangCach, 3)}</td>
+                <td>{k.moTa}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {ds.length > 2000 && <div className="tt">Hiển thị 2.000/{ds.length} dòng — báo cáo Excel có đủ.</div>}
+    </>
+  );
+}

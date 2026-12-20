@@ -1,0 +1,132 @@
+//! Vỏ Windows (Tauri 2) của "Bản vẽ – Tọa độ": toàn bộ xử lý dữ liệu chạy ở giao diện (TypeScript/WebAssembly);
+//! phần Rust chỉ làm việc cần quyền hệ điều hành: hộp thoại Lưu thành, mở tệp bằng phần mềm mặc định
+//! (KMZ → Google Earth Pro), gọi ODA File Converter để chuyển DWG ↔ DXF.
+
+mod cong_cu;
+
+use cong_cu::{duoc_mo, giai_ma, tham_so_oda, ten_tep_an_toan, tim_oda, HUONG_DAN_ODA};
+use std::fs;
+use std::path::PathBuf;
+use tauri::ipc::{InvokeBody, Request, Response};
+use tauri::Manager;
+
+fn tieu_de(req: &Request<'_>, ten: &str) -> Result<String, String> {
+    let v = req.headers().get(ten).ok_or(format!("Thiếu {ten}"))?;
+    giai_ma(v.to_str().map_err(|e| e.to_string())?)
+}
+
+fn than(req: &Request<'_>) -> Result<Vec<u8>, String> {
+    match req.body() {
+        InvokeBody::Raw(b) => Ok(b.clone()),
+        _ => Err("Dữ liệu tệp không đúng dạng".into()),
+    }
+}
+
+/// Thư mục tạm riêng của phần mềm (mỗi lần gọi một thư mục con mới).
+fn thu_muc_tam(ten: &str) -> Result<PathBuf, String> {
+    let d = std::env::temp_dir().join("ban-ve-toa-do").join(format!("{ten}-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|t| t.as_nanos()).unwrap_or(0)));
+    fs::create_dir_all(&d).map_err(|e| format!("Không tạo được thư mục tạm {}: {e}", d.display()))?;
+    Ok(d)
+}
+
+/// Hộp thoại "Lưu thành" của Windows; người dùng chọn thư mục, tên. Trả đường dẫn đã lưu, None khi bấm Hủy.
+#[tauri::command]
+async fn luu_tep_chon_noi(app: tauri::AppHandle, request: Request<'_>) -> Result<Option<String>, String> {
+    let du_lieu = than(&request)?;
+    let ten = ten_tep_an_toan(&tieu_de(&request, "ten-tep")?);
+    let loai = tieu_de(&request, "loai-tep").unwrap_or_else(|_| "Tệp".into());
+    let duoi = ten.rsplit_once('.').map(|(_, d)| d.to_string()).filter(|d| !d.is_empty() && d.len() <= 8);
+    let dau = app.path().document_dir().ok();
+    let cua_so = app.get_webview_window("main");
+    let chon = tauri::async_runtime::spawn_blocking(move || {
+        let mut hop = rfd::FileDialog::new().set_title("Chọn nơi lưu tệp").set_file_name(ten);
+        if let Some(w) = cua_so.as_ref() {
+            hop = hop.set_parent(w);
+        }
+        if let Some(d) = dau {
+            hop = hop.set_directory(d);
+        }
+        if let Some(d) = duoi.as_deref() {
+            hop = hop.add_filter(loai, &[d]);
+        }
+        hop.save_file()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    let Some(dich) = chon else { return Ok(None) };
+    // Ghi qua tệp tạm rồi đổi tên: không để lại tệp hỏng nếu ghi lỗi giữa chừng.
+    let tam = dich.with_extension("bvtd-tam");
+    fs::write(&tam, &du_lieu).map_err(|e| format!("Không ghi được {}: {e}", tam.display()))?;
+    fs::rename(&tam, &dich).map_err(|e| format!("Không ghi được {}: {e}", dich.display()))?;
+    Ok(Some(dich.display().to_string()))
+}
+
+/// Ghi tệp vào thư mục tạm rồi mở bằng phần mềm Windows gắn với loại tệp (vd. .kmz → Google Earth Pro).
+#[tauri::command]
+async fn mo_bang_ung_dung_mac_dinh(request: Request<'_>) -> Result<String, String> {
+    let du_lieu = than(&request)?;
+    let ten = ten_tep_an_toan(&tieu_de(&request, "ten-tep")?);
+    if !duoc_mo(&ten) {
+        return Err(format!("Không mở loại tệp này bằng phần mềm khác: {ten}"));
+    }
+    let p = thu_muc_tam("mo")?.join(&ten);
+    fs::write(&p, &du_lieu).map_err(|e| format!("Không ghi được {}: {e}", p.display()))?;
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new("explorer").raw_arg(format!("\"{}\"", p.display())).spawn().map_err(|e| format!("Không mở được tệp: {e}"))?;
+    }
+    #[cfg(not(target_os = "windows"))]
+    std::process::Command::new("xdg-open").arg(&p).spawn().map_err(|e| format!("Không mở được tệp: {e}"))?;
+    Ok(p.display().to_string())
+}
+
+/// DWG ↔ DXF bằng ODA File Converter đã cài trên máy (không gửi tệp ra ngoài). Trả nội dung tệp kết quả.
+#[tauri::command]
+async fn chuyen_dwg(request: Request<'_>) -> Result<Response, String> {
+    let du_lieu = than(&request)?;
+    let ten = ten_tep_an_toan(&tieu_de(&request, "ten-tep")?);
+    let chieu = tieu_de(&request, "chieu")?;
+    let phien_ban = tieu_de(&request, "phien-ban").unwrap_or_else(|_| "ACAD2018".into());
+    let goc: Vec<PathBuf> = ["ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"].iter().filter_map(|k| std::env::var(k).ok()).map(PathBuf::from).collect();
+    let exe = tim_oda(std::env::var("ODA_FILE_CONVERTER").ok(), &goc).ok_or(HUONG_DAN_ODA)?;
+    let tam = thu_muc_tam("oda")?;
+    let (vao, ra) = (tam.join("vao"), tam.join("ra"));
+    fs::create_dir_all(&vao).and_then(|_| fs::create_dir_all(&ra)).map_err(|e| e.to_string())?;
+    let goc_ten = ten.rsplit_once('.').map(|(g, _)| g.to_string()).unwrap_or(ten.clone());
+    let (duoi_vao, duoi_ra) = if chieu == "dwg-sang-dxf" { ("dwg", "dxf") } else { ("dxf", "dwg") };
+    fs::write(vao.join(format!("{goc_ten}.{duoi_vao}")), &du_lieu).map_err(|e| e.to_string())?;
+    let ts = tham_so_oda(&vao, &ra, &chieu, &phien_ban)?;
+    let kq = tauri::async_runtime::spawn_blocking(move || {
+        let mut lenh = std::process::Command::new(&exe);
+        lenh.args(&ts);
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            lenh.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        }
+        lenh.output()
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(|e| format!("Không chạy được ODA File Converter: {e}"))?;
+    let dich = fs::read_dir(&ra).map_err(|e| e.to_string())?.flatten().map(|t| t.path()).find(|p| p.extension().map(|d| d.to_string_lossy().eq_ignore_ascii_case(duoi_ra)).unwrap_or(false));
+    let ket_qua = match dich {
+        Some(p) => fs::read(&p).map_err(|e| e.to_string()),
+        None => Err(format!(
+            "ODA File Converter không tạo được tệp {}: {}",
+            duoi_ra.to_uppercase(),
+            String::from_utf8_lossy(&kq.stdout).lines().chain(String::from_utf8_lossy(&kq.stderr).lines()).filter(|l| !l.trim().is_empty()).take(5).collect::<Vec<_>>().join(" · ")
+        )),
+    };
+    let _ = fs::remove_dir_all(&tam);
+    Ok(Response::new(ket_qua?))
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![luu_tep_chon_noi, mo_bang_ung_dung_mac_dinh, chuyen_dwg])
+        .run(tauri::generate_context!())
+        .expect("Không khởi động được ứng dụng");
+}

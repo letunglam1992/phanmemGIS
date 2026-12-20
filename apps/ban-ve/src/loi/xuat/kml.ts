@@ -1,0 +1,100 @@
+/**
+ * Ghi KML 2.2 / KMZ — mở được bằng Google Earth Pro, Google Earth Web, QGIS.
+ * Tọa độ KML bắt buộc là kinh độ, vĩ độ WGS-84 (OGC 07-147r2): bộ gọi đổi hệ trước (sangWgs84), bộ ghi giữ 8 chữ số
+ * thập phân (≈ 1 mm), không làm tròn thêm.
+ * - Mỗi lớp → Folder có Style riêng (màu nét, độ dày, màu nền + độ trong suốt). Màu KML theo thứ tự aabbggrr.
+ * - Điểm → Placemark/Point có tên; vùng → Polygon (outer + inner); đường → LineString; tessellate + clampToGround.
+ * - Bảng thuộc tính → ExtendedData (giữ tên trường gốc) và mô tả HTML có tọa độ gốc (VN-2000) để đối chiếu.
+ */
+import { zipSync, strToU8 } from "fflate";
+import { rgb } from "./chung";
+import type { DoiTuong, ToaDo } from "../kieu";
+
+export interface LopKml {
+  ten: string;
+  mau: string;
+  doDuc: number;
+  doDucNen: number;
+  netDay: number;
+  /** Đối tượng ở WGS-84 [kinh, vĩ]. */
+  doiTuong: DoiTuong[];
+  /** Đối tượng ở hệ gốc (cùng thứ tự) — để ghi tọa độ gốc vào mô tả; có thể bỏ. */
+  goc?: DoiTuong[];
+  tenHeGoc?: string;
+}
+
+export const xmlThoat = (s: string) => s.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]!);
+
+/** Màu KML aabbggrr. */
+export function mauKml(hex: string, doDuc: number): string {
+  const [r, g, b] = rgb(hex);
+  const a = Math.round(Math.max(0, Math.min(1, doDuc)) * 255);
+  return [a, b, g, r].map((v) => v.toString(16).padStart(2, "0")).join("");
+}
+
+const toaDoKml = (ds: ToaDo[], kin: boolean) => {
+  const v = kin && ds.length ? [...ds, ds[0]!] : ds;
+  return v.map(([x, y]) => `${x.toFixed(8)},${y.toFixed(8)},0`).join(" ");
+};
+
+function moTa(dt: DoiTuong, goc: DoiTuong | undefined, tenHe: string | undefined): string {
+  const dong: string[] = [];
+  for (const [k, v] of Object.entries(dt.thuocTinh)) if (v !== "" && v !== undefined) dong.push(`<tr><td><b>${xmlThoat(k)}</b></td><td>${xmlThoat(String(v))}</td></tr>`);
+  if (dt.loai === "diem" || dt.loai === "chu") {
+    const [lon, lat] = dt.toaDo[0]!;
+    dong.push(`<tr><td><b>Kinh độ, vĩ độ (WGS-84)</b></td><td>${lon.toFixed(8)}, ${lat.toFixed(8)}</td></tr>`);
+    if (goc && tenHe) {
+      const [e, n] = goc.toaDo[0]!;
+      dong.push(`<tr><td><b>${xmlThoat(tenHe)}</b></td><td>X = ${n.toFixed(3)}; Y = ${e.toFixed(3)}</td></tr>`);
+    }
+  }
+  return `<![CDATA[<table border="1" cellpadding="2" style="border-collapse:collapse">${dong.join("")}</table>]]>`;
+}
+
+export function ghiKml(tenTaiLieu: string, dsLop: LopKml[]): string {
+  const o: string[] = [];
+  o.push('<?xml version="1.0" encoding="UTF-8"?>');
+  o.push('<kml xmlns="http://www.opengis.net/kml/2.2">');
+  o.push(`<Document><name>${xmlThoat(tenTaiLieu)}</name>`);
+  dsLop.forEach((l, i) => {
+    o.push(
+      `<Style id="lop${i}"><IconStyle><color>${mauKml(l.mau, l.doDuc)}</color><scale>0.8</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle>` +
+        `<LabelStyle><scale>0.8</scale></LabelStyle><LineStyle><color>${mauKml(l.mau, l.doDuc)}</color><width>${l.netDay}</width></LineStyle>` +
+        `<PolyStyle><color>${mauKml(l.mau, l.doDucNen)}</color><fill>${l.doDucNen > 0 ? 1 : 0}</fill><outline>1</outline></PolyStyle></Style>`,
+    );
+  });
+  dsLop.forEach((l, i) => {
+    o.push(`<Folder><name>${xmlThoat(l.ten)}</name>`);
+    l.doiTuong.forEach((d, j) => {
+      const ten = d.nhan ?? String(d.thuocTinh.ten ?? "");
+      const ed = Object.entries(d.thuocTinh)
+        .filter(([, v]) => v !== "" && v !== undefined)
+        .map(([k, v]) => `<Data name="${xmlThoat(k)}"><value>${xmlThoat(String(v))}</value></Data>`)
+        .join("");
+      let hinh = "";
+      switch (d.loai) {
+        case "diem":
+        case "chu":
+          hinh = `<Point><coordinates>${toaDoKml(d.toaDo, false)}</coordinates></Point>`;
+          break;
+        case "duong":
+          hinh = `<LineString><tessellate>1</tessellate><altitudeMode>clampToGround</altitudeMode><coordinates>${toaDoKml(d.toaDo, false)}</coordinates></LineString>`;
+          break;
+        case "vung":
+          hinh =
+            `<Polygon><tessellate>1</tessellate><altitudeMode>clampToGround</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${toaDoKml(d.toaDo, true)}</coordinates></LinearRing></outerBoundaryIs>` +
+            (d.lo ?? []).map((v) => `<innerBoundaryIs><LinearRing><coordinates>${toaDoKml(v, true)}</coordinates></LinearRing></innerBoundaryIs>`).join("") +
+            "</Polygon>";
+          break;
+      }
+      o.push(`<Placemark>${ten ? `<name>${xmlThoat(ten)}</name>` : ""}<description>${moTa(d, l.goc?.[j], l.tenHeGoc)}</description><styleUrl>#lop${i}</styleUrl>${ed ? `<ExtendedData>${ed}</ExtendedData>` : ""}${hinh}</Placemark>`);
+    });
+    o.push("</Folder>");
+  });
+  o.push("</Document></kml>");
+  return o.join("\n");
+}
+
+export function ghiKmz(tenTaiLieu: string, dsLop: LopKml[]): Uint8Array {
+  return zipSync({ "doc.kml": strToU8(ghiKml(tenTaiLieu, dsLop)) }, { level: 6 });
+}
