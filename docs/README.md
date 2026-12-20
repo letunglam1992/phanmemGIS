@@ -22,11 +22,16 @@ apps/ban-ve/          (packages/gis: bộ đọc DGN V7/V8, DXF, CFB/DWG dùng c
     nhap/             bang (CSV/TXT/dán), xls, kml, cad (DGN/DXF qua packages/gis), mapinfo (MIF/MID, TAB ảnh),
                       gdal-mapinfo (TAB gốc, SHP, GPKG, GeoJSON qua gdal3.js), anh (GeoTIFF, world file, EXIF, nắn ảnh), nhom (ghép tệp đi kèm)
     xuat/             dxf (R12), dgn (V7 2D), kml/kmz, bao-cao (Excel/PDF)
+    rung/             module bản đồ rừng MapInfo: dat (đọc .TAB/.DAT theo khối), phan-tich (nhận diện trường, phân loại, thống kê),
+                      gdal-rung (GPKG, lớp hiển thị, GEOS), wor, nen-rung (luồng nền), bao-cao-rung (Excel)
     phan-tich/        chong-lan (JSTS: giao, trùng ranh, nằm trong, cắt, điểm trùng/sát), chuan-bi (đưa về hệ chung)
     du-an.ts          tệp dự án .bvtd, hoàn tác/làm lại, nhật ký thao tác
+  src/nen/            luồng nền (Web Worker): đọc tệp, MIF, chiếu hình, phân tích chồng lấn, bảng rừng — giao diện không treo
   src/giao-dien/      React: thanh công cụ, bảng lớp, BanDo2D (OpenLayers), DiaCau3D (Cesium), bảng dưới, các hộp thoại
   src-tauri/          vỏ Rust: hộp thoại lưu tệp, mở bằng ứng dụng mặc định (Google Earth Pro…), gọi ODA File Converter
   tools/tao-du-lieu-mau.ts   sinh bộ dữ liệu mẫu tổng hợp (mau/)
+  tools/tao-mau-rung.mts     sinh bộ bản đồ rừng MapInfo mẫu tự tạo (public/mau-rung/)
+  tools/do-tep-nang.ts       đo thời gian/bộ nhớ đọc DGN nặng (tự sinh hoặc GPMB_DGN_NANG)
 ```
 
 Nguyên tắc dữ liệu: tọa độ gốc giữ nguyên trong lớp; chiếu sang Web Mercator chỉ để hiển thị; chuyển hệ/dịch chuyển tạo **lớp mới**,
@@ -45,6 +50,8 @@ Mọi xử lý chạy trên máy; chỉ nền bản đồ (Esri/OSM) cần Inter
 | Xuất KML/KMZ | Đã kiểm thử cấu trúc, đọc lại; **chưa mở thử trong Google Earth Pro** |
 | Bản đồ 2D/3D, đo, vẽ, tìm tọa độ, chụp ảnh bản đồ | Đã chạy (Playwright). Nền ảnh vệ tinh cần Internet; không nhúng được Google Earth nên địa cầu 3D dùng CesiumJS |
 | Kiểm tra chồng lấn, so sánh bản vẽ, báo cáo Excel/PDF | Đã chạy, đã kiểm thử (18 tình huống mẫu) |
+| Mở tệp nặng (luồng nền, vẽ theo gói, tự lưu theo gói) | Đã chạy (Playwright, DGN tổng hợp 72 MB / 400 nghìn đối tượng: treo dài nhất ~0,4 s khi mở). Địa cầu 3D bỏ qua lớp > 15 000 đối tượng |
+| Module bản đồ rừng MapInfo | Đã chạy, đã kiểm thử tự động (bộ mẫu) và trên giao diện (Chromium) với bản đồ rừng thật toàn tỉnh (300 347 lô, .MAP 552 MB): 10 bước, kể cả tách 204 gói theo xã và bật/tắt xã — xem 03-kiem-thu. **Hạn chế**: chưa có báo cáo PDF kèm bản đồ (dùng báo cáo Excel); nạp cả 150 nghìn lô một lúc lên bản đồ thì kéo bản đồ giật ~1 s (nên dùng gói theo xã); ghép xã cũ → xã mới chỉ theo bảng ghép mã, chưa cắt theo ranh giới xã mới; bản cài Windows chưa chạy thật với bảng này (ghi thư mục qua lệnh Rust mới) |
 
 Hạn chế khác: chữ Unicode trong DGN V7 chưa kiểm trong MicroStation; sai số khứ hồi PROJ khoảng 1 mm; MapInfo hệ NonEarth/Affine hoặc datum lạ phải khai báo hệ bằng tay;
 TAB gốc lưu tọa độ nguyên theo độ phân giải của Bounds (sai số theo tệp gốc); CSP của bản cài cho phép `unsafe-eval` (gdal3.js/Cesium cần); trang tham khảo phanmemtrichxuattoado.netlify.app không truy cập được khi xây dựng.

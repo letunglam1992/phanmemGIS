@@ -20,6 +20,7 @@ const MO_TA: Record<string, string> = {
   jgw: "World file",
   pgw: "World file",
   csv: "Bảng CSV",
+  gpkg: "GeoPackage",
   txt: "Văn bản",
 };
 
@@ -74,4 +75,56 @@ export async function chuyenDwg(bytes: Uint8Array, ten: string, chieu: "dwg-sang
   const { invoke } = await import("@tauri-apps/api/core");
   const kq = await invoke<ArrayBuffer>("chuyen_dwg", bytes as never, { headers: { "ten-tep": encodeURIComponent(ten), chieu, "phien-ban": phienBan } });
   return new Uint8Array(kq);
+}
+
+/** Thư mục đích để ghi nhiều tệp (gói bản đồ rừng theo xã). */
+export interface ThuMucGhi {
+  ten: string;
+  /** Tên các tệp đã có trong thư mục (để hỏi trước khi ghi đè). */
+  daCo: string[];
+  ghi(bytes: Uint8Array, ten: string, ghiDe: boolean): Promise<void>;
+}
+
+/**
+ * Chọn thư mục rồi ghi lần lượt từng tệp (không gom thành một tệp lớn trong bộ nhớ).
+ * Bản cài: hộp thoại chọn thư mục của Windows (lệnh Rust `chon_thu_muc_ghi`/`ghi_vao_thu_muc`, chỉ ghi vào đúng thư mục đã chọn).
+ * Trình duyệt: `showDirectoryPicker` (Chromium/Edge); không có thì null — giao diện báo dùng bản cài.
+ */
+export async function chonThuMucGhi(tieuDe: string): Promise<ThuMucGhi | null | "khong-ho-tro"> {
+  if (laBanCai()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    const r = await invoke<[string, string[]] | null>("chon_thu_muc_ghi", { tieuDeHop: tieuDe });
+    if (!r) return null;
+    return {
+      ten: r[0],
+      daCo: r[1],
+      ghi: async (bytes, ten, ghiDe) => {
+        await invoke<string>("ghi_vao_thu_muc", bytes as never, { headers: { "ten-tep": encodeURIComponent(ten), "ghi-de": ghiDe ? "1" : "0" } });
+      },
+    };
+  }
+  type Tep = { createWritable(): Promise<{ write(b: Blob): Promise<void>; close(): Promise<void> }> };
+  type ThuMuc = { name: string; values(): AsyncIterable<{ name: string }>; getFileHandle(t: string, o?: { create: boolean }): Promise<Tep> };
+  const w = window as unknown as { showDirectoryPicker?: (o: unknown) => Promise<ThuMuc> };
+  if (typeof w.showDirectoryPicker !== "function") return "khong-ho-tro";
+  let d: ThuMuc;
+  try {
+    d = await w.showDirectoryPicker({ mode: "readwrite" });
+  } catch (e) {
+    if ((e as Error).name === "AbortError") return null;
+    throw e;
+  }
+  const daCo: string[] = [];
+  for await (const f of d.values()) daCo.push(f.name);
+  return {
+    ten: d.name,
+    daCo,
+    ghi: async (bytes, ten, ghiDe) => {
+      if (!ghiDe && daCo.includes(ten)) throw new Error(`Đã có tệp ${ten} — không ghi đè khi chưa xác nhận`);
+      const t = await d.getFileHandle(ten, { create: true });
+      const g = await t.createWritable();
+      await g.write(new Blob([bytes as Uint8Array<ArrayBuffer>]));
+      await g.close();
+    },
+  };
 }

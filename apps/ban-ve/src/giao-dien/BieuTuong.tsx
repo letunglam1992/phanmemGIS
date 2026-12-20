@@ -30,6 +30,7 @@ const P: Record<string, ReactNode> = {
   phongToan: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
   chup: <><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13" r="3.5" /></>,
   traCuu: <><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.3-4.3" /></>,
+  rung: <><path d="M12 3l5 6.5h-2.6L18 14h-3l3.5 4.5H5.5L9 14H6l3.6-4.5H7z" /><path d="M12 18.5V21" /></>,
   banDo: <><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" /><path d="M9 4v14M15 6v14" /></>,
   xuong: <path d="M6 9l6 6 6-6" />,
   len: <path d="M6 15l6-6 6 6" />,

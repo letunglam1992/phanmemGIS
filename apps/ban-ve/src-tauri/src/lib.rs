@@ -61,6 +61,51 @@ async fn luu_tep_chon_noi(app: tauri::AppHandle, request: Request<'_>) -> Result
     Ok(Some(dich.display().to_string()))
 }
 
+/// Thư mục người dùng đã chọn để ghi nhiều tệp (gói bản đồ rừng theo xã). Chỉ ghi vào đúng thư mục này.
+#[derive(Default)]
+struct ThuMucGhi(std::sync::Mutex<Option<PathBuf>>);
+
+/// Hộp thoại chọn thư mục; trả đường dẫn và danh sách tệp đã có trong đó (để giao diện hỏi trước khi ghi đè).
+#[tauri::command]
+async fn chon_thu_muc_ghi(app: tauri::AppHandle, tieu_de_hop: String) -> Result<Option<(String, Vec<String>)>, String> {
+    let dau = app.path().document_dir().ok();
+    let cua_so = app.get_webview_window("main");
+    let chon = tauri::async_runtime::spawn_blocking(move || {
+        let mut hop = rfd::FileDialog::new().set_title(tieu_de_hop);
+        if let Some(w) = cua_so.as_ref() {
+            hop = hop.set_parent(w);
+        }
+        if let Some(d) = dau {
+            hop = hop.set_directory(d);
+        }
+        hop.pick_folder()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    let Some(d) = chon else { return Ok(None) };
+    let co: Vec<String> = fs::read_dir(&d).map_err(|e| format!("Không đọc được {}: {e}", d.display()))?.filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().to_string()).collect();
+    *app.state::<ThuMucGhi>().0.lock().map_err(|e| e.to_string())? = Some(d.clone());
+    Ok(Some((d.display().to_string(), co)))
+}
+
+/// Ghi một tệp vào thư mục đã chọn bằng `chon_thu_muc_ghi`. Tên tệp được làm sạch (không có đường dẫn con).
+/// Tệp đã có chỉ bị ghi đè khi giao diện gửi `ghi-de: 1` (người dùng đã xác nhận).
+#[tauri::command]
+async fn ghi_vao_thu_muc(app: tauri::AppHandle, request: Request<'_>) -> Result<String, String> {
+    let du_lieu = than(&request)?;
+    let ten = ten_tep_an_toan(&tieu_de(&request, "ten-tep")?);
+    let ghi_de = tieu_de(&request, "ghi-de").map(|v| v == "1").unwrap_or(false);
+    let thu_muc = app.state::<ThuMucGhi>().0.lock().map_err(|e| e.to_string())?.clone().ok_or("Chưa chọn thư mục ghi")?;
+    let dich = thu_muc.join(&ten);
+    if dich.exists() && !ghi_de {
+        return Err(format!("Đã có tệp {} — không ghi đè khi chưa xác nhận", dich.display()));
+    }
+    let tam = dich.with_extension("bvtd-tam");
+    fs::write(&tam, &du_lieu).map_err(|e| format!("Không ghi được {}: {e}", tam.display()))?;
+    fs::rename(&tam, &dich).map_err(|e| format!("Không ghi được {}: {e}", dich.display()))?;
+    Ok(dich.display().to_string())
+}
+
 /// Ghi tệp vào thư mục tạm rồi mở bằng phần mềm Windows gắn với loại tệp (vd. .kmz → Google Earth Pro).
 #[tauri::command]
 async fn mo_bang_ung_dung_mac_dinh(request: Request<'_>) -> Result<String, String> {
@@ -126,7 +171,8 @@ async fn chuyen_dwg(request: Request<'_>) -> Result<Response, String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![luu_tep_chon_noi, mo_bang_ung_dung_mac_dinh, chuyen_dwg])
+        .manage(ThuMucGhi::default())
+        .invoke_handler(tauri::generate_handler![luu_tep_chon_noi, mo_bang_ung_dung_mac_dinh, chuyen_dwg, chon_thu_muc_ghi, ghi_vao_thu_muc])
         .run(tauri::generate_context!())
         .expect("Không khởi động được ứng dụng");
 }

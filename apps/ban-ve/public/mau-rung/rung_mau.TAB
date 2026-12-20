@@ -1,0 +1,20 @@
+!table
+!version 300
+!charset Neutral
+
+Definition Table
+  Type NATIVE Charset "Neutral"
+  Fields 13
+    id Integer ;
+    xa Char (20) ;
+    tk Char (10) ;
+    khoanh Char (5) ;
+    lo_rs Char (5) ;
+    dtich Decimal (9,2) ;
+    nggocr Integer ;
+    MALDLR_23 Integer ;
+    LDLR_23 Char (8) ;
+    malr3_QD3248 Integer ;
+    MALR3_QD326 Integer ;
+    huyen Char (30) ;
+    ghichu Char (60) ;

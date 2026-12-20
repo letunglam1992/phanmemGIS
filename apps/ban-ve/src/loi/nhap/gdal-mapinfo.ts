@@ -72,3 +72,49 @@ export function layGdalTrinhDuyet(): Promise<GdalJs> {
   }
   return gdalTrinhDuyet;
 }
+
+/** GDAL chạy trong luồng riêng, tệp nạp vào MEMFS theo khối (dùng cho bảng MapInfo hàng trăm MB — bản đồ rừng).
+ *  Khác `layGdalTrinhDuyet`: không dùng WORKERFS (bị phình bộ nhớ trên Chromium với tệp .MAP lớn). */
+export interface GdalMemfs extends GdalJs {
+  ogrinfo(ds: unknown, a: string[]): Promise<unknown>;
+  /** Ghi tệp vào /input/, trả về đường dẫn trong MEMFS. */
+  ghi(tep: File[]): Promise<string[]>;
+  xoa(duongDan: string[]): Promise<void>;
+}
+
+let gdalMemfs: GdalMemfs | null = null;
+export function layGdalMemfs(): GdalMemfs {
+  if (gdalMemfs) return gdalMemfs;
+  const w = new Worker(new URL("./gdal-memfs.worker.js", document.baseURI).href);
+  let so = 0;
+  const cho = new Map<number, { ok: (v: unknown) => void; loi: (e: Error) => void }>();
+  w.onmessage = (e: MessageEvent<{ id: number; kq?: unknown; loi?: string }>) => {
+    const c = cho.get(e.data.id);
+    if (!c) return;
+    cho.delete(e.data.id);
+    if (e.data.loi !== undefined) c.loi(new Error(e.data.loi));
+    else c.ok(e.data.kq);
+  };
+  w.onerror = (e) => {
+    for (const c of cho.values()) c.loi(new Error(`Luồng GDAL dừng: ${e.message || "thiếu bộ nhớ?"}`));
+    cho.clear();
+    w.terminate();
+    gdalMemfs = null;
+  };
+  const goi = <T>(ham: string, ...args: unknown[]) =>
+    new Promise<T>((ok, loi) => {
+      const id = ++so;
+      cho.set(id, { ok: ok as (v: unknown) => void, loi });
+      w.postMessage({ id, ham, args });
+    });
+  gdalMemfs = {
+    open: (t) => goi("open", t),
+    ogr2ogr: (ds, a, ten) => goi("ogr2ogr", ds, a, ten),
+    ogrinfo: (ds, a) => goi("ogrinfo", ds, a),
+    getFileBytes: (p) => goi("getFileBytes", p),
+    close: (ds) => goi("close", ds),
+    ghi: (t) => goi("ghi", t),
+    xoa: (d) => goi("xoa", d),
+  };
+  return gdalMemfs;
+}

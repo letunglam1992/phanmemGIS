@@ -25,6 +25,7 @@ import { taoId, taoLop, type DuAn, type LopDuLieu, type NguonLop, type ToaDo } f
 import { chuyenDwg, laBanCai, moBangUngDung, taiXuong } from "../tai-xuong";
 import { BieuTuong } from "./BieuTuong";
 import { goiNen, huyViecNen } from "../nen/may-nen";
+import { HopRung } from "./HopRung";
 
 const DiaCau3D = lazy(() => import("./DiaCau3D"));
 
@@ -37,6 +38,7 @@ type HopMo =
   | { loai: "xuat"; dinhDang: "cad" | "kml" }
   | { loai: "he"; lopId: string }
   | { loai: "chong-lan" }
+  | { loai: "rung" }
   | { loai: "nhap-tay" }
   | { loai: "he-lam-viec" }
   | { loai: "dich"; lopId: string }
@@ -61,6 +63,8 @@ export function UngDung() {
   const ban3d = useRef<ApiDiaCau>(null);
   const tepVao = useRef<HTMLInputElement>(null);
   const [hop, datHop] = useState<HopMo>(null);
+  // Module rừng giữ trạng thái (bảng đã phân tích, cấu hình mã) khi tạm đóng để khoanh vùng / kiểm tra chồng lấn.
+  const [rungDaMo, datRungDaMo] = useState(false);
   const [hangDoi, datHangDoi] = useState<KetQuaNhom[]>([]);
   const [nen, datNen] = useState<NenBanDo>("ve-tinh");
   const [la3d, datLa3d] = useState(false);
@@ -363,6 +367,9 @@ export function UngDung() {
           {nut("Kiểm tra chồng lấn", "canhBao", () => datHop({ loai: "chong-lan" }), { tat: duAn.lop.length < 1, ma: "chong-lan" })}
         </div>
         <div className="nhom">
+          {nut("Bản đồ rừng MapInfo", "rung", () => (datRungDaMo(true), datHop({ loai: "rung" })), { tieuDe: "Quản lý bản đồ rừng MapInfo: phân tích, tách 03 loại rừng, rừng tự nhiên/trồng, thống kê, xuất GeoPackage, kiểm tra", ma: "ban-do-rung" })}
+        </div>
+        <div className="nhom">
           {nut("Lưu dự án", "luu", () => void luuDuAn(), { tieuDe: "Lưu dự án .bvtd (Ctrl+S)", ma: "luu" })}
           {nut("Mới", "moi", duAnMoiXN)}
           {nut("Hoàn tác", "hoanTac", kho.hoanTac, { tat: !kho.coHoanTac, tieuDe: kho.buocHoanTac ? `Hoàn tác: ${kho.buocHoanTac} (Ctrl+Z)` : "Hoàn tác (Ctrl+Z)" })}
@@ -572,6 +579,10 @@ export function UngDung() {
             onChuyen={(m) => (themLop([m], `Chuyển lớp "${l.ten}" sang ${tenHe(m.he)} (tạo lớp mới)`), datHop(null))} />
         );
       })()}
+      {rungDaMo && (
+        <HopRung an={hop?.loai !== "rung"} thuTuLop={duAn.lop.length} lopHienCo={duAn.lop.map((l) => l.id)} onGoLop={(ids, moTa) => capNhat(moTa, (da) => ({ ...da, lop: da.lop.filter((x) => !ids.includes(x.id)) }))} phamViLonLat={phamVi} onThemLop={themLop} onBao={bao} onDong={() => datHop(null)}
+          onKhoanh={() => (datHop(null), datLa3d(false), datCheDo("khoanh"))} onMoChongLan={() => datHop({ loai: "chong-lan" })} />
+      )}
       {hop?.loai === "chong-lan" && (
         <HopChongLan duAn={duAn} phamViLonLat={phamVi} onDong={() => datHop(null)} onKhoanh={() => (datHop(null), datLa3d(false), datCheDo("khoanh"))}
           onXong={(p) => {

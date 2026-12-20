@@ -1,0 +1,12 @@
+!Workspace
+!Version 1500
+!Charset WindowsLatin1
+Open Table "rung_mau" As rung_mau Interactive
+Map From rung_mau
+  CoordSys Earth Projection 8, 104, "m", 104, 0, 0.9999, 500000, 0
+shade 1 with MALR3_QD326 ignore 0 values 
+  1 Brush (2,1402304,16777215) Pen (1,1,0) ,
+  2 Brush (2,1793568,16777215) Pen (1,1,0) ,
+  3 Brush (2,10276197,16777215) Pen (1,1,0) 
+  default Brush (2,0,16777215)
+Set Map Layer 0 Selectable

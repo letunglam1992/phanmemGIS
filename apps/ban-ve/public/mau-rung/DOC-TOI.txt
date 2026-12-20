@@ -1,0 +1,4 @@
+BO BAN DO RUNG MAU TU TAO - KHONG PHAI SO LIEU THAT
+Cung cau truc truong voi lop SONLA_RUNG. Ma: MALR3_QD326 1 phong ho, 2 dac dung, 3 san xuat, 0 ngoai quy hoach;
+MALDLR_23 1-61 rung tu nhien, 65-76 rung trong, 77-98 dat chua co rung/dat khac.
+34 lo; co cac tinh huong loi co y de kiem tra phan mem (xem truong ghichu).

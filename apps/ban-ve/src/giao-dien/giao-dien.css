@@ -220,3 +220,32 @@ textarea.nhap-tay { font-family: ui-monospace, Consolas, monospace; font-size: 1
   .nut-cong-cu { min-width: 52px; font-size: 10.5px; }
   .luoi-2, .luoi-anh { grid-template-columns: 1fr; }
 }
+
+/* Module Quản lý bản đồ rừng MapInfo */
+.rung { display: grid; grid-template-columns: 220px 1fr; gap: 14px; min-height: 420px; }
+.rung-buoc { display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--vien); padding-right: 12px; }
+.rung-buoc button { text-align: left; justify-content: flex-start; }
+.rung-buoc button.chon { background: var(--chinh-nhat); border-color: var(--chinh); color: var(--chinh-dam); font-weight: 600; }
+.rung-noi-dung { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.rung-noi-dung h3 { margin: 6px 0 0; font-size: 13.5px; color: var(--dau-1); }
+.rung-cuon { max-height: 300px; overflow: auto; border: 1px solid var(--vien); border-radius: 8px; }
+.rung .hang-nut { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.rung .chu-phu { color: var(--chu-phu); font-size: 12px; }
+.rung .dat { color: var(--xanh); font-weight: 600; }
+.rung table.bang tr.tong td { font-weight: 700; border-top: 1px solid var(--vien-dam); }
+.rung table.bang tr.doi td { background: var(--vang-nen); }
+.rung table.rung-bao-cao th { width: 210px; vertical-align: top; }
+.rung .nut-tep { position: relative; overflow: hidden; display: inline-flex; align-items: center; padding: 5px 12px; border: 1px solid var(--vien-dam); border-radius: 8px; background: var(--mat); cursor: pointer; }
+.rung .nut-tep input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.rung-cau-hinh { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.rung-cau-hinh fieldset { border: 1px solid var(--vien); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rung-cau-hinh legend { font-weight: 600; color: var(--dau-1); padding: 0 4px; }
+.rung-cau-hinh label { display: grid; grid-template-columns: 120px 1fr; gap: 6px; align-items: center; font-size: 12.5px; }
+.rung-cau-hinh .chu-phu { max-height: 60px; overflow: auto; }
+.luoi-lop-rung { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 4px 12px; }
+.luoi-lop-rung label { display: flex; gap: 6px; align-items: center; }
+.luoi-lop-rung input[type="color"] { width: 26px; height: 20px; padding: 0; border: 1px solid var(--vien); }
+.rung-tom-tat { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
+@media (max-width: 900px) { .rung { grid-template-columns: 1fr; } .rung-buoc { flex-direction: row; flex-wrap: wrap; border-right: 0; } .rung-cau-hinh { grid-template-columns: 1fr; } }
+.rung .dung { color: var(--xanh, #2e7d32); font-weight: 600; }
+.rung textarea { font: 12px/1.4 ui-monospace, Consolas, monospace; }

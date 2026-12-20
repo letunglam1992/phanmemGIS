@@ -28,6 +28,15 @@ npm -w @gpmb/ban-ve run mau
 ## Tài nguyên lớn
 `vite.config.ts` phục vụ/chép lúc dựng: `/cesium/`, `/gdal/` (gdal3.js ~40 MB WebAssembly), `/ocr/` (Tesseract + dữ liệu tiếng Việt), `/phong/`, `/fonts/` (thư mục `apps/ban-ve/tai-nguyen/`). Không tải gì từ Internet lúc chạy, trừ nền bản đồ.
 
+## GDAL cho bảng MapInfo lớn (module rừng)
+- `public/gdal-memfs.worker.js`: luồng GDAL riêng, ghi tệp vào MEMFS theo khối 16 MB rồi mở bằng đường dẫn `/input/…`
+  (`layGdalMemfs` trong `nhap/gdal-mapinfo.ts`). Không dùng `open(File[])` của gdal3.js cho tệp lớn: trong worker, gdal3.js gắn
+  WORKERFS và Chromium phình bộ nhớ không giới hạn (đã đo > 9 GB với .MAP 552 MB, không xong). Bảng rừng toàn tỉnh: ~1,5 GB RAM.
+- gdal3.js dùng lại lớp nguồn giữa các lệnh `ogr2ogr`: `-spat` **không kèm `-sql`** để lại bộ lọc không gian → lệnh sau (kể cả
+  SQLite dialect) trả thiếu đối tượng. `-spat` kèm `-sql` SQLite không bị. Sau lượt dùng `-spat` đơn lẻ phải gọi `datLaiBoLoc`
+  (`rung/tach-xa.ts`); có kiểm thử ở `test/rung.test.ts`.
+- Tách theo xã: một lượt khung bao (`MbrMinX…`, SQLite dialect), rồi mỗi xã `-where` + `-spat` theo khung (đọc theo chỉ mục không gian).
+
 ## Nâng phiên bản
 `apps/ban-ve/package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` (và mục `ban-ve-toa-do` trong `src-tauri/Cargo.lock`).
 

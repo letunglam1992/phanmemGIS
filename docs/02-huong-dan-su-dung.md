@@ -39,6 +39,38 @@ Phạm vi: tất cả lớp, hai bản vẽ, các lớp chọn, trong cùng lớ
 Kết quả (phép toán hình học JSTS trên hệ làm việc): chồng lấn một phần (diện tích, tỷ lệ), nằm trọn trong, trùng ranh (chiều dài), chạm góc, đường cắt/đi qua vùng, điểm trùng/sát, khoảng cách nhỏ hơn dung sai.
 Bấm dòng kết quả để tô sáng và phóng tới; lọc theo loại; xuất Excel/PDF (kèm ảnh bản đồ).
 
+## 6a. Quản lý bản đồ rừng MapInfo (nút "Bản đồ rừng MapInfo")
+Module xử lý bộ bản đồ rừng MapInfo (TAB native kèm DAT/MAP/ID/IND, WOR) — kể cả bảng toàn tỉnh hàng trăm nghìn lô.
+Tệp chỉ được đọc, không sửa; bảng thuộc tính đọc ở luồng nền, hình học đọc qua GDAL (luồng riêng) thẳng từ tệp gốc.
+
+1. **Mở thư mục dữ liệu**: chọn cả thư mục (hoặc tệp lẻ); phần mềm liệt kê các bảng (số bản ghi, dung lượng, tệp đi kèm) và tệp WOR.
+   Chọn bảng mã chữ (TCVN3/Windows-1258/UTF-8). Có **bộ dữ liệu mẫu tự tạo** (34 lô, nhiều tình huống lỗi) để thử ngay.
+2. **Phân tích tự động**: bảng phân tích 10 mục (bản ghi, đã xóa, hệ tọa độ trong tệp, trường, gợi ý trường quy hoạch 03 loại rừng,
+   hiện trạng, nguồn gốc, diện tích…). Trường được gợi ý theo giá trị và theo chuyên đề tô màu trong WOR — **không giả định tên trường**.
+   Người dùng khai báo mã (vd. `2` hoặc `1-61`) và **tích xác nhận** trước khi tách lớp; ghi căn cứ xác nhận.
+   Hệ tọa độ: đọc CoordSys từ .MAP; nếu không nhận dạng được (vd. Transverse Mercator khai datum WGS 84 không kèm tham số) phải chọn hệ.
+3. **Bảng thuộc tính, tìm lô**: thống kê giá trị từng trường; tìm theo tiểu khu/khoảnh/lô/xã, nạp lô tìm được lên bản đồ.
+4. **Tách 03 loại rừng**: A1 đặc dụng, A2 phòng hộ, A3 sản xuất, ngoài quy hoạch, chờ kiểm tra — số lô, diện tích (ha), %;
+   kiểm tra cân đối (không sót, không trùng); biến động giữa hai trường quy hoạch; theo huyện.
+5. **Tách rừng tự nhiên / trồng**: B1, B2, đất chưa có rừng, chờ kiểm tra; bảng chéo quy hoạch × hiện trạng.
+6. **Xuất GeoPackage**: một tệp nhiều lớp (A1–A3, B1–B2, chờ kiểm tra, lỗi hình học, lớp gốc tổng hợp); giữ toàn bộ thuộc tính,
+   không làm tròn tọa độ; thêm `ma_doi_tuong`, `nguon_tep`, `nguon_stt` (ROWID MapInfo), `lop_tach`; gán hệ đã xác nhận (không đổi tọa độ).
+7. **Đưa lên bản đồ chính**: chọn lớp, màu; có thể đơn giản hóa hình **chỉ để hiển thị** (mặc định 5 m) cho bảng lớn — số liệu, tệp xuất
+   luôn dùng hình gốc. Gỡ lớp ở danh sách lớp bên trái không xóa tệp.
+8. **Kiểm tra hình học, chồng lấn**: GEOS kiểm tra vùng không hợp lệ, vùng nhỏ hơn ngưỡng (mảnh vụn), lệch diện tích thuộc tính/hình học
+   (ngưỡng do người dùng đặt); chồng lấn hình gốc theo vùng khoanh (mở công cụ Kiểm tra chồng lấn với các lớp vừa nạp).
+9. **Tách gói theo xã** (cho bảng toàn tỉnh nặng): chọn trường đơn vị (mặc định `maxa`) và trường tên → *Liệt kê đơn vị* →
+   *Chọn thư mục và tách*. Mỗi xã một tệp `.gpkg` (lớp `lo_rung`: hình gốc, FID = `nguon_stt`, các trường số; bảng `thuoc_tinh`:
+   mọi trường gốc, chữ tiếng Việt đúng mã, `ma_doi_tuong`, `nhom_3lr`, `nhom_hien_trang`; nối hai bảng theo `nguon_stt`) và tệp
+   `chi-muc-goi-rung.json`. Nên chọn thư mục trống; có tệp trùng tên thì phần mềm hỏi trước khi ghi đè.
+   **Gộp theo xã mới**: dán bảng ghép, mỗi dòng `mã xã cũ ; tên xã mới` (hoặc nạp .csv/.txt). Phần mềm không tự suy ra địa giới mới;
+   mã chưa có trong bảng ghép giữ thành gói riêng và được liệt kê. Xã cũ bị chia cho nhiều xã mới thì không ghép theo mã được.
+10. **Mở gói, bật/tắt xã**: chọn thư mục gói (không cần mở lại bảng gốc); chọn nhóm lớp (A1–A3, B1–B2…), tick xã cần dùng →
+   lớp của xã đó lên bản đồ; bỏ tick → gỡ khỏi bản đồ (tệp gói giữ nguyên). Tìm xã theo tên, huyện, mã.
+
+**Xuất báo cáo Excel**: cấu trúc dữ liệu, 03 loại rừng, hiện trạng, bảng chéo, biến động, theo huyện, danh sách cần kiểm tra,
+đối chiếu diện tích. Báo cáo chỉ thống kê số liệu, **không kết luận vi phạm pháp luật**.
+
 ## 7. Chuyển hệ tọa độ
 "Chuyển hệ tọa độ" với lớp đang chọn: **Khai báo** (lớp đã ở hệ đó, không đổi số) hoặc **Chuyển** (tạo lớp mới đã đổi tọa độ), có bảng trước/sau và cảnh báo bất thường (điểm lệch xa, ra ngoài Việt Nam).
 
