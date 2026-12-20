@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { docDauTab, docDauDatTu, duyetDat, giaTri } from "../src/loi/rung/dat";
 import { cauHinhMau, docTapMa, kiemTraCanDoi, nhanDienTruong, phanLoaiRung, sqlTap, thongKeTruong } from "../src/loi/rung/phan-tich";
 import { docWor } from "../src/loi/rung/wor";
 import { kiemTraHinhHoc, lopHienThi, xuatGpkgRung } from "../src/loi/rung/gdal-rung";
-import { chuoiProj } from "../src/loi/he-toa-do";
+import { chuoiProj, hamDoi, WGS84 } from "../src/loi/he-toa-do";
+import { ChiMucRanh, docRanhGeoJson, docViTri, ganCuoi, ganSoBo, ranhSangGeoJson } from "../src/loi/rung/ranh-xa";
 import { docLopMif, type GdalJs, type GdalMemfs } from "../src/loi/nhap/gdal-mapinfo";
-import { cauLenhGoi, csvThuocTinh, ghepDonVi, datLaiBoLoc, khungDonVi, khungTheoTruong, laTruongSo, lietKeDonVi, xuatGpkgDonVi } from "../src/loi/rung/tach-xa";
+import { cauLenhGoi, csvThuocTinh, ghepDonVi, datLaiBoLoc, dienTichGiaoRanh, khungDonVi, khungTheoTruong, laTruongSo, lietKeDonVi, nhomFid, viTriLo, xuatGpkgDonVi, type CotThem } from "../src/loi/rung/tach-xa";
 
 const thu = join(__dirname, "../public/mau-rung");
 const tab = docDauTab(readFileSync(join(thu, "rung_mau.TAB"), "latin1"));
@@ -126,5 +128,64 @@ describe("Bản đồ rừng MapInfo — tách gói theo xã", () => {
     expect(r.doiTuong.every((d) => Number(d.thuocTinh.nguon_stt) >= b.sttTu && Number(d.thuocTinh.nguon_stt) <= b.sttDen)).toBe(true);
     await gdal.close(gp);
     await gdal.xoa([p!]); // trong Node, /input là thư mục mẫu thật (NODEFS) — không để lại tệp
+  }, 120000);
+});
+
+describe("Bản đồ rừng MapInfo — tách theo ranh giới (GeoJSON WGS-84)", () => {
+  it("gán nguyên lô theo diện tích lớn nhất, lô cắt ranh có % ngoài, lô ngoài ranh tách riêng, gói theo nhóm FID", async () => {
+    const g0 = await layGdal();
+    const tam = mkdtempSync(join(tmpdir(), "rung-ranh-"));
+    const gdal = { ...g0, ghi: async (t: File[]) => Promise.all(t.map(async (f) => (writeFileSync(join(tam, f.name), new Uint8Array(await f.arrayBuffer())), join(tam, f.name)))), xoa: async () => undefined } as unknown as GdalMemfs;
+    const he = { loai: "VN2000", kinhTuyenTruc: 104, mui: 3 } as const;
+    const ve = hamDoi(he, WGS84);
+    const vung = (x0: number, x1: number) => [[[x0, 2359900], [x1, 2359900], [x1, 2360900], [x0, 2360900], [x0, 2359900]].map((d) => ve(d as [number, number]))];
+    const gj = JSON.stringify({ type: "FeatureCollection", features: [
+      { type: "Feature", properties: { ten: "Xã Tây", stt: 1 }, geometry: { type: "Polygon", coordinates: vung(469900, 470660) } },
+      { type: "Feature", properties: { ten: "Xã Đông", stt: 2 }, geometry: { type: "Polygon", coordinates: vung(470660, 471250) } },
+    ] });
+    const r = docRanhGeoJson(gj, hamDoi(WGS84, he));
+    expect(r.ds.map((d) => [d.ma, d.ten])).toEqual([["1", "Xã Tây"], ["2", "Xã Đông"]]);
+    expect(r.ds[0]!.dienTichM2).toBeCloseTo(760 * 1000, -2);
+    expect(() => docRanhGeoJson(JSON.stringify({ type: "FeatureCollection", crs: { properties: { name: "EPSG:3405" } }, features: [] }), (d) => d)).toThrow(/WGS-84/);
+    const ds = (await gdal.open(["TAB", "MAP", "DAT", "ID"].map((d) => join(thu, `rung_mau.${d}`)))).datasets[0];
+    const vt = docViTri(await viTriLo(gdal, ds, "rung_mau"));
+    expect(vt).toHaveLength(34);
+    const sb = ganSoBo(vt, new ChiMucRanh(r.ds));
+    const khung = new Map(vt.map((l) => [l.stt, l.khung]));
+    const giao = await dienTichGiaoRanh(gdal, ds, ranhSangGeoJson(r.ds), nhomFid(sb.canTinh, khung), () => undefined);
+    await datLaiBoLoc(gdal, ds, "rung_mau");
+    const kq = ganCuoi(sb, giao, new Map(vt.map((l) => [l.stt, l.dt])), "dien-tich-lon-nhat");
+    expect(kq.size).toBe(34);
+    // cột thứ 4 (x 470600–470800): 30 % bên Tây, 70 % bên Đông → gán Đông, 30 % ngoài
+    const cot4 = vt.filter((l) => l.khung[0] === 470600 && l.khung[2] === 470800).map((l) => kq.get(l.stt)!);
+    expect(cot4.length).toBeGreaterThan(0);
+    for (const g of cot4) expect(g).toMatchObject({ i: 1, soDonVi: 2 }), expect(g.tyLeNgoai).toBeCloseTo(30, 1);
+    const theoDiem = ganCuoi(sb, giao, new Map(vt.map((l) => [l.stt, l.dt])), "diem-dai-dien");
+    expect([...theoDiem.values()].filter((g) => g.i === 0).length + [...theoDiem.values()].filter((g) => g.i === 1).length + [...theoDiem.values()].filter((g) => g.i < 0).length).toBe(34);
+    // hình nơ (stt 32, x 471200–471320) thò ra ngoài ranh Đông
+    expect(kq.get(32)!.i).toBe(1);
+    expect(kq.get(32)!.tyLeNgoai).toBeGreaterThan(40); // đủ 2 thùy, không mất nửa hình do ST_Buffer(…,0)
+    expect(kq.get(32)!.tyLeNgoai).toBeLessThan(60);
+    // lô không giao đơn vị nào → ngoài ranh
+    expect(ganCuoi({ theoDiem: new Map([[99, -1]]), canTinh: [99] }, new Map(), new Map([[99, 10]]), "dien-tich-lon-nhat").get(99)).toEqual({ i: -1, tyLeNgoai: 100, soDonVi: 0 });
+    // gói Đông theo nhóm FID
+    const dong = [...kq].filter(([, g]) => g.i === 1).map(([s]) => s);
+    const dau = await docDauDatTu(dat, tab);
+    const ch = cauHinhMau(dau.truong.map((t) => t.ten))!;
+    const them: CotThem = { ten: ["don_vi_moi", "ty_le_ngoai_dv"], kieu: ["String", "Real"], giaTri: new Map(dong.map((s) => [s, ["Xã Đông", kq.get(s)!.tyLeNgoai]])) };
+    const csv = await csvThuocTinh(dat, dau, "windows-1252", ch, "xa", [], [1, 34], "rung_mau.TAB", dong, them);
+    expect(csv.so).toBe(dong.length);
+    const x = await xuatGpkgDonVi(gdal, ds, { tenBang: "rung_mau", truongMa: "xa", truongMaLaSo: false, maGoc: [], truongSo: dau.truong.filter(laTruongSo).map((t) => t.ten), csv, projGan: null, nhom: nhomFid(dong.filter((s) => s % 2 === 0), khung, 2).concat(nhomFid(dong.filter((s) => s % 2 === 1), khung, 2)) });
+    expect(x.bytes.length).toBeGreaterThan(0);
+    expect(x.soHinh).toBe(dong.length);
+    await datLaiBoLoc(gdal, ds, "rung_mau");
+    const p = join(tam, "dong.gpkg");
+    writeFileSync(p, x.bytes);
+    const gp = (await gdal.open(p)).datasets[0];
+    const out = await gdal.ogr2ogr(gp, ["-f", "CSV", "-sql", "SELECT nguon_stt, don_vi_moi, ty_le_ngoai_dv FROM thuoc_tinh WHERE ty_le_ngoai_dv > 0"], "doc-ranh");
+    const dong2 = new TextDecoder().decode(await gdal.getFileBytes(out.local)).trim().split("\n");
+    expect(dong2.length - 1).toBe(dong.filter((s) => kq.get(s)!.tyLeNgoai > 0).length);
+    expect(dong2[1]).toMatch(/Xã Đông/);
+    expect(nhomFid([1, 2, 3, 4, 5, 9], khung)[0]!.where).toBe("(FID BETWEEN 1 AND 5) OR FID IN (9)");
   }, 120000);
 });

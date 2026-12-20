@@ -11,7 +11,8 @@ import {
   type GdalMemfs,
 } from "../loi/nhap/gdal-mapinfo";
 import type { MaHoaMapInfo } from "../loi/nhap/mapinfo";
-import { chuoiProj, tenHe, type HeToaDo } from "../loi/he-toa-do";
+import { chuoiProj, hamDoi, tenHe, WGS84, type HeToaDo } from "../loi/he-toa-do";
+import { docRanhGeoJson, ganCuoi, ranhSangGeoJson, TEN_QUY_TAC, type QuyTacGan } from "../loi/rung/ranh-xa";
 import { taoLop, type LopDuLieu } from "../loi/kieu";
 import { docDauTab } from "../loi/rung/dat";
 import type { CauHinhRung } from "../loi/rung/phan-tich";
@@ -30,8 +31,7 @@ import {
   TEN_CHI_MUC,
   xuatGpkgDonVi,
   type ChiMucGoi,
-  type DonViGoc,
-} from "../loi/rung/tach-xa";
+  type DonViGoc, dienTichGiaoRanh, nhomFid, tenTepAnToan, viTriLo, type CotThem, type DonViTach } from "../loi/rung/tach-xa";
 
 const so = (x: number, n = 2) =>
   x.toLocaleString("vi-VN", {
@@ -72,6 +72,100 @@ export function TachXa(p: PropsTachXa) {
   const [bangGhep, datBangGhep] = useState("");
   const [ketQua, datKetQua] = useState<string[]>([]);
   const dung = useRef(false);
+  const [cach, datCach] = useState<"truong" | "ranh">("truong");
+  const [ranhTep, datRanhTep] = useState<File | null>(null);
+  const [ranhTruong, datRanhTruong] = useState<string[]>([]);
+  const [rTen, datRTen] = useState("");
+  const [rMa, datRMa] = useState("");
+  const [quyTac, datQuyTac] = useState<QuyTacGan>("dien-tich-lon-nhat");
+  const [gan, datGan] = useState<GanRanh | null>(null);
+
+  const chonRanh = async (f: File) => {
+    datRanhTep(f);
+    datGan(null);
+    const r = docRanhGeoJson(await f.text(), (d) => d);
+    datRanhTruong(r.truong);
+    datRTen(r.truong.find((t) => /^(ten|name|ten_?xa|tenxa)$/i.test(t)) ?? r.truong[0] ?? "");
+    datRMa(r.truong.find((t) => /^(ma|ma_?xa|maxa|stt|id|code)$/i.test(t)) ?? r.truong[0] ?? "");
+  };
+
+  const ganTheoRanh = () =>
+    p.chay("Gán lô theo ranh giới…", async () => {
+      if (!ranhTep) return;
+      if (!p.he) throw new Error("Chưa xác nhận hệ tọa độ của bảng rừng (bước 2) — không chuyển được ranh giới WGS-84 sang hệ của bảng.");
+      const r = docRanhGeoJson(await ranhTep.text(), hamDoi(WGS84, p.he), rTen, rMa);
+      const tenBang = p.tenTep.replace(/\.tab$/i, "");
+      const { gdal, ds } = await p.layDs();
+      p.datTienDo("1/4 Đọc khung, điểm đại diện, diện tích từng lô (GDAL)…");
+      const csv = await viTriLo(gdal, ds, tenBang);
+      p.datTienDo("2/4 Gán theo điểm, tìm lô chạm ranh (luồng nền)…");
+      const sb = await goiNen("rungGanSoBo", [csv, r.ds]);
+      const khung = new Map<number, [number, number, number, number]>();
+      const dt = new Map<number, number>();
+      const theoDiem = new Map<number, number>();
+      for (let k = 0; k < sb.stt.length; k++) {
+        const st = sb.stt[k]!;
+        khung.set(st, [sb.khung[k * 4]!, sb.khung[k * 4 + 1]!, sb.khung[k * 4 + 2]!, sb.khung[k * 4 + 3]!]);
+        dt.set(st, sb.dt[k]!);
+        theoDiem.set(st, sb.iDiem[k]!);
+      }
+      const theoDv = new Map<number, number[]>();
+      for (const st of sb.canTinh) {
+        const i = theoDiem.get(st)!;
+        let a = theoDv.get(i);
+        if (!a) theoDv.set(i, (a = []));
+        a.push(st);
+      }
+      const nhom = [...theoDv.values()].flatMap((a) => nhomFid(a, khung));
+      let giao: Map<number, [number, number][]>;
+      try {
+        giao = await dienTichGiaoRanh(gdal, ds, ranhSangGeoJson(r.ds), nhom, (s) => p.datTienDo(`3/4 ${s} (${nguyen(sb.canTinh.length)} lô chạm ranh)…`));
+      } finally {
+        p.datTienDo("Đặt lại bộ lọc GDAL…");
+        await datLaiBoLoc(gdal, ds, tenBang);
+      }
+      const kq = ganCuoi({ theoDiem, canTinh: [...sb.canTinh] }, giao, dt, quyTac);
+      // không dùng Math.max(...mảng): 300 nghìn tham số vượt ngăn xếp (RangeError)
+      const maxStt = sb.stt.reduce((m, x) => (x > m ? x : m), 0);
+      const ganStt = new Int32Array(maxStt + 1).fill(-2);
+      for (const [st, g] of kq) ganStt[st] = g.i;
+      p.datTienDo("4/4 Tổng hợp theo bảng thuộc tính (luồng nền)…");
+      const th = await goiNen("rungTongHopRanh", [p.tabVB, p.dat, p.ma, p.ch, truongMa, truongTen || null, ganStt, r.ds.length]);
+      const sttTheoDv = Array.from({ length: r.ds.length + 1 }, () => [] as number[]);
+      for (const [st, g] of kq) sttTheoDv[g.i >= 0 ? g.i : r.ds.length]!.push(st);
+      for (const st of th.sttKhongHinh) sttTheoDv[r.ds.length]!.push(st);
+      const maCuCua = (i: number) => th.cheo.filter((c) => c.i === i).sort((a, b) => b.soLo - a.soLo);
+      const donVi: DonViTach[] = [];
+      for (let i = 0; i <= r.ds.length; i++) {
+        const d = th.dv[i]!;
+        if (!d.soLo) continue;
+        const ngoai = i === r.ds.length;
+        donVi.push({
+          ma: ngoai ? "NGOAI_RANH" : r.ds[i]!.ma, ten: ngoai ? "Ngoài ranh giới / không có hình" : r.ds[i]!.ten, huyen: "",
+          maGoc: maCuCua(i).map((c) => c.maCu), soLo: d.soLo, dienTich: d.dienTich, sttTu: d.sttTu, sttDen: d.sttDen,
+          tep: ngoai ? "ngoai-ranh-khong-hinh.gpkg" : `xa-${tenTepAnToan(r.ds[i]!.ma)}-${tenTepAnToan(r.ds[i]!.ten)}.gpkg`, stt: sttTheoDv[i],
+        });
+      }
+      const v = [...kq.values()];
+      const soNgoai = v.filter((x) => x.i < 0).length;
+      const cat = v.filter((x) => x.soDonVi > 1).length;
+      const chia = new Map<string, number>();
+      for (const c of th.cheo) if (c.i < r.ds.length) chia.set(c.maCu, (chia.get(c.maCu) ?? 0) + 1);
+      const soChia = [...chia.values()].filter((n) => n > 1).length;
+      const canhBao = [
+        ...r.canhBao,
+        `${nguyen(cat)} lô cắt qua ranh giữa các đơn vị (${nguyen(v.filter((x) => x.tyLeNgoai > 10).length)} lô có > 10 % diện tích nằm ngoài đơn vị được gán) — gán nguyên lô theo quy tắc đã chọn, không cắt hình; xem cột ty_le_ngoai_dv.`,
+        ...(soNgoai ? [`${nguyen(soNgoai)} lô không giao đơn vị nào (nằm ngoài ranh giới) → gói "Ngoài ranh giới / không có hình", không tự gán.`] : []),
+        ...(th.sttKhongHinh.length ? [`${nguyen(th.sttKhongHinh.length)} bản ghi hợp lệ không có hình (.MAP) → gói "Ngoài ranh giới / không có hình".`] : []),
+        `${soChia} mã ${truongMa} cũ có lô thuộc nhiều đơn vị mới.`,
+      ];
+      const them: CotThem = { ten: ["ma_don_vi_moi", "don_vi_moi", "ty_le_ngoai_dv", "so_don_vi_giao"], kieu: ["String", "String", "Real", "Integer"], giaTri: new Map() };
+      for (const [st, g] of kq) them.giaTri.set(st, [g.i >= 0 ? r.ds[g.i]!.ma : "", g.i >= 0 ? r.ds[g.i]!.ten : "", Math.round(g.tyLeNgoai * 100) / 100, g.soDonVi]);
+      const bangCheo = th.cheo.map((c) => ({ maCu: c.maCu, tenCu: c.tenCu, donViMoi: c.i < r.ds.length ? r.ds[c.i]!.ten : "Ngoài ranh / không hình", soLo: c.soLo }));
+      datGan({ donVi, canhBao, khung, them, ranh: { tep: ranhTep.name, soDonVi: r.ds.length, quyTac: TEN_QUY_TAC[quyTac], soLoCatRanh: cat, soLoNgoaiRanh: soNgoai, canhBao, bangCheo } });
+      p.datTienDo("");
+      datKetQua([]);
+    });
   const ghep = useMemo(
     () => (goc ? ghepDonVi(goc, bangGhep.trim() ? bangGhep : null) : null),
     [goc, bangGhep],
@@ -97,7 +191,8 @@ export function TachXa(p: PropsTachXa) {
 
   const tach = () =>
     p.chay("Tách gói theo xã…", async () => {
-      if (!ghep) return;
+      const dsDv = cach === "ranh" ? gan?.donVi : ghep?.donVi;
+      if (!dsDv) return;
       const tm = await chonThuMucGhi(
         "Chọn thư mục (nên để trống) để lưu gói bản đồ rừng theo xã",
       );
@@ -106,7 +201,7 @@ export function TachXa(p: PropsTachXa) {
         throw new Error(
           "Trình duyệt này không cho ghi vào thư mục — dùng bản cài Windows hoặc Chrome/Edge.",
         );
-      const trung = [TEN_CHI_MUC, ...ghep.donVi.map((d) => d.tep)].filter((t) =>
+      const trung = [TEN_CHI_MUC, ...dsDv.map((d) => d.tep)].filter((t) =>
         tm.daCo.includes(t),
       );
       const ghiDe =
@@ -124,7 +219,7 @@ export function TachXa(p: PropsTachXa) {
         phienBan: 1,
         ngayTao: new Date().toISOString(),
         nguon: { tep: p.tenTep, soBanGhiHopLe: p.soHopLe, maHoa: p.ma },
-        truongDonVi: truongMa,
+        truongDonVi: cach === "ranh" ? `ranh giới ${gan!.ranh.tep}` : truongMa,
         bangGhep: bangGhep.trim() || null,
         proj: projGan,
         moTaHe: p.he ? tenHe(p.he) : "giữ hệ khai trong tệp gốc",
@@ -132,10 +227,12 @@ export function TachXa(p: PropsTachXa) {
         mau: p.mau,
         donVi: [],
         he: p.he,
+        cachChia: cach,
+        ...(cach === "ranh" ? { ranh: gan!.ranh } : {}),
       };
       const loi: string[] = [];
       p.datTienDo("Tính khung bao từng xã (một lượt đọc hình học)…");
-      const khung = await khungTheoTruong(
+      const khung = cach === "ranh" ? new Map<string, [number, number, number, number]>() : await khungTheoTruong(
         gdal,
         ds,
         p.tenTep.replace(/\.tab$/i, ""),
@@ -144,27 +241,24 @@ export function TachXa(p: PropsTachXa) {
       dung.current = false;
       const t0 = performance.now();
       try {
-        for (const [i, d] of ghep.donVi.entries()) {
+        for (const [i, d] of dsDv.entries()) {
           if (dung.current) {
-            loi.push(`Đã dừng sau ${i} / ${ghep.donVi.length} gói.`);
+            loi.push(`Đã dừng sau ${i} / ${dsDv.length} gói.`);
             break;
           }
           const conLai = i
-            ? (((performance.now() - t0) / i) * (ghep.donVi.length - i)) / 1000
+            ? (((performance.now() - t0) / i) * (dsDv.length - i)) / 1000
             : 0;
           p.datTienDo(
-            `${i + 1}/${ghep.donVi.length}: ${d.ten} (${nguyen(d.soLo)} lô)${conLai ? ` · còn ~${Math.ceil(conLai / 60)} phút` : ""}`,
+            `${i + 1}/${dsDv.length}: ${d.ten} (${nguyen(d.soLo)} lô)${conLai ? ` · còn ~${Math.ceil(conLai / 60)} phút` : ""}`,
           );
-          const csv = await goiNen("rungCsvDonVi", [
-            p.tabVB,
-            p.dat,
-            p.ma,
-            p.ch,
-            truongMa,
-            d.maGoc,
-            [d.sttTu, d.sttDen],
-            p.tenTep,
-          ]);
+          const themDv: CotThem | undefined = d.stt && gan ? { ...gan.them, giaTri: new Map(d.stt.map((st) => [st, gan.them.giaTri.get(st) ?? ["", "", 100, 0]])) } : undefined;
+          const csv = await goiNen("rungCsvDonVi", [p.tabVB, p.dat, p.ma, p.ch, truongMa, d.maGoc, [d.sttTu, d.sttDen], p.tenTep, d.stt, themDv]);
+          const coHinh = d.stt ? d.stt.filter((st) => gan!.khung.has(st)) : null;
+          if (coHinh && !coHinh.length) {
+            loi.push(`${d.ten}: ${nguyen(d.stt!.length)} bản ghi không có hình — không tạo gói.`);
+            continue;
+          }
           const x = await xuatGpkgDonVi(gdal, ds, {
             tenBang: p.tenTep.replace(/\.tab$/i, ""),
             truongMa,
@@ -173,7 +267,8 @@ export function TachXa(p: PropsTachXa) {
             truongSo,
             csv,
             projGan,
-            khung: khungDonVi(khung, d.maGoc),
+            khung: coHinh ? null : khungDonVi(khung, d.maGoc),
+            nhom: coHinh ? nhomFid(coHinh, gan!.khung) : undefined,
           });
           if (x.soHinh !== csv.so)
             loi.push(
@@ -182,6 +277,7 @@ export function TachXa(p: PropsTachXa) {
           await tm.ghi(x.bytes, d.tep, ghiDe);
           chiMuc.donVi.push({
             ...d,
+            stt: undefined,
             soDoiTuong: x.soHinh,
             kichThuoc: x.bytes.length,
           });
@@ -201,10 +297,48 @@ export function TachXa(p: PropsTachXa) {
       p.datTienDo("");
       datKetQua([
         `Đã ghi ${chiMuc.donVi.length} gói + ${TEN_CHI_MUC} vào ${tm.ten}: ${nguyen(tong)} lô (${tong === p.soHopLe ? "khớp" : `KHÁC ${nguyen(p.soHopLe)}`} số bản ghi hợp lệ), ${so(mb, 1)} MB.`,
-        ...ghep.canhBao,
+        ...(cach === "ranh" ? gan!.canhBao : ghep!.canhBao),
         ...loi,
       ]);
     });
+
+  function TachRanh() {
+    return <>
+      <p className="chu-phu">Ranh giới GeoJSON theo RFC 7946: kinh độ, vĩ độ WGS-84; phần mềm chuyển sang {p.he ? tenHe(p.he) : "hệ của bảng (chưa xác nhận!)"} để so với lô rừng. Lô được gán <b>nguyên lô</b> (không cắt hình gốc, mỗi lô thuộc đúng một đơn vị). Lô chạm ranh được tính diện tích giao bằng GEOS.</p>
+      <div className="hang-nut">
+        <label className="nut-tep">Chọn tệp ranh giới (.geojson)…<input type="file" accept=".geojson,.json" onChange={(e) => e.target.files?.[0] && void chonRanh(e.target.files[0]).catch((x: Error) => p.chay("Đọc ranh giới…", async () => { throw x; }))} data-truong="rung-ranh-tep" /></label>
+        {ranhTep && <span className="chu-phu">{ranhTep.name}</span>}
+        {ranhTruong.length > 0 && <>
+          <label>Trường tên: <select value={rTen} onChange={(e) => (datRTen(e.target.value), datGan(null))}>{ranhTruong.map((t) => <option key={t}>{t}</option>)}</select></label>
+          <label>Trường mã: <select value={rMa} onChange={(e) => (datRMa(e.target.value), datGan(null))}>{ranhTruong.map((t) => <option key={t}>{t}</option>)}</select></label>
+        </>}
+      </div>
+      {ranhTep && <div className="hang-nut">
+        <label>Quy tắc gán: <select value={quyTac} onChange={(e) => (datQuyTac(e.target.value as QuyTacGan), datGan(null))} data-truong="rung-quy-tac">
+          {(Object.keys(TEN_QUY_TAC) as QuyTacGan[]).map((k) => <option key={k} value={k}>{TEN_QUY_TAC[k]}</option>)}
+        </select></label>
+        <button onClick={ganTheoRanh} disabled={p.dang || !p.he} data-nut="rung-gan-ranh">Gán lô theo ranh giới</button>
+        <span className="chu-phu">Bảng 300 nghìn lô: khoảng 4–5 phút.</span>
+      </div>}
+      {gan && <>
+        {gan.canhBao.map((c) => <p key={c} className="canh-bao">{c}</p>)}
+        <BangDonVi ds={gan.donVi} cotMa="Mã cũ (nhiều lô nhất trước)" />
+        <details><summary>Bảng chéo mã cũ → đơn vị mới ({nguyen(gan.ranh.bangCheo.length)} dòng; có trong chỉ mục gói)</summary>
+          <div className="rung-cuon"><table className="bang" data-bang="rung-cheo-ranh"><thead><tr><th>Mã cũ</th><th>Tên cũ</th><th>Đơn vị mới</th><th>Số lô</th></tr></thead>
+            <tbody>{[...gan.ranh.bangCheo].sort((a, b) => a.maCu.localeCompare(b.maCu, "vi", { numeric: true }) || b.soLo - a.soLo).map((c) => <tr key={`${c.maCu}|${c.donViMoi}`}><td>{c.maCu}</td><td>{c.tenCu}</td><td>{c.donViMoi}</td><td>{nguyen(c.soLo)}</td></tr>)}</tbody></table></div>
+        </details>
+        {NutTach({ so: gan.donVi.length })}
+      </>}
+    </>;
+  }
+
+  function NutTach({ so: n }: { so: number }) {
+    return <div className="hang-nut">
+      <button className="chinh" onClick={tach} disabled={p.dang} data-nut="rung-tach-xa">Chọn thư mục và tách {nguyen(n)} gói</button>
+      {p.dang && <button onClick={() => (dung.current = true)}>Dừng sau gói đang làm</button>}
+      <span className="chu-phu">Hệ gán vào gói: {p.he ? tenHe(p.he) : "giữ như khai trong tệp gốc"}.</span>
+    </div>;
+  }
 
   return (
     <>
@@ -214,6 +348,12 @@ export function TachXa(p: PropsTachXa) {
         truy về bản ghi gốc) và tệp chỉ mục <code>{TEN_CHI_MUC}</code>. Sau đó
         dùng bước 10 để bật xã cần dùng — bản đồ chỉ nạp các xã đang bật.
       </p>
+      <div className="hang-nut">
+        <label><input type="radio" checked={cach === "truong"} onChange={() => datCach("truong")} data-truong="rung-cach-truong" /> Theo trường đơn vị (xã cũ, bảng ghép mã)</label>
+        <label><input type="radio" checked={cach === "ranh"} onChange={() => datCach("ranh")} data-truong="rung-cach-ranh" /> Theo ranh giới đơn vị hành chính (GeoJSON)</label>
+      </div>
+      {cach === "ranh" && TachRanh()}
+      {cach === "truong" && <>
       <div className="hang-nut">
         <label>
           Trường đơn vị:{" "}
@@ -336,6 +476,7 @@ export function TachXa(p: PropsTachXa) {
           </div>
         </>
       )}
+      </>}
       {ketQua.map((c, i) => (
         <p
           key={i}
@@ -655,4 +796,21 @@ export function GoiXa(p: PropsGoiXa) {
       )}
     </>
   );
+}
+
+interface GanRanh {
+  donVi: DonViTach[];
+  canhBao: string[];
+  khung: Map<number, [number, number, number, number]>;
+  them: CotThem;
+  ranh: NonNullable<ChiMucGoi["ranh"]>;
+}
+
+function BangDonVi({ ds, cotMa }: { ds: DonViTach[]; cotMa: string }) {
+  return <div className="rung-cuon">
+    <table className="bang" data-bang="rung-don-vi">
+      <thead><tr><th>#</th><th>Đơn vị</th><th>{cotMa}</th><th>Số lô</th><th>Diện tích (ha, thuộc tính)</th><th>Tệp</th></tr></thead>
+      <tbody>{ds.map((d, i) => <tr key={d.tep}><td>{i + 1}</td><td>{d.ten}</td><td title={d.maGoc.join(", ")}>{d.maGoc.slice(0, 6).join(", ")}{d.maGoc.length > 6 ? ` … (${d.maGoc.length})` : ""}</td><td>{nguyen(d.soLo)}</td><td>{so(d.dienTich)}</td><td>{d.tep}</td></tr>)}</tbody>
+    </table>
+  </div>;
 }

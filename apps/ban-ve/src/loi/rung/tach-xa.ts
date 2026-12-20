@@ -42,6 +42,8 @@ export interface DonViTach {
   sttTu: number;
   sttDen: number;
   tep: string;
+  /** Chia theo ranh giới: số thứ tự bản ghi các lô của đơn vị (không ghi vào chỉ mục). */
+  stt?: number[];
 }
 
 export interface ChiMucGoi {
@@ -59,6 +61,9 @@ export interface ChiMucGoi {
   cauHinh: CauHinhRung;
   mau: Record<string, string>;
   donVi: (DonViTach & { soDoiTuong?: number; kichThuoc?: number })[];
+  /** Cách chia: theo trường (xã cũ, bảng ghép) hoặc theo ranh giới. */
+  cachChia?: "truong" | "ranh";
+  ranh?: { tep: string; soDonVi: number; quyTac: string; soLoCatRanh: number; soLoNgoaiRanh: number; canhBao: string[]; bangCheo: { maCu: string; tenCu: string; donViMoi: string; soLo: number }[] };
 }
 
 export const TEN_CHI_MUC = "chi-muc-goi-rung.json";
@@ -160,23 +165,35 @@ const oCsv = (v: GiaTriMI) => (v === null ? "" : typeof v === "number" ? String(
 export const laTruongSo = (t: Pick<TruongMI, "kieu">) => kieuCsvt(t) !== "String";
 
 /** CSV (UTF-8) + .csvt (kiểu cột) thuộc tính của một đơn vị — đọc .DAT trong khoảng [sttTu, sttDen]. */
-export async function csvThuocTinh(nguon: NguonByte, dau: DauDat, ma: MaHoaMapInfo, ch: CauHinhRung, truongMa: string, maGoc: string[], pham: [number, number], tenTep: string): Promise<{ csv: string; csvt: string; so: number }> {
-  const t = dau.truong.find((x) => x.ten === truongMa)!;
+export interface CotThem {
+  ten: string[];
+  kieu: ("String" | "Integer" | "Real")[];
+  giaTri: Map<number, (string | number)[]>;
+}
+
+/**
+ * `sttChon` (chia theo ranh giới): lấy đúng các bản ghi này, bỏ qua `truongMa`/`maGoc`.
+ * `them`: cột bổ sung theo stt (vd. đơn vị mới, % diện tích nằm ngoài đơn vị).
+ */
+export async function csvThuocTinh(nguon: NguonByte, dau: DauDat, ma: MaHoaMapInfo, ch: CauHinhRung, truongMa: string, maGoc: string[], pham: [number, number], tenTep: string, sttChon?: number[], them?: CotThem): Promise<{ csv: string; csvt: string; so: number }> {
+  const t = dau.truong.find((x) => x.ten === truongMa);
+  if (!t && !sttChon) throw new Error(`Không có trường "${truongMa}".`);
+  const chonStt = sttChon ? new Set(sttChon) : null;
   const t3 = dau.truong.find((x) => x.ten === ch.truong3LR);
   const tHT = ch.truongHT ? dau.truong.find((x) => x.ten === ch.truongHT) : undefined;
   const tap = new Set(maGoc);
   const goc = tenTep.replace(/\.[^.]+$/, "");
-  const ten = [...dau.truong.map((x) => x.ten), "nguon_tep", "nguon_stt", "ma_doi_tuong", "nhom_3lr", "nhom_hien_trang"];
+  const ten = [...dau.truong.map((x) => x.ten), "nguon_tep", "nguon_stt", "ma_doi_tuong", "nhom_3lr", "nhom_hien_trang", ...(them?.ten ?? [])];
   const dong: string[] = [ten.map((x) => `"${x}"`).join(",")];
-  const csvt = [...dau.truong.map(kieuCsvt), "String", "Integer", "String", "String", "String"].map((x) => `"${x}"`).join(",");
+  const csvt = [...dau.truong.map(kieuCsvt), "String", "Integer", "String", "String", "String", ...(them?.kieu ?? [])].map((x) => `"${x}"`).join(",");
   // Đọc đúng khoảng bản ghi của đơn vị (bản ghi một xã thường liền nhau) — không quét lại cả tệp cho mỗi xã.
   const phu: DauDat = { ...dau, doDaiDau: dau.doDaiDau + (pham[0] - 1) * dau.doDaiBanGhi, soBanGhi: pham[1] - pham[0] + 1 };
   await duyetDat(nguon, phu, (sttPhu, xoa, r, dv) => {
-    if (xoa || !tap.has(chuoi(giaTri(r, dv, t, ma)))) return;
     const stt = sttPhu + pham[0] - 1;
+    if (xoa || (chonStt ? !chonStt.has(stt) : !tap.has(chuoi(giaTri(r, dv, t!, ma))))) return;
     const v = dau.truong.map((x) => giaTri(r, dv, x, ma));
     const n = nhomBanGhi(ch, t3 ? giaTri(r, dv, t3, ma) : null, tHT ? giaTri(r, dv, tHT, ma) : undefined);
-    dong.push([...v.map(oCsv), oCsv(tenTep), String(stt), oCsv(`${goc}#${stt}`), oCsv(n.a), oCsv(n.b)].join(","));
+    dong.push([...v.map(oCsv), oCsv(tenTep), String(stt), oCsv(`${goc}#${stt}`), oCsv(n.a), oCsv(n.b), ...(them ? (them.giaTri.get(stt) ?? them.ten.map(() => null)).map((x) => oCsv(x as GiaTriMI)) : [])].join(","));
   });
   return { csv: dong.join("\n") + "\n", csvt: csvt + "\n", so: dong.length - 1 };
 }
@@ -228,10 +245,98 @@ export interface TuyChonXuatDonVi {
   projGan: string | null;
   /** Khung bao của đơn vị (khungDonVi) — tăng tốc; thiếu thì quét cả tệp. */
   khung?: [number, number, number, number] | null;
+  /** Chia theo ranh giới: các nhóm FID (nhomFid) thay cho điều kiện theo trường. */
+  nhom?: NhomFid[];
+}
+
+export interface NhomFid {
+  where: string;
+  khung: [number, number, number, number];
+  so: number;
+}
+
+/**
+ * Chia danh sách FID thành nhóm ≤ `toiDa` (bộ phân tích biểu thức OGR hết bộ nhớ với IN vài nghìn phần tử),
+ * gộp dãy liên tiếp thành BETWEEN; mỗi nhóm kèm khung bao (từ lượt vị trí) để GDAL đọc theo chỉ mục không gian.
+ */
+export function nhomFid(stt: number[], khung: Map<number, [number, number, number, number]>, toiDa = 1500): NhomFid[] {
+  const ds = [...stt].sort((a, b) => a - b);
+  const ra: NhomFid[] = [];
+  for (let i = 0; i < ds.length; i += toiDa) {
+    const phan = ds.slice(i, i + toiDa);
+    const le: number[] = [], day: string[] = [];
+    for (let j = 0; j < phan.length; ) {
+      let k = j;
+      while (k + 1 < phan.length && phan[k + 1] === phan[k]! + 1) k++;
+      if (k - j >= 3) day.push(`(FID BETWEEN ${phan[j]} AND ${phan[k]})`);
+      else for (let q = j; q <= k; q++) le.push(phan[q]!);
+      j = k + 1;
+    }
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const f of phan) {
+      const b = khung.get(f);
+      if (b) (x0 = Math.min(x0, b[0])), (y0 = Math.min(y0, b[1])), (x1 = Math.max(x1, b[2])), (y1 = Math.max(y1, b[3]));
+    }
+    const where = [...day, ...(le.length ? [`FID IN (${le.join(",")})`] : [])].join(" OR ");
+    ra.push({ where, khung: [x0 - 1, y0 - 1, x1 + 1, y1 + 1], so: phan.length });
+  }
+  return ra;
+}
+
+/** Lượt vị trí: mỗi lô một dòng CSV "stt,x0,y0,x1,y1,px,py,dt" (khung, điểm đại diện GEOS, diện tích hình học m²). */
+export async function viTriLo(gdal: GdalMemfs, ds: unknown, tenBang: string): Promise<string> {
+  const sql = `SELECT rowid AS stt, MbrMinX(GEOMETRY) AS x0, MbrMinY(GEOMETRY) AS y0, MbrMaxX(GEOMETRY) AS x1, MbrMaxY(GEOMETRY) AS y1, ST_X(ST_PointOnSurface(GEOMETRY)) AS px, ST_Y(ST_PointOnSurface(GEOMETRY)) AS py, ST_Area(GEOMETRY) AS dt FROM ${qTen(tenBang)}`;
+  const out = await gdal.ogr2ogr(ds, ["-f", "CSV", "-dialect", "SQLite", "-sql", sql], `vi-tri-${Date.now()}`);
+  const vb = new TextDecoder().decode(await gdal.getFileBytes(out.local));
+  await gdal.xoa([out.local]);
+  return vb;
+}
+
+/**
+ * Diện tích giao (m², GEOS) giữa các lô `nhom` và ranh giới (GeoJSON trong hệ của bảng, trường "i" = chỉ số đơn vị).
+ * Lô và ranh được chép vào một GPKG tạm rồi tính bằng SQL trên GPKG (Spatialite). Có dùng `-spat` → gọi `datLaiBoLoc` sau.
+ */
+export async function dienTichGiaoRanh(gdal: GdalMemfs, ds: unknown, ranhGeoJson: string, nhom: NhomFid[], tienDo?: (s: string) => void): Promise<Map<number, [number, number][]>> {
+  const ten = `giao-${Date.now()}`;
+  let out: { local: string } | null = null;
+  for (const [k, n] of nhom.entries()) {
+    tienDo?.(`chép lô chạm ranh ${k + 1}/${nhom.length}`);
+    out = await gdal.ogr2ogr(ds, ["-f", "GPKG", ...(out ? ["-update", "-append"] : ["-lco", "GEOMETRY_NAME=geom"]), "-where", n.where, "-spat", ...n.khung.map(String), "-preserve_fid", "-nln", "lo", "-nlt", "PROMOTE_TO_MULTI"], ten);
+  }
+  const giao = new Map<number, [number, number][]>();
+  if (!out) return giao;
+  const [pRanh] = await gdal.ghi([new File([ranhGeoJson], `${ten}-ranh.geojson`)]);
+  const r = await gdal.open(pRanh!);
+  if (!r.datasets.length) throw new Error(`GDAL không đọc được ranh giới: ${r.errors.map((e) => e.message).join("; ")}`);
+  await gdal.ogr2ogr(r.datasets[0], ["-f", "GPKG", "-update", "-nln", "ranh", "-lco", "GEOMETRY_NAME=geom", "-nlt", "PROMOTE_TO_MULTI"], ten);
+  await gdal.close(r.datasets[0]);
+  tienDo?.("tính diện tích giao (GEOS)");
+  const g = await gdal.open(out.local);
+  // Lô tự cắt (vd. hình nơ) làm GEOS báo lỗi topology. ST_Buffer(…, 0) chỉ giữ thùy có chiều dương nên ghép thêm
+  // ST_Buffer(ST_Reverse(…), 0) để giữ đủ các thùy — CHỈ để tính diện tích; hình gốc không đổi.
+  // Dòng i = -1: diện tích của chính hình đã chỉnh (thay ST_Area của hình tự cắt, vốn bị các thùy triệt tiêu nhau).
+  const sua = "(CASE WHEN ST_IsValid(l.geom) THEN l.geom ELSE ST_Union(ST_Buffer(l.geom, 0), ST_Buffer(ST_Reverse(l.geom), 0)) END)";
+  const sql = `SELECT l.fid AS stt, r.i AS i, ST_Area(ST_Intersection(${sua}, r.geom)) AS dt FROM lo l JOIN ranh r ON MbrIntersects(l.geom, r.geom) AND ST_Intersects(l.geom, r.geom) UNION ALL SELECT l.fid, -1, ST_Area(${sua}) FROM lo l WHERE NOT ST_IsValid(l.geom)`;
+  const q = await gdal.ogr2ogr(g.datasets[0], ["-f", "CSV", "-sql", sql], `${ten}-kq`);
+  const vb = new TextDecoder().decode(await gdal.getFileBytes(q.local));
+  await gdal.close(g.datasets[0]);
+  await gdal.xoa([out.local, pRanh!, q.local]);
+  for (const dong of vb.split(/\r?\n/).slice(1)) {
+    if (!dong) continue;
+    const [a, b, c] = dong.split(",");
+    const dt = Number(c);
+    if (!Number.isFinite(dt)) continue;
+    const st = Number(a);
+    let x = giao.get(st);
+    if (!x) giao.set(st, (x = []));
+    x.push([Number(b), dt]);
+  }
+  return giao;
 }
 
 /** Xuất .gpkg của một đơn vị. Dọn tệp tạm trong MEMFS sau khi lấy bytes. */
 export async function xuatGpkgDonVi(gdal: GdalMemfs, ds: unknown, o: TuyChonXuatDonVi): Promise<{ bytes: Uint8Array; soHinh: number }> {
+  if (o.nhom) return xuatGpkgNhom(gdal, ds, o);
   const where = o.maGoc.length === 1 && o.maGoc[0] === "" ? `${qTen(o.truongMa)} IS NULL OR ${qTen(o.truongMa)} = ''` : `${qTen(o.truongMa)} IN (${o.maGoc.map((v) => qGiaTri(v, o.truongMaLaSo)).join(", ")})`;
   const chon = [...new Set(o.truongSo)];
   const args = ["-f", "GPKG", "-where", where, "-preserve_fid", "-lco", "FID=nguon_stt", "-lco", "GEOMETRY_NAME=geom", "-nln", "lo_rung", "-nlt", "PROMOTE_TO_MULTI"];
@@ -241,6 +346,25 @@ export async function xuatGpkgDonVi(gdal: GdalMemfs, ds: unknown, o: TuyChonXuat
   const ten = `goi-${Date.now()}`;
   const out = await gdal.ogr2ogr(ds, args, ten);
   // Lưu ý: `-spat` để lại bộ lọc trên lớp nguồn — xã sau đặt `-spat` riêng (ghi đè); xong cả lượt phải gọi `datLaiBoLoc`.
+  return themThuocTinh(gdal, out, ten, o);
+}
+
+async function xuatGpkgNhom(gdal: GdalMemfs, ds: unknown, o: TuyChonXuatDonVi): Promise<{ bytes: Uint8Array; soHinh: number }> {
+  const chon = [...new Set(o.truongSo)];
+  const ten = `goi-${Date.now()}`;
+  let out: { local: string } | null = null;
+  for (const n of o.nhom!) {
+    const args = ["-f", "GPKG", ...(out ? ["-update", "-append"] : ["-lco", "FID=nguon_stt", "-lco", "GEOMETRY_NAME=geom"]), "-where", n.where, "-spat", ...n.khung.map(String), "-preserve_fid", "-nln", "lo_rung", "-nlt", "PROMOTE_TO_MULTI"];
+    // `-append` không nhận `-select` (GDAL ERROR 5): nhóm sau ghi nối vào lớp đã có → chỉ các trường đã tạo ở nhóm đầu được chép.
+    if (!out && chon.length) args.push("-select", chon.join(","));
+    if (!out && o.projGan) args.push("-a_srs", o.projGan);
+    out = await gdal.ogr2ogr(ds, args, ten);
+  }
+  if (!out) throw new Error("Đơn vị không có lô nào.");
+  return themThuocTinh(gdal, out, ten, o);
+}
+
+async function themThuocTinh(gdal: GdalMemfs, out: { local: string }, ten: string, o: TuyChonXuatDonVi): Promise<{ bytes: Uint8Array; soHinh: number }> {
   const csvTen = `thuoc_tinh_${Date.now()}`;
   const [pCsv] = await gdal.ghi([new File([o.csv.csv], `${csvTen}.csv`), new File([o.csv.csvt], `${csvTen}.csvt`)]);
   const c = await gdal.open(pCsv!);

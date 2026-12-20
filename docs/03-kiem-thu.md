@@ -1,6 +1,6 @@
 # Kiểm thử
 
-## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 92 kiểm thử
+## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 93 kiểm thử
 | Tệp | Nội dung |
 |---|---|
 | he-toa-do.test.ts | VN-2000 ↔ WGS-84 (7 tham số QĐ 05/2007), UTM, khứ hồi, chuỗi PROJ |
@@ -10,7 +10,7 @@
 | xuat-cad.test.ts | DXF/DGN ghi rồi đọc lại bằng packages/gis (tọa độ, điểm, chữ, Level), gán nhãn từ chữ |
 | chong-lan.test.ts | 20 tình huống hình học: chồng một phần, nằm trong, trùng ranh 60,00 m, chạm góc, cắt, điểm sát, khác hệ |
 | bao-cao.test.ts, du-an.test.ts | Excel/PDF, tệp dự án, hoàn tác |
-| rung.test.ts | Module rừng trên bộ mẫu tự tạo (34 lô): đọc .DAT native, nhận diện trường, phân loại A/B, lỗi mã/diện tích, WOR, GPKG nhiều lớp, GEOS; tách gói theo xã (liệt kê, bảng ghép, .gpkg hình + `thuoc_tinh`, đọc lại theo nhóm), bộ lọc `-spat` còn dính và `datLaiBoLoc` |
+| rung.test.ts | Module rừng trên bộ mẫu tự tạo (34 lô): đọc .DAT native, nhận diện trường, phân loại A/B, lỗi mã/diện tích, WOR, GPKG nhiều lớp, GEOS; tách gói theo xã (liệt kê, bảng ghép, .gpkg hình + `thuoc_tinh`, đọc lại theo nhóm), bộ lọc `-spat` còn dính và `datLaiBoLoc`; tách theo ranh GeoJSON tự tạo (2 đơn vị, ranh cắt qua cột lô: 30 %/70 %, hình nơ giữ đủ 2 thùy, lô ngoài ranh, gói theo nhóm FID, cột `ty_le_ngoai_dv`) |
 
 ## Đối chiếu bằng công cụ độc lập (đã làm khi xây dựng)
 - DGN xuất ra đọc bằng GDAL/OGR (driver DGN, qua pyogrio): đủ 31 đối tượng, diện tích vùng đúng.
@@ -24,6 +24,12 @@ Bộ "Ban do 3 loai rung" (SONLA_RUNG: 304 811 bản ghi, 300 347 hợp lệ; .M
 - GPKG A1 (100 MB) 18 s; kiểm tra hình học cả bảng ~60 s (2 405 vùng không hợp lệ); báo cáo Excel; bộ nhớ trình duyệt 1,4–3,9 GB.
 - Tách 204 gói theo `maxa`: ~4 phút, 1,6 GB; kiểm độc lập bằng sqlite3: 300 347 hình = 300 347 dòng thuộc tính, nối đủ theo
   `nguon_stt`, tổng từng nhóm A/B khớp phân loại, chữ tiếng Việt đúng; mở gói, bật 2 xã, tắt 1 xã đúng lớp trên bản đồ; không lỗi trang.
+- Tách theo ranh giới GeoJSON 75 xã/phường (WGS-84, 75 vùng hợp lệ, không chồng nhau): gán ~4 phút (20 897 lô chạm ranh tính GEOS),
+  tách 76 gói ~5 phút, 1,6 GB. 321 lô không giao đơn vị nào (gói ngoài ranh), 12 767 lô cắt qua ranh (4 047 lô > 10 % ngoài đơn vị được gán,
+  tính cả lô ở mép ranh tỉnh), 163 mã `maxa` cũ chia cho nhiều đơn vị mới; hai quy tắc gán khác nhau ở 534 lô. Kiểm độc lập bằng sqlite3:
+  300 347 hình = 300 347 dòng thuộc tính, không lô trùng giữa các gói, gán từng lô khớp lời giải chạy riêng trên Node; trường số ở các nhóm
+  ghi nối đủ giá trị; mở gói, bật/tắt xã đúng; không lỗi trang. Thử không có 7 tham số: 1 144 lô ngoài ranh theo điểm (có tham số: 458) —
+  ranh đúng là WGS-84.
 
 ## Chưa kiểm thử được
 MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong môi trường xây dựng); nền ảnh vệ tinh (môi trường chặn máy chủ ảnh); bản cài Windows chạy thật (CSP với Cesium/gdal3.js) — kiểm khi cài bộ cài từ CI.

@@ -8,7 +8,7 @@ import { phanTichChongLan, type TuyChonPhanTich } from "../loi/phan-tich/chong-l
 import { hamDoi, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import type { LopDuLieu } from "../loi/kieu";
 import { chieuPhang } from "./chieu";
-import { rungCsvDonVi, rungDoiChieu, rungDungLop, rungLietKeDonVi, rungPhanLoai, rungPhanTich, rungTim } from "../loi/rung/nen-rung";
+import { rungCsvDonVi, rungDoiChieu, rungDungLop, rungGanSoBo, rungLietKeDonVi, rungTongHopRanh, rungPhanLoai, rungPhanTich, rungTim } from "../loi/rung/nen-rung";
 import type { CauHinhRung, KetQuaRung } from "../loi/rung/phan-tich";
 import type { DoiChieuHinhHoc, ThongTinBaoCaoRung } from "../loi/rung/bao-cao-rung";
 
@@ -30,6 +30,8 @@ export const HAM = {
   rungDoiChieu,
   rungLietKeDonVi,
   rungCsvDonVi,
+  rungGanSoBo,
+  rungTongHopRanh,
   async rungBaoCao(kq: KetQuaRung, ch: CauHinhRung, tt: ThongTinBaoCaoRung, hh: DoiChieuHinhHoc | null) {
     const { xuatBaoCaoRung } = await import("../loi/rung/bao-cao-rung");
     return xuatBaoCaoRung(kq, ch, tt, hh);

@@ -65,6 +65,13 @@ Tệp chỉ được đọc, không sửa; bảng thuộc tính đọc ở luồ
    `chi-muc-goi-rung.json`. Nên chọn thư mục trống; có tệp trùng tên thì phần mềm hỏi trước khi ghi đè.
    **Gộp theo xã mới**: dán bảng ghép, mỗi dòng `mã xã cũ ; tên xã mới` (hoặc nạp .csv/.txt). Phần mềm không tự suy ra địa giới mới;
    mã chưa có trong bảng ghép giữ thành gói riêng và được liệt kê. Xã cũ bị chia cho nhiều xã mới thì không ghép theo mã được.
+   **Theo ranh giới (GeoJSON)**: chọn *Theo ranh giới*, nạp tệp ranh giới đơn vị mới (RFC 7946: kinh độ, vĩ độ WGS-84; tệp khai
+   `crs` khác thì bị từ chối), chọn trường tên/mã, quy tắc gán → *Gán lô theo ranh giới* (bảng toàn tỉnh ~4–5 phút) → *Chọn thư mục
+   và tách*. Ranh được chuyển sang hệ của bảng (hệ đã xác nhận ở bước 3, 7 tham số QĐ 05/2007) để so với lô. Lô được gán **nguyên lô**
+   (hình gốc không cắt, mỗi lô thuộc đúng một gói): mặc định vào đơn vị có diện tích giao lớn nhất (GEOS); quy tắc khác: đơn vị chứa
+   điểm đại diện của lô. Lô không giao đơn vị nào → gói `ngoai-ranh`. Bảng `thuoc_tinh` có thêm `don_vi_moi`, `ma_don_vi_moi`,
+   `ty_le_ngoai_dv` (% diện tích lô nằm ngoài đơn vị được gán), `so_don_vi_giao`; chỉ mục gói có bảng chéo mã cũ → đơn vị mới.
+   Lô tự cắt chỉ được chỉnh tạm để tính diện tích giao (ghép 2 chiều `ST_Buffer(…,0)`), hình trong gói vẫn là hình gốc.
 10. **Mở gói, bật/tắt xã**: chọn thư mục gói (không cần mở lại bảng gốc); chọn nhóm lớp (A1–A3, B1–B2…), tick xã cần dùng →
    lớp của xã đó lên bản đồ; bỏ tick → gỡ khỏi bản đồ (tệp gói giữ nguyên). Tìm xã theo tên, huyện, mã.
 

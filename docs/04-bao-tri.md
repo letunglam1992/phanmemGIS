@@ -36,6 +36,12 @@ npm -w @gpmb/ban-ve run mau
   SQLite dialect) trả thiếu đối tượng. `-spat` kèm `-sql` SQLite không bị. Sau lượt dùng `-spat` đơn lẻ phải gọi `datLaiBoLoc`
   (`rung/tach-xa.ts`); có kiểm thử ở `test/rung.test.ts`.
 - Tách theo xã: một lượt khung bao (`MbrMinX…`, SQLite dialect), rồi mỗi xã `-where` + `-spat` theo khung (đọc theo chỉ mục không gian).
+- Tách theo ranh (`rung/ranh-xa.ts`): (1) `viTriLo` một lượt SQLite: khung, `ST_PointOnSurface`, `ST_Area`; (2) sơ bộ trong JS bằng
+  lưới cạnh 2 km (`ChiMucRanh`): lô có khung không chạm cạnh ranh → gán theo điểm; (3) lô chạm cạnh chép theo nhóm `FID` (≤1 500/nhóm,
+  dãy liền gộp `BETWEEN` — `FID IN` ≥ 5 000 phần tử làm trình phân tích OGR SQL hết bộ nhớ) vào GPKG tạm cùng lớp `ranh`, tính
+  `ST_Area(ST_Intersection(...))` bằng SQL gốc của GPKG (Spatialite/GEOS); (4) `ganCuoi`. SQLite dialect nối hai nguồn dữ liệu quá chậm
+  (> 10 phút/5 nghìn lô) — không dùng. Spatialite trong gdal3.js không có `MakeValid`; `ST_Buffer(hình tự cắt, 0)` chỉ giữ một thùy
+  của hình nơ nên ghép thêm `ST_Buffer(ST_Reverse(hình), 0)` (có kiểm thử).
 
 ## Nâng phiên bản
 `apps/ban-ve/package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` (và mục `ban-ve-toa-do` trong `src-tauri/Cargo.lock`).

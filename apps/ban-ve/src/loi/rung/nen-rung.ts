@@ -11,7 +11,8 @@ import { cauHinhMau, nhanDienTruong, NHOM_A, NHOM_B, phanLoaiRung, thongKeTruong
 import { docCsvHinhHoc } from "./gdal-rung";
 import type { DoiChieuHinhHoc } from "./bao-cao-rung";
 import { docWor, type KetQuaWor } from "./wor";
-import { csvThuocTinh, lietKeDonVi } from "./tach-xa";
+import { csvThuocTinh, lietKeDonVi, type CotThem } from "./tach-xa";
+import { ChiMucRanh, docViTri, ganSoBo, type DonViRanh } from "./ranh-xa";
 
 const dauDat = async (tabVB: string, dat: NguonByte) => docDauDatTu(dat, docDauTab(tabVB));
 
@@ -123,6 +124,54 @@ export async function rungLietKeDonVi(tabVB: string, dat: NguonByte, ma: MaHoaMa
 }
 
 /** Tách theo xã — bảng thuộc tính (CSV UTF-8) của một đơn vị. */
-export async function rungCsvDonVi(tabVB: string, dat: NguonByte, ma: MaHoaMapInfo, ch: CauHinhRung, truongMa: string, maGoc: string[], pham: [number, number], tenTep: string) {
-  return csvThuocTinh(dat, await dauDat(tabVB, dat), ma, ch, truongMa, maGoc, pham, tenTep);
+export async function rungCsvDonVi(tabVB: string, dat: NguonByte, ma: MaHoaMapInfo, ch: CauHinhRung, truongMa: string, maGoc: string[], pham: [number, number], tenTep: string, sttChon?: number[], them?: CotThem) {
+  return csvThuocTinh(dat, await dauDat(tabVB, dat), ma, ch, truongMa, maGoc, pham, tenTep, sttChon, them);
+}
+
+/** Chia theo ranh giới — gán sơ bộ theo điểm đại diện, tìm lô chạm ranh (luồng nền). */
+export async function rungGanSoBo(csvViTri: string, ranh: DonViRanh[]) {
+  const vt = docViTri(csvViTri);
+  const sb = ganSoBo(vt, new ChiMucRanh(ranh));
+  const n = vt.length;
+  const stt = new Int32Array(n), iDiem = new Int32Array(n), khung = new Float64Array(n * 4), dt = new Float64Array(n);
+  vt.forEach((l, k) => {
+    stt[k] = l.stt;
+    iDiem[k] = sb.theoDiem.get(l.stt) ?? -1;
+    khung.set(l.khung, k * 4);
+    dt[k] = l.dt;
+  });
+  return { stt, iDiem, khung, dt, canTinh: Int32Array.from(sb.canTinh), khongDiem: vt.filter((l) => !l.diem).length };
+}
+
+/**
+ * Chia theo ranh giới — tổng hợp theo .DAT: `gan[stt]` = chỉ số đơn vị (≥ 0), -1 ngoài ranh, -2 không có hình.
+ * Trả số lô, diện tích thuộc tính, khoảng stt mỗi đơn vị (chỉ số n = nhóm ngoài ranh/không hình) và bảng chéo xã cũ → đơn vị.
+ */
+export async function rungTongHopRanh(tabVB: string, dat: NguonByte, ma: MaHoaMapInfo, ch: CauHinhRung, truongMa: string, truongTen: string | null, gan: Int32Array, soDonVi: number) {
+  const dau = await dauDat(tabVB, dat);
+  const t = dau.truong.find((x) => x.ten === truongMa), tTen = truongTen ? dau.truong.find((x) => x.ten === truongTen) : undefined;
+  const tDT = ch.truongDienTich ? dau.truong.find((x) => x.ten === ch.truongDienTich) : undefined;
+  const dv = Array.from({ length: soDonVi + 1 }, () => ({ soLo: 0, dienTich: 0, sttTu: Infinity, sttDen: 0, khongHinh: 0 }));
+  const cheo = new Map<string, { maCu: string; tenCu: string; i: number; soLo: number }>();
+  const sttKhongHinh: number[] = [];
+  await duyetDat(dat, dau, (stt, xoa, r, v) => {
+    if (xoa) return;
+    const g = gan[stt] ?? -2;
+    const k = g >= 0 ? g : soDonVi;
+    const d = dv[k]!;
+    d.soLo++;
+    if (g === -2) d.khongHinh++, sttKhongHinh.push(stt);
+    const a = tDT ? Number(giaTri(r, v, tDT, ma)) : 0;
+    if (Number.isFinite(a)) d.dienTich += a;
+    d.sttTu = Math.min(d.sttTu, stt);
+    d.sttDen = Math.max(d.sttDen, stt);
+    if (t) {
+      const mc = String(giaTri(r, v, t, ma) ?? "").trim();
+      const khoa = `${mc}|${k}`;
+      const c = cheo.get(khoa);
+      if (c) c.soLo++;
+      else cheo.set(khoa, { maCu: mc, tenCu: tTen ? String(giaTri(r, v, tTen, ma) ?? "").trim() : "", i: k, soLo: 1 });
+    }
+  });
+  return { dv, cheo: [...cheo.values()], sttKhongHinh };
 }
