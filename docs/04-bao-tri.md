@@ -32,6 +32,10 @@ npm -w @gpmb/ban-ve run mau
 - Dựng: `NODE_OPTIONS="--max-old-space-size=8192" npx tsx tools/dong-goi-rung.mts <thư mục gói tách theo ranh> <tệp ra.gpmbrung>` (cần Node ≥ 22.5 có `node:sqlite`). Đầu vào là `chi-muc-goi-rung.json` + `xa-*.gpkg` do bước tách theo ranh của module MapInfo tạo.
 - Định dạng (`src/loi/rung/goi-du-lieu.ts`): ZIP gồm `chi-muc.json` + `xa/<ma>.bin`; mỗi khối nén deflate: "GRX1" | độ dài JSON | thuộc tính theo cột | tọa độ nguyên cm (delta zigzag varint). Điểm không nằm đúng lưới 1 cm thì báo lỗi, không làm tròn. Chỉ giữ trường trong `TRUONG_GIU` (không tên chủ rừng).
 - Lưu trong máy: IndexedDB `ban-ve-rung` (`src/giao-dien/kho-rung.ts`); lớp của xã có `tenTep = rung-xa:<ma>:<qh|ht|ranh>`; tô màu theo nhóm qua `KieuHienThi.mauTheo`. Ranh 75 xã: `public/du-lieu/ranh-75-xa-phuong-son-la.geojson`.
+- Gói phiên bản 2 (nhiều chủ đề): chỉ mục thêm `chuDe`, `tenChuDe`, `luoi` (1000 = mm), `saiSoLuoi`, `lop[]` (tên, trường tô màu, bảng màu, `loc` theo trường, `macDinhTat`). Lưu trong máy theo khóa `chi-muc:<chủ đề>`, `<chủ đề>:xa:<mã>` (khóa cũ tự chuyển). Mã xã mọi gói = `stt` trong ranh 75 xã.
+- HTR 2025 từ shapefile: `npx tsx tools/dong-goi-shp-rung.mts <.shp> public/du-lieu/ranh-75-xa-phuong-son-la.geojson <ra.gpmbrung>` (gán theo trường XA, kiểm .prj VN-2000 KTT 105° k 0,9996, giữ trường `TRUONG_HTR`).
+- Quy hoạch tỉnh từ DGN V8: `npx tsx tools/dong-goi-qh-dgn.mts <.dgn> <ranh75.geojson> <ra.gpmbrung> <KTT> <múi>` (hệ bắt buộc nhập — DGN không ghi hệ).
+- Cả hai: `NODE_OPTIONS="--max-old-space-size=12000"`; tọa độ gốc là số thực → lưới 1 mm, sai số ≤ 0,5 mm, kiểm lại từng điểm.
 - **Không đưa gói hay dữ liệu rừng thật vào kho.**
 
 ## Tài nguyên lớn

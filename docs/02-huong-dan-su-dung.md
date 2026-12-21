@@ -55,8 +55,10 @@ Phạm vi: tất cả lớp, hai bản vẽ, các lớp chọn, trong cùng lớ
 Kết quả (phép toán hình học JSTS trên hệ làm việc): chồng lấn một phần (diện tích, tỷ lệ), nằm trọn trong, trùng ranh (chiều dài), chạm góc, đường cắt/đi qua vùng, điểm trùng/sát, khoảng cách nhỏ hơn dung sai.
 Bấm dòng kết quả để tô sáng và phóng tới; lọc theo loại; xuất Excel/PDF (kèm ảnh bản đồ).
 
-## 6a. Rừng theo xã (nút "Rừng theo xã")
-Bật ranh giới quy hoạch 3 loại rừng, hiện trạng rừng và ranh giới xã/phường theo từng xã, không cần xử lý MapInfo.
+## 6a. Bản đồ theo xã (nút "Bản đồ theo xã")
+Bật theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng, **hiện trạng rừng 2025**, **quy hoạch tỉnh**, ranh giới xã/phường — không cần xử lý MapInfo. Mỗi chủ đề là một gói `.gpmbrung` riêng; nạp được nhiều gói (chọn nhiều tệp một lần), nạp lại gói cùng chủ đề thì thay gói cũ. Bật nhiều lớp tô màu cùng lúc thì chỉ lớp đầu hiện, các lớp sau thêm ở trạng thái ẩn (bật ở Bảng lớp).
+- Hiện trạng rừng 2025: hệ VN-2000 UTM múi 48 (KTT 105°, k 0,9996) theo tệp .prj; màu theo mã loại đất loại rừng (Maldlr) như lớp hiện trạng.
+- Quy hoạch tỉnh: vùng kín của bản vẽ DGN quy hoạch tỉnh, giữ nguyên màu bản vẽ, nhãn là chữ nằm trong vùng (mã đất HNK, RSX…); phần mềm không tự diễn giải màu — đối chiếu chú dẫn. Vùng nằm qua nhiều xã có mặt ở mọi xã đó (nguyên hình), cột `ty_le_trong_xa`. Hai lớp: vùng sử dụng đất (level 48) và vùng khác (mặc định không chọn).
 1. Lần đầu: bấm "Nạp gói dữ liệu rừng (.gpmbrung)" và chọn gói do người quản lý dữ liệu gửi (gói không nằm trong bộ cài; lưu trong máy, lần sau không phải nạp lại).
 2. Chọn lớp cần hiện (Quy hoạch 3 loại rừng / Hiện trạng rừng / Ranh giới xã), gõ tên xã để lọc, tích vào xã → các lớp được thêm vào Bảng lớp và bản đồ phóng tới xã. Bỏ tích thì gỡ lớp của xã đó.
 3. Màu: QH — đặc dụng xanh đậm, phòng hộ xanh lam, sản xuất xanh nhạt, ngoài quy hoạch chỉ viền; HT — rừng tự nhiên, rừng trồng, chưa có rừng chỉ viền; cam = chờ kiểm tra mã. Chú giải và nguồn dữ liệu ở mục "Chú giải màu, nguồn dữ liệu".

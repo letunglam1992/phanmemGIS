@@ -1,6 +1,6 @@
 # Kiểm thử
 
-## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 122 kiểm thử (+5 tệp mẫu AutoCAD khi đặt `BVTD_DWG_MAU`)
+## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 124 kiểm thử (+5 tệp mẫu AutoCAD khi đặt `BVTD_DWG_MAU`)
 | Tệp | Nội dung |
 |---|---|
 | he-toa-do.test.ts | VN-2000 ↔ WGS-84 (7 tham số QĐ 05/2007), UTM, khứ hồi, chuỗi PROJ |
@@ -39,6 +39,13 @@ Bộ "Ban do 3 loai rung" (SONLA_RUNG: 304 811 bản ghi, 300 347 hợp lệ; .M
 
 - Gói "Rừng theo xã" (`tools/dong-goi-rung.mts` từ 76 gói tách theo ranh): 300 347 lô, 85 655 908 điểm, 227,5 MB, dựng 89 s; giải mã lại so khớp
   từng điểm và từng thuộc tính. Trên giao diện: nạp gói 1,4 s; bật Phường Chiềng An 4,6 s → 3 lớp, 11 025 đối tượng, màu đúng nhóm; không lỗi trang.
+
+- Gói Hiện trạng rừng 2025 (shapefile tỉnh 375 066 bản ghi, .shp 1,36 GB): 371 358 lô có hình, 3 708 bản ghi không hình, 83 826 065 điểm,
+  305,5 MB, dựng 290 s, sai số lưới ≤ 0,5 mm, kiểm từng điểm/thuộc tính; 75/75 tên xã khớp ranh; 212 vành lỗ không nằm trong vành ngoài
+  (giữ thành phần riêng). Trên giao diện: lô HT 2025 (KTT 105° múi 6°) nằm khít ranh xã WGS-84 — xác nhận hệ theo .prj.
+- Gói Quy hoạch tỉnh (`QH TINH 30..4.26.dgn`, KTT 104° múi 3° người dùng xác nhận): 10 380 vùng kín (level 48: 5 885), 7,4 MB, 138 s;
+  chỉ 86 vùng ngoài mọi xã (chú dẫn/khung) — khớp ranh; vùng kín cộng ~424 nghìn ha (~30 % diện tích tỉnh), phần còn lại của bản vẽ là đường nét.
+  Nạp 2 gói + gói rừng cũ cùng lúc, bật một xã: đủ lớp, không lỗi trang.
 
 ## Giao diện (Playwright, máy chủ ngoài giả lập)
 Thanh công cụ theo nhóm (một hàng từ 1280 px), hoàn tác ở thanh dưới; hộp Kiểm tra chồng lấn với tên lớp dài không đè chữ; tên tệp tiếng Việt có ký tự đặc biệt mở bình thường; phóng tới mức 20 không còn ô xám; thanh thời gian dò 3 mốc thay đổi, kéo về mốc cũ đổi ảnh, hiện ngày chụp; AI: gửi ảnh kèm khóa, đọc 5 điểm, ghi chú hệ trên ảnh sang bước nhập, tạo 1 lớp vùng; xuất DWG trong trình duyệt (đầu AC1032); AI trả 503 hai lần rồi thành công ở lần 3 (đếm ngược hiển thị), 503 liên tục → 4 lần gọi rồi báo lỗi, nút OCR đọc 10 dòng từ 2 ảnh; không lỗi trang.

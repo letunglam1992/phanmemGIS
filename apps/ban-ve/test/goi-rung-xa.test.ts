@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dongGoi, giaiMaXa, loSangDoiTuong, maHoaXa, moGoi, sangCm, TRUONG_GIU, type ChiMucGoiRung, type LoRung } from "../src/loi/rung/goi-du-lieu";
+import { dongGoi, giaiMaXa, locLo, lopCuaGoi, loSangDoiTuong, maHoaXa, moGoi, sangCm, TRUONG_GIU, type ChiMucGoiRung, type LoRung } from "../src/loi/rung/goi-du-lieu";
 
 // Số liệu tự lập (không phải dữ liệu thật): tọa độ trên lưới 1 cm như bản đồ rừng MapInfo gốc.
 const lo: LoRung[] = [
@@ -50,5 +50,30 @@ describe("gói dữ liệu rừng theo xã (.gpmbrung)", () => {
     expect(dt[0]!.nhan).toBe("123/4/a");
     expect(dt[1]!.lo).toHaveLength(1);
     expect(new Set(dt.map((d) => d.id)).size).toBe(3);
+  });
+});
+
+describe("gói phiên bản 2 (nhiều chủ đề, lưới mm)", () => {
+  const lo: LoRung[] = [
+    { phan: [[[[354501.5007376, 2423013.82566304], [354524.620117304, 2423035.36423379], [354544.466051989, 2423000.1]]]], thuocTinh: { level: 48, mau: "#ffd0ff" } },
+    { phan: [[[[1, 1], [2, 1], [2, 2]]]], thuocTinh: { level: 132, mau: "#aaffff" } },
+  ];
+  it("tọa độ số thực tùy ý: lưới 1 mm khi cho phép làm tròn, sai số ≤ 0,5 mm và được ghi lại", () => {
+    expect(() => maHoaXa(lo, ["level"], { luoi: 1000 })).toThrow(/lưới 1\/1000/);
+    const ss = { max: 0 };
+    const lai = giaiMaXa(maHoaXa(lo, ["level", "mau"], { luoi: 1000, lamTron: true, saiSo: ss }));
+    expect(ss.max).toBeGreaterThan(0);
+    expect(ss.max).toBeLessThanOrEqual(0.0005);
+    lai[0]!.phan[0]![0]!.forEach(([x, y], i) => {
+      expect(Math.abs(x - lo[0]!.phan[0]![0]![i]![0])).toBeLessThanOrEqual(0.0005);
+      expect(Math.abs(y - lo[0]!.phan[0]![0]![i]![1])).toBeLessThanOrEqual(0.0005);
+    });
+    expect(lai[1]!.thuocTinh).toEqual({ level: 132, mau: "#aaffff" });
+  });
+  it("lọc lô theo lớp (level 48 / còn lại); gói cũ không khai lớp → QH 3 loại rừng + Hiện trạng", () => {
+    const l = { ma: "a", ten: "A", tenNgan: "A", truongMau: "mau", bang: {}, loc: { truong: "level", giaTri: [48] } };
+    expect(locLo(lo, l).map((x) => x.thuocTinh.level)).toEqual([48]);
+    expect(locLo(lo, { ...l, loc: { ...l.loc, nguoc: true } }).map((x) => x.thuocTinh.level)).toEqual([132]);
+    expect(lopCuaGoi({ xa: [] } as unknown as ChiMucGoiRung).map((x) => [x.ma, x.truongMau])).toEqual([["qh", "nhom_3lr"], ["ht", "nhom_hien_trang"]]);
   });
 });

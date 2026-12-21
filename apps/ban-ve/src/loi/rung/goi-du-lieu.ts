@@ -44,9 +44,42 @@ export interface XaTrongGoi {
   khung: [number, number, number, number];
 }
 
+/** Mô tả một lớp hiển thị của gói (gói phiên bản 2). Gói phiên bản 1 không có → hai lớp QH 3 loại rừng + Hiện trạng. */
+export interface MoTaLopGoi {
+  /** mã ngắn, dùng trong tenTep lớp: rung-xa:<mã xã>:<chủ đề>:<mã lớp> */
+  ma: string;
+  ten: string;
+  /** tên ngắn hiện trên bảng lớp (kèm tên xã) */
+  tenNgan: string;
+  /** trường tô màu theo nhóm */
+  truongMau: string;
+  bang: Record<string, { nhan: string; mau: string }>;
+  /** màu khi giá trị không có trong bảng (mặc định xám) */
+  mauKhac?: string;
+  /** trường ghép thành nhãn đối tượng (mặc định tk/khoanh/lo_rs) */
+  truongNhan?: string[];
+  doDucNen?: number;
+  /** chỉ lấy đối tượng có `truong` thuộc `giaTri` (nguoc: không thuộc) — nhiều lớp dùng chung một khối dữ liệu xã */
+  loc?: { truong: string; giaTri: (string | number)[]; nguoc?: boolean };
+  /** lớp không được chọn sẵn ở bảng (người dùng tự tích) */
+  macDinhTat?: boolean;
+}
+
+/** Lọc lô theo `loc` của lớp. */
+export const locLo = (ds: LoRung[], l: MoTaLopGoi): LoRung[] =>
+  l.loc ? ds.filter((x) => l.loc!.giaTri.includes(x.thuocTinh[l.loc!.truong] as string | number) !== !!l.loc!.nguoc) : ds;
+
 export interface ChiMucGoiRung {
   loai: "du-lieu-rung-theo-xa";
-  phienBan: 1;
+  phienBan: 1 | 2;
+  /** chủ đề của gói; nạp nhiều gói khác chủ đề cùng lúc được. Không ghi = "rung-qh-ht" (gói phiên bản 1). */
+  chuDe?: string;
+  tenChuDe?: string;
+  /** số ô lưới trên 1 m của tọa độ lưu (100 = cm, 1000 = mm). Không ghi = 100. */
+  luoi?: number;
+  /** sai số lớn nhất do đưa tọa độ về lưới (m); 0 = nguyên giá trị */
+  saiSoLuoi?: number;
+  lop?: MoTaLopGoi[];
   ngayTao: string;
   nguon: { tep: string; soBanGhi: number; ngayTach?: string };
   he: HeToaDo;
@@ -102,11 +135,38 @@ export function sangCm(v: number): number {
   return n;
 }
 
+/** Tùy chọn lưới khi mã hóa: mặc định 1 cm và bắt buộc đúng lưới; `lamTron` cho phép đưa về lưới, ghi sai số lớn nhất vào `saiSo.max`. */
+export interface TuyChonLuoi {
+  luoi?: number;
+  lamTron?: boolean;
+  saiSo?: { max: number };
+}
+function hamLuoi(tc: TuyChonLuoi): (v: number) => number {
+  const k = tc.luoi ?? 100;
+  if (!tc.lamTron) {
+    if (k === 100) return sangCm;
+    return (v) => {
+      const n = Math.round(v * k);
+      if (n / k !== v) throw new Error(`Tọa độ ${v} không nằm đúng lưới 1/${k} m — không đóng gói để tránh làm tròn số liệu gốc.`);
+      return n;
+    };
+  }
+  const ss = tc.saiSo ?? { max: 0 };
+  return (v) => {
+    const n = Math.round(v * k);
+    const e = Math.abs(n / k - v);
+    if (e > ss.max) ss.max = e;
+    return n;
+  };
+}
+
 /** Mã hóa các lô của một xã → khối đã nén. */
-export function maHoaXa(dsLo: LoRung[], truong: string[]): Uint8Array {
+export function maHoaXa(dsLo: LoRung[], truong: string[], tc: TuyChonLuoi = {}): Uint8Array {
   const cot: Record<string, (string | number | null)[]> = {};
   for (const t of truong) cot[t] = dsLo.map((l) => (l.thuocTinh[t] ?? null) as string | number | null);
-  const json = new TextEncoder().encode(JSON.stringify({ soLo: dsLo.length, truong, cot }));
+  const luoi = tc.luoi ?? 100;
+  const sangLuoi = hamLuoi(tc);
+  const json = new TextEncoder().encode(JSON.stringify({ soLo: dsLo.length, truong, cot, ...(luoi !== 100 ? { luoi } : {}) }));
   const g = new Ghi();
   g.byte(Uint8Array.from(CHU_KY));
   g.byte(new Uint8Array(new Uint32Array([json.length]).buffer));
@@ -119,7 +179,7 @@ export function maHoaXa(dsLo: LoRung[], truong: string[]): Uint8Array {
       for (const r of vanh) {
         g.uv(r.length);
         for (const [x, y] of r) {
-          const cx = sangCm(x), cy = sangCm(y);
+          const cx = sangLuoi(x), cy = sangLuoi(y);
           g.sv(cx - px);
           g.sv(cy - py);
           px = cx;
@@ -137,7 +197,7 @@ export function giaiMaXa(khoi: Uint8Array): LoRung[] {
   if (CHU_KY.some((c, i) => b[i] !== c)) throw new Error("Khối dữ liệu xã không đúng định dạng (thiếu chữ ký GRX1).");
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
   const dai = dv.getUint32(4, true);
-  const { soLo, truong, cot } = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + dai))) as { soLo: number; truong: string[]; cot: Record<string, (string | number | null)[]> };
+  const { soLo, truong, cot, luoi = 100 } = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + dai))) as { soLo: number; truong: string[]; cot: Record<string, (string | number | null)[]>; luoi?: number };
   let p = 8 + dai;
   const uv = () => {
     let v = 0, nhan = 1, c: number;
@@ -166,7 +226,7 @@ export function giaiMaXa(khoi: Uint8Array): LoRung[] {
         for (let k = 0; k < n; k++) {
           px += sv();
           py += sv();
-          r[k] = [px / 100, py / 100];
+          r[k] = [px / luoi, py / luoi];
         }
         vanh.push(r);
       }
@@ -187,10 +247,10 @@ export function giaiMaXa(khoi: Uint8Array): LoRung[] {
 const boLap = (r: ToaDo[]): ToaDo[] => (r.length > 1 && r[0]![0] === r[r.length - 1]![0] && r[0]![1] === r[r.length - 1]![1] ? r.slice(0, -1) : r);
 
 /** Lô → đối tượng vùng của phần mềm (mỗi phần của đa vùng một đối tượng, cùng thuộc tính). */
-export function loSangDoiTuong(dsLo: LoRung[], tienTo: string): DoiTuong[] {
+export function loSangDoiTuong(dsLo: LoRung[], tienTo: string, truongNhan: string[] = ["tk", "khoanh", "lo_rs"]): DoiTuong[] {
   const ra: DoiTuong[] = [];
   dsLo.forEach((l, i) => {
-    const nhan = [l.thuocTinh.tk, l.thuocTinh.khoanh, l.thuocTinh.lo_rs].filter((v) => v !== undefined && v !== "").join("/");
+    const nhan = truongNhan.map((t) => l.thuocTinh[t]).filter((v) => v !== undefined && v !== "").join("/");
     l.phan.forEach((vanh, j) => {
       if (!vanh[0] || vanh[0].length < 3) return;
       ra.push({
@@ -204,6 +264,18 @@ export function loSangDoiTuong(dsLo: LoRung[], tienTo: string): DoiTuong[] {
     });
   });
   return ra;
+}
+
+export const CHU_DE_MAC_DINH = "rung-qh-ht";
+export const chuDeCua = (c: ChiMucGoiRung) => c.chuDe ?? CHU_DE_MAC_DINH;
+
+/** Các lớp của gói; gói phiên bản 1 → QH 3 loại rừng + Hiện trạng rừng (mã qh, ht như trước). */
+export function lopCuaGoi(c: ChiMucGoiRung): MoTaLopGoi[] {
+  if (c.lop?.length) return c.lop;
+  return [
+    { ma: "qh", ten: "Quy hoạch 3 loại rừng", tenNgan: "QH 3 loại rừng", truongMau: "nhom_3lr", bang: NHOM_QUY_HOACH },
+    { ma: "ht", ten: "Hiện trạng rừng", tenNgan: "Hiện trạng rừng", truongMau: "nhom_hien_trang", bang: NHOM_HIEN_TRANG },
+  ];
 }
 
 /** Đóng gói: chỉ mục + khối từng xã → bytes .gpmbrung (ZIP lưu thẳng, khối đã nén sẵn). */

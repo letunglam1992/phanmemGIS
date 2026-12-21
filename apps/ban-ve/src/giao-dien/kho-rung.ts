@@ -1,8 +1,8 @@
 /**
  * Lưu gói dữ liệu rừng theo xã trong máy (IndexedDB "ban-ve-rung"): nạp một lần, lần sau mở phần mềm đã có sẵn.
- * Khóa: "chi-muc" → ChiMucGoiRung; "xa:<ma>" → khối đã nén của xã (giải mã khi bật xã).
+ * Khóa: "chi-muc:<chủ đề>" → ChiMucGoiRung; "<chủ đề>:xa:<ma>" → khối đã nén của xã (giải mã khi bật xã).
  */
-import { giaiMaXa, moGoi, type ChiMucGoiRung, type LoRung } from "../loi/rung/goi-du-lieu";
+import { chuDeCua, giaiMaXa, moGoi, type ChiMucGoiRung, type LoRung } from "../loi/rung/goi-du-lieu";
 
 const CSDL = "ban-ve-rung";
 const KHO = "goi";
@@ -29,23 +29,57 @@ function giaoDich<T>(che: IDBTransactionMode, f: (k: IDBObjectStore) => IDBReque
   );
 }
 
-export const docChiMucRung = () => giaoDich<ChiMucGoiRung>("readonly", (k) => k.get("chi-muc") as IDBRequest<ChiMucGoiRung>);
+/**
+ * Nhiều gói cùng lúc, mỗi chủ đề một bộ khóa: "chi-muc:<chủ đề>", "<chủ đề>:xa:<mã>".
+ * Bản trước chỉ có một gói ("chi-muc", "xa:<mã>") → tự chuyển sang khóa mới khi đọc lần đầu.
+ */
+async function chuyenKhoaCu(): Promise<void> {
+  const cu = await giaoDich<ChiMucGoiRung>("readonly", (k) => k.get("chi-muc") as IDBRequest<ChiMucGoiRung>);
+  if (!cu) return;
+  const cd = chuDeCua(cu);
+  const khoi: Record<string, Uint8Array> = {};
+  for (const x of cu.xa) {
+    const b = await giaoDich<Uint8Array>("readonly", (k) => k.get(`xa:${x.ma}`) as IDBRequest<Uint8Array>);
+    if (b) khoi[x.ma] = b;
+  }
+  await giaoDich("readwrite", (k) => {
+    for (const [ma, b] of Object.entries(khoi)) {
+      k.put(b, `${cd}:xa:${ma}`);
+      k.delete(`xa:${ma}`);
+    }
+    k.put(cu, `chi-muc:${cd}`);
+    k.delete("chi-muc");
+  });
+}
 
-/** Nạp tệp .gpmbrung: kiểm gói, xóa dữ liệu cũ, ghi chỉ mục + khối từng xã. */
+/** Mọi gói đã nạp (theo thứ tự chủ đề). */
+export async function docCacGoiRung(): Promise<ChiMucGoiRung[]> {
+  await chuyenKhoaCu();
+  const ds = await giaoDich<ChiMucGoiRung[]>("readonly", (k) => k.getAll(IDBKeyRange.bound("chi-muc:", "chi-muc:\uffff")) as IDBRequest<ChiMucGoiRung[]>);
+  return ds ?? [];
+}
+
+/** Nạp tệp .gpmbrung: kiểm gói, xóa gói cũ CÙNG chủ đề (gói chủ đề khác giữ nguyên), ghi chỉ mục + khối từng xã. */
 export async function napGoiRung(u8: Uint8Array): Promise<ChiMucGoiRung> {
   const { chiMuc, khoi } = moGoi(u8);
+  const cd = chuDeCua(chiMuc);
+  await xoaGoiRung(cd);
   await giaoDich("readwrite", (k) => {
-    k.clear();
-    for (const [ma, b] of Object.entries(khoi)) k.put(b.slice(), `xa:${ma}`);
-    k.put(chiMuc, "chi-muc");
+    for (const [ma, b] of Object.entries(khoi)) k.put(b.slice(), `${cd}:xa:${ma}`);
+    k.put(chiMuc, `chi-muc:${cd}`);
   });
   return chiMuc;
 }
 
-export async function docXaRung(ma: string): Promise<LoRung[]> {
-  const b = await giaoDich<Uint8Array>("readonly", (k) => k.get(`xa:${ma}`) as IDBRequest<Uint8Array>);
-  if (!b) throw new Error(`Không có dữ liệu xã mã ${ma} trong máy — nạp lại gói dữ liệu rừng.`);
+export async function docXaRung(chuDe: string, ma: string): Promise<LoRung[]> {
+  const b = await giaoDich<Uint8Array>("readonly", (k) => k.get(`${chuDe}:xa:${ma}`) as IDBRequest<Uint8Array>);
+  if (!b) throw new Error(`Không có dữ liệu xã mã ${ma} (${chuDe}) trong máy — nạp lại gói.`);
   return giaiMaXa(b);
 }
 
-export const xoaDuLieuRung = () => giaoDich("readwrite", (k) => void k.clear());
+/** Xóa một gói (theo chủ đề) khỏi máy. */
+export const xoaGoiRung = (chuDe: string) =>
+  giaoDich("readwrite", (k) => {
+    k.delete(`chi-muc:${chuDe}`);
+    k.delete(IDBKeyRange.bound(`${chuDe}:xa:`, `${chuDe}:xa:\uffff`));
+  });
