@@ -9,13 +9,13 @@ on:
         description: "Nhãn release chứa dữ liệu gốc và nhận gói"
         default: "v1.0.0"
       htr_zip:
-        description: "Tệp zip shapefile hiện trạng rừng (để trống: bỏ qua)"
+        description: "Tệp zip shapefile hiện trạng rừng (gõ - để bỏ qua)"
         default: "HTR.2025_3405.zip"
       htr_shp:
         description: "Tên .shp toàn tỉnh trong zip"
         default: "HTR tinh Son La 2025_3405.shp"
       qh_zip:
-        description: "Tệp zip bản vẽ quy hoạch tỉnh (để trống: bỏ qua)"
+        description: "Tệp zip bản vẽ quy hoạch tỉnh (gõ - để bỏ qua)"
         default: "QH.TINH.SON.LA.30.4.26.zip"
       qh_dgn:
         description: "Tên .dgn quy hoạch trong zip"
@@ -44,7 +44,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Hiện trạng rừng (shapefile)
-        if: inputs.htr_zip != ''
+        if: inputs.htr_zip != '' && inputs.htr_zip != '-'
         working-directory: apps/ban-ve
         env:
           ZIP: ${{ inputs.htr_zip }}
@@ -58,7 +58,7 @@ jobs:
           NODE_OPTIONS="--max-old-space-size=4500" npx --yes tsx tools/dong-goi-shp-rung.mts "$RUNNER_TEMP/htr/$SHP" public/du-lieu/ranh-75-xa-phuong-son-la.geojson "$RUNNER_TEMP/hien-trang-rung-2025-son-la.gpmbrung"
           gh release upload "$REL" "$RUNNER_TEMP/hien-trang-rung-2025-son-la.gpmbrung" --clobber
       - name: Quy hoạch tỉnh (DGN)
-        if: inputs.qh_zip != ''
+        if: inputs.qh_zip != '' && inputs.qh_zip != '-'
         working-directory: apps/ban-ve
         env:
           ZIP: ${{ inputs.qh_zip }}
