@@ -123,7 +123,8 @@ const nhomHT = (m: unknown) => {
   return "CHO_KIEM_TRA";
 };
 
-const theoXa = new Map<string, { ten: string; lo: LoRung[]; khongHinh: number; dt: number }>();
+// Lượt 1 chỉ ghi vị trí bản ghi theo xã; lượt 2 dựng hình từng xã rồi bỏ (bộ nhớ chỉ cỡ một xã — chạy được trên máy CI 7 GB).
+const theoXa = new Map<string, { ten: string; ban: [number, number, number][]; khongHinh: number; dt: number }>();
 const maVsLdlr = new Map<number, Map<string, number>>();
 let o = 100, i = 0, soKhongHinh = 0;
 const truongGoi = ["nguon_stt", ...TRUONG_HTR, "nhom_hien_trang"];
@@ -133,29 +134,29 @@ while (o < shp.length) {
   const tt = docDong(i);
   const x = maTheoTen.get(chuan(String(tt.XA ?? "")));
   if (!x) throw new Error(`Bản ghi ${i + 1}: tên xã "${tt.XA}" không có trong ranh 75 xã — dừng (không tự gán).`);
-  const nhom = theoXa.get(x.ma) ?? theoXa.set(x.ma, { ten: x.ten, lo: [], khongHinh: 0, dt: 0 }).get(x.ma)!;
-  const hinh = docHinh(o + 8, dai);
+  const nhom = theoXa.get(x.ma) ?? theoXa.set(x.ma, { ten: x.ten, ban: [], khongHinh: 0, dt: 0 }).get(x.ma)!;
   nhom.dt += typeof tt.DTICH === "number" ? tt.DTICH : 0;
   if (typeof tt.MALDLR === "number") {
     const m = maVsLdlr.get(tt.MALDLR) ?? maVsLdlr.set(tt.MALDLR, new Map()).get(tt.MALDLR)!;
     m.set(String(tt.LDLR ?? ""), (m.get(String(tt.LDLR ?? "")) ?? 0) + 1);
   }
-  if (!hinh) {
+  if (shp.readInt32LE(o + 8) === 0) {
     nhom.khongHinh++;
     soKhongHinh++;
-  } else nhom.lo.push({ phan: hinh, thuocTinh: { nguon_stt: i + 1, ...tt, nhom_hien_trang: nhomHT(tt.MALDLR) } });
+  } else nhom.ban.push([i, o + 8, dai]);
   o += 8 + dai;
   i++;
 }
 if (i !== soBan) throw new Error(`.shp có ${i} bản ghi, .dbf có ${soBan}.`);
-console.log(`Đọc ${i} bản ghi (${soKhongHinh} không có hình, ${loMoCoi} lỗ không nằm trong vành ngoài) trong ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+console.log(`Đọc ${i} bản ghi (${soKhongHinh} không có hình) trong ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 
 // ---- mã hóa + kiểm lại
 const saiSo = { max: 0 };
 const khoi: Record<string, Uint8Array> = {};
 const xa: XaTrongGoi[] = [];
 let tongDiem = 0;
-for (const [ma, n] of [...theoXa].sort((a, b) => Number(a[0]) - Number(b[0]))) {
+for (const [ma, n0] of [...theoXa].sort((a, b) => Number(a[0]) - Number(b[0]))) {
+  const n = { ...n0, lo: n0.ban.map(([k, vt, dai]): LoRung => { const tt = docDong(k); return { phan: docHinh(vt, dai)!, thuocTinh: { nguon_stt: k + 1, ...tt, nhom_hien_trang: nhomHT(tt.MALDLR) } }; }) };
   const b = maHoaXa(n.lo, truongGoi, { luoi: LUOI, lamTron: true, saiSo });
   const lai = giaiMaXa(b);
   if (lai.length !== n.lo.length) throw new Error(`${n.ten}: số lô sau giải mã lệch.`);
