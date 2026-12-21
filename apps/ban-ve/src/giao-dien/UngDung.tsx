@@ -30,6 +30,7 @@ import { HopRung } from "./HopRung";
 import { HopAiToaDo } from "./HopAiToaDo";
 import { ThanhLichSu } from "./ThanhLichSu";
 import { BangRungXa } from "./BangRungXa";
+import { DanhSachLop } from "./DanhSachLop";
 import type { MocWayback } from "../loi/nen/wayback";
 import { xuatBangToaDo } from "../loi/xuat/bao-cao";
 
@@ -48,7 +49,7 @@ type HopMo =
   | { loai: "nhap-tay" }
   | { loai: "he-lam-viec" }
   | { loai: "dich"; lopId: string }
-  | { loai: "xoa"; lopId: string }
+  | { loai: "xoa"; lopIds: string[] }
   | { loai: "ai-toa-do" }
   | { loai: "thong-bao"; tieuDe: string; noiDung: string[] };
 
@@ -440,18 +441,14 @@ export function UngDung() {
               <p className="tt">Hoặc kéo thả tệp DGN, DXF, DWG, KMZ, MapInfo (TAB kèm MAP/DAT/ID, hoặc MIF/MID), Excel, ảnh vào cửa sổ.</p>
             </div>
           )}
-          <ul className="ds-lop">
-            {[...duAn.lop].reverse().map((l) => {
-              const i = duAn.lop.indexOf(l);
-              return (
-                <li key={l.id} className={l.id === lopChon ? "chon" : ""} onClick={() => datLopChon(l.id)} data-lop={l.ten}>
-                  <div className="hang">
-                    <input type="checkbox" checked={l.hien} onChange={(e) => suaLop(l.id, `${e.target.checked ? "Hiện" : "Ẩn"} lớp "${l.ten}"`, (x) => ({ ...x, hien: e.target.checked }))} title="Hiện/ẩn" onClick={(e) => e.stopPropagation()} />
-                    <input type="color" value={l.kieu.mau} onChange={(e) => suaLop(l.id, `Đổi màu lớp "${l.ten}"`, (x) => ({ ...x, kieu: { ...x.kieu, mau: e.target.value } }))} title="Màu lớp" />
-                    <span className="ten-lop" title={`${l.ten}${l.tenTep ? ` — ${l.tenTep}` : ""}`}>{l.ten}</span>
-                    <span className={`nhan-he${l.he ? "" : " thieu"}`} title={tenHe(l.he)}>{l.he ? (l.he.loai === "VN2000" ? `VN ${l.he.kinhTuyenTruc}°` : l.he.loai === "UTM" ? `UTM${l.he.mui}` : l.he.loai === "WGS84" ? "WGS84" : l.he.loai === "PROJ" ? "PROJ" : "VN địa lý") : "chưa hệ"}</span>
-                  </div>
-                  {l.id === lopChon && (
+          <DanhSachLop lop={duAn.lop} lopChon={lopChon} onChon={datLopChon}
+            onHien={(ids, hien) => capNhat(`${hien ? "Hiện" : "Ẩn"} ${ids.length > 1 ? `${ids.length} lớp` : `lớp "${duAn.lop.find((x) => x.id === ids[0])?.ten ?? ""}"`}`, (da) => ({ ...da, lop: da.lop.map((x) => (ids.includes(x.id) ? { ...x, hien } : x)) }))}
+            onDoiMau={(id, mau) => suaLop(id, "Đổi màu lớp", (x) => ({ ...x, kieu: { ...x.kieu, mau } }))}
+            onDoiThuTu={(ds, moTa) => capNhat(moTa, (da) => ({ ...da, lop: ds.map((l) => da.lop.find((x) => x.id === l.id) ?? l) }))}
+            onXoa={(ids) => datHop({ loai: "xoa", lopIds: ids })}
+            onPhongToi={(id) => (la3d ? ban3d.current?.phongToi() : ban2d.current?.phongToi(id))}
+            nhanHe={(l) => <span className={`nhan-he${l.he ? "" : " thieu"}`} title={tenHe(l.he)}>{l.he ? (l.he.loai === "VN2000" ? `VN ${l.he.kinhTuyenTruc}°` : l.he.loai === "UTM" ? `UTM${l.he.mui}` : l.he.loai === "WGS84" ? "WGS84" : l.he.loai === "PROJ" ? "PROJ" : "VN địa lý") : "chưa hệ"}</span>}
+            chiTiet={(l) => (
                     <div className="chi-tiet" onClick={(e) => e.stopPropagation()}>
                       <div className="tt">{l.anh ? `Ảnh ${l.anh.rong}×${l.anh.cao} px` : `${l.doiTuong.length} đối tượng`} · nguồn {l.nguon}{l.tenTep ? ` · ${l.tenTep}` : ""}</div>
                       <label>Tên<input value={l.ten} onChange={(e) => suaLop(l.id, "Đổi tên lớp", (x) => ({ ...x, ten: e.target.value }))} /></label>
@@ -468,9 +465,7 @@ export function UngDung() {
                         <button className="nho" onClick={() => (la3d ? ban3d.current?.phongToi() : ban2d.current?.phongToi(l.id))} disabled={!l.he}>Phóng tới</button>
                         <button className="nho" onClick={() => datHop({ loai: "he", lopId: l.id })}>Hệ tọa độ…</button>
                         <button className="nho" onClick={() => datHop({ loai: "dich", lopId: l.id })} disabled={!!l.anh}>Dịch chuyển…</button>
-                        <button className="nho" disabled={i === duAn.lop.length - 1} onClick={() => capNhat(`Đưa lớp "${l.ten}" lên trên`, (da) => { const ds = [...da.lop]; [ds[i], ds[i + 1]] = [ds[i + 1]!, ds[i]!]; return { ...da, lop: ds }; })}>Lên</button>
-                        <button className="nho" disabled={i === 0} onClick={() => capNhat(`Đưa lớp "${l.ten}" xuống dưới`, (da) => { const ds = [...da.lop]; [ds[i], ds[i - 1]] = [ds[i - 1]!, ds[i]!]; return { ...da, lop: ds }; })}>Xuống</button>
-                        <button className="nho nguy-hiem" onClick={() => datHop({ loai: "xoa", lopId: l.id })}>Xóa lớp</button>
+                        <button className="nho nguy-hiem" onClick={() => datHop({ loai: "xoa", lopIds: [l.id] })}>Xóa lớp</button>
                       </div>
                       {l.canhBao.length > 0 && (
                         <details>
@@ -479,11 +474,7 @@ export function UngDung() {
                         </details>
                       )}
                     </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+            )} />
         </aside>
 
         <main className="vung-ban-do">
@@ -655,12 +646,13 @@ export function UngDung() {
         return l ? <HopDich lop={l} onDong={() => datHop(null)} onXong={(m) => (themLop([m], `Dịch chuyển lớp "${l.ten}" (tạo lớp mới)`), datHop(null))} /> : null;
       })()}
       {hop?.loai === "xoa" && (() => {
-        const l = duAn.lop.find((x) => x.id === hop.lopId);
-        if (!l) return null;
+        const ds = duAn.lop.filter((x) => hop.lopIds.includes(x.id));
+        if (!ds.length) return null;
+        const ten = ds.length === 1 ? `lớp "${ds[0]!.ten}"` : `${ds.length} lớp`;
         return (
           <Hop tieuDe="Xóa lớp" onDong={() => datHop(null)} rong={480}
-            chan={<><button onClick={() => datHop(null)}>Giữ lại</button><button className="nguy-hiem" onClick={() => (capNhat(`Xóa lớp "${l.ten}"`, (da) => ({ ...da, lop: da.lop.filter((x) => x.id !== l.id) })), datLopChon(null), datHop(null))}>Xóa lớp "{l.ten}"</button></>}>
-            <p>Xóa lớp <b>{l.ten}</b> ({l.doiTuong.length} đối tượng) khỏi dự án? Tệp gốc trên máy không bị ảnh hưởng; có thể Hoàn tác (Ctrl+Z).</p>
+            chan={<><button onClick={() => datHop(null)}>Giữ lại</button><button className="nguy-hiem" data-nut="xac-nhan-xoa" onClick={() => (capNhat(`Xóa ${ten}`, (da) => ({ ...da, lop: da.lop.filter((x) => !hop.lopIds.includes(x.id)) })), datLopChon(null), datHop(null))}>Xóa {ten}</button></>}>
+            <p>Xóa {ds.length === 1 ? <>lớp <b>{ds[0]!.ten}</b> ({ds[0]!.doiTuong.length} đối tượng)</> : <><b>{ds.length} lớp</b>: {ds.map((l) => l.ten).join("; ")}</>} khỏi dự án? Tệp gốc trên máy không bị ảnh hưởng; có thể Hoàn tác (Ctrl+Z).</p>
           </Hop>
         );
       })()}

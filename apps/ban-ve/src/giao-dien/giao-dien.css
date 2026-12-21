@@ -305,3 +305,30 @@ textarea.nhap-tay { font-family: ui-monospace, Consolas, monospace; font-size: 1
 .rung-xa .chu-giai > div { display: flex; align-items: center; gap: 6px; }
 .rung-xa .chu-giai .hang-nut { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .rung-xa .trong { text-align: center; }
+
+/* Danh sách lớp: kéo thả, nhóm theo xã, menu chuột phải */
+.ds-lop li { position: relative; user-select: none; }
+.ds-lop li .chi-tiet { user-select: text; }
+.ds-lop .tay-keo { color: var(--chu-phu); font-size: 10px; letter-spacing: -2px; cursor: grab; opacity: .45; width: 8px; flex: none; }
+.ds-lop li:hover .tay-keo { opacity: 1; }
+.ds-lop li.nhom { background: var(--mat-2); padding: 5px 8px; }
+.ds-lop li.nhom .ten-lop { font-weight: 600; }
+.ds-lop li.nhom .mui-ten { width: 10px; color: var(--chu-phu); flex: none; }
+.ds-lop .so-lop { color: var(--chu-phu); font-size: 11px; white-space: nowrap; }
+.ds-lop li.con { margin-left: 14px; padding-top: 4px; padding-bottom: 4px; border-left: 2px solid var(--vien); border-radius: 0 var(--r-md) var(--r-md) 0; }
+.ds-lop li.dang-keo { opacity: .45; }
+.ds-lop li.keo-truoc::before, .ds-lop li.keo-sau::after { content: ""; position: absolute; left: 4px; right: 4px; height: 3px; border-radius: 2px; background: var(--chinh); pointer-events: none; }
+.ds-lop li.keo-truoc::before { top: -3px; }
+.ds-lop li.keo-sau::after { bottom: -3px; }
+body.dang-keo-lop, body.dang-keo-lop * { cursor: grabbing !important; }
+.menu-chuot { position: fixed; z-index: 1000; min-width: 210px; background: var(--mat); border: 1px solid var(--vien); border-radius: var(--r-md); box-shadow: var(--bong-3); padding: 4px; display: flex; flex-direction: column; font-size: 13px; }
+.menu-chuot .tieu-de { padding: 4px 8px 6px; font-size: 11.5px; color: var(--chu-phu); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-bottom: 1px solid var(--vien); margin-bottom: 2px; }
+.menu-chuot button { text-align: left; border: 0; background: none; padding: 6px 10px; border-radius: 6px; box-shadow: none; }
+.menu-chuot button:hover:not(:disabled) { background: var(--mat-2); }
+.menu-chuot button.nguy-hiem { color: var(--do); }
+.menu-chuot hr { border: 0; border-top: 1px solid var(--vien); margin: 3px 0; }
+/* Bản đồ theo xã: lớp chọn gom theo chủ đề */
+.rung-xa .lop-chon { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
+.rung-xa .nhom-chon { display: flex; flex-direction: column; gap: 1px; }
+.rung-xa .nhom-chon .tieu-de { font-size: 11px; font-weight: 600; color: var(--chu-phu); text-transform: uppercase; letter-spacing: .03em; }
+.rung-xa .nhom-chon .cac-o { display: flex; flex-wrap: wrap; gap: 0 12px; }

@@ -25,7 +25,10 @@ Tham số chuyển VN-2000 ↔ WGS-84: mặc định 7 tham số theo Quyết đ
 Nhập tay: "Nhập tọa độ" → gõ hoặc dán các dòng `tên X Y`.
 
 ## 3. Bảng lớp
-Mỗi lớp: hiện/ẩn, màu, độ đục nét/nền, độ dày, kiểu nét, nhãn, phóng tới, hệ tọa độ, dịch chuyển (tạo lớp mới, phải xác nhận), lên/xuống, xóa (hỏi lại). Nhãn đỏ "chưa hệ" = lớp chưa khai báo hệ, chưa hiển thị trên bản đồ.
+Mỗi lớp: hiện/ẩn, màu, độ đục nét/nền, độ dày, kiểu nét, nhãn, phóng tới, hệ tọa độ, dịch chuyển (tạo lớp mới, phải xác nhận), xóa (hỏi lại).
+**Đổi thứ tự:** giữ chuột trái trên một lớp (hoặc đầu nhóm) và kéo lên/xuống; vạch xanh cho biết chỗ sẽ thả. Lớp trên cùng vẽ đè lên lớp dưới.
+**Chuột phải** vào lớp hoặc nhóm: Phóng tới, Hiện/Ẩn, Thuộc tính – kiểu hiển thị, Đưa lên trên cùng, Đưa xuống dưới cùng, Xóa lớp (xóa cả nhóm thì hỏi lại một lần).
+Các lớp của cùng một xã (bật từ "Bản đồ theo xã") được gom thành một nhóm thu gọn: bấm ▸ để mở, ô chọn ở đầu nhóm hiện/ẩn cả nhóm, "2/4 lớp" là số lớp đang hiện. Nhãn đỏ "chưa hệ" = lớp chưa khai báo hệ, chưa hiển thị trên bản đồ.
 
 ## 4. Bản đồ
 Công cụ: chọn (xem thuộc tính), đo dài, đo diện tích, vẽ điểm/đường/vùng, khoanh vùng phân tích. Nền: ảnh vệ tinh / địa hình / OSM / không nền. 2D ↔ 3D, phóng toàn bộ, lưu ảnh PNG, ô tìm (vĩ độ, kinh độ hoặc X Y theo hệ làm việc).

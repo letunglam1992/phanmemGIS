@@ -25,6 +25,13 @@ interface Props {
 const khoaLop = (g: ChiMucGoiRung, l: MoTaLopGoi) => `${chuDeCua(g)}:${l.ma}`;
 /** tenTep của lớp; gói cũ giữ dạng rung-xa:<mã>:qh|ht như trước để dự án đã lưu vẫn nhận ra. */
 const tenTepLop = (g: ChiMucGoiRung, l: MoTaLopGoi, ma: string) => (chuDeCua(g) === CHU_DE_MAC_DINH ? `rung-xa:${ma}:${l.ma}` : `rung-xa:${ma}:${chuDeCua(g)}:${l.ma}`);
+/** Tên ngắn hiện trên bảng chọn: nhóm theo chủ đề, bỏ phần lặp tên chủ đề. */
+const tenChuDeNgan = (g: ChiMucGoiRung) => (chuDeCua(g) === CHU_DE_MAC_DINH ? "Bản đồ rừng (3 loại rừng)" : g.tenChuDe ?? chuDeCua(g));
+const tenLopNgan = (g: ChiMucGoiRung, l: MoTaLopGoi) => {
+  if (chuDeCua(g) === CHU_DE_MAC_DINH) return l.ma === "qh" ? "Quy hoạch" : l.ma === "ht" ? "Hiện trạng" : l.ten;
+  const t = l.ten.replace(/^QH tỉnh\s*[–-]\s*/i, "").replace(/\s*\(.*\)\s*$/, "");
+  return t === g.tenChuDe ? "Hiện trạng" : t.charAt(0).toUpperCase() + t.slice(1);
+};
 interface XaHop {
   ma: string;
   ten: string;
@@ -209,9 +216,16 @@ export function BangRungXa(p: Props) {
       {!!goi?.length && (
         <>
           <div className="lop-chon">
-            {goi.flatMap((g) => lopCuaGoi(g).map((l) => (
-              <label key={khoaLop(g, l)} className="chk" title={g.tenChuDe}><input type="checkbox" checked={dangChon(khoaLop(g, l), !l.macDinhTat)} onChange={(e) => datChon({ ...chon, [khoaLop(g, l)]: e.target.checked })} data-truong={`rung-xa-${chuDeCua(g) === CHU_DE_MAC_DINH ? l.ma : khoaLop(g, l)}`} /> {l.ten}</label>
-            )))}
+            {goi.map((g) => (
+              <div key={chuDeCua(g)} className="nhom-chon">
+                <div className="tieu-de" title={`${g.nguon.tep} · ${g.moTaHe}`}>{tenChuDeNgan(g)}</div>
+                <div className="cac-o">
+                  {lopCuaGoi(g).map((l) => (
+                    <label key={khoaLop(g, l)} className="chk" title={l.ten}><input type="checkbox" checked={dangChon(khoaLop(g, l), !l.macDinhTat)} onChange={(e) => datChon({ ...chon, [khoaLop(g, l)]: e.target.checked })} data-truong={`rung-xa-${chuDeCua(g) === CHU_DE_MAC_DINH ? l.ma : khoaLop(g, l)}`} /> {tenLopNgan(g, l)}</label>
+                  ))}
+                </div>
+              </div>
+            ))}
             <label className="chk"><input type="checkbox" checked={dangChon("ranh")} onChange={(e) => datChon({ ...chon, ranh: e.target.checked })} data-truong="rung-xa-ranh" /> Ranh giới xã</label>
           </div>
           <input value={loc} onChange={(e) => datLoc(e.target.value)} placeholder="Tìm xã, phường…" aria-label="Tìm xã" data-truong="rung-xa-tim" />
