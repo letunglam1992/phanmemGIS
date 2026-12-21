@@ -4,7 +4,7 @@ import { TEN_KET_QUA, TUY_CHON_MAC_DINH, type KetQuaChongLan, type LoaiKetQua, t
 import { LoiChuanBi, chonHePhanTich } from "../loi/phan-tich/chuan-bi";
 import { goiNen } from "../nen/may-nen";
 import { hamDoi, tenHe, WGS84, type HeToaDo } from "../loi/he-toa-do";
-import type { DuAn, ToaDo } from "../loi/kieu";
+import type { DuAn, LopDuLieu, ToaDo } from "../loi/kieu";
 import { Hop } from "./Hop";
 
 export interface PhienPhanTich {
@@ -29,10 +29,15 @@ type PhamVi = "tat-ca" | "hai-lop" | "chon-lop";
 
 export function HopChongLan({ duAn, phamViLonLat, onKhoanh, onXong, onDong }: Props) {
   const lopVe = duAn.lop.filter((l) => l.doiTuong.some((d) => d.loai !== "chu"));
-  const [pv, datPv] = useState<PhamVi>(lopVe.length === 2 ? "hai-lop" : "tat-ca");
+  // Lớp ranh xã (Bản đồ theo xã) chứa mọi lô của xã → so với lớp lô sinh hàng nghìn kết quả "nằm trọn": mặc định không chọn.
+  const laRanhXa = (l: LopDuLieu) => /^rung-xa:[^:]+:ranh$/.test(l.tenTep ?? "");
+  const coRanh = lopVe.some(laRanhXa);
+  const lopChinh = lopVe.filter((l) => !laRanhXa(l));
+  const [pv, datPv] = useState<PhamVi>(lopVe.length === 2 ? "hai-lop" : coRanh && lopChinh.length >= 2 ? "chon-lop" : "tat-ca");
   const [a, datA] = useState(lopVe[0]?.id ?? "");
   const [b, datB] = useState(lopVe[1]?.id ?? "");
-  const [chon, datChon] = useState<Set<string>>(() => new Set(lopVe.filter((l) => l.hien).map((l) => l.id)));
+  const [chon, datChon] = useState<Set<string>>(() => new Set(lopVe.filter((l) => l.hien && !laRanhXa(l)).map((l) => l.id)));
+  const [duongKin, datDuongKin] = useState(true);
   const [nguong, datNguong] = useState(String(TUY_CHON_MAC_DINH.nguong));
   const [nguongDt, datNguongDt] = useState(String(TUY_CHON_MAC_DINH.nguongDienTich));
   const [cungLop, datCungLop] = useState(false);
@@ -62,6 +67,7 @@ export function HopChongLan({ duAn, phamViLonLat, onKhoanh, onXong, onDong }: Pr
       trongCungLop: cungLop,
       capLop: pv === "hai-lop" ? [[a, b]] : null,
       boQua: [...boQua],
+      duongKinLaVung: duongKin,
     };
     datDang(true);
     goiNen("phanTichLop", [ds, duAn.heLamViec, tuyChonNen, dungKhoanh && phamViLonLat ? phamViLonLat : null])
@@ -111,6 +117,7 @@ export function HopChongLan({ duAn, phamViLonLat, onKhoanh, onXong, onDong }: Pr
                 ))}
               </div>
             )}
+            <label className="chk" title="Ranh vẽ bằng polyline (Google Earth, CAD) có điểm cuối trùng điểm đầu (sai lệch ≤ ngưỡng khoảng cách) được tính như vùng để ra diện tích chồng lấn"><input type="checkbox" checked={duongKin} onChange={(e) => datDuongKin(e.target.checked)} data-truong="duong-kin" /> Coi đường khép kín là vùng (tính diện tích)</label>
             <label className="chk"><input type="checkbox" checked={cungLop} onChange={(e) => datCungLop(e.target.checked)} /> So sánh cả các đối tượng trong cùng một lớp</label>
             <label className="chk">
               <input type="checkbox" checked={dungKhoanh} disabled={!phamViLonLat} onChange={(e) => datDungKhoanh(e.target.checked)} /> Chỉ trong vùng đã khoanh trên bản đồ {phamViLonLat ? `(${phamViLonLat.length} đỉnh)` : "(chưa khoanh)"}

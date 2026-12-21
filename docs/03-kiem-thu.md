@@ -50,6 +50,9 @@ Bộ "Ban do 3 loai rung" (SONLA_RUNG: 304 811 bản ghi, 300 347 hợp lệ; .M
   mở nhóm, kéo lớp con thứ 4 lên đầu nhóm → đổi thứ tự; chuột phải nhóm → menu 5 mục, "Xóa 4 lớp của nhóm" + xác nhận → còn 1 nhóm; không lỗi trang.
   Bật 2 xã rồi bỏ tích Hiện trạng/Ranh → mỗi xã gỡ đúng lớp đó; tích lại → lớp chèn lại đúng nhóm xã; không lỗi trang.
   Chưa thử trên WebView2 thật (Windows).
+- Chồng lấn với ranh vẽ bằng polyline khép kín (KML WGS-84, xã Tà Xùa): trước sửa chỉ ra "Đường đi qua vùng" (chiều dài, không diện tích).
+  Sau sửa: HT 2025 — 18 lô, 33,14 ha (giao diện, lớp ranh xã tự bỏ chọn); 3 loại rừng — 23 lô, 55,45 ha; QH tỉnh SDĐ — 9 vùng, 78,64 ha;
+  QH tỉnh vùng khác — 8 vùng, 81,35 ha. Kiểm thử đơn vị: đường khép kín → 50 m², tắt tùy chọn → không có diện tích, đường hở → báo hở 0,50 m.
 - Cập nhật phần mềm: `cargo test` kiểm khóa công khai trùng cấu hình và endpoint; Playwright giả lập bản cài (`__TAURI_INTERNALS__`): nút "Cập nhật phần mềm" hiện khi có bản mới, hộp thoại, tiến độ tải, gọi đúng lệnh; không lỗi trang.
 
 ## Giao diện (Playwright, máy chủ ngoài giả lập)

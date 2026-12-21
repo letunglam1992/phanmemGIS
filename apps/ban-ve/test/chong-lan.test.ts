@@ -85,6 +85,22 @@ describe("đường và điểm", () => {
     expect(kq[0]!.chieuDai).toBeCloseTo(10, 6);
     expect(kq[0]!.soDiemGiao).toBe(2);
   });
+  it("đường khép kín (polyline ranh) được coi là vùng → ra diện tích chồng lấn", () => {
+    const v = vuong(5, 0, 10);
+    const r = phanTichChongLan([lop("A", [duong([...v, v[0]!], "ranh kiểm tra")]), lop("B", [vung(vuong(0, 0, 10), "lô")])]);
+    expect(r.ketQua[0]!.loai).toBe("CHONG_LAN_MOT_PHAN");
+    expect(r.ketQua[0]!.dienTich).toBeCloseTo(50, 6);
+    expect(r.thongKe.canhBao.some((c) => c.includes("đường khép kín"))).toBe(true);
+    // tắt tùy chọn → chỉ tính chiều dài
+    const r2 = phanTichChongLan([lop("A", [duong([...v, v[0]!], "x")]), lop("B", [vung(vuong(0, 0, 10), "lô")])], { duongKinLaVung: false });
+    expect(r2.ketQua.every((k) => k.dienTich === undefined)).toBe(true);
+  });
+  it("đường hở: báo khoảng hở, không tính diện tích", () => {
+    const v = vuong(5, 0, 10);
+    const r = phanTichChongLan([lop("A", [duong([...v, [v[0]![0], v[0]![1] + 0.5]], "ranh hở")]), lop("B", [vung(vuong(0, 0, 10), "lô")])]);
+    expect(r.ketQua[0]!.loai).toBe("DUONG_QUA_VUNG");
+    expect(r.thongKe.canhBao.some((c) => c.includes("không khép kín") && c.includes("0,50 m"))).toBe(true);
+  });
   it("điểm trùng, gần trùng, trong vùng", () => {
     expect(chay([diem(1, 1, "a")], [diem(1, 1, "b")])[0]!.loai).toBe("TRUNG_DIEM");
     expect(chay([diem(1, 1, "a")], [diem(1.02, 1, "b")], { nguong: 0.05 })[0]!.loai).toBe("GAN_TRUNG_DIEM");

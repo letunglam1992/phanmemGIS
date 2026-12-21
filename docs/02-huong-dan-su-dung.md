@@ -57,6 +57,8 @@ Sửa trực tiếp X/Y từng đỉnh (ghi nhật ký, hoàn tác được), th
 ## 6. So sánh bản vẽ / Kiểm tra chồng lấn
 Phạm vi: tất cả lớp, hai bản vẽ, các lớp chọn, trong cùng lớp, vùng khoanh trên bản đồ. Ngưỡng dung sai (m), bỏ qua loại đối tượng.
 Kết quả (phép toán hình học JSTS trên hệ làm việc): chồng lấn một phần (diện tích, tỷ lệ), nằm trọn trong, trùng ranh (chiều dài), chạm góc, đường cắt/đi qua vùng, điểm trùng/sát, khoảng cách nhỏ hơn dung sai.
+**Ranh vẽ bằng đường (Polyline** – Google Earth, CAD): nếu điểm cuối trùng điểm đầu (sai lệch ≤ ngưỡng khoảng cách) thì được coi là vùng để ra **diện tích** chồng lấn (tùy chọn "Coi đường khép kín là vùng", mặc định bật; kết quả ghi rõ). Đường hở: chỉ tính chiều dài đi qua vùng, phần mềm báo đường hở bao nhiêu mét — khép kín đường hoặc vẽ thành vùng (Polygon) để tính diện tích.
+Lớp "Ranh giới xã" (Bản đồ theo xã) mặc định không được chọn vào phân tích (ranh xã chứa mọi lô của xã → hàng nghìn kết quả "nằm trọn"); tích chọn nếu cần.
 Bấm dòng kết quả để tô sáng và phóng tới; lọc theo loại; xuất Excel/PDF (kèm ảnh bản đồ).
 
 ## 6a. Bản đồ theo xã (nút "Bản đồ theo xã")

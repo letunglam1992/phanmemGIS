@@ -151,9 +151,12 @@ export interface TuyChonPhanTich {
   phamVi: ToaDo[] | null;
   /** Bỏ qua kết quả loại này (vd. TIEP_XUC_DIEM khi kiểm tra thửa liền kề). */
   boQua: LoaiKetQua[];
+  /** Đường (polyline) khép kín — điểm cuối trùng điểm đầu trong phạm vi ngưỡng khoảng cách — được coi là vùng để tính
+   *  diện tích chồng lấn (ranh vẽ bằng polyline trong Google Earth/CAD). Đường hở vẫn chỉ tính chiều dài. */
+  duongKinLaVung?: boolean;
 }
 
-export const TUY_CHON_MAC_DINH: TuyChonPhanTich = { nguong: 0.05, nguongDienTich: 0.01, trongCungLop: false, capLop: null, phamVi: null, boQua: [] };
+export const TUY_CHON_MAC_DINH: TuyChonPhanTich = { nguong: 0.05, nguongDienTich: 0.01, trongCungLop: false, capLop: null, phamVi: null, boQua: [], duongKinLaVung: true };
 
 export interface ThongKe {
   soCap: number;
@@ -282,8 +285,19 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
   const ds: MucChiMuc[] = [];
   const cay = new STRtree();
   let soSua = 0;
+  let soKin = 0;
+  const duongHo: { lop: string; nhan: string; ho: number }[] = [];
   for (const lop of dsLop) {
-    for (const dt of lop.doiTuong) {
+    for (const dt0 of lop.doiTuong) {
+      let dt = dt0;
+      if (dt.loai === "duong" && tc.duongKinLaVung !== false && dt.toaDo.length >= 3) {
+        const d = dt.toaDo[0]!, c = dt.toaDo[dt.toaDo.length - 1]!;
+        const ho = Math.hypot(c[0] - d[0], c[1] - d[1]);
+        if (ho <= Math.max(tol, 1e-9) && dt.toaDo.length >= 4) {
+          dt = { ...dt, loai: "vung", toaDo: dt.toaDo.slice(0, -1) };
+          soKin++;
+        } else duongHo.push({ lop: lop.ten, nhan: dt.nhan || dt.id, ho });
+      }
       let g = sangHinh(dt);
       if (!g) continue;
       if (dt.loai === "vung" && !J.hopLe(g)) {
@@ -304,6 +318,9 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
       cay.insert(env, m);
     }
   }
+  if (soKin) canhBao.push(`${soKin} đường khép kín (điểm cuối trùng điểm đầu, sai lệch ≤ ${tol} m) được coi là vùng để tính diện tích chồng lấn`);
+  for (const h of duongHo.filter((x) => x.ho < 1000).slice(0, 5))
+    canhBao.push(`Đường "${h.nhan}" (lớp ${h.lop}) không khép kín — điểm cuối cách điểm đầu ${so(h.ho, 2)} m — nên chỉ tính chiều dài đi qua vùng, không tính diện tích. Muốn tính diện tích: khép kín đường (hoặc vẽ thành vùng/polygon), hoặc tăng ngưỡng khoảng cách ≥ ${so(h.ho, 2)} m`);
   if (soSua) canhBao.push(`${soSua} vùng tự cắt / không hợp lệ đã được làm sạch tạm (buffer 0) để phân tích — nên kiểm tra lại bản vẽ gốc`);
 
   const ketQua: KetQuaChongLan[] = [];
