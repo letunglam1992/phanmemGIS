@@ -16,6 +16,8 @@ interface Props {
   lop: LopDuLieu[];
   thuTuLop: number;
   onThemLop(ds: LopDuLieu[], moTa: string, idPhong?: string): void;
+  /** Chèn lớp vào ngay trên các lớp cùng xã (giữ nhóm), không phóng bản đồ. */
+  onChenLop(ds: LopDuLieu[], moTa: string): void;
   onGoLop(ids: string[], moTa: string): void;
   onBao(kieu: "loi" | "thong-tin", noiDung: string): void;
   onDong(): void;
@@ -105,25 +107,17 @@ export function BangRungXa(p: Props) {
     await docLai();
   };
 
-  const bat = async (x: XaHop) => {
-    if (!goi?.length) return;
-    const lopChon = goi.flatMap((g) => lopCuaGoi(g).filter((l) => dangChon(khoaLop(g, l), !l.macDinhTat) && g.xa.some((v) => v.ma === x.ma)).map((l) => ({ g, l })));
-    if (!lopChon.length && !dangChon("ranh")) return p.onBao("loi", "Chọn ít nhất một lớp để hiện.");
-    datDang(`Đang mở ${x.ten}…`);
-    try {
+  /** Dựng các lớp `ds` (và ranh nếu `coRanh`) của một xã; thứ tự lớp bắt đầu từ `thuTu`. */
+  const dungLop = async (x: XaHop, ds: { g: ChiMucGoiRung; l: MoTaLopGoi }[], coRanh: boolean, thuTu: number) => {
       const moi: LopDuLieu[] = [];
       const daGiai = new Map<string, LoRung[]>();
-      let coLopTo = false;
-      for (const { g, l } of lopChon) {
+      for (const { g, l } of ds) {
         const cd = chuDeCua(g);
         if (!daGiai.has(cd)) daGiai.set(cd, await docXaRung(cd, x.ma));
         const dt = loSangDoiTuong(locLo(daGiai.get(cd)!, l), `rx${x.ma}${cd}${l.ma}`, l.truongNhan);
         if (!dt.length) continue;
-        const lop = taoLop(`${l.tenNgan} · ${tenGon(x.ten)}`, "mapinfo", g.he, dt, p.thuTuLop + moi.length);
+        const lop = taoLop(`${l.tenNgan} · ${tenGon(x.ten)}`, "mapinfo", g.he, dt, thuTu + moi.length);
         lop.tenTep = tenTepLop(g, l, x.ma);
-        // Nhiều lớp tô màu chồng nhau khó đọc: chỉ lớp đầu hiện, các lớp sau thêm ở trạng thái ẩn (bật ở bảng lớp).
-        lop.hien = !coLopTo;
-        coLopTo = true;
         lop.kieu = {
           ...lop.kieu,
           mau: "#9e9e9e",
@@ -147,12 +141,12 @@ export function BangRungXa(p: Props) {
         ];
         moi.push(lop);
       }
-      if (dangChon("ranh")) {
+      if (coRanh) {
         try {
           const ds = await taiRanh();
           const r = ds.find((d) => chuanTen(d.ten) === chuanTen(x.ten)) ?? ds.find((d) => String(d.stt) === x.ma);
           if (r) {
-            const l = taoLop(`Ranh · ${x.ten}`, "kml", WGS84, r.vung.filter((v) => v[0]).map((v, i) => ({ id: `rr${x.ma}-${i}`, loai: "vung" as const, toaDo: boLap(v[0]!), ...(v.length > 1 ? { lo: v.slice(1).map(boLap) } : {}), thuocTinh: { ten: r.ten, stt: r.stt } })), p.thuTuLop + moi.length);
+            const l = taoLop(`Ranh · ${x.ten}`, "kml", WGS84, r.vung.filter((v) => v[0]).map((v, i) => ({ id: `rr${x.ma}-${i}`, loai: "vung" as const, toaDo: boLap(v[0]!), ...(v.length > 1 ? { lo: v.slice(1).map(boLap) } : {}), thuocTinh: { ten: r.ten, stt: r.stt } })), thuTu + moi.length);
             l.tenTep = `rung-xa:${x.ma}:ranh`;
             l.kieu = { ...l.kieu, mau: "#ff6f00", doDucNen: 0, netDay: 2.5, kieuNet: "dut", hienNhan: false };
             l.canhBao = ["Ranh giới 75 xã/phường tỉnh Sơn La (GeoJSON WGS-84, đóng sẵn trong phần mềm)."];
@@ -162,6 +156,18 @@ export function BangRungXa(p: Props) {
           p.onBao("loi", `Không đọc được ranh 75 xã đóng sẵn: ${thongDiepLoi(e)}`);
         }
       }
+      return moi;
+  };
+  const lopDangChon = (x: XaHop, c: Record<string, boolean>) =>
+    (goi ?? []).flatMap((g) => lopCuaGoi(g).filter((l) => (c[khoaLop(g, l)] ?? !l.macDinhTat) && g.xa.some((v) => v.ma === x.ma)).map((l) => ({ g, l })));
+
+  const bat = async (x: XaHop) => {
+    if (!goi?.length) return;
+    const lopChon = lopDangChon(x, chon);
+    if (!lopChon.length && !dangChon("ranh")) return p.onBao("loi", "Chọn ít nhất một lớp để hiện.");
+    datDang(`Đang mở ${x.ten}…`);
+    try {
+      const moi = await dungLop(x, lopChon, dangChon("ranh"), p.thuTuLop);
       p.onThemLop(moi, `Bản đồ theo xã: bật ${x.ten} (${moi.length} lớp)`, moi.find((l) => l.tenTep?.endsWith(":ranh"))?.id);
     } catch (e) {
       p.onBao("loi", `Không mở được dữ liệu ${x.ten}: ${thongDiepLoi(e)}`);
@@ -172,6 +178,33 @@ export function BangRungXa(p: Props) {
   const tat = (x: XaHop) => {
     const ids = lopCuaXa(x.ma).map((l) => l.id);
     if (ids.length) p.onGoLop(ids, `Bản đồ theo xã: tắt ${x.ten}`);
+  };
+
+  /** Tích/bỏ tích một loại lớp: các xã đang bật tự thêm/gỡ lớp đó ngay. */
+  const doiChon = async (khoa: string, co: boolean, ten: string, gl?: { g: ChiMucGoiRung; l: MoTaLopGoi }) => {
+    datChon({ ...chon, [khoa]: co });
+    const xaBat = dsXa.filter((x) => dangBat(x.ma));
+    if (!xaBat.length) return;
+    const tenTepCua = (x: XaHop) => (gl ? tenTepLop(gl.g, gl.l, x.ma) : `rung-xa:${x.ma}:ranh`);
+    if (!co) {
+      const ids = p.lop.filter((l) => xaBat.some((x) => l.tenTep === tenTepCua(x))).map((l) => l.id);
+      if (ids.length) p.onGoLop(ids, `Bản đồ theo xã: bỏ lớp ${ten} (${xaBat.length} xã)`);
+      return;
+    }
+    datDang(`Đang thêm lớp ${ten}…`);
+    try {
+      const moi: LopDuLieu[] = [];
+      for (const x of xaBat) {
+        if (p.lop.some((l) => l.tenTep === tenTepCua(x))) continue;
+        if (gl && !gl.g.xa.some((v) => v.ma === x.ma)) continue;
+        moi.push(...(await dungLop(x, gl ? [gl] : [], !gl, p.thuTuLop + moi.length)));
+      }
+      if (moi.length) p.onChenLop(moi, `Bản đồ theo xã: thêm lớp ${ten} (${moi.length} lớp)`);
+    } catch (e) {
+      p.onBao("loi", `Không thêm được lớp ${ten}: ${thongDiepLoi(e)}`);
+    } finally {
+      datDang(null);
+    }
   };
 
   const dsXa = useMemo(() => {
@@ -221,12 +254,12 @@ export function BangRungXa(p: Props) {
                 <div className="tieu-de" title={`${g.nguon.tep} · ${g.moTaHe}`}>{tenChuDeNgan(g)}</div>
                 <div className="cac-o">
                   {lopCuaGoi(g).map((l) => (
-                    <label key={khoaLop(g, l)} className="chk" title={l.ten}><input type="checkbox" checked={dangChon(khoaLop(g, l), !l.macDinhTat)} onChange={(e) => datChon({ ...chon, [khoaLop(g, l)]: e.target.checked })} data-truong={`rung-xa-${chuDeCua(g) === CHU_DE_MAC_DINH ? l.ma : khoaLop(g, l)}`} /> {tenLopNgan(g, l)}</label>
+                    <label key={khoaLop(g, l)} className="chk" title={l.ten}><input type="checkbox" checked={dangChon(khoaLop(g, l), !l.macDinhTat)} disabled={!!dang} onChange={(e) => void doiChon(khoaLop(g, l), e.target.checked, tenLopNgan(g, l), { g, l })} data-truong={`rung-xa-${chuDeCua(g) === CHU_DE_MAC_DINH ? l.ma : khoaLop(g, l)}`} /> {tenLopNgan(g, l)}</label>
                   ))}
                 </div>
               </div>
             ))}
-            <label className="chk"><input type="checkbox" checked={dangChon("ranh")} onChange={(e) => datChon({ ...chon, ranh: e.target.checked })} data-truong="rung-xa-ranh" /> Ranh giới xã</label>
+            <label className="chk"><input type="checkbox" checked={dangChon("ranh")} disabled={!!dang} onChange={(e) => void doiChon("ranh", e.target.checked, "Ranh giới xã")} data-truong="rung-xa-ranh" /> Ranh giới xã</label>
           </div>
           <input value={loc} onChange={(e) => datLoc(e.target.value)} placeholder="Tìm xã, phường…" aria-label="Tìm xã" data-truong="rung-xa-tim" />
           <ul className="ds-xa">

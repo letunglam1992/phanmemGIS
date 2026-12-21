@@ -431,6 +431,18 @@ export function UngDung() {
           </section>
           {moRungXa && (
             <BangRungXa lop={duAn.lop} thuTuLop={duAn.lop.length} onThemLop={themLop} onBao={bao} onDong={() => datMoRungXa(false)}
+              onChenLop={(ds, moTa) =>
+                capNhat(moTa, (da) => {
+                  const lop = [...da.lop];
+                  for (const l of ds) {
+                    const tien = /^rung-xa:[^:]+:/.exec(l.tenTep ?? "")?.[0];
+                    let i = -1;
+                    if (tien) lop.forEach((x, k) => x.tenTep?.startsWith(tien) && (i = k));
+                    lop.splice(i < 0 ? lop.length : i + 1, 0, l);
+                  }
+                  return { ...da, lop };
+                })
+              }
               onGoLop={(ids, moTa) => capNhat(moTa, (da) => ({ ...da, lop: da.lop.filter((x) => !ids.includes(x.id)) }))} />
           )}
           <div className="nhan-muc">Lớp dữ liệu ({duAn.lop.length})</div>

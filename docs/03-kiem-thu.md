@@ -48,6 +48,7 @@ Bộ "Ban do 3 loai rung" (SONLA_RUNG: 304 811 bản ghi, 300 347 hợp lệ; .M
   Nạp 2 gói + gói rừng cũ cùng lúc, bật một xã: đủ lớp, không lỗi trang.
 - Danh sách lớp (Playwright, 2 gói, bật 2 xã): lớp gom theo xã (2 nhóm × 4 lớp, mặc định thu gọn); kéo nhóm dưới lên đầu bằng chuột trái → đổi thứ tự;
   mở nhóm, kéo lớp con thứ 4 lên đầu nhóm → đổi thứ tự; chuột phải nhóm → menu 5 mục, "Xóa 4 lớp của nhóm" + xác nhận → còn 1 nhóm; không lỗi trang.
+  Bật 2 xã rồi bỏ tích Hiện trạng/Ranh → mỗi xã gỡ đúng lớp đó; tích lại → lớp chèn lại đúng nhóm xã; không lỗi trang.
   Chưa thử trên WebView2 thật (Windows).
 
 ## Giao diện (Playwright, máy chủ ngoài giả lập)

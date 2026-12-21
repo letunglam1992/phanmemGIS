@@ -28,6 +28,7 @@ Nhập tay: "Nhập tọa độ" → gõ hoặc dán các dòng `tên X Y`.
 Mỗi lớp: hiện/ẩn, màu, độ đục nét/nền, độ dày, kiểu nét, nhãn, phóng tới, hệ tọa độ, dịch chuyển (tạo lớp mới, phải xác nhận), xóa (hỏi lại).
 **Đổi thứ tự:** giữ chuột trái trên một lớp (hoặc đầu nhóm) và kéo lên/xuống; vạch xanh cho biết chỗ sẽ thả. Lớp trên cùng vẽ đè lên lớp dưới.
 **Chuột phải** vào lớp hoặc nhóm: Phóng tới, Hiện/Ẩn, Thuộc tính – kiểu hiển thị, Đưa lên trên cùng, Đưa xuống dưới cùng, Xóa lớp (xóa cả nhóm thì hỏi lại một lần).
+Trong bảng "Bản đồ theo xã", tích/bỏ tích một loại lớp (Quy hoạch, Hiện trạng, Ranh giới xã…) thì mọi xã đang bật tự thêm/gỡ lớp đó ngay (hoàn tác được); lớp đã tích đều hiện.
 Các lớp của cùng một xã (bật từ "Bản đồ theo xã") được gom thành một nhóm thu gọn: bấm ▸ để mở, ô chọn ở đầu nhóm hiện/ẩn cả nhóm, "2/4 lớp" là số lớp đang hiện. Nhãn đỏ "chưa hệ" = lớp chưa khai báo hệ, chưa hiển thị trên bản đồ.
 
 ## 4. Bản đồ
