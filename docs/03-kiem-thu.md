@@ -50,6 +50,7 @@ Bộ "Ban do 3 loai rung" (SONLA_RUNG: 304 811 bản ghi, 300 347 hợp lệ; .M
   mở nhóm, kéo lớp con thứ 4 lên đầu nhóm → đổi thứ tự; chuột phải nhóm → menu 5 mục, "Xóa 4 lớp của nhóm" + xác nhận → còn 1 nhóm; không lỗi trang.
   Bật 2 xã rồi bỏ tích Hiện trạng/Ranh → mỗi xã gỡ đúng lớp đó; tích lại → lớp chèn lại đúng nhóm xã; không lỗi trang.
   Chưa thử trên WebView2 thật (Windows).
+- Cập nhật phần mềm: `cargo test` kiểm khóa công khai trùng cấu hình và endpoint; Playwright giả lập bản cài (`__TAURI_INTERNALS__`): nút "Cập nhật phần mềm" hiện khi có bản mới, hộp thoại, tiến độ tải, gọi đúng lệnh; không lỗi trang.
 
 ## Giao diện (Playwright, máy chủ ngoài giả lập)
 Thanh công cụ theo nhóm (một hàng từ 1280 px), hoàn tác ở thanh dưới; hộp Kiểm tra chồng lấn với tên lớp dài không đè chữ; tên tệp tiếng Việt có ký tự đặc biệt mở bình thường; phóng tới mức 20 không còn ô xám; thanh thời gian dò 3 mốc thay đổi, kéo về mốc cũ đổi ảnh, hiện ngày chụp; AI: gửi ảnh kèm khóa, đọc 5 điểm, ghi chú hệ trên ảnh sang bước nhập, tạo 1 lớp vùng; xuất DWG trong trình duyệt (đầu AC1032); AI trả 503 hai lần rồi thành công ở lần 3 (đếm ngược hiển thị), 503 liên tục → 4 lần gọi rồi báo lỗi, nút OCR đọc 10 dòng từ 2 ảnh; không lỗi trang.
