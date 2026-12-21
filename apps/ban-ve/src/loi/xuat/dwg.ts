@@ -2,7 +2,8 @@
  * Ghi DWG trực tiếp (không cần ODA File Converter) bằng @node-projects/acad-ts (MIT, chuyển từ ACadSharp).
  * Nội dung giống DXF (dxf.ts): mỗi lớp dữ liệu → một Layer (màu ACI, kiểu nét), điểm (POINT + vòng ký hiệu + nhãn),
  * đường/vùng (LWPOLYLINE; vùng đóng, lỗ là polyline đóng riêng), chữ (TEXT). Tọa độ ghi nguyên giá trị double, không làm tròn.
- * Mặc định AC1032 (AutoCAD 2018): chuỗi lưu Unicode nên tiếng Việt giữ nguyên dấu.
+ * Mặc định và là định dạng duy nhất trên giao diện: AC1015 (AutoCAD 2000). Bản acad-ts ghi AC1018–AC1032 bị lỗi cấu trúc
+ * (LibreDWG báo CRC sai, AppInfo hỏng, số class tối đa 499) → AutoCAD mở ra trống; chỉ giữ để kiểm thử, không đưa ra giao diện.
  */
 import { ACadVersion, CadDocument, Circle, Color, Layer, LineType, LineTypeSegment, LwPolyline, LwPolylineVertex, Point, TextEntity, TextStyle, XY, XYZ, DwgWriter } from "@node-projects/acad-ts";
 import { chuDxf, mauAci, tenLopDxf } from "./dxf";
@@ -31,7 +32,7 @@ function kieuNet(doc: CadDocument, ten: string, moTa: string, mau: number[]): Li
   return lt;
 }
 
-export function ghiDwg(dsLop: LopXuat[], tuyChon: Partial<TuyChonBanVe> = {}, phienBan: PhienBanDwg = "2018"): Uint8Array {
+export function ghiDwg(dsLop: LopXuat[], tuyChon: Partial<TuyChonBanVe> = {}, phienBan: PhienBanDwg = "2000"): Uint8Array {
   const tc = { ...TUY_CHON_BAN_VE, ...tuyChon };
   const doc = new CadDocument();
   doc.header!.version = MA_PHIEN_BAN[phienBan];

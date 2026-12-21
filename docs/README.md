@@ -46,7 +46,7 @@ Mọi xử lý chạy trên máy; chỉ nền bản đồ (Esri/OSM) cần Inter
 | Mở DGN V7/V8, DXF; MapInfo MIF/MID, TAB gốc (kèm MAP/DAT/ID); SHP, GPKG, GeoJSON | Đã chạy, đã kiểm thử (đối chiếu diện tích với GDAL/pyogrio) |
 | Mở DWG | Đọc trực tiếp AutoCAD 2000–2018 (acad-ts), không cần ODA, cả bản trình duyệt. Đã kiểm: 5 tệp mẫu AutoCAD (ACadSharp, AC1015–AC1032) và 1 tệp DWG thật của người dùng — khớp LibreDWG từng đỉnh (lệch < 1e-9 m). Phần tử chưa hỗ trợ (HATCH, DIMENSION, SPLINE, khối INSERT phức tạp…) bị bỏ qua và liệt kê trong ghi chú |
 | Xuất DXF R12, DGN V7 2D | Đã kiểm thử đọc lại bằng packages/gis và GDAL/OGR; **chưa mở thử trong MicroStation/AutoCAD** |
-| Xuất DWG | Ghi trực tiếp bằng thư viện acad-ts (MIT), AutoCAD 2000–2018; đã kiểm đọc lại bằng acad-ts và LibreDWG `dwgread` (lớp, màu, tọa độ, vùng đóng, chữ tiếng Việt); **chưa mở thử trong AutoCAD** |
+| Xuất DWG | Ghi trực tiếp bằng thư viện acad-ts (MIT), **định dạng AutoCAD 2000 (AC1015)** — bản 2004–2018 của acad-ts ghi lỗi cấu trúc (LibreDWG báo CRC sai, AppInfo hỏng; AutoCAD mở ra trống) nên đã gỡ khỏi giao diện; đã kiểm đọc lại bằng acad-ts và LibreDWG `dwgread` (lớp, màu, tọa độ, vùng đóng, chữ tiếng Việt); **chưa mở thử trong AutoCAD** |
 | Xuất KML/KMZ | Đã kiểm thử cấu trúc, đọc lại; **chưa mở thử trong Google Earth Pro** |
 | Bản đồ 2D/3D, đo, vẽ, tìm tọa độ, chụp ảnh bản đồ | Đã chạy (Playwright). Nền ảnh vệ tinh cần Internet; không nhúng được Google Earth nên địa cầu 3D dùng CesiumJS |
 | Phóng sâu ảnh vệ tinh (lấy ô mức thấp phóng to), ảnh theo thời gian (Esri Wayback) | Đã chạy (Playwright, máy chủ ảnh giả lập). **Chưa kiểm với máy chủ Esri thật** (môi trường chặn); địa cầu 3D chưa có hai chức năng này |

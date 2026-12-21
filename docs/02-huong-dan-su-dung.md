@@ -106,7 +106,7 @@ Tệp chỉ được đọc, không sửa; bảng thuộc tính đọc ở luồ
 "Chuyển hệ tọa độ" với lớp đang chọn: **Khai báo** (lớp đã ở hệ đó, không đổi số) hoặc **Chuyển** (tạo lớp mới đã đổi tọa độ), có bảng trước/sau và cảnh báo bất thường (điểm lệch xa, ra ngoài Việt Nam).
 
 ## 8. Xuất
-- **Xuất CAD**: DGN (MicroStation V7), DXF (R12), DWG (ghi trực tiếp, chọn phiên bản AutoCAD 2018/2013/2010/2007/2004/2000; bản 2004 trở về trước chữ tiếng Việt ghi dạng \\U+XXXX). Chọn lớp, Level DGN, giữ hệ gốc hoặc chuyển sang hệ chọn, chiều cao chữ, cỡ ký hiệu, bỏ dấu tiếng Việt, một tệp hay mỗi lớp một tệp.
+- **Xuất CAD**: DGN (MicroStation V7), DXF (R12), DWG (ghi trực tiếp, định dạng AutoCAD 2000 — mọi bản AutoCAD từ 2000 trở lên mở được, chữ tiếng Việt ghi dạng \\U+XXXX; khi mở, bản vẽ hiện ngay vùng có dữ liệu). Chọn lớp, Level DGN, giữ hệ gốc hoặc chuyển sang hệ chọn, chiều cao chữ, cỡ ký hiệu, bỏ dấu tiếng Việt, một tệp hay mỗi lớp một tệp.
 - **Xuất KML/KMZ**: kiểu nét, màu, độ đục theo lớp; tùy chọn mở bằng Google Earth Pro.
 - **Tọa độ**: Excel tọa độ các lớp đang hiện.
 - **Lưu dự án** (Ctrl+S) `.bvtd`, Lưu thành (Ctrl+Shift+S); hoàn tác Ctrl+Z, làm lại Ctrl+Y.

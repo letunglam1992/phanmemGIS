@@ -1,5 +1,5 @@
 /**
- * Xuất bản vẽ: DGN (MicroStation V7), DXF (R12), DWG (ghi trực tiếp bằng acad-ts, AutoCAD 2000–2018),
+ * Xuất bản vẽ: DGN (MicroStation V7), DXF (R12), DWG (ghi trực tiếp bằng acad-ts, AutoCAD 2000),
  * KML/KMZ (Google Earth). Đổi hệ khi xuất chỉ làm khi mọi lớp đã khai báo hệ; không thì ghi nguyên số liệu gốc.
  */
 import { thongDiepLoi } from "../loi/thong-diep-loi";
@@ -39,7 +39,7 @@ export function HopXuat(p: Props) {
   const [heDich, datHeDich] = useState<HeToaDo | null>(p.duAn.heLamViec);
   const [tc, datTc] = useState<TuyChonBanVe>({ ...TUY_CHON_BAN_VE });
   const [khongDau, datKhongDau] = useState(false);
-  const [banDwg, datBanDwg] = useState<PhienBanDwg>("2018");
+  const banDwg: PhienBanDwg = "2000"; // 2004–2018 của acad-ts ghi lỗi cấu trúc — xem loi/xuat/dwg.ts
   const [level, datLevel] = useState<Record<string, number>>(() => Object.fromEntries(p.duAn.lop.map((l, i) => [l.id, Math.min(63, i + 1)])));
   const [ten, datTen] = useState(tenTepAn(p.duAn.ten));
   const [mot, datMot] = useState(true);
@@ -142,10 +142,7 @@ export function HopXuat(p: Props) {
             {dd === "dwg" && (
               <small>
                 Ghi DWG trực tiếp bằng thư viện mã nguồn mở acad-ts (MIT) — không cần AutoCAD hay ODA File Converter. Lớp, màu, kiểu nét, điểm, đường, vùng, chữ như bản DXF; tọa độ ghi nguyên giá trị.{" "}
-                <label>Phiên bản: <select value={banDwg} onChange={(e) => datBanDwg(e.target.value as PhienBanDwg)} data-truong="ban-dwg">
-                  {(["2018", "2013", "2010", "2007", "2004", "2000"] as const).map((v) => <option key={v} value={v}>AutoCAD {v}</option>)}
-                </select></label>
-                {banDwg <= "2004" && " Bản trước 2007 không lưu Unicode: chữ tiếng Việt ghi dạng \\U+XXXX (AutoCAD hiển thị đúng dấu)."}
+                Định dạng AutoCAD 2000 (AC1015) — mọi bản AutoCAD từ 2000 trở lên đều mở được, chữ tiếng Việt ghi dạng \U+XXXX (AutoCAD hiển thị đúng dấu). Các định dạng 2004–2018 tạm ngừng: tệp ghi ra bị lỗi cấu trúc (kiểm bằng LibreDWG), AutoCAD có thể mở ra trống.
               </small>
             )}
             {dd === "dgn" && <small>DGN V7 ghi trực tiếp (không đổi tên DXF): mỗi lớp một Level, đơn vị chính m, phụ mm, gốc tọa độ toàn cục đặt tại tâm dữ liệu để giữ độ chính xác. MicroStation V8 mở và lưu lại thành V8 được.</small>}
