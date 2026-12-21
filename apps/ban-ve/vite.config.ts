@@ -68,7 +68,8 @@ function taiNguyenMay(): Plugin {
   };
 }
 
-const PHIEN_BAN = (JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string }).version;
+// CI phát hành tự động đặt BVTD_PHIEN_BAN = 0.2.<số lần chạy> (trùng phiên bản bộ cài, xem build-windows.yml)
+const PHIEN_BAN = process.env.BVTD_PHIEN_BAN || (JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string }).version;
 
 export default defineConfig({
   plugins: [react(), taiNguyenMay()],

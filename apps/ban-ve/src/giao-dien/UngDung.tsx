@@ -6,6 +6,7 @@ import type { ApiDiaCau } from "./DiaCau3D";
 import { docTuLuu, useDuAn } from "./kho-du-an";
 import { ChonHe } from "./ChonHe";
 import { Hop } from "./Hop";
+import { CapNhat } from "./CapNhat";
 import { HopNhapBang } from "./HopNhapBang";
 import { HopNhapCad, HopNhapMapInfo } from "./HopNhapKhac";
 import { HopAnh, type ThietLapAnh } from "./HopAnh";
@@ -613,7 +614,7 @@ export function UngDung() {
         {dang && <span className="quay" aria-hidden />}
         <span className={`xu-ly ${thongBao?.muc ?? ""}`}>{dang ?? thongBao?.s ?? "Sẵn sàng"}</span>
         {dang && <button className="nho huy-nen" onClick={() => (huyViecNen(), datDang(null))} title="Dừng việc đang chạy ở luồng nền">Hủy</button>}
-        <span className="phien-ban">v{__PHIEN_BAN__}{laBanCai() ? "" : " (trình duyệt)"}</span>
+        {laBanCai() ? <CapNhat /> : <span className="phien-ban">v{__PHIEN_BAN__} (trình duyệt)</span>}
       </footer>
 
       {hop?.loai === "bang" && <HopNhapBang {...hop} thuTuLop={thuTuLop} heGoiY={heGoiY} onDong={() => datHop(null)} onXong={(l) => (themLop([l], `Nhập bảng ${hop.tenTep}: ${l.doiTuong.length} đối tượng`), datHop(null))} />}

@@ -40,5 +40,12 @@
       "nsis": { "installMode": "currentUser", "languages": ["English"], "displayLanguageSelector": false }
     },
     "copyright": "© 2026 Lê Tùng Lâm. All rights reserved."
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDkzNTZFMkE5RjJFNzEwMzEKUldReEVPZnlxZUpXa3hSZ25nS3lJU29DbEYycDBpU1NJa2dCMFpwc0IxNnNwV3pkWGNaV0EwT2wK",
+      "endpoints": ["https://github.com/letunglam1992/phanmemGIS/releases/download/cap-nhat/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
   }
 }

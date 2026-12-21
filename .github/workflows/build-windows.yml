@@ -23,8 +23,12 @@ jobs:
   dong-goi-windows:
     needs: [kiem-thu]
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 30
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -37,11 +41,62 @@ jobs:
       - name: Kiểm thử vỏ Rust (tên tệp an toàn, tham số ODA File Converter)
         working-directory: apps/ban-ve/src-tauri
         run: cargo test
+      # Mỗi lần đẩy lên main: phiên bản 0.2.<số lần chạy>, ký bản cập nhật (secret TAURI_SIGNING_PRIVATE_KEY) và phát hành
+      # để phần mềm đã cài hiện nút "Cập nhật phần mềm". Nhánh khác / chưa có secret: chỉ đóng gói bộ cài như cũ.
+      - name: Chọn phiên bản và chế độ phát hành
+        id: pb
+        shell: bash
+        env:
+          KHOA: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          PB="0.2.${{ github.run_number }}"
+          PH=0
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            if [ -n "$KHOA" ]; then PH=1; else echo "::warning::Chưa có secret TAURI_SIGNING_PRIVATE_KEY — bỏ qua phát hành bản cập nhật"; fi
+          fi
+          echo "phien_ban=$PB" >> "$GITHUB_OUTPUT"
+          echo "phat_hanh=$PH" >> "$GITHUB_OUTPUT"
+          echo "Phiên bản $PB, phát hành: $PH"
       - name: Build bộ cài NSIS (.exe)
         working-directory: apps/ban-ve
-        run: npx tauri build --bundles nsis
+        shell: bash
+        env:
+          BVTD_PHIEN_BAN: ${{ steps.pb.outputs.phien_ban }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ steps.pb.outputs.phat_hanh == '1' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ "${{ steps.pb.outputs.phat_hanh }}" = "1" ]; then
+            npx tauri build --bundles nsis --config "{\"version\":\"$BVTD_PHIEN_BAN\",\"bundle\":{\"createUpdaterArtifacts\":true}}"
+          else
+            npx tauri build --bundles nsis --config "{\"version\":\"$BVTD_PHIEN_BAN\"}"
+          fi
       - uses: actions/upload-artifact@v6
         with:
           name: ban-ve-toa-do-windows-setup
           path: apps/ban-ve/src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
+      - name: Phát hành bản cập nhật (GitHub Releases + latest.json)
+        if: steps.pb.outputs.phat_hanh == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PB: ${{ steps.pb.outputs.phien_ban }}
+        run: |
+          set -euo pipefail
+          cd apps/ban-ve/src-tauri/target/release/bundle/nsis
+          EXE=$(ls *-setup.exe | head -1)
+          [ -f "$EXE.sig" ] || { echo "::error::Không có chữ ký $EXE.sig"; exit 1; }
+          TEN="Ban-ve-Toa-do_${PB}_x64-setup.exe"
+          mv "$EXE" "$TEN"; mv "$EXE.sig" "$TEN.sig"
+          NHAN="ban-ve-v$PB"
+          GHI_CHU=$(git log -15 --format='- %s' "${{ github.event.before }}..${{ github.sha }}" 2>/dev/null || git log -1 --format='- %s')
+          [ -n "$GHI_CHU" ] || GHI_CHU=$(git log -1 --format='- %s')
+          URL="https://github.com/${{ github.repository }}/releases/download/$NHAN/$TEN"
+          node -e 'const fs=require("fs");const [pb,url,sig,ghi]=process.argv.slice(1);fs.writeFileSync("latest.json",JSON.stringify({version:pb,notes:ghi,pub_date:new Date().toISOString(),platforms:{"windows-x86_64":{signature:fs.readFileSync(sig,"utf8").trim(),url}}},null,2))' "$PB" "$URL" "$TEN.sig" "$GHI_CHU"
+          cat latest.json
+          gh release create "$NHAN" "$TEN" "$TEN.sig" latest.json --repo "${{ github.repository }}" --target "${{ github.sha }}" \
+            --title "Bản vẽ – Tọa độ $PB" --notes "$GHI_CHU" --latest=false
+          # bản phát hành cố định "cap-nhat": phần mềm đã cài đọc latest.json ở đây
+          gh release view cap-nhat --repo "${{ github.repository }}" >/dev/null 2>&1 || gh release create cap-nhat --repo "${{ github.repository }}" \
+            --title "Kênh cập nhật phần mềm" --notes "Chỉ chứa latest.json trỏ tới bản mới nhất. Bộ cài nằm ở các bản ban-ve-vX.Y.Z." --latest=false
+          gh release upload cap-nhat latest.json --repo "${{ github.repository }}" --clobber

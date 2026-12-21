@@ -57,7 +57,7 @@ npm -w @gpmb/ban-ve run mau
   của hình nơ nên ghép thêm `ST_Buffer(ST_Reverse(hình), 0)` (có kiểm thử).
 
 ## Nâng phiên bản
-`apps/ban-ve/package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` (và mục `ban-ve-toa-do` trong `src-tauri/Cargo.lock`).
+Bản phát hành tự đánh số trên CI (mục "Cập nhật phần mềm tự động"). Build tại máy dùng: `apps/ban-ve/package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` (và mục `ban-ve-toa-do` trong `src-tauri/Cargo.lock`).
 
 ## Lưu ý Tauri
 `src-tauri/Cargo.lock` ghim `tauri 2.12.0`, `tauri-macros 2.7.0`, `tauri-build 2.7.0` như phần mềm GPMB. Không `cargo update` tràn: tổ hợp tauri 2.11.x + tauri-macros 2.8.x không biên dịch được (lỗi `UnexpectedMenuKind`).
@@ -65,3 +65,10 @@ CSP (`tauri.conf.json`) chỉ mở máy chủ ảnh nền Esri/OSM, Esri Wayback
 
 ## CI
 `.github/workflows/build-windows.yml`: kiểm thử (Ubuntu) → `cargo test` + bộ cài NSIS (Windows), tệp ở Artifacts `ban-ve-toa-do-windows-setup`. Chạy mỗi lần đẩy mã.
+
+## Cập nhật phần mềm tự động
+- Mỗi lần đẩy lên `main`, CI đặt phiên bản `0.2.<số lần chạy>`, đóng gói có ký bản cập nhật (secret `TAURI_SIGNING_PRIVATE_KEY`, khóa không mật khẩu; không nằm trong kho), tạo bản phát hành `ban-ve-v0.2.N` (bộ cài + `.sig` + `latest.json`, ghi chú = các commit của lần đẩy) và chép `latest.json` vào bản phát hành cố định `cap-nhat`.
+- Phần mềm đã cài (`src-tauri/src/cap_nhat.rs`, `src/giao-dien/CapNhat.tsx`): 4 s sau khi mở và mỗi 3 giờ đọc `https://github.com/letunglam1992/phanmemGIS/releases/download/cap-nhat/latest.json`; có bản mới thì hiện nút cam "Cập nhật phần mềm (x.y.z)" ở thanh trạng thái → xem thay đổi → "Cập nhật ngay": tải, **kiểm chữ ký** với `src-tauri/khoa-cap-nhat.pub` (trùng `plugins.updater.pubkey`, `cargo test` kiểm), cài đè chế độ passive, mở lại. Bấm số phiên bản để kiểm tra thủ công.
+- Điều kiện: kho phải công khai (ứng dụng không mang mã truy cập GitHub). Chưa có secret → CI chỉ đóng gói, cảnh báo, không phát hành.
+- Mất khóa bí mật → tạo cặp khóa mới (`npx tauri signer generate`), thay `.pub` ở 2 chỗ, cài tay một lần.
+- Phiên bản trong `package.json`/`tauri.conf.json` (0.1.0) chỉ dùng khi build tại máy; bản phát hành lấy số từ CI.

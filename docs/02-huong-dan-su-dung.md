@@ -118,3 +118,6 @@ Tệp chỉ được đọc, không sửa; bảng thuộc tính đọc ở luồ
 - **Lưu dự án** (Ctrl+S) `.bvtd`, Lưu thành (Ctrl+Shift+S); hoàn tác Ctrl+Z, làm lại Ctrl+Y.
 
 Bản cài: mọi lệnh xuất mở hộp thoại chọn nơi lưu — không ghi đè tệp gốc nếu không xác nhận.
+
+## Cập nhật phần mềm
+Khi có bản mới, góc phải thanh trạng thái hiện nút cam **"Cập nhật phần mềm (x.y.z)"**. Bấm → xem nội dung thay đổi → **Cập nhật ngay**: phần mềm tải bộ cài, kiểm tra chữ ký số, cài đè rồi tự mở lại; dữ liệu, gói bản đồ theo xã, thiết lập giữ nguyên. Nên Lưu dự án trước. Bấm số phiên bản ở góc phải để kiểm tra thủ công. Máy không ra được Internet thì cài tay bộ cài như cũ.

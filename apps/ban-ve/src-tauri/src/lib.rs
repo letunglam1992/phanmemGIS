@@ -2,6 +2,7 @@
 //! phần Rust chỉ làm việc cần quyền hệ điều hành: hộp thoại Lưu thành, mở tệp bằng phần mềm mặc định
 //! (KMZ → Google Earth Pro), gọi ODA File Converter để chuyển DWG ↔ DXF.
 
+mod cap_nhat;
 mod cong_cu;
 
 use cong_cu::{duoc_mo, giai_ma, tham_so_oda, ten_tep_an_toan, tim_oda, HUONG_DAN_ODA};
@@ -218,9 +219,11 @@ async fn chuyen_dwg(request: Request<'_>) -> Result<Response, String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().pubkey(cap_nhat::KHOA_CONG_KHAI.trim()).build())
+        .manage(cap_nhat::BanCho::default())
         .manage(ThuMucGhi::default())
         .manage(TepDaLuu::default())
-        .invoke_handler(tauri::generate_handler![luu_tep_chon_noi, ghi_lai_tep, goi_cloudflare_ai, mo_bang_ung_dung_mac_dinh, chuyen_dwg, chon_thu_muc_ghi, ghi_vao_thu_muc])
+        .invoke_handler(tauri::generate_handler![luu_tep_chon_noi, ghi_lai_tep, goi_cloudflare_ai, mo_bang_ung_dung_mac_dinh, chuyen_dwg, chon_thu_muc_ghi, ghi_vao_thu_muc, cap_nhat::cap_nhat_kiem_tra, cap_nhat::cap_nhat_cai_dat])
         .run(tauri::generate_context!())
         .expect("Không khởi động được ứng dụng");
 }
