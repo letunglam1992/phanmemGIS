@@ -36,6 +36,8 @@ export function ghiDwg(dsLop: LopXuat[], tuyChon: Partial<TuyChonBanVe> = {}, ph
   const tc = { ...TUY_CHON_BAN_VE, ...tuyChon };
   const doc = new CadDocument();
   doc.header!.version = MA_PHIEN_BAN[phienBan];
+  // TILEMODE = 1: tệp mở ra ở trang Model, nơi chứa bản vẽ. acad-ts để mặc định 0 → AutoCAD, MicroStation mở vào Layout1 trống.
+  doc.header!.showModelSpace = true;
   const unicode = doc.header!.version >= ACadVersion.AC1021;
   const kieu = new TextStyle("VIET");
   kieu.filename = `${tc.phong.toLowerCase()}.ttf`;

@@ -82,6 +82,9 @@ Mở tệp, mở thư mục, cập nhật trong hộp Giới thiệu: mới th�
 Giao diện (Playwright): đăng ký, đăng nhập, sai 5 lần phải chờ 30 giây, quên mật khẩu, đổi mật khẩu, đăng xuất khi chưa lưu; tài khoản thứ hai không thấy bản tự lưu, cài đặt của tài khoản thứ nhất.
 Đổi tên phần mềm: `src-tauri/thu-doi-ten.ps1` chạy trên Windows ở mỗi lần CI.
 
+## DWG mở ra trống (22/12/2026)
+Tệp xuất ghi `TILEMODE = 0` nên VinaCAD, MicroStation mở vào trang Layout1 trống, dù đối tượng đủ ở Model. Đã ghi `1`. Đối chiếu bằng LibreDWG trên tệp người dùng gửi: nội dung trước và sau sửa trùng từng đối tượng, chỉ khác `TILEMODE`.
+
 ## Chưa kiểm thử được
 MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong môi trường xây dựng); nền ảnh vệ tinh, Esri Wayback, Gemini, Cloudflare, Apps Script (môi trường chặn — đã giả lập); bản cài Windows chạy thật (CSP với Cesium/gdal3.js) — kiểm khi cài bộ cài từ CI.
 

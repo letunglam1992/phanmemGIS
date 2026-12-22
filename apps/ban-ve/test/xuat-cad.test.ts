@@ -179,6 +179,7 @@ describe("Khung nhìn khi mở trong AutoCAD (không mở ra trống)", () => {
     expect(vp.center.y).toBeGreaterThan(2356200);
     expect(vp.center.y).toBeLessThan(2357300);
     expect(vp.viewHeight).toBeGreaterThan(1100); // 2357300 − 2356200
+    expect(h.showModelSpace).toBe(true); // TILEMODE = 1: mở vào Model, không phải Layout1 trống
   });
   it("DXF: có VPORT *ACTIVE tâm giữa dữ liệu", () => {
     const t = ghiDxf(lop);
