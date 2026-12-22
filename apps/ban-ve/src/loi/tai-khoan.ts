@@ -120,8 +120,18 @@ export function phienHienTai(): TaiKhoan | null {
 }
 export const moPhien = (tk: TaiKhoan) => sessionStorage.setItem(KHOA_PHIEN, tk.ten);
 export const dongPhien = () => sessionStorage.removeItem(KHOA_PHIEN);
+/** Đưa tài khoản từ tệp sao lưu vào máy mới (giữ mật khẩu, mã khôi phục cũ). Máy đã có tên đăng nhập này thì từ chối. */
+export function nhanTaiKhoan(t: TaiKhoan): TaiKhoan {
+  const ds = docTaiKhoan(), ten = chuanTen(String(t?.ten ?? ""));
+  if (loiTen(ten) || !t.matKhau?.bam || !t.khoiPhuc?.bam) throw new LoiTaiKhoan("Tệp sao lưu không có thông tin tài khoản hợp lệ.");
+  if (ds.some((x) => x.ten === ten)) throw new LoiTaiKhoan(`Máy này đã có tài khoản "${ten}". Hãy đăng nhập rồi khôi phục trong mục Tài khoản.`);
+  const tk: TaiKhoan = { ten, hoTen: String(t.hoTen ?? ten), donVi: String(t.donVi ?? ""), matKhau: t.matKhau, khoiPhuc: t.khoiPhuc, chuCu: !ds.length, taoLuc: String(t.taoLuc ?? new Date().toISOString()) };
+  luu([...ds, tk]);
+  return tk;
+}
+export const khoaCua = (khoa: string, tk: Pick<TaiKhoan, "ten" | "chuCu">) => (tk.chuCu ? khoa : `${khoa}:${tk.ten}`);
 /** Tên khóa lưu trữ riêng của tài khoản đang dùng; tài khoản đầu tiên giữ khóa cũ nên không mất dữ liệu đã có. */
 export function khoaRieng(khoa: string): string {
   const tk = phienHienTai();
-  return !tk || tk.chuCu ? khoa : `${khoa}:${tk.ten}`;
+  return tk ? khoaCua(khoa, tk) : khoa;
 }

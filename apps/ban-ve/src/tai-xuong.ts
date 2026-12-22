@@ -27,6 +27,7 @@ const MO_TA: Record<string, string> = {
   txt: "Văn bản",
   geojson: "GeoJSON",
   zip: "Tệp nén ZIP",
+  gisluu: "Sao lưu GIS Sơn La",
 };
 
 type TayCamTep = { name: string; createWritable(): Promise<{ write(b: Blob): Promise<void>; close(): Promise<void> }> };
@@ -91,6 +92,45 @@ async function chonNoiVaGhi(bytes: Uint8Array, ten: string, mime: string): Promi
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
   return ten;
+}
+
+/** Tệp ghi dần từng đoạn (sao lưu vài trăm MB): không gom cả tệp vào bộ nhớ. */
+export interface TepGhiDan { noi: string; ghi(b: Uint8Array): Promise<void>; xong(): Promise<string>; huy(): Promise<void> }
+export async function taiXuongDan(ten: string): Promise<TepGhiDan | null> {
+  const duoi = (/\.([a-z0-9]+)$/i.exec(ten)?.[1] ?? "").toLowerCase();
+  let co = 0;
+  if (laBanCai()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    const noi = await invoke<string | null>("mo_tep_ghi_dan", { ten, loai: MO_TA[duoi] ?? "Tệp" });
+    if (!noi) return null;
+    return {
+      noi,
+      ghi: async (b) => ((co += b.length), void (await invoke("ghi_tiep", b as never))),
+      xong: async () => {
+        await invoke("dong_tep_ghi_dan", { giu: true });
+        ghiVaoNhatKy(noi, co);
+        return noi;
+      },
+      huy: async () => void (await invoke("dong_tep_ghi_dan", { giu: false })),
+    };
+  }
+  const phan: Blob[] = [];
+  return {
+    noi: ten,
+    ghi: async (b) => ((co += b.length), void phan.push(new Blob([b as Uint8Array<ArrayBuffer>]))),
+    xong: async () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(phan));
+      a.download = ten;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+      ghiVaoNhatKy(ten, co);
+      return ten;
+    },
+    huy: async () => void (phan.length = 0),
+  };
 }
 
 /**

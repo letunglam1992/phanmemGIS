@@ -26,6 +26,13 @@ import { BangDuoi, type Tab } from "./BangDuoi";
 import { HopKiemTra, HopXuLy, type PhienKiemTra } from "./HopPhanTich";
 import { HopXuatGis } from "./HopXuatGis";
 import { HopBanIn } from "./HopBanIn";
+import { HopPhieu } from "./HopPhieu";
+import { HopDanhMuc } from "./HopDanhMuc";
+import { HopTimMo } from "./HopTimMo";
+import { HopSaoLuu } from "./HopSaoLuu";
+import { HopThuMucGoi } from "./HopThuMucGoi";
+import { docThuMucGoi, tuNapGoi } from "./tu-nap-goi";
+import { useDoiChieuDanhMuc } from "./doi-chieu-tu-dong";
 import { HopHienTrang } from "./HopHienTrang";
 import { TEN_LOI } from "../loi/phan-tich/kiem-tra-hinh";
 import { nhapNhomTep, type KetQuaNhom } from "../loi/nhap/nhom";
@@ -77,6 +84,11 @@ type HopMo =
   | { loai: "ai-toa-do" }
   | { loai: "tach-thua"; lopId: string; dtId: string }
   | { loai: "hien-trang" }
+  | { loai: "phieu" }
+  | { loai: "danh-muc" }
+  | { loai: "tim-mo" }
+  | { loai: "sao-luu" }
+  | { loai: "thu-muc-goi" }
   | { loai: "cai-dat" }
   | { loai: "gioi-thieu" }
   | { loai: "tai-khoan" }
@@ -136,6 +148,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   const dangLuu = useRef(false);
   const [tab, datTab] = useState<Tab>("toa-do");
   const [anBang, datAnBang] = useState(false);
+  const [napGoi, datNapGoi] = useState<string | null>(null);
   const [tuLuu, datTuLuu] = useState<BanTuLuu[]>([]);
   const [kiemTra, datKiemTra] = useState<PhienKiemTra | null>(null);
   const [loiChon, datLoiChon] = useState<number | null>(null);
@@ -168,6 +181,25 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   useEffect(() => {
     void docTuLuu().then(datTuLuu);
   }, []);
+  // Tự nạp gói bản đồ mới từ thư mục đã đặt (bản cài), đợi giao diện dựng xong.
+  useEffect(() => {
+    const t = docThuMucGoi();
+    if (!laBanCai() || !t.tu || !t.duongDan) return;
+    const h = setTimeout(async () => {
+      try {
+        const r = await tuNapGoi(t.duongDan, (s) => datNapGoi(s));
+        if (r?.daNap.length) bao("thong-tin", `Đã tự nạp gói bản đồ mới: ${r.daNap.join(", ")}.`);
+        if (r?.loi.length) bao("canh-bao", `Chưa nạp được gói mới: ${r.loi.join("; ")}`);
+        r?.ds.filter((g) => g.tt === "loi" && !r.loi.length).forEach((g) => ghiNhatKy("canh-bao", `Thư mục gói bản đồ, ${g.tep}: ${g.loi}`));
+      } catch (e) {
+        // ổ Drive chưa mở, máy khác: ghi nhật ký, không làm phiền
+        ghiNhatKy("canh-bao", `Chưa xem được thư mục gói bản đồ: ${thongDiepLoi(e)}`);
+      } finally {
+        datNapGoi(null);
+      }
+    }, 4000);
+    return () => clearTimeout(h);
+  }, [bao, ghiNhatKy]);
   useEffect(() => {
     datGiay(0);
     if (!dang) return;
@@ -205,6 +237,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   const thuTuLop = duAn.lop.length;
   const heGoiY = duAn.heLamViec && !laHeDiaLy(duAn.heLamViec) ? duAn.heLamViec : caiDat.heMacDinh;
   const viTri = useViTriXa(duAn.lop, caiDat.nhanXa, bao);
+  const trungDm = useDoiChieuDanhMuc(duAn);
   const lopHienTai = duAn.lop.find((l) => l.id === lopChon) ?? null;
 
   const themLop = useCallback(
@@ -614,17 +647,33 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
           <button onClick={() => datTuLuu([])}>Để sau</button>
         </div>
       )}
+      {napGoi && <div className="bang-khoi-phuc" role="status"><span className="quay" aria-hidden /> {napGoi}</div>}
+      {trungDm.ds.map((b) => (
+        <div key={b.lopId} className="bang-khoi-phuc" role="alert" data-trung-dm={b.chong.length}>
+          Lớp "{b.ten}" chồng lấn {b.chong.length} dự án trong danh mục: {b.chong.slice(0, 3).map((c) => `${c.ten} (${(c.chong / 1e4).toLocaleString("vi-VN", { minimumFractionDigits: 4, maximumFractionDigits: 4 })} ha)`).join("; ")}{b.chong.length > 3 ? "; …" : ""}
+          <button onClick={() => (datLopChon(b.lopId), datHop({ loai: "phieu" }))}>Xem phiếu vị trí</button>
+          <button onClick={() => trungDm.bo(b.lopId)}>Bỏ qua</button>
+        </div>
+      ))}
       {kho.loiTuLuu && <div className="bang-khoi-phuc" role="alert">Không tự lưu được ({kho.loiTuLuu}). Hãy lưu dự án ra tệp (Ctrl+S).</div>}
 
       <div className={`than-chinh${anBang ? " an-bang" : ""}`}>
         <aside className="bang-lop">
+          <section className="tra-cuu" aria-label="Tra cứu nhanh">
+            <div className="nhan-muc">Tra cứu nhanh</div>
+            <div className="hang-tra-cuu">
+              <button onClick={() => datHop({ loai: "phieu" })} title="Dán tọa độ hoặc chọn ranh: ra một trang về xã, loại rừng, quy hoạch, mỏ, dự án và khoảng cách gần nhất" data-nut="phieu"><BieuTuong ten="viTri" co={17} /><span>Kiểm tra vị trí</span></button>
+              <button onClick={() => datHop({ loai: "danh-muc" })} title="Tên, chủ đầu tư, diện tích, tình trạng và ranh từng dự án; ranh mới mở tự đối chiếu với danh mục" data-nut="danh-muc"><BieuTuong ten="coSoDuLieu" co={17} /><span>Danh mục dự án</span></button>
+              <button onClick={() => datHop({ loai: "tim-mo" })} title="Tìm mỏ khoáng sản toàn tỉnh theo tên, mã, loại, xã; xuất Excel" data-nut="tim-mo"><BieuTuong ten="traCuu" co={17} /><span>Tìm mỏ</span></button>
+            </div>
+          </section>
           <section className="he-lam-viec">
             <div className="nhan-muc">Hệ làm việc của dự án</div>
             <button className="nut-he" onClick={() => datHop({ loai: "he-lam-viec" })} data-nut="he-lam-viec">{duAn.heLamViec ? tenHe(duAn.heLamViec) : "Chưa chọn — bấm để chọn"}</button>
             <small>Dùng để phân tích các lớp khác hệ, hiện tọa độ con trỏ, tìm theo X/Y, vẽ.</small>
           </section>
           {moRungXa && (
-            <BangRungXa lop={duAn.lop} thuTuLop={duAn.lop.length} onThemLop={themLop} onBao={bao} onDong={() => datMoRungXa(false)}
+            <BangRungXa lop={duAn.lop} thuTuLop={duAn.lop.length} onThemLop={themLop} onBao={bao} onThuMuc={() => datHop({ loai: "thu-muc-goi" })} onDong={() => datMoRungXa(false)}
               xaCoDuLieu={viTri.theoXa} yeuCau={yeuCauXa} onXongYeuCau={() => datYeuCauXa(null)}
               onChenDuoi={(ds, moTa, duoi) => capNhat(moTa, (da) => {
                 const i = da.lop.findIndex((x) => x.id === duoi), lop = [...da.lop];
@@ -898,6 +947,11 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
         return l && d ? <HopTachThua lop={l} d={d} onDong={() => datHop(null)} onXong={(con) => (apTach(l, d, con), datHop(null))} onVe={() => ((thuaTach.current = { lopId: l.id, dtId: d.id }), datHop(null), datCheDo("tach-duong"))} /> : null;
       })()}
       {hop?.loai === "hien-trang" && <HopHienTrang duAn={duAn} lopChon={lopChon} chon={chon} bao={bao} onThemLop={themLop} onDong={() => datHop(null)} />}
+      {hop?.loai === "phieu" && <HopPhieu duAn={duAn} heGoiY={heGoiY} lopChon={lopChon} chon={chon} bao={bao} onThemLop={themLop} onDong={() => datHop(null)} />}
+      {hop?.loai === "danh-muc" && <HopDanhMuc duAn={duAn} lopChon={lopChon} bao={bao} onThemLop={themLop} onDong={() => datHop(null)} />}
+      {hop?.loai === "tim-mo" && <HopTimMo thuTuLop={thuTuLop} bao={bao} onThemLop={themLop} onPhongToi={(lon, lat, z) => ban2d.current?.phongToiLonLat(lon, lat, z)} onMoBangXa={() => datMoRungXa(true)} onDong={() => datHop(null)} />}
+      {hop?.loai === "sao-luu" && <HopSaoLuu daVao chuaLuu={kho.chuaLuu} onDong={() => datHop(null)} onXong={() => { dangRa.current = true; if (laBanCai()) void goiRust("dat_chua_luu", { chuaLuu: false }).catch(() => {}); location.reload(); }} />}
+      {hop?.loai === "thu-muc-goi" && <HopThuMucGoi bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "ban-in" && <HopBanIn duAn={duAn} nen={nen} anhLichSu={moLichSu ? anhLichSu : null} khungNhin={hop.khungNhin} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "xuat-gis" && <HopXuatGis duAn={duAn} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "gioi-thieu" && <HopGioiThieu cn={cn} onDong={() => datHop(null)} />}
@@ -938,7 +992,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
         <HopBatDau tk={tk} heMacDinh={caiDat.heMacDinh} tuLuu={tuLuu} onTao={taoDuAn} onDong={() => datHop(null)}
           onMo={() => (datHop(null), tepVao.current?.click())} onKhoiPhuc={(t) => khoiPhuc(t) && datHop(null)} />
       )}
-      {hop?.loai === "tai-khoan" && <HopTaiKhoan tk={tk} onDoi={datTk} onDong={() => datHop(null)} onDangXuat={() => (kho.chuaLuu ? datHop({ loai: "dang-xuat" }) : void dangXuat())} />}
+      {hop?.loai === "tai-khoan" && <HopTaiKhoan tk={tk} onSaoLuu={() => datHop({ loai: "sao-luu" })} onDoi={datTk} onDong={() => datHop(null)} onDangXuat={() => (kho.chuaLuu ? datHop({ loai: "dang-xuat" }) : void dangXuat())} />}
       {hop?.loai === "dang-xuat" && (
         <Hop tieuDe="Lưu dự án trước khi đăng xuất?" onDong={() => datHop(null)} rong={520}
           chan={<>

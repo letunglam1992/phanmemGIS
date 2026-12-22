@@ -3,6 +3,7 @@ import { chuDienTich } from "../loi/cai-dat";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { COT_TINH, giaTri, heDo, lapBang, loc, mauTheoTruong, sangSo, sapXep, TEN_PHEP, thongKe, type DieuKien, type DongBang, type PhepLoc } from "../loi/bang-thuoc-tinh";
 import { tenHe } from "../loi/he-toa-do";
+import { tenCacCot, tenCot as tenTruong } from "../loi/ten-cot";
 import { taoId, taoLop, type DuAn, type LopDuLieu } from "../loi/kieu";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { xuatBangThuocTinh, xuatThongKe } from "../loi/xuat/bao-cao";
@@ -16,7 +17,7 @@ const GIOI_HAN_DO = 20_000;
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const so = (v: number, d = 2) => v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
 const hienSo = (v: string | number) => (typeof v === "number" ? v.toLocaleString("vi-VN", { maximumFractionDigits: 6, useGrouping: false }) : v);
-const tenCot = (c: string) => (COT_TINH as Record<string, string>)[c] ?? c;
+const tenCot = (c: string) => (COT_TINH as Record<string, string>)[c] ?? tenTruong(c);
 
 interface Props {
   duAn: DuAn;
@@ -61,6 +62,7 @@ function Bang({ duAn, lop, chon, suaLop, onThemLop, onChonDoiTuong, bao }: Props
   const soHong = useMemo(() => (hong.size ? daLoc.filter((r) => hong.has(r.d.id)).length : 0), [daLoc, hong]);
   useEffect(() => datTrang(0), [timCham, dkCham, sx]);
   const moiCot = [...Object.keys(COT_TINH), ...cot];
+  const tenMoiCot = [...Object.values(COT_TINH), ...tenCacCot(cot)];
   const soTrang = Math.max(1, Math.ceil(ds.length / TRANG)), tr = Math.min(trang, soTrang - 1);
   const tongDt = useMemo(() => daLoc.reduce((s, r) => s + (r.dienTich ?? 0), 0), [daLoc]);
   const ghiHong = soHong ? `CẢNH BÁO: ${soHong} vùng tự cắt/không hợp lệ, diện tích của các vùng này và tổng không đúng` : quaLon ? "Chưa dò vùng tự cắt; diện tích vùng tự cắt (nếu có) sẽ sai" : "";
@@ -117,26 +119,26 @@ function Bang({ duAn, lop, chon, suaLop, onThemLop, onChonDoiTuong, bao }: Props
         </span>
         <span className="gian" />
         <button className="nho" onClick={tachLop} disabled={!coLoc || !daLoc.length} title={coLoc ? "Tạo lớp mới từ các đối tượng đang lọc" : "Cần lọc hoặc tìm trước"} data-nut="tach-lop-loc">Tách thành lớp mới</button>
-        <button className="nho" onClick={() => void ghi("bảng dữ liệu", () => xuatBangThuocTinh(lop.ten, tenHe(lop.he), moTaLoc, moiCot.map((c) => [c, tenCot(c)]), ds, ghiHong), "du-lieu")} data-nut="xuat-thuoc-tinh">Xuất Excel</button>
+        <button className="nho" onClick={() => void ghi("bảng dữ liệu", () => xuatBangThuocTinh(lop.ten, tenHe(lop.he), moTaLoc, moiCot.map((c, i) => [c, tenMoiCot[i]!]), ds, ghiHong), "du-lieu")} data-nut="xuat-thuoc-tinh">Xuất Excel</button>
       </div>
       <div className="thanh-nho">
         <select aria-label="Thống kê theo trường" value={cotNhom} onChange={(e) => datCotNhom(e.target.value)} data-truong="tk-cot">
           <option value="">Thống kê theo trường…</option>
-          {cot.map((c) => <option key={c} value={c}>{c}</option>)}
+          {cot.map((c) => <option key={c} value={c}>{tenCot(c)}</option>)}
         </select>
         {cotNhom && (
           <>
             <select aria-label="Cộng thêm cột" value={cotTong} onChange={(e) => datCotTong(e.target.value)} data-truong="tk-tong">
               <option value="">Không cộng cột nào khác</option>
-              {cot.filter((c) => c !== cotNhom).map((c) => <option key={c} value={c}>Cộng "{c}"</option>)}
+              {cot.filter((c) => c !== cotNhom).map((c) => <option key={c} value={c}>Cộng "{tenCot(c)}"</option>)}
             </select>
             <button className="nho" onClick={toMau} data-nut="to-mau-truong">Tô màu bản đồ theo trường này</button>
-            <button className="nho" onClick={() => void ghi("thống kê", () => xuatThongKe(lop.ten, tenHe(he), moTaLoc, cotNhom, cotTong || null, nhom, ghiHong), "thong-ke")} data-nut="xuat-thong-ke">Xuất thống kê</button>
+            <button className="nho" onClick={() => void ghi("thống kê", () => xuatThongKe(lop.ten, tenHe(he), moTaLoc, tenCot(cotNhom), cotTong ? tenCot(cotTong) : null, nhom, ghiHong), "thong-ke")} data-nut="xuat-thong-ke">Xuất thống kê</button>
             <button className="nho" onClick={() => datCotNhom("")}>Đóng thống kê</button>
           </>
         )}
         {lop.kieu.mauTheo && (
-          <button className="nho" onClick={() => suaLop(lop.id, `Bỏ tô màu theo trường của lớp "${lop.ten}"`, (l) => ({ ...l, kieu: { ...l.kieu, mauTheo: undefined } }))}>Bỏ tô màu theo "{lop.kieu.mauTheo.truong}"</button>
+          <button className="nho" onClick={() => suaLop(lop.id, `Bỏ tô màu theo trường của lớp "${lop.ten}"`, (l) => ({ ...l, kieu: { ...l.kieu, mauTheo: undefined } }))}>Bỏ tô màu theo "{tenCot(lop.kieu.mauTheo.truong)}"</button>
         )}
         <span className="gian" />
         {soTrang > 1 && (
@@ -156,7 +158,7 @@ function Bang({ duAn, lop, chon, suaLop, onThemLop, onChonDoiTuong, bao }: Props
       )}
       {cotNhom && (
         <table className="bang" data-bang="thong-ke">
-          <thead><tr><th>{cotNhom}</th><th>Số đối tượng</th><th>Diện tích (m²)</th><th>Diện tích (ha)</th><th>Tỷ lệ</th><th>Chu vi / dài (m)</th>{cotTong && <th>Tổng "{cotTong}"</th>}</tr></thead>
+          <thead><tr><th>{tenCot(cotNhom)}</th><th>Số đối tượng</th><th>Diện tích (m²)</th><th>Diện tích (ha)</th><th>Tỷ lệ</th><th>Chu vi / dài (m)</th>{cotTong && <th>Tổng "{tenCot(cotTong)}"</th>}</tr></thead>
           <tbody>
             {nhom.slice(0, 500).map((n) => (
               <tr key={n.gt} onClick={() => (datDk(n.gt === "" ? { cot: cotNhom, phep: "trong", gt: "" } : { cot: cotNhom, phep: "=", gt: n.gt }), datCotNhom(""))} title="Bấm để lọc các đối tượng của nhóm này">
@@ -175,9 +177,9 @@ function Bang({ duAn, lop, chon, suaLop, onThemLop, onChonDoiTuong, bao }: Props
           <thead>
             <tr>
               <th>#</th>
-              {moiCot.map((c) => (
+              {moiCot.map((c, i) => (
                 <th key={c} aria-sort={sx?.cot === c ? (sx.giam ? "descending" : "ascending") : "none"}>
-                  <button className="tieu-de-cot" onClick={() => datSx(sx?.cot !== c ? { cot: c, giam: false } : sx.giam ? null : { cot: c, giam: true })} title="Bấm để sắp xếp">{tenCot(c)}{sx?.cot === c ? (sx.giam ? " ▼" : " ▲") : ""}</button>
+                  <button className="tieu-de-cot" onClick={() => datSx(sx?.cot !== c ? { cot: c, giam: false } : sx.giam ? null : { cot: c, giam: true })} title={`Bấm để sắp xếp${tenCot(c) !== c && !c.startsWith("@") ? ` (tên trường gốc: ${c})` : ""}`}>{tenMoiCot[i]}{sx?.cot === c ? (sx.giam ? " ▼" : " ▲") : ""}</button>
                 </th>
               ))}
             </tr>

@@ -358,3 +358,43 @@ export async function xuatLoiHinh(tenLop: string, he: string, kq: KetQuaKiemTra)
   ws.columns.forEach((c, i) => (c.width = [6, 30, 24, 70, 16, 16][i]));
   return new Uint8Array(await wb.xlsx.writeBuffer());
 }
+
+/** Bảng danh sách chung: tiêu đề, dòng mô tả, một bảng có STT; cột `cong` có dòng tổng bằng công thức SUM. */
+export async function xuatDanhSach(tt: { tieuDe: string; moTa: string[]; trang: string; cot: { ten: string; rong: number; so?: string; cong?: boolean }[]; dong: (string | number | null)[][] }): Promise<Uint8Array> {
+  const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet(tt.trang);
+  ws.getCell("A1").value = tt.tieuDe;
+  ws.getCell("A1").font = { bold: true, size: 13 };
+  tt.moTa.forEach((s, i) => (ws.getCell(`A${i + 2}`).value = s));
+  const h = tt.moTa.length + 3;
+  tieuDeBang(ws, h, ["STT", ...tt.cot.map((c) => c.ten)]);
+  ws.getColumn(1).width = 6;
+  tt.cot.forEach((c, i) => (ws.getColumn(i + 2).width = c.rong));
+  const keHang = (r: ExcelJS.Row) => {
+    for (let c = 1; c <= tt.cot.length + 1; c++) {
+      const o = r.getCell(c), k = tt.cot[c - 2];
+      o.border = VIEN;
+      o.alignment = { vertical: "top", wrapText: !k?.so };
+      if (k?.so) o.numFmt = k.so;
+    }
+  };
+  tt.dong.forEach((d, i) => {
+    const r = ws.getRow(h + 1 + i);
+    r.values = [i + 1, ...d.map((x) => (x === "" ? null : x))];
+    keHang(r);
+  });
+  if (tt.dong.length && tt.cot.some((c) => c.cong)) {
+    const r = ws.getRow(h + 1 + tt.dong.length);
+    r.getCell(2).value = "Cộng";
+    tt.cot.forEach((c, i) => {
+      if (!c.cong) return;
+      const L = ws.getColumn(i + 2).letter;
+      r.getCell(i + 2).value = { formula: `SUM(${L}${h + 1}:${L}${h + tt.dong.length})`, result: tt.dong.reduce((s, d) => s + (typeof d[i] === "number" ? (d[i] as number) : 0), 0) };
+    });
+    keHang(r);
+    r.font = { bold: true };
+  }
+  ws.views = [{ state: "frozen", ySplit: h }];
+  ws.autoFilter = { from: { row: h, column: 1 }, to: { row: h + tt.dong.length, column: tt.cot.length + 1 } };
+  ws.pageSetup = { orientation: "landscape", paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: `${h}:${h}` };
+  return new Uint8Array(await wb.xlsx.writeBuffer());
+}

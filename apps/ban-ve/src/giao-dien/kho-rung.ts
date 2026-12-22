@@ -2,7 +2,7 @@
  * Lưu gói dữ liệu rừng theo xã trong máy (IndexedDB "ban-ve-rung"): nạp một lần, lần sau mở phần mềm đã có sẵn.
  * Khóa: "chi-muc:<chủ đề>" → ChiMucGoiRung; "<chủ đề>:xa:<ma>" → khối đã nén của xã (giải mã khi bật xã).
  */
-import { chuDeCua, giaiMaXa, moGoi, type ChiMucGoiRung, type LoRung } from "../loi/rung/goi-du-lieu";
+import { chuDeCua, giaiMaXa, moGoi, type ChiMucGoiRung, type LoRung, type XaTrongGoi } from "../loi/rung/goi-du-lieu";
 
 const CSDL = "ban-ve-rung";
 const KHO = "goi";
@@ -69,6 +69,36 @@ export async function napGoiRung(u8: Uint8Array): Promise<ChiMucGoiRung> {
     k.put(chiMuc, `chi-muc:${cd}`);
   });
   return chiMuc;
+}
+
+export const SU_KIEN_GOI = "bvtd-doi-goi";
+/**
+ * Nạp gói mà không giữ cả gói trong bộ nhớ: ghi từng xã vào khóa tạm, đủ hết mới thay gói cũ trong MỘT giao dịch.
+ * Đọc nguồn lỗi giữa chừng (mất mạng Drive…) thì gói cũ còn nguyên.
+ */
+export async function ghiGoiTheoXa(chiMuc: ChiMucGoiRung, layKhoi: (x: XaTrongGoi) => Promise<Uint8Array>, tienDo?: (xong: number, tong: number) => void): Promise<void> {
+  const cd = chuDeCua(chiMuc), tam = `tam:${cd}:`, donTam = () => giaoDich("readwrite", (k) => void k.delete(IDBKeyRange.bound(tam, `${tam}\uffff`)));
+  await donTam();
+  try {
+    for (const [i, x] of chiMuc.xa.entries()) {
+      const b = await layKhoi(x);
+      await giaoDich("readwrite", (k) => void k.put(b.slice(), tam + x.ma));
+      tienDo?.(i + 1, chiMuc.xa.length);
+    }
+    await giaoDich("readwrite", (k) => {
+      k.delete(IDBKeyRange.bound(`${cd}:xa:`, `${cd}:xa:\uffff`));
+      k.delete(IDBKeyRange.bound(`anh:${cd}:`, `anh:${cd}:\uffff`));
+      for (const x of chiMuc.xa) {
+        const r = k.get(tam + x.ma);
+        r.onsuccess = () => (k.put(r.result, `${cd}:xa:${x.ma}`), k.delete(tam + x.ma));
+      }
+      k.put(chiMuc, `chi-muc:${cd}`);
+    });
+  } catch (e) {
+    await donTam().catch(() => {});
+    throw e;
+  }
+  window.dispatchEvent(new Event(SU_KIEN_GOI));
 }
 
 export async function docKhoiXa(chuDe: string, ma: string): Promise<Uint8Array> {

@@ -6,7 +6,7 @@ mod cap_nhat;
 mod cong_cu;
 mod dong_cua_so;
 
-use cong_cu::{duoc_mo, giai_ma, tham_so_oda, ten_tep_an_toan, tim_oda, HUONG_DAN_ODA};
+use cong_cu::{doc_doan_goi_trong, duoc_mo, liet_ke_goi_trong, giai_ma, tham_so_oda, ten_tep_an_toan, tim_oda, HUONG_DAN_ODA};
 use std::fs;
 use std::path::PathBuf;
 use tauri::ipc::{InvokeBody, Request, Response};
@@ -155,6 +155,87 @@ async fn ghi_vao_thu_muc(app: tauri::AppHandle, request: Request<'_>) -> Result<
     Ok(dich.display().to_string())
 }
 
+/// Chọn thư mục để phần mềm tự tìm gói bản đồ (.gpmbrung), vd. thư mục Google Drive trên máy. Chỉ trả đường dẫn, không đọc gì.
+#[tauri::command]
+async fn chon_thu_muc_goi(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    let cua_so = app.get_webview_window("main");
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut hop = rfd::FileDialog::new().set_title("Chọn thư mục chứa gói bản đồ");
+        if let Some(w) = cua_so.as_ref() {
+            hop = hop.set_parent(w);
+        }
+        hop.pick_folder().map(|d| d.display().to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// Các gói .gpmbrung trong thư mục: (tên, cỡ, thời điểm sửa). Ổ Drive có thể chậm nên chạy ở luồng riêng.
+#[tauri::command]
+async fn liet_ke_goi(thu_muc: String) -> Result<Vec<(String, u64, u64)>, String> {
+    tauri::async_runtime::spawn_blocking(move || Ok(liet_ke_goi_trong(&PathBuf::from(thu_muc))?.into_iter().map(|t| (t.ten, t.co, t.sua)).collect())).await.map_err(|e| e.to_string())?
+}
+
+/// Đọc một đoạn của gói .gpmbrung (không đọc loại tệp khác, không ra ngoài thư mục).
+#[tauri::command]
+async fn doc_doan_goi(thu_muc: String, ten: String, tu: u64, dai: u64) -> Result<Response, String> {
+    let b = tauri::async_runtime::spawn_blocking(move || doc_doan_goi_trong(&PathBuf::from(thu_muc), &ten, tu, dai)).await.map_err(|e| e.to_string())??;
+    Ok(Response::new(b))
+}
+
+/// Tệp đang ghi dần (sao lưu): tệp tạm, nơi đích đã chọn. Chỉ một tệp mỗi lúc.
+#[derive(Default)]
+struct TepGhiDan(std::sync::Mutex<Option<(fs::File, PathBuf, PathBuf)>>);
+
+/// Hộp thoại "Lưu thành" cho tệp lớn; mở tệp tạm cạnh nơi đích để ghi dần bằng `ghi_tiep`.
+#[tauri::command]
+async fn mo_tep_ghi_dan(app: tauri::AppHandle, ten: String, loai: String) -> Result<Option<String>, String> {
+    let ten = ten_tep_an_toan(&ten);
+    let duoi = cong_cu::duoi(&ten);
+    let dau = app.path().document_dir().ok();
+    let cua_so = app.get_webview_window("main");
+    let chon = tauri::async_runtime::spawn_blocking(move || {
+        let mut hop = rfd::FileDialog::new().set_title("Chọn nơi lưu tệp").set_file_name(ten).add_filter(loai, &[duoi]);
+        if let Some(w) = cua_so.as_ref() {
+            hop = hop.set_parent(w);
+        }
+        if let Some(d) = dau {
+            hop = hop.set_directory(d);
+        }
+        hop.save_file()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    let Some(dich) = chon else { return Ok(None) };
+    let tam = dich.with_extension("bvtd-tam");
+    let f = fs::File::create(&tam).map_err(|e| format!("Không ghi được {}: {e}", tam.display()))?;
+    *app.state::<TepGhiDan>().0.lock().map_err(|e| e.to_string())? = Some((f, tam, dich.clone()));
+    Ok(Some(dich.display().to_string()))
+}
+
+#[tauri::command]
+async fn ghi_tiep(tep: tauri::State<'_, TepGhiDan>, request: Request<'_>) -> Result<(), String> {
+    use std::io::Write;
+    let b = than(&request)?;
+    let mut g = tep.0.lock().map_err(|e| e.to_string())?;
+    let (f, tam, _) = g.as_mut().ok_or("Chưa chọn nơi lưu tệp")?;
+    f.write_all(&b).map_err(|e| format!("Không ghi được {}: {e}", tam.display()))
+}
+
+/// `giu`: ghi xong, đổi tên tệp tạm thành tệp đích; không thì bỏ tệp tạm (tệp đích cũ còn nguyên).
+#[tauri::command]
+async fn dong_tep_ghi_dan(tep: tauri::State<'_, TepGhiDan>, giu: bool) -> Result<(), String> {
+    let Some((f, tam, dich)) = tep.0.lock().map_err(|e| e.to_string())?.take() else { return Ok(()) };
+    let dong = f.sync_all();
+    drop(f);
+    if !giu {
+        let _ = fs::remove_file(&tam);
+        return Ok(());
+    }
+    dong.map_err(|e| format!("Không ghi được {}: {e}", tam.display()))?;
+    fs::rename(&tam, &dich).map_err(|e| format!("Không ghi được {}: {e}", dich.display()))
+}
+
 /// Ghi tệp vào thư mục tạm rồi mở bằng phần mềm Windows gắn với loại tệp (vd. .kmz → Google Earth Pro).
 #[tauri::command]
 async fn mo_bang_ung_dung_mac_dinh(request: Request<'_>) -> Result<String, String> {
@@ -253,9 +334,10 @@ pub fn run() {
         .manage(cap_nhat::BanCho::default())
         .manage(ThuMucGhi::default())
         .manage(TepDaLuu::default())
+        .manage(TepGhiDan::default())
         .manage(dong_cua_so::TrangThaiDong::default())
         .on_window_event(dong_cua_so::su_kien)
-        .invoke_handler(tauri::generate_handler![luu_tep_chon_noi, ghi_lai_tep, goi_cloudflare_ai, mo_bang_ung_dung_mac_dinh, mo_tep_da_luu, chuyen_dwg, chon_thu_muc_ghi, ghi_vao_thu_muc, cap_nhat::cap_nhat_kiem_tra, cap_nhat::cap_nhat_cai_dat, dong_cua_so::dat_chua_luu, dong_cua_so::da_nhan_hoi_dong, dong_cua_so::dong_phan_mem])
+        .invoke_handler(tauri::generate_handler![luu_tep_chon_noi, ghi_lai_tep, goi_cloudflare_ai, mo_bang_ung_dung_mac_dinh, mo_tep_da_luu, chuyen_dwg, chon_thu_muc_ghi, ghi_vao_thu_muc, chon_thu_muc_goi, liet_ke_goi, doc_doan_goi, mo_tep_ghi_dan, ghi_tiep, dong_tep_ghi_dan, cap_nhat::cap_nhat_kiem_tra, cap_nhat::cap_nhat_cai_dat, dong_cua_so::dat_chua_luu, dong_cua_so::da_nhan_hoi_dong, dong_cua_so::dong_phan_mem])
         .run(tauri::generate_context!())
         .expect("Không khởi động được ứng dụng");
 }

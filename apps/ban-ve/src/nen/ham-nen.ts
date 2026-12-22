@@ -14,6 +14,8 @@ import { duongThanhVung, tachPhan, xuLyKhongGian, type TuyChonXuLy } from "../lo
 import { chuoiProj, laHeDiaLy } from "../loi/he-toa-do";
 import { dienTichDoiTuong, type DoiTuong, type LopDuLieu } from "../loi/kieu";
 import { chieuPhang } from "./chieu";
+import type { PhieuVao } from "./phieu-nen";
+import type { DuAnDanhMuc } from "../loi/danh-muc";
 import type { ChonNguon, RanhVao, RanhXa } from "./hien-trang-nen";
 import type { KetQuaBienDong, KetQuaHienTrang, KetQuaNguon } from "../loi/phan-tich/hien-trang";
 import type { ThongTinHT } from "../loi/xuat/bao-cao-hien-trang";
@@ -72,6 +74,22 @@ export const HAM = {
   async hienTrang(ranh: RanhVao[], heRanh: HeToaDo, he: HeToaDo, chon: ChonNguon[], ranhXa: RanhXa[]) {
     const [{ tinhHienTrang }, k] = await Promise.all([import("./hien-trang-nen"), import("../giao-dien/kho-rung")]);
     return tinhHienTrang(ranh, heRanh, he, chon, ranhXa, { cacGoi: k.docCacGoiRung, xa: k.docXaRung });
+  },
+  /** Phiếu kiểm tra nhanh một vị trí. */
+  async phieu(v: PhieuVao, ranhXa: RanhXa[], dm: DuAnDanhMuc[]) {
+    const [{ tinhPhieu }, k] = await Promise.all([import("./phieu-nen"), import("../giao-dien/kho-rung")]);
+    return tinhPhieu(v, ranhXa, dm, { cacGoi: k.docCacGoiRung, xa: k.docXaRung });
+  },
+  async soLieuRanh(ds: DoiTuong[], he: HeToaDo, heTinh: HeToaDo) {
+    return (await import("./phieu-nen")).soLieuRanh(ds, he, heTinh);
+  },
+  async doiChieuDanhMuc(ds: DoiTuong[], he: HeToaDo, heTinh: HeToaDo, dm: DuAnDanhMuc[]) {
+    return (await import("./phieu-nen")).doiChieuDanhMuc(ds, he, heTinh, dm);
+  },
+  /** Mọi mỏ khoáng sản trong các gói đã nạp. */
+  async danhSachMo() {
+    const [{ danhSachMo }, k] = await Promise.all([import("./mo-nen"), import("../giao-dien/kho-rung")]);
+    return danhSachMo({ cacGoi: k.docCacGoiRung, xa: k.docXaRung });
   },
   async hienTrangExcel(kq: KetQuaHienTrang, tt: ThongTinHT) {
     return (await import("../loi/xuat/bao-cao-hien-trang")).xuatHienTrangExcel(kq, tt);

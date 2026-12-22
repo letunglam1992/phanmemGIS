@@ -1,6 +1,6 @@
 # Kiểm thử
 
-## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 192 kiểm thử (+5 tệp mẫu AutoCAD khi đặt `BVTD_DWG_MAU`)
+## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 219 kiểm thử (+5 tệp mẫu AutoCAD khi đặt `BVTD_DWG_MAU`)
 | Tệp | Nội dung |
 |---|---|
 | he-toa-do.test.ts | VN-2000 ↔ WGS-84 (7 tham số QĐ 05/2007), UTM, khứ hồi, chuỗi PROJ |
@@ -87,6 +87,12 @@ Tệp xuất ghi `TILEMODE = 0` nên VinaCAD, MicroStation mở vào trang Layou
 
 ## Gói mỏ khoáng sản (22/12/2026)
 484 mỏ (315 vùng, 169 điểm), 71 xã. Đối chiếu bằng shapely: tọa độ lệch ≤ 0,5 mm, thuộc tính và gán xã không lệch. Báo cáo hiện trạng trên ranh thử 16 km²: 121.758,8 m² và 6 điểm, trùng shapely. Giao diện: nạp gói, bật xã, bật cả tỉnh, xuất Word/Excel (Chromium, không lỗi trang).
+
+## Báo cáo mẫu Sở, tra cứu nhanh, sao lưu, tự nạp gói (22/12/2026)
+- Phiếu vị trí: ranh 89,25 ha tại phường Chiềng Sinh, đối chiếu shapely trên gói mỏ, 3 loại rừng, HTR 2025 thật: khoảng cách trùng đến mm, diện tích từng loại trùng đến 0,1 m². Thời gian khoảng 4 giây với 3 gói; ranh thử 1.600 ha với 5 gói khoảng 40 giây.
+- Báo cáo Word theo mẫu Sở: dựng PDF bằng LibreOffice, so trang đầu với báo cáo mẫu người dùng gửi. Chưa mở bằng Microsoft Word.
+- Sao lưu và khôi phục sang trình duyệt trống: gói rừng thật 227 MB khoảng 8 giây; tài khoản, dự án, danh mục về đủ.
+- Tự nạp gói: Playwright với vỏ Tauri giả lập đọc đĩa thật (gói mới, gói đã có, tệp đồng bộ dở, thư mục không có, gói mới hơn khi mở lại, gói đã xóa). Lệnh Rust có kiểm thử đơn vị. **Chưa chạy trên Windows với ổ Google Drive thật.**
 
 ## Chưa kiểm thử được
 MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong môi trường xây dựng); nền ảnh vệ tinh, Esri Wayback, Gemini, Cloudflare, Apps Script (môi trường chặn — đã giả lập); bản cài Windows chạy thật (CSP với Cesium/gdal3.js) — kiểm khi cài bộ cài từ CI.

@@ -1,8 +1,10 @@
-/** Báo cáo hiện trạng dự án ra Excel và Word. Bố cục trung tính (chưa có mẫu của Sở), chỉ nêu số liệu đo và nguồn. */
+/** Báo cáo hiện trạng dự án ra Excel và Word (theo mẫu báo cáo của Sở hoặc bố cục gọn), chỉ nêu số liệu đo và nguồn. */
 import ExcelJS from "exceljs";
 import type { KetQuaBienDong, KetQuaHienTrang, KetQuaNguon } from "../phan-tich/hien-trang";
 import { tenHe, type HeToaDo } from "../he-toa-do";
 import { ghiDocx, type Khoi } from "./docx";
+import { tenCacCot } from "../ten-cot";
+import { khoiDau, khoiKy, type MauBaoCao, MAU_GOC } from "./mau-so";
 
 export interface ThongTinHT { he: HeToaDo; nguonRanh: string; luc: Date }
 const VIEN: Partial<ExcelJS.Borders> = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
@@ -216,7 +218,7 @@ export async function xuatHienTrangExcel(kq: KetQuaHienTrang, tt: ThongTinHT): P
   for (const n of kq.nguon) {
     if (!n.lo.length) continue;
     const w = trang(`Lô ${n.ten}`);
-    dauBang(w, 1, ["STT", "Lô / nhãn", "Loại", "Xã, phường", "Diện tích trong ranh (m²)", "Diện tích cả lô (m²)", "Tỷ lệ lô nằm trong ranh", ...n.cot]);
+    dauBang(w, 1, ["STT", "Lô / nhãn", "Loại", "Xã, phường", "Diện tích trong ranh (m²)", "Diện tích cả lô (m²)", "Tỷ lệ lô nằm trong ranh", ...tenCacCot(n.cot)]);
     n.lo.forEach((l, i) => {
       const r = i + 2;
       w.getRow(r).values = [i + 1, l.nhan, l.nhom, l.xa, l.trong, l.ca, { formula: `IF(F${r}>0,E${r}/F${r},0)`, result: l.ca ? l.trong / l.ca : 0 }, ...n.cot.map((c) => l.thuocTinh[c] ?? null)];
@@ -230,8 +232,41 @@ export async function xuatHienTrangExcel(kq: KetQuaHienTrang, tt: ThongTinHT): P
   return new Uint8Array(await wb.xlsx.writeBuffer());
 }
 
-export function xuatHienTrangWord(kq: KetQuaHienTrang, tt: ThongTinHT, anh: { ma: string; png: Uint8Array; tyLeCao: number }[]): Uint8Array {
-  const k: Khoi[] = [
+const TOI_DA_KHU = 50;
+/** Bản đồ có mã và tên từng khu (mỏ khoáng sản): kê từng khu. */
+function bangKhu(n: KetQuaNguon): Khoi[] {
+  if (!n.lo.length || !n.cot.includes("MA") || !n.cot.includes("TEN")) return [];
+  return [
+    { loai: "doan", chu: "Các khu vực, điểm nằm trong ranh:", giuVoiSau: true },
+    {
+      loai: "bang", cot: [12, 21, 56, 29, 21, 21], dau: ["STT", "Mã", "Tên", "Loại", "Trong ranh (ha)", "Cả khu (ha)"],
+      dong: n.lo.slice(0, TOI_DA_KHU).map((l, i) => [String(i + 1), String(l.thuocTinh.MA ?? ""), String(l.thuocTinh.TEN ?? l.nhan), l.nhom.replace(/ \(điểm, không có ranh\)$/, ""), l.ca ? { chu: ha(l.trong), phai: true } : "điểm", l.ca ? { chu: ha(l.ca), phai: true } : "chưa có ranh"]),
+    },
+    ...(n.lo.length > TOI_DA_KHU ? [{ loai: "doan", chu: `Bảng trên ghi ${TOI_DA_KHU}/${n.lo.length} khu vực; danh sách đủ ở bản Excel.` } as Khoi] : []),
+  ];
+}
+
+/** Bản đồ vị trí trong xã (mã ảnh `VI_TRI`) và bản đồ từng nguồn (mã ảnh = mã nguồn). */
+export const VI_TRI = "@vi-tri";
+export function xuatHienTrangWord(kq: KetQuaHienTrang, tt: ThongTinHT, anh: { ma: string; png: Uint8Array; tyLeCao: number }[], mau: MauBaoCao | null = null): Uint8Array {
+  let soHinh = 0;
+  const hinh = (ma: string, moTa: string, cao0: number): Khoi[] => {
+    const a = anh.find((x) => x.ma === ma);
+    if (!a) return [];
+    const cao = Math.min(160 * a.tyLeCao, cao0);
+    return [{ loai: "anh", png: a.png, rongMm: cao / a.tyLeCao, caoMm: cao, moTa }, { loai: "doan", chu: `Hình ${++soHinh}. ${moTa}`, nghieng: true, giua: true, co: 12 }];
+  };
+  const xaChu = kq.xa.map((x) => x.ten.replace(/^(Phường|Xã|Thị trấn) /, (t) => t.toLowerCase())).join(", ");
+  // tên cơ quan khác mẫu gốc thì dùng đúng chữ người dùng đã nhập
+  const coQuan = !mau || mau.coQuan === MAU_GOC.coQuan ? "Sở Nông nghiệp và Môi trường" : mau.coQuan.split("\n").map((x) => x.trim()).filter(Boolean).join(" ");
+  const k: Khoi[] = mau ? [
+    ...khoiDau(mau, mau.trichYeu.trim() || `Hiện trạng khu vực ${kq.ten}`, tt.luc),
+    ...(mau.canCu.trim() ? [{ loai: "doan", chu: `Thực hiện ${mau.canCu.trim().replace(/[.;,]+$/, "")}.` } as Khoi] : []),
+    { loai: "doan", chu: `Căn cứ chức năng, nhiệm vụ được giao và kết quả đối chiếu trên bản đồ, ${coQuan} báo cáo hiện trạng khu vực ${kq.ten}${xaChu ? ` tại ${xaChu}` : ""} như sau:` },
+    { loai: "doan", chu: "1. Vị trí, ranh giới và diện tích", de: 1, dam: true },
+    { loai: "doan", chu: `Ranh giới lấy từ ${tt.nguonRanh}; gồm ${kq.soVung} vùng; hệ tọa độ tính toán ${tenHe(tt.he)}.` },
+    { loai: "doan", chu: `Tổng diện tích theo ranh giới: ${m2(kq.dienTich)} m² (${ha(kq.dienTich)} ha).` },
+  ] : [
     { loai: "doan", chu: "BÁO CÁO HIỆN TRẠNG KHU VỰC DỰ ÁN", dam: true, giua: true, co: 14 },
     { loai: "doan", chu: kq.ten, dam: true, giua: true, co: 14 },
     { loai: "doan", chu: `Lập ngày ${tt.luc.toLocaleDateString("vi-VN")}`, nghieng: true, giua: true },
@@ -244,13 +279,17 @@ export function xuatHienTrangWord(kq: KetQuaHienTrang, tt: ThongTinHT, anh: { ma
       { loai: "doan", chu: "Diện tích theo xã, phường:", giuVoiSau: true },
       { loai: "bang", cot: [12, 73, 37, 38], dau: ["STT", "Xã, phường", "Diện tích (ha)", "Tỷ lệ"], dong: [...kq.xa.map((x) => ({ t: x.ten, v: x.dienTich })), ...(kq.ngoaiXa > 1 ? [{ t: "Ngoài ranh giới 75 xã, phường", v: kq.ngoaiXa }] : [])].map((x, i) => [{ chu: String(i + 1) }, x.t, { chu: ha(x.v), phai: true }, { chu: pt(x.v, kq.dienTich), phai: true }]) },
     );
+  k.push(...hinh(VI_TRI, `Vị trí khu vực ${kq.ten} (màu đỏ)${xaChu ? ` trong địa giới ${xaChu}` : ""}`, mau ? 95 : 130));
   kq.nguon.forEach((n, i) => {
-    k.push({ loai: "doan", chu: `${i + 2}. ${n.ten}`, de: 1 });
+    k.push({ loai: "doan", chu: `${i + 2}. ${n.ten}`, de: 1, dam: true });
     if (!n.nhom.length) k.push({ loai: "doan", chu: "Bản đồ này không có dữ liệu trong ranh khu vực." });
-    else {
+    else if (n.nhom.every((x) => x.dienTich === 0) && n.lo.every((x) => !x.ca)) {
+      // chỉ có điểm (mỏ chưa có ranh): không có diện tích để lập bảng
+      k.push({ loai: "bang", cot: [8, 122, 30], dau: ["", "Loại", "Số điểm"], dong: n.nhom.map((x) => [{ chu: "", nen: x.mau === "none" ? "#FFFFFF" : x.mau }, x.nhan, { chu: f(x.soLo, 0), phai: true }]) }, ...bangKhu(n));
+    } else {
       const cong = n.nhom.reduce((s, x) => s + x.dienTich, 0) + (n.khong > 0.05 ? n.khong : 0);
       k.push({
-        loai: "bang", cot: [8, 74, 16, 32, 30], dau: ["", "Loại", "Số lô", "Diện tích (ha)", "Tỷ lệ"],
+        loai: "bang", cot: [8, 74, 16, 32, 30], dau: ["", "Loại", n.cot.includes("MA") ? "Số khu" : "Số lô", "Diện tích (ha)", "Tỷ lệ"],
         dong: [...n.nhom.map((x) => [{ chu: "", nen: x.mau === "none" ? "#FFFFFF" : x.mau }, x.nhan, { chu: f(x.soLo, 0), phai: true }, { chu: ha(x.dienTich), phai: true }, { chu: pt(x.dienTich, kq.dienTich), phai: true }]), ...(n.khong > 0.05 ? [["", "Không có dữ liệu trên bản đồ này", "", { chu: ha(n.khong), phai: true }, { chu: pt(n.khong, kq.dienTich), phai: true }]] : [])],
         cuoi: ["", "Cộng", "", { chu: ha(cong), phai: true }, { chu: pt(cong, kq.dienTich), phai: true }],
       });
@@ -260,14 +299,14 @@ export function xuatHienTrangWord(kq: KetQuaHienTrang, tt: ThongTinHT, anh: { ma
           { loai: "bang", cot: [46, 84, 30], dau: ["Xã, phường", "Loại", "Diện tích (ha)"], dong: kq.xa.flatMap((x) => n.nhom.filter((g) => (g.theoXa[x.ten] ?? 0) > 0.5).map((g) => [x.ten, g.nhan, { chu: ha(g.theoXa[x.ten]!), phai: true }])) },
         );
       if (ghiChuNguon(n)) k.push({ loai: "doan", chu: ghiChuNguon(n) });
-      const a = anh.find((x) => x.ma === n.ma);
-      if (a) {
-        const cao = Math.min(160 * a.tyLeCao, 190);
-        k.push({ loai: "anh", png: a.png, rongMm: cao / a.tyLeCao, caoMm: cao, moTa: n.ten }, { loai: "doan", chu: `Hình ${anh.indexOf(a) + 1}. ${n.ten} trong ranh khu vực (đường đỏ là ranh; màu theo bảng trên)`, nghieng: true, giua: true, co: 12 });
-      }
+      k.push(...bangKhu(n), ...hinh(n.ma, `${n.ten} trong ranh khu vực (đường đỏ là ranh; màu theo bảng trên)`, 190));
     }
-    k.push({ loai: "doan", chu: `Nguồn: ${n.moTa}`, nghieng: true, co: 11 });
+    k.push({ loai: "doan", chu: `Nguồn: ${n.moTa}`, nghieng: true, co: mau ? 12 : 11 });
   });
-  k.push({ loai: "doan", chu: `${kq.nguon.length + 2}. Cách tính và lưu ý`, de: 1 }, ...luuY(kq, tt).map((s): Khoi => ({ loai: "doan", chu: `- ${s}` })));
-  return ghiDocx(k, { tieuDe: `Báo cáo hiện trạng — ${kq.ten}`, taoLuc: tt.luc });
+  k.push({ loai: "doan", chu: `${kq.nguon.length + 2}. Cách tính và lưu ý`, de: 1, dam: true }, ...luuY(kq, tt).map((s): Khoi => ({ loai: "doan", chu: `- ${s}` })));
+  if (mau) {
+    const noi = mau.noiDeNghi.trim();
+    k.push({ loai: "doan", chu: `Trên đây là báo cáo hiện trạng khu vực ${kq.ten}${noi ? `. Đề nghị ${noi} xem xét, tổng hợp` : ` của ${coQuan}`}./.` }, ...khoiKy(mau));
+  }
+  return ghiDocx(k, { tieuDe: `Báo cáo hiện trạng — ${kq.ten}`, taoLuc: tt.luc, hanhChinh: !!mau });
 }

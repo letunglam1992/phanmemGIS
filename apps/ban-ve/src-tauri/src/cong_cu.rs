@@ -80,6 +80,60 @@ pub fn tim_oda(bien_moi_truong: Option<String>, goc_cai_dat: &[PathBuf]) -> Opti
 
 pub const HUONG_DAN_ODA: &str = "Chưa tìm thấy ODA File Converter. DWG là định dạng đóng của Autodesk; phần mềm dùng ODA File Converter (miễn phí, của Open Design Alliance) để chuyển DWG ↔ DXF ngay trên máy. Cài từ trang opendesign.com (mục ODA File Converter) vào thư mục mặc định, hoặc đặt biến môi trường ODA_FILE_CONVERTER trỏ tới ODAFileConverter.exe, rồi thử lại. Có thể thay bằng cách lưu bản vẽ thành DXF trong AutoCAD.";
 
+/// Gói bản đồ trong thư mục tự nạp: chỉ tệp `.gpmbrung` nằm ngay trong thư mục (không vào thư mục con).
+#[derive(Debug, Clone, PartialEq)]
+pub struct TepGoi {
+    pub ten: String,
+    pub co: u64,
+    /// thời điểm sửa cuối (mili giây từ 1970)
+    pub sua: u64,
+}
+
+pub fn la_tep_goi(ten: &str) -> bool {
+    duoi(ten) == "gpmbrung" && ten_tep_an_toan(ten) == ten
+}
+
+pub fn liet_ke_goi_trong(thu_muc: &Path) -> Result<Vec<TepGoi>, String> {
+    if !thu_muc.is_absolute() {
+        return Err(format!("Đường dẫn thư mục phải đầy đủ, ví dụ J:\\My Drive\\…: {}", thu_muc.display()));
+    }
+    let mut ds: Vec<TepGoi> = std::fs::read_dir(thu_muc)
+        .map_err(|e| format!("Không mở được thư mục {}: {e}", thu_muc.display()))?
+        .filter_map(|t| t.ok())
+        .filter_map(|t| {
+            let ten = t.file_name().to_string_lossy().to_string();
+            let m = std::fs::metadata(t.path()).ok()?;
+            if !m.is_file() || !la_tep_goi(&ten) {
+                return None;
+            }
+            let sua = m.modified().ok().and_then(|x| x.duration_since(std::time::UNIX_EPOCH).ok()).map(|x| x.as_millis() as u64).unwrap_or(0);
+            Some(TepGoi { ten, co: m.len(), sua })
+        })
+        .collect();
+    ds.sort_by(|a, b| a.ten.cmp(&b.ten));
+    Ok(ds)
+}
+
+/// Mỗi lần đọc tối đa 64 MB.
+pub const DOAN_TOI_DA: u64 = 64 * 1024 * 1024;
+
+pub fn doc_doan_goi_trong(thu_muc: &Path, ten: &str, tu: u64, dai: u64) -> Result<Vec<u8>, String> {
+    use std::io::{Read, Seek, SeekFrom};
+    if !thu_muc.is_absolute() || !la_tep_goi(ten) {
+        return Err(format!("Không đọc tệp này: {ten}"));
+    }
+    if dai > DOAN_TOI_DA {
+        return Err("Đoạn đọc quá lớn".into());
+    }
+    let p = thu_muc.join(ten);
+    let loi = |e: std::io::Error| format!("Không đọc được {}: {e}", p.display());
+    let mut f = std::fs::File::open(&p).map_err(loi)?;
+    f.seek(SeekFrom::Start(tu)).map_err(loi)?;
+    let mut b = Vec::with_capacity(dai as usize);
+    f.take(dai).read_to_end(&mut b).map_err(loi)?;
+    Ok(b)
+}
+
 #[cfg(test)]
 mod kiem_thu {
     use super::*;
@@ -124,5 +178,24 @@ mod kiem_thu {
         assert!(p.to_string_lossy().contains("26.1.0"));
         assert!(tim_oda(None, &[goc.join("khong-co")]).is_none());
         std::fs::remove_dir_all(goc).unwrap();
+    }
+
+    #[test]
+    fn thu_muc_goi() {
+        let d = std::env::temp_dir().join(format!("goi-thu-{}", std::process::id()));
+        std::fs::create_dir_all(d.join("con.gpmbrung")).unwrap();
+        std::fs::write(d.join("mỏ đá.gpmbrung"), b"0123456789").unwrap();
+        std::fs::write(d.join("bi-mat.txt"), b"x").unwrap();
+        let ds = liet_ke_goi_trong(&d).unwrap();
+        assert_eq!(ds.iter().map(|t| (t.ten.as_str(), t.co)).collect::<Vec<_>>(), vec![("mỏ đá.gpmbrung", 10)]);
+        assert!(ds[0].sua > 0);
+        assert_eq!(doc_doan_goi_trong(&d, "mỏ đá.gpmbrung", 3, 4).unwrap(), b"3456");
+        assert_eq!(doc_doan_goi_trong(&d, "mỏ đá.gpmbrung", 8, 40).unwrap(), b"89");
+        assert!(doc_doan_goi_trong(&d, "bi-mat.txt", 0, 1).is_err());
+        assert!(doc_doan_goi_trong(&d, "../x.gpmbrung", 0, 1).is_err());
+        assert!(doc_doan_goi_trong(&d, "mỏ đá.gpmbrung", 0, DOAN_TOI_DA + 1).is_err());
+        assert!(liet_ke_goi_trong(Path::new("tuong-doi")).is_err());
+        assert!(liet_ke_goi_trong(&d.join("khong-co")).is_err());
+        std::fs::remove_dir_all(&d).unwrap();
     }
 }

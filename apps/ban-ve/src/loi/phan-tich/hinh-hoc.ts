@@ -16,6 +16,7 @@ import UnaryUnionOp from "jsts/org/locationtech/jts/operation/union/UnaryUnionOp
 import Polygonizer from "jsts/org/locationtech/jts/operation/polygonize/Polygonizer.js";
 import InteriorPointArea from "jsts/org/locationtech/jts/algorithm/InteriorPointArea.js";
 import RelateOp from "jsts/org/locationtech/jts/operation/relate/RelateOp.js";
+import DistanceOp from "jsts/org/locationtech/jts/operation/distance/DistanceOp.js";
 import IsValidOp from "jsts/org/locationtech/jts/operation/valid/IsValidOp.js";
 import { cacPhanVung, vanhCua, type DoiTuong, type ToaDo } from "../kieu";
 
@@ -67,6 +68,8 @@ function phep(a: Hinh, b: Hinh, op: number): Hinh {
 /** Điểm nằm trong hoặc trên biên vùng. */
 export const diemThuocVung = ([x, y]: ToaDo, g: Hinh): boolean => (RelateOp as unknown as { intersects(a: unknown, b: unknown): boolean }).intersects(g, gf.createPoint(new Coordinate(x, y)));
 export const giaoHinh = (a: Hinh, b: Hinh) => phep(a, b, OverlayOp.INTERSECTION as number);
+/** Khoảng cách ngắn nhất giữa hai hình; 0 khi chạm hoặc chồng nhau. */
+export const khoangCachHinh = (a: Hinh, b: Hinh): number => (DistanceOp as unknown as { distance(a: Hinh, b: Hinh): number }).distance(a, b);
 export const truHinh = (a: Hinh, b: Hinh) => phep(a, b, OverlayOp.DIFFERENCE as number);
 export const demHinh = (g: Hinh, d: number) => (BufferOp.bufferOp as unknown as (g: Hinh, d: number) => Hinh)(g, d);
 
@@ -197,4 +200,10 @@ export function diemTrongVung(ngoai: ToaDo[], lo: ToaDo[][], khung?: [number, nu
   } catch {
     return null;
   }
+}
+
+/** Một điểm chắc chắn nằm trong vùng (dùng làm vị trí đại diện). */
+export function diemTrong(g: Hinh): ToaDo | null {
+  const p = (InteriorPointArea.getInteriorPoint as unknown as (g: Hinh) => { x: number; y: number } | null)(g);
+  return p ? [p.x, p.y] : null;
 }

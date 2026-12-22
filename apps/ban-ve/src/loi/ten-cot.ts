@@ -1,0 +1,26 @@
+/**
+ * Tên cột dễ đọc cho màn hình và báo cáo. Chỉ ghi trường đã biết chắc nghĩa (gói mỏ khoáng sản, quy hoạch, bản đồ rừng theo bộ trường
+ * của ngành lâm nghiệp); trường lạ giữ nguyên tên. Dữ liệu và tệp GIS xuất ra luôn giữ tên trường gốc.
+ */
+const TEN: Record<string, string> = {
+  // mỏ khoáng sản
+  hinh: "Loại hình", MA: "Mã", TEN: "Tên", LOAI_KS: "Loại khoáng sản", PHU_LUC: "Phụ lục", MUC: "Mục trong phụ lục", XA_BIEU: "Xã ghi trong Biểu", XA_TOADO: "Xã theo tọa độ",
+  DT_BIEU: "Diện tích theo Biểu (ha)", DT_TINH: "Diện tích tính từ tọa độ (ha)", LECH_PT: "Chênh lệch diện tích (%)", SO_KHU: "Số khu", SO_DIEM: "Số điểm góc", TINH_TRANG: "Tình trạng", GHI_CHU: "Ghi chú", DA_SUA: "Nội dung đã sửa", CAN_KT: "Cần kiểm tra",
+  // rừng
+  nguon_stt: "Số thứ tự trong tệp gốc", tk: "Tiểu khu", TK: "Tiểu khu", khoanh: "Khoảnh", KHOANH: "Khoảnh", lo_rs: "Lô", LO: "Lô", LOCU: "Lô cũ", ddanh: "Địa danh", DIADANH: "Địa danh", dtich: "Diện tích trong bảng gốc (ha)", DTICH: "Diện tích trong bảng gốc (ha)",
+  LDLR: "Trạng thái rừng, đất (ký hiệu)", LDLR_23: "Trạng thái rừng, đất 2023 (ký hiệu)", MALDLR: "Mã trạng thái rừng, đất", MALDLR_23: "Mã trạng thái rừng, đất 2023", MALR3: "Mã 3 loại rừng", MALR3_QD326: "Mã 3 loại rừng (QĐ 326)", malr3_QD3248: "Mã 3 loại rừng (QĐ 3248)",
+  nhom_3lr: "Nhóm 3 loại rừng", nhom_hien_trang: "Nhóm hiện trạng rừng", namtr: "Năm trồng", NAMTR: "Năm trồng", captuoi: "Cấp tuổi", CAPTUOI: "Cấp tuổi", NGGOCR: "Nguồn gốc rừng (mã)", NGGOCRT: "Nguồn gốc rừng trồng (mã)", MDSD: "Mục đích sử dụng", MAMDSD: "Mã mục đích sử dụng", THUAD: "Số thửa", TOBANDO: "Số tờ bản đồ",
+  xa: "Xã", XA: "Xã", MAXA: "Mã xã", huyen: "Huyện (cũ)", HUYEN: "Địa bàn quản lý", TT: "Số thứ tự",
+  // quy hoạch
+  ten_level: "Lớp trong bản vẽ", level: "Số lớp (level)", mau: "Màu trong bản vẽ", mau_dgn: "Số màu DGN", nhan: "Ký hiệu trên bản vẽ", loai_dat: "Loại đất", giai_doan: "Giai đoạn", nhom: "Nhóm", dien_tich_ha: "Diện tích cả vùng (ha)", so_xa: "Số xã có vùng này", ty_le_trong_xa: "Phần nằm trong xã (%)",
+  // phần mềm tự ghi
+  loai: "Loại", dien_tich_m2: "Diện tích (m²)", chu_vi_m: "Chu vi (m)", bien_dong: "Biến động", loai_truoc: "Loại trước", loai_sau: "Loại sau", ten: "Tên", stt: "Số thứ tự", nguon: "Nguồn", tach_tu: "Tách từ",
+  chu_dau_tu: "Chủ đầu tư", tinh_trang: "Tình trạng", dien_tich_ho_so_ha: "Diện tích theo hồ sơ (ha)", ghi_chu: "Ghi chú",
+};
+export const tenCot = (c: string): string => (Object.hasOwn(TEN, c) ? TEN[c]! : c);
+/** Tiêu đề cho cả bảng: hai trường cùng tên hiển thị thì ghi kèm tên gốc để không lẫn. */
+export function tenCacCot(ds: string[]): string[] {
+  const t = ds.map(tenCot), dem = new Map<string, number>();
+  for (const x of t) dem.set(x, (dem.get(x) ?? 0) + 1);
+  return t.map((x, i) => (dem.get(x)! > 1 ? `${x} [${ds[i]}]` : x));
+}

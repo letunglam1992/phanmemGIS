@@ -43,6 +43,10 @@ npm -w @gpmb/ban-ve run mau
 - Các gói từ bản vẽ, shapefile: `NODE_OPTIONS="--max-old-space-size=12000"`; tọa độ gốc là số thực → lưới 1 mm, sai số ≤ 0,5 mm, kiểm lại từng điểm.
 - **Không đưa gói hay dữ liệu rừng thật vào kho.**
 
+- Đọc, ghi ZIP theo đoạn: `src/loi/zip-doan.ts` (không ZIP64, dưới 4 GB). Tự nạp gói: `src/giao-dien/tu-nap-goi.ts` + lệnh Rust `liet_ke_goi`, `doc_doan_goi` (chỉ đuôi `.gpmbrung`, chỉ đọc). `ghiGoiTheoXa` ghi khóa tạm `tam:` rồi mới thay gói cũ trong một giao dịch.
+- Sao lưu `.gisluu`: `src/giao-dien/sao-luu.ts`. Thêm khóa cài đặt mới (localStorage) thì bổ sung vào `KHOA_RIENG` hoặc `KHOA_CHUNG` ở đó.
+- Tên cột hiển thị: `src/loi/ten-cot.ts`; tệp GIS xuất ra giữ tên trường gốc.
+
 ## Tài nguyên lớn
 `vite.config.ts` phục vụ/chép lúc dựng: `/cesium/`, `/gdal/` (gdal3.js ~40 MB WebAssembly), `/ocr/` (Tesseract + dữ liệu tiếng Việt), `/phong/`, `/fonts/` (thư mục `apps/ban-ve/tai-nguyen/`). Không tải gì từ Internet lúc chạy, trừ nền bản đồ.
 

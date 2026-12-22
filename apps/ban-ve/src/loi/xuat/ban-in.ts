@@ -35,6 +35,8 @@ export interface TuyChonIn {
   /** Khoảng lưới tọa độ (m); 0 = không vẽ, null = tự chọn. */
   luoi: number | null;
   nhan: boolean;
+  /** cỡ chữ nhãn khi vẽ ảnh cho Word (pt trên khổ gốc; mặc định 6,5) */
+  coNhanAnh?: number;
   chuGiai: boolean;
   khungTen: KhungTen;
 }
@@ -495,7 +497,7 @@ export function veCanvas(g: NguCanh, cb: { lop: LopIn[] }, tc: TuyChonIn, px: nu
     }
   g.globalAlpha = 1;
   g.setLineDash([]);
-  const co = Math.max(9, 6.5 * Math.sqrt(k) * pt);
+  const co = Math.max(9, (tc.coNhanAnh ?? 6.5) * Math.sqrt(k) * pt);
   g.font = `${co}px "Times New Roman", "Liberation Serif", serif`;
   g.textAlign = "center";
   g.textBaseline = "middle";

@@ -465,3 +465,14 @@ table.bang-ht th:not(:first-child), table.bang-ht td:not(:first-child) { text-al
 .bd-tu-luu { display: flex; flex-direction: column; gap: 6px; background: var(--vang-nen); border-radius: var(--bo); padding: 10px 12px; }
 .bd-tu-luu button { text-align: left; }
 @media (max-height: 760px) { .the-vao > header { padding: 14px 24px 12px; } .the-vao > header img { width: 44px; height: 44px; margin-bottom: 8px; } .the-vao form { gap: 10px; padding-block: 16px; } }
+
+.cao-vua { max-height: 46vh; overflow: auto; }
+.cao-vua table.bang td.so, .cao-vua table.bang td.so button { white-space: nowrap; }
+table.bang td.so { text-align: right; }
+.hop textarea { width: 100%; resize: vertical; }
+.hang-tra-cuu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.hang-tra-cuu button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px; font-size: 11.5px; line-height: 1.2; text-align: center; text-wrap: balance; }
+.tra-cuu { margin-bottom: 12px; }
+table.bang-phieu th:not(:first-child), table.bang-phieu td:not(:first-child) { text-align: left; }
+table.bang-phieu td:first-child { min-width: 130px; }
+[data-phieu] table.bang-phieu td:last-child { white-space: nowrap; }

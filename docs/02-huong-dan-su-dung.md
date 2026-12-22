@@ -11,6 +11,12 @@ Mở phần mềm là màn hình **Đăng nhập**; máy chưa có tài khoản 
 - Nút hình người ở góc phải: sửa họ tên, đơn vị; đổi mật khẩu; đăng xuất.
 - Dữ liệu trên máy không mã hóa: đăng nhập để tách việc của từng người, không thay cho mật khẩu Windows.
 
+### Sao lưu, chuyển máy
+Nút hình người > **Sao lưu hoặc khôi phục**. Một tệp `.gisluu` gồm tài khoản đang dùng, cài đặt, danh mục dự án, hai dự án làm gần nhất và các gói bản đồ được tích. Khóa AI chỉ đưa vào khi tích chọn. Dự án đã lưu thành tệp `.bvtd` thì chép riêng các tệp đó.
+- Máy mới: ở màn hình đăng nhập bấm **Khôi phục từ máy cũ**, chọn tệp, rồi đăng nhập bằng mật khẩu cũ.
+- Đang đăng nhập: dữ liệu được đưa vào tài khoản đang dùng, mật khẩu không đổi; danh mục dự án gộp thêm, cài đặt và dự án tự lưu bị thay (hỏi lại trước).
+- Tệp không mã hóa: cất như cất hồ sơ.
+
 ## 0b. Tạo dự án mới
 Đăng nhập xong (hoặc bấm **Mới**, Ctrl+N) hiện màn hình tạo dự án: tên, xã thực hiện (bản đồ phóng tới xã đó), đơn vị, hệ tọa độ. Cũng từ đây mở dự án đã có hoặc làm tiếp bản tự lưu.
 
@@ -91,10 +97,15 @@ Bấm dòng kết quả để tô sáng và phóng tới; lọc theo loại; xu�
 ## 6d. Hiện trạng dự án
 Nút **Hiện trạng dự án**: chọn lớp ranh (hoặc chỉ đối tượng đang chọn; đường khép kín được coi là vùng), đặt tên dự án, tích các bản đồ cần đối chiếu. Nguồn gồm các gói đã nạp ở "Bản đồ theo xã" (không cần bật từng xã; phần mềm tự đọc các xã mà ranh đi qua) và các lớp vùng khác của dự án, chọn trường để phân loại.
 Kết quả: diện tích theo xã, theo từng loại, phần không có dữ liệu, số lô. **Xuất Word** (bảng, bản đồ, nguồn dữ liệu), **Xuất Excel** (công thức, danh sách từng lô), **Đưa kết quả lên bản đồ** (lớp mới, cắt theo ranh).
-Báo cáo chỉ nêu số liệu và nguồn, không kết luận về sự phù hợp quy hoạch. Bố cục là bố cục chung, chưa theo mẫu của Sở. Bản đồ quy hoạch tỉnh nhóm theo ký hiệu chữ và màu của bản vẽ gốc; các vùng của bản đồ này chồng nhau nhiều nên cộng các dòng có thể lớn hơn diện tích ranh (báo cáo ghi rõ phần chồng).
+Báo cáo chỉ nêu số liệu và nguồn, không kết luận về sự phù hợp quy hoạch. Khi xuất Word, chọn **Theo mẫu báo cáo của Sở** (khối đầu, trích yếu, đánh số mục, nơi nhận, chữ ký; có bản đồ vị trí trong xã và bảng từng mỏ) hoặc **Bố cục gọn**. Số, ngày, tên người ký để trống thì văn bản chừa chỗ. Bản đồ quy hoạch tỉnh nhóm theo ký hiệu chữ và màu của bản vẽ gốc; các vùng của bản đồ này chồng nhau nhiều nên cộng các dòng có thể lớn hơn diện tích ranh (báo cáo ghi rõ phần chồng).
 
 **Nhiều dự án một lúc**: chọn "Mỗi đối tượng trong lớp là một dự án" (lấy tên theo cột) hoặc "Mỗi lớp ranh là một dự án" → một bảng tổng hợp cho mỗi bản đồ, xuất một tệp Excel. Ranh nào không tính được thì ghi rõ lý do, các ranh khác vẫn có kết quả. Bấm "Xem riêng" để mở báo cáo từng dự án.
 **Biến động giữa hai bản đồ** (cuối kết quả từng dự án): chọn bản đồ trước, bản đồ sau → bảng chuyển đổi (ha) giữa các loại, xuất Excel, đưa các khoảnh thay đổi lên bản đồ. Khác loại có thể do hai bản đồ phân loại hoặc vẽ ranh lô khác nhau, không phải lúc nào cũng là thay đổi thật.
+
+## 6e. Tra cứu nhanh (đầu bảng bên trái)
+**Kiểm tra vị trí**: dán tọa độ (một điểm hoặc cả ranh) hay lấy từ lớp trên bản đồ. Kết quả một trang: diện tích, xã, loại rừng, quy hoạch, từng khu mỏ, dự án trong danh mục và khoảng cách gần nhất trong bán kính 1–20 km. Ô "Khoảng cách cần xét" do người dùng nhập kèm căn cứ, để trống được; phần mềm không tự đặt mức. Xuất được ra Word. Bản vẽ quy hoạch tỉnh chỉ xét chỗ nằm trong, không tính khoảng cách.
+**Danh mục dự án**: bấm "Thêm từ lớp ranh", cả lớp là một dự án hoặc mỗi đối tượng một dự án (lấy tên, chủ đầu tư, tình trạng, diện tích hồ sơ theo cột). Sửa thông tin, hiện lên bản đồ, kiểm tra chồng lấn giữa các dự án, xuất Excel. Sau đó, mỗi ranh mới đưa vào dự án được đối chiếu ngay với danh mục; có chồng lấn thì hiện dòng báo ở trên bản đồ. Danh mục lưu riêng cho từng tài khoản trên máy.
+**Tìm mỏ**: tìm toàn tỉnh theo tên, mã, loại, xã (gõ không dấu được); bấm một dòng để phóng tới; xuất Excel.
 
 ## 6a. Bản đồ theo xã (nút "Bản đồ theo xã")
 Bật theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng, **hiện trạng rừng 2025**, **quy hoạch tỉnh**, ranh giới xã/phường — không cần xử lý MapInfo. Mỗi chủ đề là một gói `.gpmbrung` riêng; nạp được nhiều gói (chọn nhiều tệp một lần), nạp lại gói cùng chủ đề thì thay gói cũ. Lớp đã tích đều hiện.
@@ -102,6 +113,7 @@ Bật theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng, **hi�
 - Quy hoạch tỉnh: vùng kín của bản vẽ DGN quy hoạch tỉnh, giữ nguyên màu bản vẽ, nhãn là chữ nằm trong vùng (mã đất HNK, RSX…); phần mềm không tự diễn giải màu — đối chiếu chú dẫn. Vùng nằm qua nhiều xã có mặt ở mọi xã đó (nguyên hình), cột `ty_le_trong_xa`. Hai lớp: vùng sử dụng đất (level 48) và vùng khác (mặc định không chọn).
 - Quy hoạch sử dụng đất Khu du lịch quốc gia Mộc Châu: theo bản vẽ QH 05A, loại đất và giai đoạn (hiện trạng, quy hoạch, dài hạn) lấy từ tên lớp và chú giải của bản vẽ. Khung tên bản vẽ để trống số, ngày quyết định: đối chiếu hồ sơ được duyệt trước khi dùng. Còn thiếu khoảng 2.500 ha (1,2%) không có trong tệp đường bao, nên "Không có dữ liệu" không có nghĩa là đất không có quy hoạch.
 - Mỏ khoáng sản: khu vực mỏ có ranh và điểm mỏ (chỉ có tọa độ điểm) là hai lớp riêng, màu theo loại khoáng sản, nhãn là mã mỏ và loại. Mỏ nằm trên nhiều xã có mặt ở mọi xã đó. Bấm vào mỏ để xem tên, diện tích theo Biểu, ghi chú, nội dung cần kiểm tra lại (`CAN_KT`). Trong "Hiện trạng dự án", điểm mỏ nằm trong ranh được đếm và liệt kê, không có diện tích. Mỏ chưa có tọa độ không hiện trên bản đồ.
+**Tự nạp từ thư mục**: bấm nút này ở đầu bảng, chọn thư mục chứa các tệp `.gpmbrung`, ví dụ thư mục Google Drive trên máy (ổ `J:`, `G:`…). Mỗi lần mở, phần mềm xem thư mục; gói có ngày lập mới hơn gói trong máy thì tự nạp. Tệp phải nằm ngay trong thư mục đó. Phần mềm chỉ đọc, không sửa hay xóa gì. Gói đã xóa khỏi máy không tự nạp lại; muốn dùng lại thì chọn tệp bằng nút nạp gói.
 **Toàn bộ 75 xã, phường**: tích ô này để hiện cùng lúc bản đồ cả tỉnh theo các lớp đang tích. Lần đầu mất khoảng nửa phút đến vài phút tùy máy, lần sau nhanh hơn. Chế độ này chỉ để xem ở bản đồ 2D; muốn bấm xem từng lô, tính diện tích, xuất tệp thì tích riêng xã đó.
 
 1. Bấm "Nạp gói dữ liệu (.gpmbrung)" (đã có gói thì là nút "+ Nạp thêm gói bản đồ" ở đầu bảng) và chọn gói do người quản lý dữ liệu gửi (gói không nằm trong bộ cài; lưu trong máy, lần sau không phải nạp lại).

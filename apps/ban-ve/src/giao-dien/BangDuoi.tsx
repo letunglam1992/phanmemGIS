@@ -1,4 +1,5 @@
 /** Bảng dưới bản đồ: tọa độ (sửa được) của lớp đang chọn, thuộc tính đối tượng, kết quả kiểm tra chồng lấn, nhật ký. */
+import { tenCot } from "../loi/ten-cot";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { useMemo, useState } from "react";
 import type { DoiTuongChon } from "./BanDo2D";
@@ -204,7 +205,7 @@ function TabThuocTinh({ duAn, chon }: Props) {
         {dt !== null && <tr><th>Diện tích (phẳng)</th><td>{chuDienTich(dt)}{he !== lop.he ? ` — trên ${tenHe(he)}` : ""}</td></tr>}
         {cd !== null && <tr><th>{d.loai === "vung" ? "Chu vi" : "Chiều dài"} (phẳng)</th><td>{so(cd, 3)} m</td></tr>}
         {!he && (d.loai === "vung" || d.loai === "duong") && <tr><th>Diện tích, chiều dài</th><td>Chưa tính được: {lop.he ? "chọn Hệ làm việc phẳng (VN-2000/UTM) cho dự án" : "khai báo hệ tọa độ cho lớp"}.</td></tr>}
-        {Object.entries(d.thuocTinh).map(([k, v]) => <tr key={k}><th>{k}</th><td>{String(v)}</td></tr>)}
+        {Object.entries(d.thuocTinh).map(([k, v]) => { const m = lop.kieu.mauTheo; return <tr key={k}><th title={tenCot(k) !== k ? `Tên trường gốc: ${k}` : undefined}>{tenCot(k)}</th><td>{(m?.truong === k && m.nhan?.[String(v)]) || String(v)}</td></tr>; })}
       </tbody>
     </table>
   );

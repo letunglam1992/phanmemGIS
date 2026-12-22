@@ -12,13 +12,13 @@ import type { DuAn } from "../loi/kieu";
 /** Dự án mới với hệ làm việc mặc định đã đặt ở Cài đặt (chưa đặt thì để trống như trước). */
 export const duAnMoiTheoCaiDat = (): DuAn => ({ ...duAnMoi(), heLamViec: docCaiDat().heMacDinh });
 
-const CSDL = "ban-ve-tu-luu";
+export const CSDL = "ban-ve-tu-luu";
 const KHOA = "du-an";
 const KHOA_TRUOC = "du-an-truoc";
 
-function moCsdl(): Promise<IDBDatabase> {
+function moCsdl(ten = khoaRieng(CSDL)): Promise<IDBDatabase> {
   return new Promise((ok, loi) => {
-    const r = indexedDB.open(khoaRieng(CSDL), 1);
+    const r = indexedDB.open(ten, 1);
     r.onupgradeneeded = () => r.result.createObjectStore("tu-luu");
     r.onsuccess = () => ok(r.result);
     r.onerror = () => loi(r.error);
@@ -65,6 +65,21 @@ export async function docTuLuu(): Promise<BanTuLuu[]> {
     return kq;
   } catch {
     return [];
+  }
+}
+
+/** Đặt các bản tự lưu lấy từ tệp sao lưu (mới nhất trước) vào kho tự lưu, thay bản đang có. `ten`: kho của tài khoản khác. */
+export async function datBanTuLuu(ds: BanTuLuu[], ten = khoaRieng(CSDL)): Promise<void> {
+  const db = await moCsdl(ten);
+  try {
+    await new Promise<void>((ok, loi) => {
+      const tx = db.transaction("tu-luu", "readwrite"), k = tx.objectStore("tu-luu");
+      [KHOA, KHOA_TRUOC].forEach((khoa, i) => (ds[i] ? k.put({ duAn: ds[i]!.duAn, luc: ds[i]!.luc }, khoa) : k.delete(khoa)));
+      tx.oncomplete = () => ok();
+      tx.onerror = tx.onabort = () => loi(tx.error ?? new Error("Không ghi được dự án (có thể hết dung lượng ổ đĩa)."));
+    });
+  } finally {
+    db.close();
   }
 }
 

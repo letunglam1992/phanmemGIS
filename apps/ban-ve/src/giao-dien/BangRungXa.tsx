@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { taoLop, type DoiTuong, type LopDuLieu, type ToaDo } from "../loi/kieu";
 import { WGS84 } from "../loi/he-toa-do";
 import { chuDeCua, CHU_DE_MAC_DINH, lopCuaGoi, locLo, loSangDoiTuong, type ChiMucGoiRung, type LoRung, type MoTaLopGoi } from "../loi/rung/goi-du-lieu";
-import { docCacGoiRung, docXaRung, napGoiRung, xoaGoiRung } from "./kho-rung";
+import { docCacGoiRung, docXaRung, napGoiRung, SU_KIEN_GOI, xoaGoiRung } from "./kho-rung";
 import { taiRanh } from "./ranh-xa";
 import type { ChonToanTinh, TienDoToanTinh } from "./toan-tinh-ban-do";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
@@ -23,6 +23,8 @@ interface Props {
   onGoLop(ids: string[], moTa: string): void;
   onBao(kieu: "loi" | "thong-tin", noiDung: string): void;
   onDong(): void;
+  /** mở hộp đặt thư mục tự nạp gói */
+  onThuMuc(): void;
   /** Xã có dữ liệu của người dùng (mã → tên các lớp): đưa lên đầu danh sách. */
   xaCoDuLieu?: Map<string, string[]>;
   /** Yêu cầu bật một xã từ nơi khác (nút ở danh sách lớp): lớp của xã chèn DƯỚI lớp `duoiLop`, không dời khung nhìn. */
@@ -79,7 +81,12 @@ export function BangRungXa(p: Props) {
     docCacGoiRung()
       .then(datGoi)
       .catch(() => datGoi([]));
-  useEffect(() => void docLai(), []);
+  useEffect(() => {
+    void docLai();
+    const f = () => void docLai();
+    window.addEventListener(SU_KIEN_GOI, f);
+    return () => window.removeEventListener(SU_KIEN_GOI, f);
+  }, []);
 
   const lopCuaXa = (ma: string) => p.lop.filter((l) => l.tenTep?.startsWith(`rung-xa:${ma}:`));
   const dangBat = (ma: string) => lopCuaXa(ma).length > 0;
@@ -267,13 +274,13 @@ export function BangRungXa(p: Props) {
       {goi?.length === 0 && (
         <div className="trong">
           <p>Chưa có gói dữ liệu nào trong máy.</p>
-          {oNap("Nạp gói dữ liệu (.gpmbrung)…")}
+          <div className="hang-nut">{oNap("Nạp gói dữ liệu (.gpmbrung)…")}<button className="nho" onClick={p.onThuMuc} data-nut="thu-muc-goi">Tự nạp từ thư mục…</button></div>
           <p className="tt">Chọn được nhiều gói một lần (rừng, hiện trạng rừng 2025, quy hoạch tỉnh, mỏ khoáng sản…). Nạp một lần; lần sau mở phần mềm đã có sẵn.</p>
         </div>
       )}
       {!!goi?.length && (
         <>
-          <div className="hang-nut">{oNap("+ Nạp thêm gói bản đồ…")}</div>
+          <div className="hang-nut">{oNap("+ Nạp thêm gói bản đồ…")}<button className="nho" onClick={p.onThuMuc} title="Đặt thư mục (vd. Google Drive trên máy) để phần mềm tự nạp gói mới" data-nut="thu-muc-goi">Tự nạp từ thư mục…</button></div>
           <div className="lop-chon">
             {goi.map((g) => (
               <div key={chuDeCua(g)} className="nhom-chon">

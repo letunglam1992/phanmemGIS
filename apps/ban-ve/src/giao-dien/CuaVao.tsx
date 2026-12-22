@@ -1,6 +1,7 @@
 /** Màn hình đăng nhập, đăng ký, quên mật khẩu (tài khoản lưu trên máy). Đăng nhập xong mới dựng cửa sổ chính. */
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { BieuTuong } from "./BieuTuong";
+import { HopSaoLuu } from "./HopSaoLuu";
 import { HopGioiThieu } from "./HopGioiThieu";
 import { useCapNhat } from "./CapNhat";
 import { dangKy, dangNhap, docTaiKhoan, khoiPhucMatKhau, loiMatKhau, loiTen, moPhien, phienHienTai, type TaiKhoan } from "../loi/tai-khoan";
@@ -46,7 +47,7 @@ export function CuaVao({ children }: { children(tk: TaiKhoan, vuaVao: boolean): 
 }
 
 function ManDangNhap({ onVao }: { onVao(tk: TaiKhoan): void }) {
-  const [soTk] = useState(() => docTaiKhoan().length);
+  const [soTk, datSoTk] = useState(() => docTaiKhoan().length);
   const [man, datMan] = useState<Man>(soTk ? "dang-nhap" : "dang-ky");
   const [v, datV] = useState({ ten: "", hoTen: "", donVi: "", matKhau: "", lai: "", ma: "" });
   const [loi, datLoi] = useState<string | null>(null);
@@ -55,6 +56,7 @@ function ManDangNhap({ onVao }: { onVao(tk: TaiKhoan): void }) {
   const [cho, datCho] = useState(0);
   const [xong, datXong] = useState<{ tk: TaiKhoan; ma: string } | null>(null);
   const [gioiThieu, datGioiThieu] = useState(false);
+  const [saoLuu, datSaoLuu] = useState(false);
   const cn = useCapNhat();
   const doi = (k: keyof typeof v) => (x: string) => (datV((c) => ({ ...c, [k]: x })), datLoi(null));
   const sang = (m: Man) => (datMan(m), datLoi(null), datV((c) => ({ ...c, matKhau: "", lai: "", ma: "" })));
@@ -133,6 +135,7 @@ function ManDangNhap({ onVao }: { onVao(tk: TaiKhoan): void }) {
                 <button type="button" onClick={() => sang("dang-ky")} data-nut="sang-dang-ky">Đăng ký tài khoản</button>
                 <button type="button" onClick={() => sang("quen")} data-nut="sang-quen">Quên mật khẩu?</button>
               </> : soTk > 0 && <button type="button" onClick={() => sang("dang-nhap")} data-nut="sang-dang-nhap">Quay lại đăng nhập</button>}
+              {man !== "quen" && <button type="button" onClick={() => datSaoLuu(true)} data-nut="vao-khoi-phuc">Khôi phục từ máy cũ</button>}
             </div>
             <div className="cuc-bo"><span><BieuTuong ten="coSoDuLieu" co={18} /></span><div><b>Chế độ cục bộ</b> – Tài khoản và dữ liệu chỉ lưu trên thiết bị này{!soTk && ". Dự án tự lưu, gói bản đồ, cài đặt đang có được giữ nguyên cho tài khoản đầu tiên"}</div></div>
           </form>
@@ -142,6 +145,7 @@ function ManDangNhap({ onVao }: { onVao(tk: TaiKhoan): void }) {
           <button type="button" onClick={() => datGioiThieu(true)} data-nut="vao-gioi-thieu"><BieuTuong ten="thongTin" co={16} /> Giới thiệu</button>
         </footer>
       </main>
+      {saoLuu && <HopSaoLuu daVao={false} onDong={() => datSaoLuu(false)} onXong={(ten) => (datSaoLuu(false), datSoTk(docTaiKhoan().length), datMan("dang-nhap"), datLoi(null), datV((c) => ({ ...c, ten, matKhau: "", lai: "", ma: "" })))} />}
       {gioiThieu && <HopGioiThieu cn={cn} onDong={() => datGioiThieu(false)} />}
     </div>
   );

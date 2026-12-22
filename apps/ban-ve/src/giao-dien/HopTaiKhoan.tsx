@@ -4,7 +4,7 @@ import { Hop } from "./Hop";
 import { OChu } from "./CuaVao";
 import { doiMatKhau, suaThongTin, type TaiKhoan } from "../loi/tai-khoan";
 
-export function HopTaiKhoan({ tk, onDoi, onDangXuat, onDong }: { tk: TaiKhoan; onDoi(tk: TaiKhoan): void; onDangXuat(): void; onDong(): void }) {
+export function HopTaiKhoan({ tk, onDoi, onDangXuat, onSaoLuu, onDong }: { tk: TaiKhoan; onSaoLuu(): void; onDoi(tk: TaiKhoan): void; onDangXuat(): void; onDong(): void }) {
   const [hoTen, datHoTen] = useState(tk.hoTen);
   const [donVi, datDonVi] = useState(tk.donVi);
   const [mk, datMk] = useState({ cu: "", moi: "", lai: "" });
@@ -43,6 +43,11 @@ export function HopTaiKhoan({ tk, onDoi, onDangXuat, onDong }: { tk: TaiKhoan; o
         <OChu nhan="Mật khẩu mới" hinh="khoa" giaTri={mk.moi} onDoi={(moi) => datMk({ ...mk, moi })} matKhau goiY="Từ 8 ký tự, có cả chữ và số" ma="tk-mk-moi" tuDien="new-password" />
         <OChu nhan="Nhập lại mật khẩu mới" hinh="khoa" giaTri={mk.lai} onDoi={(lai) => datMk({ ...mk, lai })} matKhau ma="tk-mk-lai" tuDien="new-password" />
         <div><button disabled={dang || !mk.cu || !mk.moi || !mk.lai} onClick={() => void doiMk()} data-nut="tk-doi-mk">Đổi mật khẩu</button></div>
+      </fieldset>
+      <fieldset>
+        <legend>Sao lưu, chuyển máy</legend>
+        <p className="tt">Gom tài khoản, cài đặt, dự án, danh mục và gói bản đồ vào một tệp để cất hoặc đem sang máy khác.</p>
+        <div><button onClick={onSaoLuu} data-nut="sao-luu">Sao lưu hoặc khôi phục…</button></div>
       </fieldset>
       {bao && <p className={bao.loi ? "loi" : "tot"} role="status" data-bao-tk>{bao.s}</p>}
     </Hop>
