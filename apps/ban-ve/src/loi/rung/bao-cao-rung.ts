@@ -67,7 +67,7 @@ const pt = (x: number, tong: number) => (tong > 0 ? Math.round((x / tong) * 1000
 
 export async function xuatBaoCaoRung(kq: KetQuaRung, ch: CauHinhRung, tt: ThongTinBaoCaoRung, hh?: DoiChieuHinhHoc | null): Promise<Uint8Array> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Bản vẽ – Tọa độ Sơn La";
+  wb.creator = "GIS Sơn La";
   const tongLN = kq.nhomA.A1.dienTich + kq.nhomA.A2.dienTich + kq.nhomA.A3.dienTich;
   const vanDe = (Object.keys(kq.demVanDe) as LoaiVanDe[]).filter((k) => kq.demVanDe[k]);
 

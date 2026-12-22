@@ -1,5 +1,5 @@
 /**
- * Mô hình dữ liệu của phần mềm Bản vẽ – Tọa độ.
+ * Mô hình dữ liệu của phần mềm GIS Sơn La.
  *
  * Quy ước trục (quan trọng): mọi tọa độ lưu trong phần mềm theo thứ tự [Đông, Bắc] — với hệ phẳng là [E, N] (mét),
  * với hệ địa lý là [kinh độ, vĩ độ] (độ). Bảng tọa độ VN-2000 theo quy ước trắc địa ghi X = Bắc, Y = Đông; bộ nhập

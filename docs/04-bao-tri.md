@@ -68,7 +68,7 @@ Bản phát hành tự đánh số trên CI (mục "Cập nhật phần mềm t�
 CSP (`tauri.conf.json`) chỉ mở máy chủ ảnh nền Esri/OSM, Esri Wayback (wayback/metadata.maptiles.arcgis.com, s3-us-west-2.amazonaws.com cho tệp cấu hình), Gemini và Apps Script; `'wasm-unsafe-eval' 'unsafe-eval'` cần cho gdal3.js/Cesium. `Lưu` ghi lại tệp qua lệnh `ghi_lai_tep`, chỉ với đường dẫn người dùng đã chọn trong phiên (`TepDaLuu`). Thêm nguồn nền mới phải thêm máy chủ vào CSP và `NGUON_NEN` (`BanDo2D.tsx`).
 
 ## CI
-`.github/workflows/build-windows.yml`: kiểm thử (Ubuntu) → `cargo test` + bộ cài NSIS (Windows), tệp ở Artifacts `ban-ve-toa-do-windows-setup`. Chạy mỗi lần đẩy mã.
+`.github/workflows/build-windows.yml`: kiểm thử (Ubuntu) → `cargo test` + bộ cài NSIS (Windows), tệp ở Artifacts `gis-son-la-windows-setup`. Chạy mỗi lần đẩy mã.
 
 ## Cập nhật phần mềm tự động
 - Mỗi lần đẩy lên `main`, CI đặt phiên bản `0.2.<số lần chạy>`, đóng gói có ký bản cập nhật (secret `TAURI_SIGNING_PRIVATE_KEY`, khóa không mật khẩu; không nằm trong kho), tạo bản phát hành `ban-ve-v0.2.N` (bộ cài + `.sig` + `latest.json`, ghi chú = các commit của lần đẩy) và chép `latest.json` vào bản phát hành cố định `cap-nhat`.
@@ -76,3 +76,8 @@ CSP (`tauri.conf.json`) chỉ mở máy chủ ảnh nền Esri/OSM, Esri Wayback
 - Điều kiện: kho phải công khai (ứng dụng không mang mã truy cập GitHub). Chưa có secret → CI chỉ đóng gói, cảnh báo, không phát hành.
 - Mất khóa bí mật → tạo cặp khóa mới (`npx tauri signer generate`), thay `.pub` ở 2 chỗ, cài tay một lần.
 - Phiên bản trong `package.json`/`tauri.conf.json` (0.1.0) chỉ dùng khi build tại máy; bản phát hành lấy số từ CI.
+
+## Tên và biểu tượng
+- Tên hiển thị "GIS Sơn La" (trước 12/2026: "Bản vẽ – Tọa độ"). **Giữ nguyên** `identifier` `vn.sonla.banve-toado`, đuôi `.bvtd`, tên khóa IndexedDB/localStorage, tên tệp chạy `ban-ve-toa-do.exe`: đổi là mất dữ liệu trên máy đã cài.
+- `src-tauri/doi-ten.nsh`: bộ cài tự gỡ bản mang tên cũ (giữ dữ liệu), tạo lại lối tắt. `src-tauri/thu-doi-ten.ps1` thử việc này trên Windows ở mỗi lần CI; không đạt thì không phát hành.
+- Biểu tượng: `public/bieu-tuong.svg`; các cỡ ở `src-tauri/icons` (cỡ 16–24 trong `icon.ico` là hình giản lược).

@@ -237,7 +237,7 @@ export async function xuatBanIn(dsLop: LopDuLieu[], tc: TuyChonIn, phong: { thuo
   pdf.registerFontkit(fontkit);
   const f = await pdf.embedFont(phong.thuong, { subset: true }), fb = await pdf.embedFont(phong.dam, { subset: true });
   pdf.setTitle(tc.tieuDe || tc.khungTen.duAn || "Bản đồ");
-  pdf.setCreator("Bản vẽ – Tọa độ Sơn La");
+  pdf.setCreator("GIS Sơn La");
   let page: PDFPage = pdf.addPage([bc.W * MM, bc.H * MM]);
   const den = rgb(0, 0, 0);
   const rongChu = (s: string, co: number, ph: PDFFont = f) => ph.widthOfTextAtSize(s, co) / MM;

@@ -1,4 +1,4 @@
-//! Vỏ Windows (Tauri 2) của "Bản vẽ – Tọa độ": toàn bộ xử lý dữ liệu chạy ở giao diện (TypeScript/WebAssembly);
+//! Vỏ Windows (Tauri 2) của "GIS Sơn La": toàn bộ xử lý dữ liệu chạy ở giao diện (TypeScript/WebAssembly);
 //! phần Rust chỉ làm việc cần quyền hệ điều hành: hộp thoại Lưu thành, mở tệp bằng phần mềm mặc định
 //! (KMZ → Google Earth Pro), gọi ODA File Converter để chuyển DWG ↔ DXF.
 

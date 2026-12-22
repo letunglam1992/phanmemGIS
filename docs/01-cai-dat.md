@@ -1,7 +1,7 @@
 # Cài đặt
 
 ## Bản cài Windows
-1. Tải bộ cài `Ban ve Toa do_x.y.z_x64-setup.exe` ở mục Artifacts của quy trình CI **"Bản vẽ – Tọa độ"** (`.github/workflows/build-windows.yml`) → `ban-ve-toa-do-windows-setup`.
+1. Tải bộ cài `GIS-Son-La_x.y.z_x64-setup.exe` ở mục Artifacts của quy trình CI **"Kiểm thử và đóng gói Windows"** (`.github/workflows/build-windows.yml`) → `gis-son-la-windows-setup`.
 2. Chạy bộ cài (cài cho người dùng hiện tại, không cần quyền quản trị). WebView2 có sẵn trên Windows 10/11; thiếu thì bộ cài tự tải.
 3. Tệp dự án `.bvtd` được gắn với phần mềm: nhấp đúp để mở.
 

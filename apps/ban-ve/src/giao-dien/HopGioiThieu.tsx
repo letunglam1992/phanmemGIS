@@ -1,16 +1,15 @@
 /** Giới thiệu phần mềm: tác giả, bản quyền, phiên bản và cập nhật. */
 import { Hop } from "./Hop";
 import { MucCapNhat, type TrangThaiCapNhat } from "./CapNhat";
-import { BieuTuong } from "./BieuTuong";
 
 export function HopGioiThieu({ cn, onDong }: { cn: TrangThaiCapNhat; onDong(): void }) {
   const dong = () => !cn.dangTai && onDong();
   return (
     <Hop tieuDe="Giới thiệu phần mềm" rong={640} onDong={dong} chan={<button onClick={dong} disabled={cn.dangTai}>Đóng</button>}>
       <div className="gt-dau">
-        <span className="gt-hinh" aria-hidden><BieuTuong ten="banDo" co={34} /></span>
+        <img className="gt-hinh" src="/bieu-tuong.svg" alt="" />
         <div>
-          <b>Bản vẽ – Tọa độ</b>
+          <b>GIS Sơn La</b>
           <span className="tt">Nhập, đối chiếu, chuyển đổi bản vẽ, tọa độ và bản đồ trên địa bàn tỉnh Sơn La</span>
         </div>
       </div>

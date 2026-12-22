@@ -513,9 +513,9 @@ export function UngDung() {
     <div className="ung-dung">
       <header className="thanh-cong-cu">
         <div className="ten-ud">
-          <span className="ten-ud-dau" aria-hidden><BieuTuong ten="banDo" co={22} /></span>
+          <img className="ten-ud-dau" src="/bieu-tuong.svg" alt="" />
           <div className="ten-ud-chu">
-          <b>Bản vẽ – Tọa độ</b>
+          <b>GIS Sơn La</b>
           <input className="ten-du-an" value={duAn.ten} onChange={(e) => capNhat("Đổi tên dự án", (da) => ({ ...da, ten: e.target.value }))} aria-label="Tên dự án" />
           {kho.chuaLuu && <span className="chua-luu" title="Có thay đổi chưa lưu ra tệp .bvtd (Ctrl+S)">● chưa lưu</span>}
           </div>

@@ -1,4 +1,4 @@
-# Bản vẽ – Tọa độ Sơn La (apps/ban-ve)
+# GIS Sơn La (apps/ban-ve)
 
 Phần mềm độc lập (Windows, Tauri 2), tách khỏi phần mềm GPMB (kho phanmemGPMB, không phụ thuộc lúc chạy), dùng để:
 nhập/trích xuất tọa độ, mở bản vẽ và bản đồ (DGN, DXF, DWG, KML/KMZ, MapInfo TAB/MIF, Shapefile, GeoPackage, Excel/CSV/TXT, ảnh),

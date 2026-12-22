@@ -79,7 +79,7 @@ details summary { cursor: pointer; font-size: 12px; color: var(--chu-phu); }
 .thanh-cong-cu { display: flex; align-items: center; gap: 4px; color: #fff; padding: 8px 12px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
   background: linear-gradient(90deg, rgba(10, 44, 32, .95) 0%, rgba(16, 62, 44, .86) 30%, rgba(20, 70, 50, .55) 62%, rgba(20, 70, 50, .25) 100%), url("/nen-nui.svg") center 62% / cover no-repeat, var(--dau-2); }
 .ten-ud { display: flex; align-items: center; gap: 10px; padding-right: 14px; margin-right: 4px; border-right: 1px solid rgba(255, 255, 255, .18); }
-.ten-ud-dau { width: 40px; height: 40px; border-radius: var(--r-md); background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .2); display: grid; place-items: center; flex: none; }
+.ten-ud-dau { width: 40px; height: 40px; border-radius: 9px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .28); flex: none; }
 .ten-ud-chu { display: flex; flex-direction: column; gap: 1px; }
 .to-chuc { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .72); }
 .ten-ud b { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
@@ -423,7 +423,7 @@ table.bang-ht th:not(:first-child), table.bang-ht td:not(:first-child) { text-al
 .gt-dau { display: flex; align-items: center; gap: 14px; }
 .gt-dau > div { display: flex; flex-direction: column; gap: 2px; }
 .gt-dau b { font-size: 18px; color: var(--dau-1); }
-.gt-hinh { width: 60px; height: 60px; flex: none; border-radius: 14px; display: grid; place-items: center; color: #fff; background: var(--dau-2); }
+.gt-hinh { width: 60px; height: 60px; flex: none; }
 .gt-bang { border-collapse: collapse; width: 100%; }
 .gt-bang th, .gt-bang td { text-align: left; vertical-align: top; padding: 7px 0; border-bottom: 1px solid var(--vien); font-size: 13px; line-height: 1.5; }
 .gt-bang th { width: 150px; font-weight: 500; color: var(--chu-phu); padding-right: 12px; }

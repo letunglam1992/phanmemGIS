@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Phần mềm Bản vẽ – Tọa độ Sơn La: nhập/trích xuất tọa độ, xuất DGN/DXF/KML, bản đồ 2D/3D, kiểm tra chồng lấn",
+  "description": "Phần mềm GIS Sơn La: nhập/trích xuất tọa độ, xuất DGN/DXF/KML, bản đồ 2D/3D, kiểm tra chồng lấn",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

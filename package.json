@@ -1,7 +1,7 @@
 {
   "name": "phanmem-gis",
   "private": true,
-  "description": "Bản vẽ – Tọa độ Sơn La: nhập/trích xuất tọa độ, mở DGN/DXF/DWG/KMZ/MapInfo, chồng ghép trên ảnh vệ tinh, kiểm tra chồng lấn, xuất DGN/DXF/DWG/KML",
+  "description": "GIS Sơn La: nhập/trích xuất tọa độ, mở DGN/DXF/DWG/KMZ/MapInfo, chồng ghép trên ảnh vệ tinh, kiểm tra chồng lấn, xuất DGN/DXF/DWG/KML",
   "workspaces": [
     "packages/*",
     "apps/*"

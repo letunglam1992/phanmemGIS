@@ -29,7 +29,7 @@ function tieuDeBang(ws: ExcelJS.Worksheet, hang: number, cot: string[]) {
 /** Bảng tọa độ các lớp: mỗi đỉnh một dòng; VN-2000 ghi X = Bắc, Y = Đông theo quy ước trắc địa. */
 export async function xuatBangToaDo(dsLop: LopDuLieu[], soThapPhan = 3): Promise<Uint8Array> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Bản vẽ – Tọa độ Sơn La";
+  wb.creator = "GIS Sơn La";
   for (const lop of dsLop) {
     const ws = wb.addWorksheet(lop.ten.replace(/[\\/?*[\]:]/g, "_").slice(0, 31) || "Lop");
     const diaLy = lop.he ? laHeDiaLy(lop.he) : false;
@@ -123,7 +123,7 @@ const MUC_TEN = { cao: "Cần xử lý", "trung-binh": "Cần xem xét", thap: "
 
 export async function xuatBaoCaoExcel(kq: KetQuaChongLan[], tk: ThongKe, tt: ThongTinBaoCao): Promise<Uint8Array> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Bản vẽ – Tọa độ Sơn La";
+  wb.creator = "GIS Sơn La";
   const ws = wb.addWorksheet("Tổng hợp");
   ws.getCell("A1").value = "BÁO CÁO KIỂM TRA CHỒNG LẤN, GIAO CẮT DỮ LIỆU KHÔNG GIAN";
   ws.getCell("A1").font = { bold: true, size: 14 };
@@ -221,7 +221,7 @@ export async function xuatBaoCaoPdf(kq: KetQuaChongLan[], tk: ThongKe, tt: Thong
   const f = await pdf.embedFont(phong.thuong, { subset: true });
   const fb = await pdf.embedFont(phong.dam, { subset: true });
   pdf.setTitle(`Báo cáo kiểm tra chồng lấn — ${tt.tenDuAn}`);
-  pdf.setCreator("Bản vẽ – Tọa độ Sơn La");
+  pdf.setCreator("GIS Sơn La");
   const W = 841.89, H = 595.28, L = 36;
   let page: PDFPage = pdf.addPage([W, H]);
   let y = H - 40;
@@ -321,7 +321,7 @@ export async function xuatBaoCaoPdf(kq: KetQuaChongLan[], tk: ThongKe, tt: Thong
     y -= cao;
     page.drawLine({ start: { x: L, y: y + 6 }, end: { x: W - L, y: y + 6 }, thickness: 0.3, color: mauPdf(0.7, 0.7, 0.7) });
   });
-  pdf.getPages().forEach((p, i, ds) => p.drawText(`Trang ${i + 1}/${ds.length} — Bản vẽ – Tọa độ Sơn La`, { x: W - 230, y: 18, size: 8, font: f, color: mauPdf(0.4, 0.4, 0.4) }));
+  pdf.getPages().forEach((p, i, ds) => p.drawText(`Trang ${i + 1}/${ds.length} — GIS Sơn La`, { x: W - 230, y: 18, size: 8, font: f, color: mauPdf(0.4, 0.4, 0.4) }));
   return pdf.save({ useObjectStreams: false });
 }
 

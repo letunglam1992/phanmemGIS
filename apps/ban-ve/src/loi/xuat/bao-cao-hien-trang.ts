@@ -24,7 +24,7 @@ const ghiChuNguon = (n: KetQuaNguon) => (n.chong > 0.05 ? `Các lô của bản 
 
 function soTinh() {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Bản vẽ – Tọa độ Sơn La";
+  wb.creator = "GIS Sơn La";
   const daDung = new Set<string>();
   const trang = (ten: string) => {
     const goc = ten.replace(/[\\/?*[\]:]/g, " ").trim().slice(0, 28);

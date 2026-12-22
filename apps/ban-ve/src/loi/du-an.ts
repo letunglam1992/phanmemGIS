@@ -113,7 +113,7 @@ export class LoiDuAn extends Error {}
 export async function docDuAn(u8: Uint8Array): Promise<DuAn> {
   const dau = strFromU8(u8.subarray(0, 80), true);
   if (dau.startsWith(`${CHU_KY_2}\n`)) return docKhoi(u8);
-  if (!dau.startsWith(`${CHU_KY}\n`)) throw new LoiDuAn("Không phải tệp dự án Bản vẽ – Tọa độ (.bvtd)");
+  if (!dau.startsWith(`${CHU_KY}\n`)) throw new LoiDuAn("Không phải tệp dự án GIS Sơn La (.bvtd)");
   const dong = dau.split("\n");
   const bam = dong[1] ?? "";
   const viTri = CHU_KY.length + 1 + bam.length + 1;

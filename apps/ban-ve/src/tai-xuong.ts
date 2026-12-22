@@ -19,7 +19,7 @@ const MO_TA: Record<string, string> = {
   docx: "Văn bản Word",
   pdf: "Tệp PDF",
   png: "Ảnh PNG",
-  bvtd: "Dự án Bản vẽ – Tọa độ",
+  bvtd: "Dự án GIS Sơn La",
   jgw: "World file",
   pgw: "World file",
   csv: "Bảng CSV",

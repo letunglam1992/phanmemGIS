@@ -73,7 +73,7 @@ export function ghiDxf(dsLop: LopXuat[], tuyChon: Partial<TuyChonBanVe> = {}): s
   const kb = khungBao(tatCa) ?? [0, 0, 0, 0];
 
   // HEADER
-  g(999, "Xuat tu phan mem Ban ve - Toa do Son La");
+  g(999, "Xuat tu phan mem GIS Son La");
   g(0, "SECTION");
   g(2, "HEADER");
   g(9, "$ACADVER");

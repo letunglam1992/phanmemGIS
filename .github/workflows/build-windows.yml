@@ -72,9 +72,13 @@ jobs:
           fi
       - uses: actions/upload-artifact@v6
         with:
-          name: ban-ve-toa-do-windows-setup
+          name: gis-son-la-windows-setup
           path: apps/ban-ve/src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
+      # Không đạt thì không phát hành: bản đã cài mang tên cũ phải chuyển sang tên mới mà còn nguyên dữ liệu
+      - name: Thử cập nhật từ bản mang tên cũ
+        shell: pwsh
+        run: ./apps/ban-ve/src-tauri/thu-doi-ten.ps1 (Get-ChildItem apps/ban-ve/src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1).FullName
       - name: Phát hành bản cập nhật (GitHub Releases + latest.json)
         if: steps.pb.outputs.phat_hanh == '1'
         shell: bash
@@ -86,7 +90,7 @@ jobs:
           cd apps/ban-ve/src-tauri/target/release/bundle/nsis
           EXE=$(ls *-setup.exe | head -1)
           [ -f "$EXE.sig" ] || { echo "::error::Không có chữ ký $EXE.sig"; exit 1; }
-          TEN="Ban-ve-Toa-do_${PB}_x64-setup.exe"
+          TEN="GIS-Son-La_${PB}_x64-setup.exe"
           mv "$EXE" "$TEN"; mv "$EXE.sig" "$TEN.sig"
           NHAN="ban-ve-v$PB"
           GHI_CHU=$(git log -15 --format='- %s' "${{ github.event.before }}..${{ github.sha }}" 2>/dev/null || git log -1 --format='- %s')
@@ -95,7 +99,7 @@ jobs:
           node -e 'const fs=require("fs");const [pb,url,sig,ghi]=process.argv.slice(1);fs.writeFileSync("latest.json",JSON.stringify({version:pb,notes:ghi,pub_date:new Date().toISOString(),platforms:{"windows-x86_64":{signature:fs.readFileSync(sig,"utf8").trim(),url}}},null,2))' "$PB" "$URL" "$TEN.sig" "$GHI_CHU"
           cat latest.json
           gh release create "$NHAN" "$TEN" "$TEN.sig" latest.json --repo "${{ github.repository }}" --target "${{ github.sha }}" \
-            --title "Bản vẽ – Tọa độ $PB" --notes "$GHI_CHU" --latest=false
+            --title "GIS Sơn La $PB" --notes "$GHI_CHU" --latest=false
           # bản phát hành cố định "cap-nhat": phần mềm đã cài đọc latest.json ở đây
           gh release view cap-nhat --repo "${{ github.repository }}" >/dev/null 2>&1 || gh release create cap-nhat --repo "${{ github.repository }}" \
             --title "Kênh cập nhật phần mềm" --notes "Chỉ chứa latest.json trỏ tới bản mới nhất. Bộ cài nằm ở các bản ban-ve-vX.Y.Z." --latest=false
