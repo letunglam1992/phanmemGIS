@@ -25,7 +25,7 @@ interface Props {
   onConTro(lonLat: [number, number] | null): void;
 }
 
-export type ApiDiaCau = Pick<ApiBanDo, "phongToi" | "chupAnh" | "phongToiLonLat" | "phongToiKhung">;
+export type ApiDiaCau = Pick<ApiBanDo, "chupAnh" | "phongToiLonLat" | "phongToiKhung"> & { phongToi(lopId?: string): void };
 
 const mau = (hex: string, a: number) => Cesium.Color.fromCssColorString(hex).withAlpha(a);
 

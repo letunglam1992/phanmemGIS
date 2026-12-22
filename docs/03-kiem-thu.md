@@ -1,6 +1,6 @@
 # Kiểm thử
 
-## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 255 kiểm thử (+5 tệp mẫu AutoCAD khi đặt `BVTD_DWG_MAU`)
+## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 267 kiểm thử (+7 với tệp thật khi đặt `BVTD_DWG_MAU`, `BVTD_LIBREDWG`, `BVTD_DWG_MPOLYGON`)
 | Tệp | Nội dung |
 |---|---|
 | he-toa-do.test.ts | VN-2000 ↔ WGS-84 (7 tham số QĐ 05/2007), UTM, khứ hồi, chuỗi PROJ |
@@ -9,6 +9,7 @@
 | mapinfo.test.ts | CoordSys, MIF/MID (vùng có lỗ, TCVN3), TAB gốc qua gdal3.js — diện tích khớp đáp án đọc bằng GDAL/pyogrio (`test/mau/mapinfo/dap-an.json`), ghép tệp đi kèm |
 | xuat-cad.test.ts | DXF/DGN ghi rồi đọc lại bằng packages/gis (tọa độ, điểm, chữ, Level), gán nhãn từ chữ |
 | chong-lan.test.ts | 20 tình huống hình học: chồng một phần, nằm trong, trùng ranh 60,00 m, chạm góc, cắt, điểm sát, khác hệ |
+| dot-9.test.ts | MPOLYGON, SOLID, 3DFACE, LEADER, MULTILEADER, MLINE (tệp do ezdxf ghi); REGION dạng chữ và nhị phân; bỏ trang in; thêm, xóa đỉnh từ bảng tọa độ; điểm trùng đỉnh |
 | dot-2.test.ts | HATCH/SPLINE/DIMENSION từ DXF R2000/2010/2018 và DWG 2000 (tệp do ezdxf ghi, diện tích nền tô so với ezdxf: lệch < 0,05%); vùng nhiều phần (KML, chồng lấn, cắt, kiểm tra, tách phần); sửa đỉnh giữ ranh chung; tách thửa theo đường, theo diện tích (27 tổ hợp, sai < 0,001 m²) |
 | xuat-cad.test.ts (DWG) | DWG 2018/2007/2004/2000 ghi rồi đọc lại bằng acad-ts: đầu tệp, lớp, màu, DASHED, vùng đóng 250 đỉnh, điểm, chữ |
 | xuat-cad.test.ts (mở DWG) | DWG 2018/2004/2000 do phần mềm ghi → `nhapTep` đọc lại đúng tọa độ; tệp giả đuôi .dwg báo lỗi; tệp mẫu AutoCAD thật khi đặt `BVTD_DWG_MAU` |

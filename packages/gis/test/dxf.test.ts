@@ -82,8 +82,8 @@ describe("Đọc bản đồ DXF", () => {
     expect(() => docDgn(bytes("AC1032\0\0\0\0\0"))).toThrow(LoiDgn);
     expect(() => docDgn(bytes("AC1032\0\0\0\0\0"))).toThrow(/Save As/);
     expect(() => docDgn(bytes("AutoCAD Binary DXF\r\n\x1a\0xxxx"))).toThrow(/nhị phân/);
-    const b = docDxf(bytes(dxf({ thucThe: [nhom(0, "SOLID", 8, "1"), nhom(0, "SPLINE", 8, "1")] })));
-    expect(b.canhBao.join()).toMatch(/SOLID \(1\), SPLINE hỏng \(1\)/);
+    const b = docDxf(bytes(dxf({ thucThe: [nhom(0, "OLE2FRAME", 8, "1"), nhom(0, "SOLID", 8, "1"), nhom(0, "SPLINE", 8, "1")] })));
+    expect(b.canhBao.join()).toMatch(/OLE2FRAME \(1\), SOLID không có diện tích trên mặt bằng \(1\), SPLINE hỏng \(1\)/);
   });
 });
 

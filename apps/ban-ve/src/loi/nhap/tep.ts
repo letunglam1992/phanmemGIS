@@ -9,7 +9,7 @@ import { docXls, laXls } from "./xls";
 import { docGpx } from "./gpx";
 import { docKml, docKmz } from "./kml";
 import { nhapCad, type KetQuaNhapCad } from "./cad";
-import { dwgSangDxf, phienBanDwg } from "./dwg";
+import { docDwg, phienBanDwg } from "./dwg";
 import type { KetQuaKml } from "./kml";
 
 export type KetQuaNhapTep =
@@ -70,14 +70,14 @@ export async function nhapTep(ten: string, u8: Uint8Array): Promise<KetQuaNhapTe
   if (laDwg(u8) || d === "dwg") {
     if (!laDwg(u8)) throw new LoiNhap(`Tệp có đuôi .dwg nhưng nội dung không phải DWG. ${HUONG_DAN_DWG}`);
     const pb = phienBanDwg(u8);
-    let dxf: Uint8Array;
+    let dxf: Uint8Array, thieu: string[], vungNgoai: Float64Array[][];
     try {
-      dxf = dwgSangDxf(u8);
+      ({ dxf, vungNgoai, canhBao: thieu } = docDwg(u8));
     } catch (e) {
       throw new LoiNhap(`Không đọc được DWG ${pb}: ${e instanceof Error ? e.message : String(e)}. ${HUONG_DAN_DWG}`);
     }
-    const kq = nhapCad(dxf, ten);
-    kq.canhBao.unshift(`Đọc trực tiếp DWG ${pb} (thư viện acad-ts), qua DXF trong bộ nhớ — không cần ODA File Converter.`);
+    const kq = nhapCad(dxf, ten, vungNgoai);
+    kq.canhBao.unshift(...thieu, `Đọc trực tiếp DWG ${pb} (thư viện acad-ts), qua DXF trong bộ nhớ — không cần ODA File Converter.`);
     return { dang: "cad", tenTep: ten, nguon: "dwg", kq };
   }
   if (laZip(u8) && d === "kmz") return { dang: "kml", tenTep: ten, nguon: "kmz", kq: docKmz(u8) };

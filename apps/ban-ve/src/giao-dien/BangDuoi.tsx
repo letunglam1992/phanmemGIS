@@ -1,8 +1,9 @@
 /** Bảng dưới bản đồ: tọa độ (sửa được) của lớp đang chọn, thuộc tính đối tượng, kết quả kiểm tra chồng lấn, nhật ký. */
 import { tenCot } from "../loi/ten-cot";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
-import { useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import type { DoiTuongChon } from "./BanDo2D";
+import type { ThaoTacBang } from "./sua-dinh-ban-do";
 import type { PhienPhanTich } from "./HopChongLan";
 import { docSo } from "../loi/nhap/bang";
 import { laHeDiaLy, tenHe } from "../loi/he-toa-do";
@@ -34,6 +35,10 @@ interface Props {
   an: boolean;
   onAn(): void;
   nhatKy: DongNhatKy[];
+  /** Thêm, xóa đỉnh từ bảng tọa độ; false = bị từ chối (đã báo lý do). */
+  onSuaDinh(t: ThaoTacBang): boolean;
+  giuRanh: boolean;
+  onGiuRanh(b: boolean): void;
   suaLop(id: string, moTa: string, f: (l: LopDuLieu) => LopDuLieu): void;
   onChonDoiTuong(c: DoiTuongChon): void;
   onChonKetQua(k: KetQuaChongLan): void;
@@ -90,9 +95,12 @@ const tenVanh = (d: DoiTuong): string[] => {
   return phan.flatMap((p, i) => [nhieu ? ` (phần ${i + 1})` : "", ...(p.lo ?? []).map((_, j) => (nhieu ? ` (phần ${i + 1}, lỗ ${j + 1})` : ` (lỗ ${j + 1})`))]);
 };
 
-function TabToaDo({ lop, chon, suaLop, onChonDoiTuong, bao }: Props) {
+function TabToaDo({ lop, chon, suaLop, onSuaDinh, giuRanh, onGiuRanh, onChonDoiTuong, bao }: Props) {
   const [trangChon, datTrang] = useState(0);
   const [moi, datMoi] = useState({ ten: "", x: "", y: "" });
+  /** Đang chèn đỉnh sau đỉnh nào (khóa dòng) và hai số đang gõ. */
+  const [chen, datChen] = useState<{ khoa: string; x: string; y: string } | null>(null);
+  useEffect(() => datChen(null), [lop?.id]);
   const dong = useMemo(() => {
     const ds: { d: DoiTuong; iDt: number; vanh: number; ten: string; dinh: number; x: number; y: number }[] = [];
     lop?.doiTuong.forEach((d, iDt) => {
@@ -130,6 +138,12 @@ function TabToaDo({ lop, chon, suaLop, onChonDoiTuong, bao }: Props) {
       }),
     }));
   };
+  const chenDinh = (r: { d: DoiTuong; vanh: number; dinh: number }) => {
+    const [x, y] = [docSo(chen!.x), docSo(chen!.y)];
+    if (x === null || y === null) return bao("canh-bao", `Nhập đủ hai số ${dia ? "vĩ độ và kinh độ" : "X (Bắc) và Y (Đông)"} của đỉnh mới.`);
+    if (onSuaDinh({ kieu: "them-sau", vanh: r.vanh, dinh: r.dinh, moi: [y, x], lopId: lop.id, dtIds: [r.d.id] })) datChen(null);
+  };
+  const coDinh = lop.doiTuong.some((d) => d.loai === "vung" || d.loai === "duong");
   const themDiem = () => {
     const [x, y] = [docSo(moi.x), docSo(moi.y)];
     if (x === null || y === null) return bao("canh-bao", "Nhập đủ hai số X (Bắc) và Y (Đông).");
@@ -157,23 +171,38 @@ function TabToaDo({ lop, chon, suaLop, onChonDoiTuong, bao }: Props) {
             <button className="nho" disabled={trang >= soTrang - 1} onClick={() => datTrang(trang + 1)}>›</button>
           </>
         )}
+        {coDinh && <label className="chk" title="Bật: thêm, xóa đỉnh ở cả thửa bên có chung ranh, để hai thửa vẫn khít. Tắt: chỉ đổi thửa của dòng đó."><input type="checkbox" checked={giuRanh} onChange={(e) => onGiuRanh(e.target.checked)} data-chk="giu-ranh-bang" /> Thêm, xóa đỉnh giữ ranh chung</label>}
         <button className="nho" onClick={() => void xuat()} data-nut="xuat-bang">Xuất Excel</button>
       </div>
       <table className="bang">
         <thead><tr><th>#</th><th>Đối tượng</th><th>Loại</th><th>Đỉnh</th><th>{dia ? "Vĩ độ" : "X (Bắc)"}</th><th>{dia ? "Kinh độ" : "Y (Đông)"}</th><th /></tr></thead>
         <tbody>
           {dong.slice(trang * TRANG, (trang + 1) * TRANG).map((r, i) => {
-            const laChon = chon?.dtId === r.d.id;
+            const laChon = chon?.dtId === r.d.id, suaDuoc = r.d.loai === "vung" || r.d.loai === "duong", khoa = `${r.d.id}-${r.vanh}-${r.dinh}`;
             return (
-              <tr key={`${r.d.id}-${r.vanh}-${r.dinh}-${r.x}-${r.y}`} className={laChon ? "chon" : ""} onClick={() => onChonDoiTuong({ lopId: lop.id, dtId: r.d.id })}>
+              <Fragment key={`${khoa}-${r.x}-${r.y}`}>
+              <tr className={laChon ? "chon" : ""} onClick={() => onChonDoiTuong({ lopId: lop.id, dtId: r.d.id })}>
                 <td>{trang * TRANG + i + 1}</td>
                 <td>{r.d.nhan ?? r.d.thuocTinh.ten ?? r.iDt + 1}</td>
                 <td>{TEN_LOAI[r.d.loai]}{r.ten}</td>
                 <td>{r.dinh + 1}</td>
                 <td><input defaultValue={r.y.toFixed(tp)} title={String(r.y)} onBlur={(e) => roi(e.target, r.iDt, r.vanh, r.dinh, 1, r.y)} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} /></td>
                 <td><input defaultValue={r.x.toFixed(tp)} title={String(r.x)} onBlur={(e) => roi(e.target, r.iDt, r.vanh, r.dinh, 0, r.x)} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} /></td>
-                <td>{r.dinh === 0 && r.vanh === 0 && <button className="nho" onClick={(e) => (e.stopPropagation(), xoaDt(r.d))} title="Xóa đối tượng" aria-label="Xóa đối tượng">×</button>}</td>
+                <td className="nut-dinh">
+                  {suaDuoc && <button className="nho" onClick={(e) => (e.stopPropagation(), datChen(chen?.khoa === khoa ? null : { khoa, x: "", y: "" }))} title={`Thêm đỉnh sau đỉnh ${r.dinh + 1}`} data-nut="them-dinh">+ Đỉnh</button>}
+                  {suaDuoc && <button className="nho" onClick={(e) => (e.stopPropagation(), onSuaDinh({ kieu: "xoa", goc: [r.x, r.y], lopId: lop.id, dtIds: [r.d.id] }))} title={`Xóa đỉnh ${r.dinh + 1}`} data-nut="xoa-dinh">− Đỉnh</button>}
+                  {r.dinh === 0 && r.vanh === 0 && <button className="nho" onClick={(e) => (e.stopPropagation(), xoaDt(r.d))} title="Xóa cả đối tượng" aria-label="Xóa đối tượng">×</button>}
+                </td>
               </tr>
+              {chen?.khoa === khoa && (
+                <tr className="chen-dinh" onKeyDown={(e) => { if (e.key === "Enter") (e.preventDefault(), chenDinh(r)); else if (e.key === "Escape") (e.stopPropagation(), datChen(null)); }}>
+                  <td /><td colSpan={3}>Đỉnh mới, sau đỉnh {r.dinh + 1}</td>
+                  <td><input autoFocus value={chen.x} onChange={(e) => datChen({ ...chen, x: e.target.value })} aria-label={dia ? "Vĩ độ đỉnh mới" : "X (Bắc) đỉnh mới"} data-o="chen-x" /></td>
+                  <td><input value={chen.y} onChange={(e) => datChen({ ...chen, y: e.target.value })} aria-label={dia ? "Kinh độ đỉnh mới" : "Y (Đông) đỉnh mới"} data-o="chen-y" /></td>
+                  <td className="nut-dinh"><button className="nho chinh" onClick={() => chenDinh(r)} data-nut="chen-dinh">Thêm đỉnh</button><button className="nho" onClick={() => datChen(null)}>Bỏ</button></td>
+                </tr>
+              )}
+              </Fragment>
             );
           })}
         </tbody>

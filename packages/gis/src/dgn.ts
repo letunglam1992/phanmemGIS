@@ -46,8 +46,8 @@ interface PhanTuCoSo {
   kichThuoc?: number;
   /** Số tờ cán bộ nhập cho tệp chứa phần tử (bản đồ không ghi số tờ) — gắn khi đọc nhiều tệp ở phần mềm. */
   soToTep?: string;
-  /** DXF: phần tử sinh từ nền tô (HATCH) hoặc ghi kích thước (DIMENSION) — không phải nét ranh. */
-  tuDxf?: "HATCH" | "DIMENSION";
+  /** DXF: phần tử sinh từ nền tô, ghi kích thước, mảng tô đặc, mặt 3D, đường dẫn ghi chú — không phải nét ranh. */
+  tuDxf?: "HATCH" | "DIMENSION" | "SOLID" | "3DFACE" | "LEADER";
 }
 
 export interface PhanTuHinh extends PhanTuCoSo {

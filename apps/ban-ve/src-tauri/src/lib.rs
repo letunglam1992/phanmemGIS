@@ -70,7 +70,7 @@ async fn luu_tep_chon_noi(app: tauri::AppHandle, da_luu: tauri::State<'_, TepDaL
     Ok(Some(dich.display().to_string()))
 }
 
-/// Tệp người dùng đã chọn qua hộp thoại "Lưu thành" trong phiên này — chỉ những tệp này được "Lưu" ghi lại không hỏi.
+/// Tệp người dùng đã chọn qua hộp thoại "Lưu thành", hoặc dự án .bvtd đã mở, trong phiên này — chỉ những tệp này được "Lưu" ghi lại không hỏi.
 #[derive(Default)]
 struct TepDaLuu(std::sync::Mutex<std::collections::HashSet<PathBuf>>);
 
@@ -80,7 +80,7 @@ async fn ghi_lai_tep(da_luu: tauri::State<'_, TepDaLuu>, request: Request<'_>) -
     let du_lieu = than(&request)?;
     let dich = PathBuf::from(tieu_de(&request, "duong-dan")?);
     if !da_luu.0.lock().map_err(|e| e.to_string())?.contains(&dich) {
-        return Err("Tệp này chưa được chọn qua hộp thoại Lưu thành trong phiên làm việc — dùng Lưu thành.".into());
+        return Err("Tệp này chưa được mở hoặc chọn qua hộp thoại Lưu thành trong phiên làm việc — dùng Lưu thành.".into());
     }
     ghi_qua_tam(&dich, &du_lieu)?;
     Ok(dich.display().to_string())
@@ -187,10 +187,13 @@ async fn chon_tep_du_an(app: tauri::AppHandle) -> Result<Option<String>, String>
     .map_err(|e| e.to_string())
 }
 
-/// Đọc tệp dự án theo đường dẫn; từ chối mọi loại tệp khác .bvtd.
+/// Đọc tệp dự án theo đường dẫn; từ chối mọi loại tệp khác .bvtd. Tệp đọc được thì "Lưu" ghi lại chính nó, không hỏi nơi lưu.
 #[tauri::command]
-async fn doc_tep_du_an(duong_dan: String) -> Result<Response, String> {
-    let b = tauri::async_runtime::spawn_blocking(move || cong_cu::doc_du_an_tai(&PathBuf::from(duong_dan))).await.map_err(|e| e.to_string())??;
+async fn doc_tep_du_an(da_luu: tauri::State<'_, TepDaLuu>, duong_dan: String) -> Result<Response, String> {
+    let p = PathBuf::from(duong_dan);
+    let q = p.clone();
+    let b = tauri::async_runtime::spawn_blocking(move || cong_cu::doc_du_an_tai(&q)).await.map_err(|e| e.to_string())??;
+    da_luu.0.lock().map_err(|e| e.to_string())?.insert(p);
     Ok(Response::new(b))
 }
 

@@ -35,7 +35,7 @@ Tham số chuyển VN-2000 ↔ WGS-84: mặc định 7 tham số theo Quyết đ
 | Loại | Cách mở | Ghi chú |
 |---|---|---|
 | DGN (V7/V8), DXF | Mở tệp → khai báo hệ tọa độ của bản vẽ | Bản vẽ CAD không lưu hệ; phải khai báo mới đưa lên ảnh vệ tinh được. Có thể tách lớp theo Level/Layer, bỏ chữ |
-| DWG | Mở tệp AutoCAD 2000–2018 (không cần ODA) | Đọc trực tiếp bằng acad-ts, chuyển sang DXF trong bộ nhớ rồi đọc như DXF; HATCH thành vùng ở lớp "… (nền tô)", DIMENSION thành nét và chữ ở lớp "… (kích thước)", SPLINE thành đường; phần tử chưa hỗ trợ (SOLID, LEADER, 3DFACE…) được liệt kê trong ghi chú |
+| DWG | Mở tệp AutoCAD 2000–2018 (không cần ODA) | Đọc trực tiếp bằng acad-ts, chuyển sang DXF trong bộ nhớ rồi đọc như DXF; HATCH thành vùng ở lớp "… (nền tô)", DIMENSION thành nét và chữ ở lớp "… (kích thước)", SPLINE thành đường; MPOLYGON, REGION thành vùng; SOLID, 3DFACE thành vùng ở lớp "… (tô đặc)", "… (mặt 3D)"; LEADER, MULTILEADER thành nét và chữ ở lớp "… (đường dẫn)"; MLINE thành các đường song song. Khung tên, chú giải ở trang in (Layout) không đưa lên bản đồ. Phần tử chưa đọc được thì ghi chú tự mở ra và nêu tên, số lượng |
 | KML/KMZ | Mở tệp | Luôn là WGS-84 |
 | GPX (máy định vị cầm tay, ứng dụng điện thoại) | Mở tệp | Luôn là WGS-84; đọc điểm, tuyến, vết, độ cao, thời gian. Sai số vài mét: chỉ để tham khảo, khảo sát |
 | MapInfo TAB (bản đồ rừng…) | **Chọn cùng lúc** `.tab`, `.map`, `.dat`, `.id` (và `.ind` nếu có) | Hệ tọa độ đọc từ CoordSys, có thể sửa; chọn bảng mã chữ (UTF-8, TCVN3, Windows-1258) và xem trước tên thuộc tính; chọn cột làm nhãn |
@@ -82,6 +82,8 @@ Cấu hình (mục "Cài đặt AI", lưu trong máy, không ghi vào tệp dự
 
 ## 5. Bảng tọa độ
 Sửa trực tiếp X/Y từng đỉnh (ghi nhật ký, hoàn tác được), thêm điểm, xóa đối tượng, xuất Excel.
+- **+ Đỉnh**: mở một dòng ngay dưới đỉnh đó, gõ X (Bắc), Y (Đông) rồi Enter (Esc để bỏ). **− Đỉnh**: xóa đỉnh; vùng phải còn ít nhất 3 đỉnh, đường 2 đỉnh.
+- Ô "Thêm, xóa đỉnh giữ ranh chung" (mặc định bật): thửa liền kề có cùng cạnh, cùng đỉnh trong lớp được sửa theo, không hở ranh. Bỏ tích thì chỉ sửa đúng đối tượng đó.
 
 ## 6. So sánh bản vẽ / Kiểm tra chồng lấn
 Phạm vi: tất cả lớp, hai bản vẽ, các lớp chọn, trong cùng lớp, vùng khoanh trên bản đồ. Ngưỡng dung sai (m), bỏ qua loại đối tượng.
@@ -188,7 +190,7 @@ Tệp chỉ được đọc, không sửa; bảng thuộc tính đọc ở luồ
 - **Xuất GIS**: Shapefile, GeoPackage, MapInfo TAB (giữ hệ tọa độ của lớp), GeoJSON (WGS-84). Tên trường Shapefile rút còn 10 ký tự, bảng đối chiếu ở `ten-truong.txt`.
 - **In bản đồ**: PDF khổ A4 đến A0, ngang hoặc dọc, đúng tỷ lệ đã chọn (in ở máy in phải chọn "Kích thước thực"/100%). Có khung, lưới tọa độ, thước tỷ lệ, mũi tên Bắc, chú giải, khung tên; ô khung tên để trống thì không in. Kéo trên hình xem trước để dời vị trí. "In ảnh nền" cần Internet. Hướng Bắc là Bắc của lưới tọa độ.
 - **Tọa độ**: Excel tọa độ các lớp đang hiện.
-- **Lưu dự án** (Ctrl+S) `.bvtd`, Lưu thành (Ctrl+Shift+S); hoàn tác Ctrl+Z, làm lại Ctrl+Y. Dự án rất lớn (từ khoảng 1 triệu đỉnh) được ghi theo khối, chỉ mở được bằng bản có chức năng này trở lên; dự án nhỏ hơn vẫn mở được bằng bản cũ. Dấu "● chưa lưu" = có thay đổi chưa ghi ra tệp. Phần mềm giữ hai bản tự lưu gần nhất, mở lại sẽ hỏi khôi phục. Bấm X khi còn thay đổi chưa lưu, phần mềm hỏi: Lưu và đóng / Đóng, không lưu / Hủy.
+- **Lưu dự án** (Ctrl+S) `.bvtd`, Lưu thành (Ctrl+Shift+S). Bản cài: mở dự án từ màn hình đầu, từ danh sách gần đây, hoặc mở lại tệp đã từng lưu thì Ctrl+S ghi thẳng vào tệp đó; tệp lạ mở bằng nút "Mở" hoặc kéo thả thì lần lưu đầu vẫn hỏi nơi lưu. Hoàn tác Ctrl+Z, làm lại Ctrl+Y. Dự án rất lớn (từ khoảng 1 triệu đỉnh) được ghi theo khối, chỉ mở được bằng bản có chức năng này trở lên; dự án nhỏ hơn vẫn mở được bằng bản cũ. Dấu "● chưa lưu" = có thay đổi chưa ghi ra tệp. Phần mềm giữ hai bản tự lưu gần nhất, mở lại sẽ hỏi khôi phục. Bấm X khi còn thay đổi chưa lưu, phần mềm hỏi: Lưu và đóng / Đóng, không lưu / Hủy.
 
 Bản cài: mọi lệnh xuất mở hộp thoại chọn nơi lưu — không ghi đè tệp gốc nếu không xác nhận.
 

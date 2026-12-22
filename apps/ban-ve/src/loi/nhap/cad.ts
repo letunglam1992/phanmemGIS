@@ -4,7 +4,7 @@
  * Thành phần của phần tử phức đã được bộ đọc gộp vào phần tử đầu → bỏ qua thành phần để không đếm hai lần.
  * Tọa độ lấy nguyên giá trị đơn vị chính (master unit) của bản vẽ; hệ tọa độ do người dùng khai báo sau khi nhập.
  */
-import { docDgn, giaiMaTcvn3, laDxf, type KetQuaDocDgn, type PhanTu } from "@gpmb/gis";
+import { docDgn, docDxf, giaiMaTcvn3, laDxf, type KetQuaDocDgn, type PhanTu } from "@gpmb/gis";
 import { cacPhanVung, hinhTuPhan, khungBao, taoId, type DoiTuong, type ToaDo } from "../kieu";
 
 import { vungTuRegion } from "./mapinfo";
@@ -30,6 +30,9 @@ const kinVanh = (td: ToaDo[]): ToaDo[] => {
   return v;
 };
 
+/** Lớp riêng cho phần tử trình bày của DXF/DWG, để không lẫn với đường ranh. */
+const TEN_NGUON_DXF = { HATCH: "nền tô", DIMENSION: "kích thước", SOLID: "tô đặc", "3DFACE": "mặt 3D", LEADER: "đường dẫn" } as const;
+
 export function phanTuSangDoiTuong(ban: KetQuaDocDgn, tenTep: string): KetQuaNhapCad {
   const doiTuong: DoiTuong[] = [];
   const canhBao = [...ban.canhBao];
@@ -37,7 +40,7 @@ export function phanTuSangDoiTuong(ban: KetQuaDocDgn, tenTep: string): KetQuaNha
   let boQua = 0;
   for (const pt of ban.phanTu) {
     if (pt.laThanhPhan || pt.oDungChung !== undefined) continue;
-    const tenLop = (ban.tenLop?.[pt.lop] ?? String(pt.lop)) + (pt.tuDxf === "HATCH" ? " (nền tô)" : pt.tuDxf === "DIMENSION" ? " (kích thước)" : "");
+    const tenLop = (ban.tenLop?.[pt.lop] ?? String(pt.lop)) + (pt.tuDxf ? ` (${TEN_NGUON_DXF[pt.tuDxf]})` : "");
     const tt: Record<string, string | number> = { tep: tenTep, lop: tenLop, mau: pt.mau, kieuPhanTu: pt.kieu, stt: pt.stt };
     let dt: DoiTuong | null = null;
     switch (pt.loai) {
@@ -81,8 +84,8 @@ export function phanTuSangDoiTuong(ban: KetQuaDocDgn, tenTep: string): KetQuaNha
   return { doiTuong, canhBao, thongTin: { donVi, soPhanTu: doiTuong.length, theoLop } };
 }
 
-export function nhapCad(u8: Uint8Array, tenTep: string): KetQuaNhapCad {
-  const ban = docDgn(u8);
+export function nhapCad(u8: Uint8Array, tenTep: string, vungNgoai?: Float64Array[][]): KetQuaNhapCad {
+  const ban = vungNgoai ? docDxf(u8, vungNgoai) : docDgn(u8);
   // DXF chữ luôn kết thúc bằng "EOF": thiếu → tệp bị cắt cụt (chép/tải dở). Phần tử cuối có thể mang tọa độ đứt → bỏ và báo rõ.
   if (laDxf(u8) && !/\bEOF\s*$/.test(new TextDecoder("latin1").decode(u8.subarray(Math.max(0, u8.length - 64))))) {
     ban.phanTu.splice(-1, 1);

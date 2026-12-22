@@ -58,7 +58,8 @@ export interface KetQuaDo {
 }
 
 export interface ApiBanDo {
-  phongToi(lopId?: string): void;
+  /** false = chưa có hình nào để phóng tới (lớp lớn còn đang dựng). */
+  phongToi(lopId?: string): boolean;
   phongToiDoiTuong(lopId: string, dtId: string): void;
   phongToiKetQua(kq: KetQuaChongLan): void;
   phongToiLonLat(lon: number, lat: number, z?: number): void;
@@ -464,6 +465,7 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
         }
       }
       if (ext) map.getView().fit(ext, { padding: [40, 40, 40, 40], maxZoom: 20, duration: 300 });
+      return !!ext;
     },
     phongToiDoiTuong(lopId, dtId) {
       const ft = lopDuLieu.current.get(lopId)?.layer?.getSource()?.getFeatureById(dtId);

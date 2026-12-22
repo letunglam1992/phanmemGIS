@@ -4,14 +4,16 @@
  *
  * - Lớp (layer) DXF là tên: tên là số ("10", "Level 10", "LV10" — thường gặp khi xuất từ MicroStation/Famis) giữ đúng số
  *   đó; tên khác được đánh số từ 1000 theo thứ tự tên (A→Z) — tên gốc trả trong `tenLop` để hiển thị ở cấu hình lớp.
- * - Phần tử: LINE, LWPOLYLINE/POLYLINE (có cung — bulge), CIRCLE, ARC, ELLIPSE, SPLINE, HATCH (vành ranh của nền tô), TEXT, MTEXT, ATTRIB;
+ * - Phần tử: LINE, LWPOLYLINE/POLYLINE (có cung — bulge), CIRCLE, ARC, ELLIPSE, SPLINE, HATCH (vành ranh của nền tô), MPOLYGON, REGION (acis.ts),
+ *   SOLID/TRACE, 3DFACE (hình chiếu bằng), LEADER, MULTILEADER, MLINE, TEXT, MTEXT, ATTRIB;
  *   INSERT được bung từ định nghĩa khối (BLOCKS) theo điểm chèn, tỷ lệ, góc xoay; DIMENSION lấy từ khối hình vẽ sẵn của nó.
- *   Bỏ qua SOLID, 3DFACE, LEADER… (có cảnh báo số lượng). Phần tử vẽ trên mặt lật (hướng Z âm) được đổi về tọa độ bản vẽ.
+ *   Bỏ qua 3DSOLID, XLINE, RAY, ảnh… (có cảnh báo số lượng). Phần tử vẽ trên mặt lật (hướng Z âm) được đổi về tọa độ bản vẽ.
  * - Chữ: tệp R2007 trở lên lưu UTF-8; bản cũ lưu theo bảng mã của máy vẽ — chữ Việt TCVN3 (.VnTime) giữ nguyên byte
  *   để giải mã như DGN; chữ Unicode (có \U+xxxx hoặc ký tự tiếng Việt dựng sẵn) dùng trực tiếp.
  * - Tọa độ: lấy nguyên giá trị trong tệp (bản đồ địa chính VN-2000 vẽ theo mét); $INSUNITS khác mét thì cảnh báo.
  * Tệp DXF nhị phân và tệp DWG không đọc được (định dạng đóng) — báo cách lưu sang DXF.
  */
+import { giaiSat, vanhAcis } from "./acis.js";
 import { xapXiCung, LoiDgn, type Diem, type KetQuaDocDgn, type PhanTu, type PhanTuChu, type PhanTuHinh } from "./dgn.js";
 
 export interface KetQuaDocDxf extends KetQuaDocDgn {
@@ -97,7 +99,8 @@ interface DinhNghiaKhoi {
   nhom: Nhom[][];
 }
 
-export function docDxf(duLieu: ArrayBuffer | Uint8Array): KetQuaDocDxf {
+/** `vungNgoai`: ranh các MPOLYGON do bộ đọc DWG giao thẳng (mỗi vành là dãy x, y liên tiếp), HATCH mang tên mẫu MAU_MPOLYGON + số thứ tự trỏ tới. */
+export function docDxf(duLieu: ArrayBuffer | Uint8Array, vungNgoai: Float64Array[][] = []): KetQuaDocDxf {
   const u8 = duLieu instanceof Uint8Array ? duLieu : new Uint8Array(duLieu);
   if (laDxfNhiPhan(u8)) throw new LoiDgn("Tệp DXF dạng nhị phân chưa đọc được — lưu lại dạng DXF chữ (ASCII) rồi nạp.");
   // Phiên bản: R2007 (AC1021) trở lên lưu UTF-8
@@ -107,19 +110,25 @@ export function docDxf(duLieu: ArrayBuffer | Uint8Array): KetQuaDocDxf {
   const chu = utf8 ? new TextDecoder("utf-8").decode(u8) : latin;
   const dong = chu.split(/\r?\n/);
   const nhom: Nhom[] = [];
+  let laRegion = false;
   for (let i = 0; i + 1 < dong.length; i += 2) {
     const ma = Number(dong[i]!.trim());
     if (!Number.isInteger(ma)) throw new LoiDgn(`Tệp DXF hỏng: dòng ${i + 1} không phải mã nhóm.`);
-    nhom.push([ma, dong[i + 1]!.replace(/^\s+/, "").replace(/\s+$/, "")]);
+    const v = dong[i + 1]!;
+    if (ma === 0) laRegion = v.trim() === "REGION";
+    // mô hình ACIS cắt dòng 255 ký tự giữa chừng: dấu cách ở đầu, cuối dòng là một phần dữ liệu
+    nhom.push([ma, laRegion && (ma === 1 || ma === 3) ? v : v.replace(/^\s+/, "").replace(/\s+$/, "")]);
   }
   const canhBao: string[] = [];
   const insUnits = /\$INSUNITS\s*\r?\n\s*70\s*\r?\n\s*(\d+)/.exec(latin.slice(0, 40000))?.[1];
   if (insUnits && !["0", "6"].includes(insUnits)) canhBao.push(`Đơn vị bản vẽ ($INSUNITS = ${insUnits}) không phải mét — diện tích tính theo đơn vị trong tệp; kiểm tra với số liệu trích đo.`);
 
   // Tách phần tử theo nhóm 0, theo SECTION
-  const thucThe: Nhom[][] = [];
+  let thucThe: Nhom[][] = [];
   const khoi = new Map<string, DinhNghiaKhoi>();
   const mauLop = new Map<string, number>();
+  /** R2013 trở lên: mô hình ACIS của REGION nằm ở phần ACDSDATA, nối bằng mã phần tử (nhóm 320 ↔ nhóm 5). */
+  const acisTheoMa = new Map<string, string>();
   let i = 0;
   const motPhanTu = (): Nhom[] => {
     const pt: Nhom[] = [nhom[i]!];
@@ -136,6 +145,10 @@ export function docDxf(duLieu: ArrayBuffer | Uint8Array): KetQuaDocDxf {
         if (nhom[i]![0] !== 0) { i++; continue; }
         const pt = motPhanTu();
         if (ten === "ENTITIES") thucThe.push(pt);
+        else if (ten === "ACDSDATA" && pt[0]![1] === "ACDSRECORD") {
+          const ma = pt.find((x) => x[0] === 320)?.[1], hex = noiHex(pt);
+          if (ma && hex) acisTheoMa.set(ma.toUpperCase(), hex);
+        }
         else if (ten === "TABLES" && pt[0]![1] === "LAYER") {
           const t = pt.find((x) => x[0] === 2)?.[1];
           const m = Number(pt.find((x) => x[0] === 62)?.[1] ?? 7);
@@ -155,6 +168,17 @@ export function docDxf(duLieu: ArrayBuffer | Uint8Array): KetQuaDocDxf {
       i++;
     } else i++;
   }
+  // Trang in (Layout, nhóm 67 = 1): khung tên, chú giải theo mm giấy, tọa độ gần gốc 0,0 — không phải nội dung bản đồ. Vẫn giữ phần tử ở trang in mang tọa độ cỡ bản đồ (có người vẽ thẳng ở đó), và giữ hết khi bản vẽ không có gì ở mô hình.
+  let trongGiay = false, soGiay = 0;
+  const moHinh = thucThe.filter((pt) => {
+    if (!["VERTEX", "SEQEND", "ATTRIB"].includes(pt[0]![1])) {
+      trongGiay = gt(pt, 67)?.trim() === "1" && !(Math.abs(Number(gt(pt, 10))) > 1e5 && Math.abs(Number(gt(pt, 20))) > 1e5) && !gt(pt, 2)?.startsWith(MAU_MPOLYGON);
+      if (trongGiay && pt[0]![1] !== "VIEWPORT") soGiay++;
+    }
+    return !trongGiay;
+  });
+  if (moHinh.length && soGiay) canhBao.push(`${soGiay} phần tử ở trang in (Layout: khung tên, chú giải) không đưa lên bản đồ vì vẽ theo tọa độ trang giấy.`);
+  if (moHinh.length) thucThe = moHinh;
   if (!thucThe.length && !khoi.size) throw new LoiDgn("Tệp DXF không có phần ENTITIES — không có phần tử để đọc.");
 
   // Đánh số lớp
@@ -183,7 +207,7 @@ export function docDxf(duLieu: ArrayBuffer | Uint8Array): KetQuaDocDxf {
   const phanTu: PhanTu[] = [];
   const boQua = new Map<string, number>();
   let nut = 0;
-  let nguonDxf: "HATCH" | "DIMENSION" | undefined;
+  let nguonDxf: PhanTu["tuDxf"];
   type BienDoi = (d: Diem) => Diem;
   const dongNhat: BienDoi = (d) => d;
 
@@ -306,10 +330,19 @@ export function docDxf(duLieu: ArrayBuffer | Uint8Array): KetQuaDocDxf {
         hinh(kinThat ? "VUNG" : "DUONG_GAP", d);
         break;
       }
+      case "MPOLYGON":
       case "HATCH": {
-        const vanh = vanhHatch(pt);
+        // MPOLYGON trong DWG được dwg.ts chuyển thành HATCH mang tên mẫu riêng, ranh giao thẳng qua vungNgoai
+        const mau2 = gt(pt, 2) ?? "", ngoai = mau2.startsWith(MAU_MPOLYGON) ? vungNgoai[Number(mau2.slice(MAU_MPOLYGON.length))] : undefined;
+        const laVung = loai === "MPOLYGON" || !!ngoai, ten = laVung ? "MPOLYGON" : "HATCH";
+        const vanh = ngoai ? ngoai.filter((v) => v.length >= 6).map((v) => Array.from({ length: v.length >> 1 }, (_, k): Diem => ({ x: v[2 * k]!, y: v[2 * k + 1]! }))) : vanhHatch(pt);
         if (!vanh.length) {
-          boQua.set("HATCH không có ranh", (boQua.get("HATCH không có ranh") ?? 0) + 1);
+          boQua.set(`${ten} không có ranh`, (boQua.get(`${ten} không có ranh`) ?? 0) + 1);
+          break;
+        }
+        if (laVung) {
+          const [v0, ...them] = vanh.map((v) => v.map(bien));
+          phanTu.push({ ...co, loai: "VUNG", diem: v0!, ...(them.length ? { vanhThem: them } : {}) });
           break;
         }
         soHatch++;
@@ -336,6 +369,63 @@ export function docDxf(duLieu: ArrayBuffer | Uint8Array): KetQuaDocDxf {
         nguonDxf = truoc;
         break;
       }
+      case "REGION": {
+        const sat = pt.filter((x) => x[0] === 1 || x[0] === 3).reduce((s, [m, v]) => s + (m === 1 && s ? "\n" : "") + v, "");
+        const hex = noiHex(pt) || acisTheoMa.get((gt(pt, 5) ?? "").toUpperCase());
+        const vanh = sat ? vanhAcis(giaiSat(sat)) : hex ? vanhAcis(tuHex(hex)) : null;
+        if (!vanh) {
+          boQua.set("REGION không dựng được ranh", (boQua.get("REGION không dựng được ranh") ?? 0) + 1);
+          break;
+        }
+        const [v0, ...them] = vanh.map((v) => v.map(bien));
+        phanTu.push({ ...co, loai: "VUNG", diem: v0!, ...(them.length ? { vanhThem: them } : {}) });
+        break;
+      }
+      case "TRACE":
+      case "SOLID":
+      case "3DFACE": {
+        const [a, b, c, d] = [0, 1, 2, 3].map((k) => ({ x: so(pt, 10 + k), y: so(pt, 20 + k) })) as [Diem, Diem, Diem, Diem];
+        // SOLID, TRACE ghi góc 3, 4 theo đường chéo; 3DFACE ghi theo vòng. Thiếu góc 4 = tam giác.
+        const du4 = gt(pt, 13) !== undefined, v = loai === "3DFACE" ? [a, b, c, ...(du4 ? [d] : [])] : [a, b, ...(du4 ? [d] : []), c];
+        const r = v.filter((p, k) => { const q = v[(k + v.length - 1) % v.length]!; return p.x !== q.x || p.y !== q.y; });
+        const s = r.reduce((t, p, k) => { const q = r[(k + 1) % r.length]!; return t + (p.x - r[0]!.x) * (q.y - r[0]!.y) - (q.x - r[0]!.x) * (p.y - r[0]!.y); }, 0);
+        if (r.length < 3 || Math.abs(s) < 1e-12) boQua.set(`${loai} không có diện tích trên mặt bằng`, (boQua.get(`${loai} không có diện tích trên mặt bằng`) ?? 0) + 1);
+        else {
+          if (loai === "3DFACE") soMat++;
+          else soTo++;
+          phanTu.push({ ...co, loai: "VUNG", diem: r.map(bien), tuDxf: loai === "3DFACE" ? "3DFACE" : "SOLID" });
+        }
+        break;
+      }
+      case "LEADER": {
+        const d = capDiem(pt, 10);
+        if (d.length < 2) break;
+        soDan++;
+        phanTu.push({ ...co, loai: "DUONG_GAP", diem: (gt(pt, 72) === "1" ? quaDiem(d) : d).map(bien), tuDxf: "LEADER" });
+        break;
+      }
+      case "MULTILEADER":
+      case "MLEADER": {
+        const { duong, chu: noiDung, goc, cao, xoay } = docMultiLeader(pt);
+        if (!duong.length && !noiDung) {
+          boQua.set(loai, (boQua.get(loai) ?? 0) + 1);
+          break;
+        }
+        soDan++;
+        for (const d of duong) phanTu.push({ ...co, loai: "DUONG_GAP", diem: d.map(bien), tuDxf: "LEADER" });
+        const truoc = nguonDxf;
+        nguonDxf = "LEADER";
+        co.tuDxf = "LEADER";
+        chuMtext(noiDung).map((x) => x.trim()).filter(Boolean).forEach((c, k) => chuPt(c, { x: goc.x, y: goc.y - k * cao * 1.5 }, cao, xoay));
+        nguonDxf = truoc;
+        break;
+      }
+      case "MLINE": {
+        const { net, kin } = docMline(pt);
+        if (!net.length) boQua.set("MLINE hỏng", (boQua.get("MLINE hỏng") ?? 0) + 1);
+        for (const d of net) hinh(kin ? "VUNG" : "DUONG_GAP", kin ? [...d, { ...d[0]! }] : d);
+        break;
+      }
       case "VERTEX":
       case "SEQEND":
         break;
@@ -349,11 +439,14 @@ export function docDxf(duLieu: ArrayBuffer | Uint8Array): KetQuaDocDxf {
         boQua.set(loai, (boQua.get(loai) ?? 0) + 1);
     }
   };
-  let soHatch = 0, soKichThuoc = 0, soQuaDiem = 0;
+  let soHatch = 0, soKichThuoc = 0, soQuaDiem = 0, soTo = 0, soMat = 0, soDan = 0;
   const vt = { i: 0 };
   while (vt.i < thucThe.length) doc(thucThe[vt.i++]!, dongNhat, 0, 1, null, null, thucThe, vt);
   if (soHatch) canhBao.push(`${soHatch} nền tô (HATCH) đọc thành vùng, để ở lớp riêng "… (nền tô)" — thường trùng với đường ranh đã vẽ, đừng cộng diện tích hai lần.`);
   if (soKichThuoc) canhBao.push(`${soKichThuoc} ghi kích thước (DIMENSION) đọc thành nét và chữ, để ở lớp riêng "… (kích thước)".`);
+  if (soTo) canhBao.push(`${soTo} mảng tô đặc (SOLID, TRACE) đọc thành vùng, để ở lớp riêng "… (tô đặc)" — thường là mũi tên, ký hiệu, nền tô.`);
+  if (soMat) canhBao.push(`${soMat} mặt 3DFACE đọc theo hình chiếu bằng, để ở lớp riêng "… (mặt 3D)" — diện tích là diện tích chiếu, không phải diện tích mặt nghiêng.`);
+  if (soDan) canhBao.push(`${soDan} đường dẫn ghi chú (LEADER, MULTILEADER) đọc thành nét và chữ, để ở lớp riêng "… (đường dẫn)".`);
   if (soQuaDiem) canhBao.push(`${soQuaDiem} đường cong SPLINE chỉ có điểm đi qua: dựng lại xấp xỉ, đoạn giữa các điểm có thể lệch so với bản vẽ gốc.`);
   if (boQua.size) canhBao.push(`Bỏ qua phần tử chưa hỗ trợ: ${[...boQua].map(([k, n]) => `${k} (${n})`).join(", ")}.`);
   if (!phanTu.length) canhBao.push("Không đọc được phần tử hình học, chữ nào trong tệp DXF.");
@@ -366,6 +459,68 @@ export function docDxf(duLieu: ArrayBuffer | Uint8Array): KetQuaDocDxf {
   };
 }
 
+/** Đầu tên mẫu tô dwg.ts gắn cho MPOLYGON đọc từ DWG (thư viện ghi DXF không có loại phần tử này); theo sau là thứ tự trong `vungNgoai`. */
+export const MAU_MPOLYGON = "*GIS-MPOLYGON*";
+const noiHex = (pt: Nhom[]) => pt.filter((x) => x[0] === 310).map((x) => x[1]).join("");
+const tuHex = (h: string) => Uint8Array.from({ length: h.length >> 1 }, (_, k) => parseInt(h.substr(k * 2, 2), 16));
+
+/** MULTILEADER: các đường dẫn (kèm đoạn tới điểm bắt chữ) và nội dung chữ trong khối CONTEXT_DATA. */
+function docMultiLeader(pt: Nhom[]) {
+  const duong: Diem[][] = [];
+  let chu = "", goc: Diem = { x: 0, y: 0 }, cao = 0, xoay = 0;
+  const khoi: string[] = [];
+  let bat: Diem | null = null, huong: Diem = { x: 0, y: 0 }, daiMoc = 0, dan: Diem[][] = [], net: Diem[] = [];
+  let truc: Diem | null = null;
+  for (const [m, v] of pt) {
+    if (m >= 300 && m <= 309 && v.endsWith("{")) {
+      khoi.push(v);
+      if (v.startsWith("LEADER_LINE")) net = [];
+      else if (v.startsWith("LEADER")) (bat = null), (dan = []), (huong = { x: 0, y: 0 }), (daiMoc = 0);
+      continue;
+    }
+    if (m >= 300 && m <= 309 && v === "}") {
+      const k = khoi.pop() ?? "";
+      if (k.startsWith("LEADER_LINE")) dan.push(net);
+      else if (k.startsWith("LEADER")) for (const d of dan) { const r = bat ? [...d, bat, ...(daiMoc > 0 && (huong.x || huong.y) ? [{ x: bat.x + huong.x * daiMoc, y: bat.y + huong.y * daiMoc }] : [])] : d; if (r.length > 1) duong.push(r); }
+      truc = null;
+      continue;
+    }
+    const o = khoi[khoi.length - 1] ?? "", n = Number(v);
+    if (m === 10 && o.startsWith("LEADER_LINE")) net.push((truc = { x: n, y: 0 }));
+    else if (m === 10 && o.startsWith("LEADER")) truc = bat = { x: n, y: 0 };
+    else if (m === 20 && o.startsWith("LEADER") && truc) truc.y = n;
+    else if (m === 11 && o.startsWith("LEADER{")) huong = { x: n, y: 0 };
+    else if (m === 21 && o.startsWith("LEADER{")) huong.y = n;
+    else if (m === 40 && o.startsWith("LEADER{")) daiMoc = n; // đoạn ngang nối tới chữ
+    else if (o.startsWith("CONTEXT")) {
+      if (m === 304) chu = v;
+      else if (m === 12) goc = { x: n, y: goc.y };
+      else if (m === 22) goc = { x: goc.x, y: n };
+      else if (m === 41) cao = n;
+      else if (m === 42) xoay = (n * 180) / Math.PI;
+    }
+  }
+  return { duong, chu, goc, cao, xoay };
+}
+
+/** MLINE: mỗi nét song song là một đường, cách trục theo tham số đầu của nét trên hướng xiên (mitre) tại từng đỉnh. */
+function docMline(pt: Nhom[]): { net: Diem[][]; kin: boolean } {
+  const soNet = so(pt, 73), kin = (so(pt, 71) & 2) !== 0, net: Diem[][] = Array.from({ length: Math.max(0, Math.min(16, soNet)) }, () => []);
+  let p: Diem | null = null, x: Diem = { x: 0, y: 0 }, k = 0, cho = false;
+  for (const [m, v] of pt) {
+    const n = Number(v);
+    if (m === 11) (p = { x: n, y: 0 }), (k = 0);
+    else if (m === 21 && p) p.y = n;
+    else if (m === 13) x = { x: n, y: 0 };
+    else if (m === 23) x.y = n;
+    else if (m === 74) cho = n > 0;
+    else if (m === 41 && cho && p) (net[k]?.push({ x: p.x + x.x * n, y: p.y + x.y * n })), (cho = false);
+    else if (m === 75) k++;
+  }
+  const dai = net[0]?.length ?? 0;
+  return { net: dai >= 2 && net.every((d) => d.length === dai && d.every((q) => Number.isFinite(q.x) && Number.isFinite(q.y))) ? net : [], kin };
+}
+
 function gt(pt: Nhom[], ma: number): string | undefined {
   return pt.find((x) => x[0] === ma)?.[1];
 }
@@ -375,7 +530,7 @@ function so(pt: Nhom[], ma: number): number {
 }
 
 /** Phần tử lưu tọa độ theo mặt vẽ riêng (OCS); LINE, POINT, ELLIPSE, SPLINE, MTEXT lưu thẳng tọa độ bản vẽ. */
-const HE_DOI_TUONG = new Set(["LWPOLYLINE", "POLYLINE", "CIRCLE", "ARC", "TEXT", "ATTRIB", "INSERT", "HATCH"]);
+const HE_DOI_TUONG = new Set(["LWPOLYLINE", "POLYLINE", "CIRCLE", "ARC", "TEXT", "ATTRIB", "INSERT", "HATCH", "MPOLYGON", "SOLID", "TRACE"]);
 
 /** Các cặp x (mã mx) – y (mã mx + 10) liên tiếp. */
 function capDiem(pt: Nhom[], mx: number): Diem[] {
@@ -460,8 +615,7 @@ function vanhHatch(pt: Nhom[]): Diem[][] {
     const co = nhan(92);
     let vanh: Diem[] = [];
     if (co & 2) {
-      nhan(72);
-      nhan(73);
+      while (pt[i]?.[0] === 72 || pt[i]?.[0] === 73) i++; // HATCH ghi 72 rồi 73, MPOLYGON ghi ngược lại
       const n = nhan(93), dinh: { d: Diem; bulge: number }[] = [];
       for (let k = 0; k < n && pt[i]?.[0] === 10; k++) {
         const d = diem(10);

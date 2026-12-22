@@ -40,6 +40,14 @@ Cách làm: dùng phần mềm trên trình duyệt (Chromium/Playwright), đố
 | Chữ lẫn ký tự điều khiển từ bản vẽ CAD | KML/KMZ có thể bị Google Earth từ chối | Lọc ký tự khi ghi |
 | Bấm Hủy ở hộp lưu khi xuất làm mất thiết lập; mở dự án kèm tệp khác thì tệp khác bị bỏ qua không báo; ghi lỗi để lại tệp tạm | Khó chịu, khó hiểu | Giữ hộp xuất; báo tên tệp chưa mở; dọn tệp tạm |
 
+## 2c. Lỗi phát hiện khi làm bản 1.0.10
+| Lỗi | Hậu quả | Đã sửa |
+|---|---|---|
+| Vùng MPOLYGON trong DWG bị bỏ, không báo | Một bản vẽ quy hoạch thật thiếu cả 16 627 vùng | Đọc đủ 16 627; loại nào chưa đọc được thì nêu tên, số lượng |
+| Bản 1.0.8, 1.0.9: đối tượng điểm không dời được; điểm nằm trùng đỉnh thì chặn dời, xóa đỉnh đó | Không sửa được | Sửa, có kiểm thử giữ lại |
+| Khung tên, chú giải ở trang in (Layout) nằm lẫn vào bản đồ quanh gốc 0,0 | "Phóng tới" ra khung hàng nghìn km | Không đưa lên bản đồ, có báo số lượng |
+| Lớp hàng triệu đỉnh: bản đồ không tự phóng tới sau khi mở | Tưởng không có dữ liệu | Chờ dựng xong hình rồi phóng tới |
+
 ## 3. Chức năng bổ sung
 | Chức năng | Kiểm chứng |
 |---|---|
@@ -64,8 +72,8 @@ Cách làm: dùng phần mềm trên trình duyệt (Chromium/Playwright), đố
 - DWG 2004 trở lên bị cắt cụt không nhận ra trước; việc đọc có thể lâu, bấm Hủy.
 - Shapefile giới hạn tên trường 10 ký tự; bảng đổi tên ở `ten-truong.txt`.
 - Dự án từ khoảng 1 triệu đỉnh lưu theo khối (BVTD2): bản phần mềm cũ không mở được tệp này. Bản tự lưu trong máy vẫn theo cách cũ.
-- Gói quy hoạch Khu du lịch quốc gia Mộc Châu thiếu khoảng 2 500 ha (1,2%) không có trong tệp đường bao; vùng MPOLYGON trong DWG chưa đọc được.
-- DXF/DWG: SOLID, LEADER, 3DFACE, REGION chưa đọc (có liệt kê khi mở). SPLINE chỉ có điểm đi qua được dựng xấp xỉ (có cảnh báo).
+- Gói quy hoạch Khu du lịch quốc gia Mộc Châu thiếu khoảng 2 500 ha (1,2%) không có trong tệp đường bao; nay đã đọc được vùng MPOLYGON trong DWG gốc nhưng gói chưa dựng lại.
+- DXF/DWG chưa đọc: MPOLYGON có cung (DWG), REGION có đường cong tự do, XLINE, RAY, 3DSOLID, WIPEOUT, ảnh nhúng, bảng ACAD_TABLE của DWG 2000 (có liệt kê khi mở). MPOLYGON trong DWG mới đối chiếu với tệp thật định dạng AutoCAD 2010; REGION có cung mới thử bằng mô hình tự dựng. SPLINE chỉ có điểm đi qua được dựng xấp xỉ (có cảnh báo).
 
 ## 6. Tự đánh giá
 Đủ dùng cho việc nghiệp vụ: đối chiếu ranh dự án với rừng, quy hoạch, thửa đất; kiểm tra và làm sạch bản vẽ; tính, thống kê diện tích; trao đổi dữ liệu CAD–GIS. **Chưa thay thế được QGIS/ArcGIS** ở: biên tập topology dùng chung ranh, phân tích raster/địa hình, cơ sở dữ liệu nhiều người dùng, bình sai trắc địa. Diện tích dùng cho hồ sơ pháp lý vẫn phải đối chiếu với tài liệu đo đạc đã được thẩm định.

@@ -50,8 +50,8 @@ import { hamDoi, laHeDiaLy, tenHe, WGS84, type HeToaDo } from "../loi/he-toa-do"
 import { ghiKmz } from "../loi/xuat/kml";
 import { doiHeDoiTuong } from "../loi/phan-tich/chuan-bi";
 import { HopTachThua } from "./HopTachThua";
-import type { ThaoTacDinh } from "./sua-dinh-ban-do";
-import { boDinhTrung, doiDinh, themDinh, xoaDinh } from "../loi/sua-dinh";
+import type { ThaoTacBang, ThaoTacDinh } from "./sua-dinh-ban-do";
+import { boDinhTrung, doiDinh, themDinh, themDinhSau, xoaDinh } from "../loi/sua-dinh";
 import { khungWgs84 } from "../loi/phan-tich/vi-tri-xa";
 import { tachTheoDuong, thayBangThuaCon } from "../loi/phan-tich/tach-thua";
 import { TRUONG_DIEN_TICH, voiKichThuoc } from "../loi/phan-tich/xu-ly";
@@ -123,6 +123,18 @@ const NHAN_CHE_DO: Partial<Record<CheDo, string>> = {
 
 const dinhDangSo = (v: number, d: number) => v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
 
+/**
+ * Bản cài: nút "Mở" và kéo thả chỉ cho biết tên tệp, không cho đường dẫn. Dự án từng lưu hoặc mở trên máy này thì tìm lại đường dẫn trong
+ * danh sách gần đây (cùng tên VÀ nội dung giống hệt) để "Lưu" ghi lại đúng tệp; không chắc thì trả null, lần lưu đầu sẽ hỏi nơi lưu.
+ */
+async function timNoiDuAn(ten: string, u8: Uint8Array): Promise<string | null> {
+  if (!laBanCai()) return null;
+  for (const d of docGanDay().filter((x) => x.noi.split(/[\\/]/).pop()!.toLowerCase() === ten.toLowerCase())) {
+    const b = await goiRust("doc_tep_du_an", { duongDan: d.noi }).then((r) => new Uint8Array(r as ArrayBuffer), () => null);
+    if (b?.length === u8.length && b.every((x, i) => x === u8[i])) return d.noi;
+  }
+  return null;
+}
 const goiRust = async (lenh: string, ts?: Record<string, unknown>) => (await import("@tauri-apps/api/core")).invoke(lenh, ts);
 
 export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: boolean }) {
@@ -262,7 +274,15 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       const phong = ds.find((l) => l.id === idPhong) ?? ds.find((l) => l.he);
       // Lớp lớn dựng hình theo gói (vài trăm ms–vài giây): phóng lại lần nữa khi hình đã có.
       // Hình vẽ tay nằm sẵn trong khung nhìn: không dời bản đồ khi đang vẽ dở việc.
-      if (phong && phong.nguon !== "ve") (phong.doiTuong.length < 1000 ? [50] : [50, 1200, 3000]).forEach((t) => setTimeout(() => ban2d.current?.phongToi(phong.id), t));
+      if (phong && phong.nguon !== "ve") {
+        // chờ tới khi lớp có hình (tệp hàng triệu đỉnh dựng nhiều giây), tối đa một phút
+        const thu = (con: number) => {
+          if (ban2d.current?.phongToi(phong.id)) {
+            if (phong.doiTuong.length >= 1000) [1200, 3000].forEach((t) => setTimeout(() => ban2d.current?.phongToi(phong.id), t));
+          } else if (con) setTimeout(thu, 400, con - 1);
+        };
+        setTimeout(thu, 50, 150);
+      }
     },
     [capNhat, ghiNhatKy],
   );
@@ -311,11 +331,13 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       const duAnTep = files.find((f) => f.name.toLowerCase().endsWith(`.${DUOI_DU_AN}`));
       if (duAnTep) {
         try {
-          const da = await docDuAn(new Uint8Array(await duAnTep.arrayBuffer()));
+          const u8 = new Uint8Array(await duAnTep.arrayBuffer());
+          const da = await docDuAn(u8);
+          const noi = await timNoiDuAn(duAnTep.name, u8);
           if (duAn.lop.length && !window.confirm(`Mở dự án "${da.ten}" sẽ đóng dự án hiện tại "${duAn.ten}". ${kho.chuaLuu ? "Dự án hiện tại có thay đổi CHƯA LƯU ra tệp; bản tự lưu của nó được giữ thêm một lần mở dự án." : ""} Tiếp tục?`)) return;
           kho.thayDuAn(da, `Mở dự án ${duAnTep.name}`);
           tenDuAnTep.current = duAnTep.name;
-          noiDaLuu.current = null;
+          noiDaLuu.current = noi;
           boKetQua();
           datLopChon(null);
           setTimeout(() => ban2d.current?.phongToi(), 80);
@@ -423,7 +445,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       kho.thayDuAn(da, `Mở dự án ${ten}`);
       themGanDay(da.ten, p);
       tenDuAnTep.current = ten;
-      noiDaLuu.current = null;
+      noiDaLuu.current = p; // Rust đã ghi nhận tệp vừa đọc: "Lưu" ghi lại đúng tệp này
       boKetQua();
       datLopChon(null);
       datHop(null);
@@ -484,18 +506,20 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
     : l.doiTuong.length >= 20_000 ? `Lớp "${l.ten}" có từ 20.000 đối tượng: tách lớp theo xã/tờ rồi sửa.`
     : !l.hien ? `Lớp "${l.ten}" đang ẩn — bật hiện lớp trước.`
     : null;
-  const suaDinh = (t: ThaoTacDinh) => {
+  const suaDinh = (t: ThaoTacDinh | ThaoTacBang): boolean => {
     const l = duAn.lop.find((x) => x.id === t.lopId);
-    if (!l?.he) return;
+    if (!l) return false;
+    if (!l.he || (l.tenTep ?? "").startsWith("rung-xa:")) return bao("canh-bao", khongSuaDuoc(l) ?? "Lớp này không sửa được."), false;
     const tc = { saiSo: laHeDiaLy(l.he) ? 1e-8 : 0.001, chi: giuRanh ? null : t.dtIds[0]! };
-    const r = t.kieu === "doi" ? doiDinh(l.doiTuong, t.goc, t.moi, tc) : t.kieu === "them" ? themDinh(l.doiTuong, t.a, t.b, t.moi, tc) : xoaDinh(l.doiTuong, t.goc, tc);
-    if (r.loi) return bao("canh-bao", r.loi);
-    if (!r.doi.length) return;
+    const r = t.kieu === "them-sau" ? themDinhSau(l.doiTuong, t.dtIds[0]!, t.vanh, t.dinh, t.moi, tc) : t.kieu === "doi" ? doiDinh(l.doiTuong, t.goc, t.moi, tc) : t.kieu === "them" ? themDinh(l.doiTuong, t.a, t.b, t.moi, tc) : xoaDinh(l.doiTuong, t.goc, tc);
+    if (r.loi) return bao("canh-bao", r.loi), false;
+    if (!r.doi.length) return false;
     const daDoi = new Set(r.doi);
     const moi = r.doiTuong.map((d) => (daDoi.has(d.id) && coCotDt(l, d) ? voiKichThuoc(d) : d));
-    suaLop(l.id, `${{ doi: "Dời", them: "Thêm", xoa: "Xóa" }[t.kieu]} đỉnh lớp "${l.ten}" (${r.doi.length} đối tượng)`, (x) => ({ ...x, doiTuong: moi }));
+    suaLop(l.id, `${{ doi: "Dời", them: "Thêm", "them-sau": "Thêm", xoa: "Xóa" }[t.kieu]} đỉnh lớp "${l.ten}" (${r.doi.length} đối tượng)`, (x) => ({ ...x, doiTuong: moi }));
     const hong = moi.filter((d) => daDoi.has(d.id) && d.loai === "vung").filter((d) => { const g = dungHinh(d); return !g || loiHinh(g); });
     if (hong.length) bao("canh-bao", `Sau khi sửa, ${hong.map((d) => `"${d.nhan ?? "vùng không nhãn"}"`).slice(0, 3).join(", ")} bị tự cắt — Ctrl+Z để hoàn tác hoặc sửa tiếp.`);
+    return true;
   };
   const apTach = (l: LopDuLieu, d: DoiTuong, con: DoiTuong[]) => {
     const r = thayBangThuaCon(l.doiTuong, d.id, con, 0.001);
@@ -931,6 +955,9 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
           onAn={() => datAnBang(!anBang)}
           nhatKy={kho.nhatKy}
           suaLop={suaLop}
+          onSuaDinh={suaDinh}
+          giuRanh={giuRanh}
+          onGiuRanh={datGiuRanh}
           onChonDoiTuong={(c) => (datChon(c), toiDoiTuong(c.lopId, c.dtId))}
           onChonKetQua={(k) => (datKqChon(k.id), ban2d.current?.phongToiKetQua(k), toi3d(phien?.he, k.hinh?.phan.map((p) => ({ id: "", loai: "duong", toaDo: p.ngoai, thuocTinh: {} }))))}
           onXoaKetQua={() => (datPhien(null), datKqChon(null), datPhamVi(null))}

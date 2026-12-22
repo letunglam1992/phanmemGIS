@@ -51,9 +51,9 @@ export function HopNhapCad(p: { tenTep: string; nguon: NguonLop; kq: KetQuaNhapC
       <label className="chk"><input type="checkbox" checked={tach} onChange={(e) => datTach(e.target.checked)} /> Tách mỗi Level/Layer thành một lớp ({theoLop.size})</label>
       <label className="chk"><input type="checkbox" checked={boChu} onChange={(e) => datBoChu(e.target.checked)} /> Bỏ qua đối tượng chữ</label>
       {p.kq.canhBao.length > 0 && (
-        <details>
+        <details open={p.kq.canhBao.some((c) => /^(CHƯA ĐỌC ĐƯỢC|Bỏ qua phần tử|TỆP .*CẮT CỤT|\d+ phần tử ở trang in)/.test(c))}>
           <summary>Ghi chú của bộ đọc ({p.kq.canhBao.length})</summary>
-          <ul>{p.kq.canhBao.slice(0, 50).map((c, i) => <li key={i}>{c}</li>)}</ul>
+          <ul>{p.kq.canhBao.slice(0, 50).map((c, i) => <li key={i} className={/^(CHƯA ĐỌC ĐƯỢC|TỆP .*CẮT CỤT)/.test(c) ? "canh-bao" : undefined}>{c}</li>)}</ul>
         </details>
       )}
     </Hop>

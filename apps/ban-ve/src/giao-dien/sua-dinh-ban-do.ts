@@ -16,6 +16,8 @@ import { vanhCua, type LopDuLieu, type ToaDo } from "../loi/kieu";
 import { hamDoi, WGS84 } from "../loi/he-toa-do";
 
 export type ThaoTacDinh = ({ kieu: "doi"; goc: ToaDo; moi: ToaDo } | { kieu: "them"; a: ToaDo; b: ToaDo; moi: ToaDo } | { kieu: "xoa"; goc: ToaDo }) & { lopId: string; dtIds: string[] };
+/** Thao tác từ bảng tọa độ: thêm sau một đỉnh theo số thứ tự, hoặc xóa đỉnh. */
+export type ThaoTacBang = { kieu: "them-sau"; vanh: number; dinh: number; moi: ToaDo; lopId: string; dtIds: string[] } | Extract<ThaoTacDinh, { kieu: "xoa" }>;
 
 interface LopHien {
   lop: LopDuLieu;

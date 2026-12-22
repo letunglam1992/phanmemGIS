@@ -3,7 +3,7 @@
  * được chèn đỉnh để hai bên vẫn khít. Hàm thuần: trả danh sách mới, đối tượng không đổi giữ nguyên tham chiếu. Tọa độ các đỉnh khác
  * không bị đụng tới (không đi vòng qua phép chiếu).
  */
-import { doiVanh, type DoiTuong, type ToaDo } from "./kieu";
+import { doiVanh, vanhCua, type DoiTuong, type ToaDo } from "./kieu";
 
 export interface KetQuaSuaDinh {
   doiTuong: DoiTuong[];
@@ -29,13 +29,13 @@ function trenDoan(p: ToaDo, a: ToaDo, b: ToaDo, e: number): number | null {
   return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]) <= e ? t : null;
 }
 
-function apDung(ds: DoiTuong[], tc: TuyChonSuaDinh, f: (v: ToaDo[], kin: boolean) => ToaDo[]): KetQuaSuaDinh {
+function apDung(ds: DoiTuong[], tc: TuyChonSuaDinh, f: (v: ToaDo[], kin: boolean, toiThieu: number) => ToaDo[]): KetQuaSuaDinh {
   const doi: string[] = [];
   const doiTuong = ds.map((d) => {
     if (d.loai === "chu" || (tc.chi !== null && d.id !== tc.chi)) return d;
     let co = false;
     const m = doiVanh(d, (v) => {
-      const r = f(v, d.loai === "vung");
+      const r = f(v, d.loai === "vung", { vung: 3, duong: 2, diem: 1, chu: 1 }[d.loai]);
       if (r !== v) co = true;
       return r;
     });
@@ -56,7 +56,7 @@ export function boDinhTrung(v: ToaDo[], saiSo: number, kin: boolean): ToaDo[] {
 /** Dời đỉnh tại `goc` tới `moi` ở mọi thửa dùng chung đỉnh đó. */
 export function doiDinh(ds: DoiTuong[], goc: ToaDo, moi: ToaDo, tc: TuyChonSuaDinh): KetQuaSuaDinh {
   let hong = false;
-  const kq = apDung(ds, tc, (v, kin) => {
+  const kq = apDung(ds, tc, (v, kin, toiThieu) => {
     let r: ToaDo[] | null = null;
     v.forEach((p, i) => {
       if (cach(p, goc) <= tc.saiSo) (r ??= [...v])[i] = [moi[0], moi[1]];
@@ -64,7 +64,7 @@ export function doiDinh(ds: DoiTuong[], goc: ToaDo, moi: ToaDo, tc: TuyChonSuaDi
     if (r) {
       // dời trùng vào đỉnh kề: hai đỉnh nhập làm một
       const g = boDinhTrung(r, tc.saiSo, kin);
-      if (g.length < (kin ? 3 : 2)) hong = true;
+      if (g.length < toiThieu) hong = true;
       return g;
     }
     // cạnh thẳng của thửa bên đi qua đỉnh được dời (thửa bên không có đỉnh ở đó): chèn đỉnh để ranh chung không bị hở
@@ -118,14 +118,30 @@ export function themDinh(ds: DoiTuong[], a: ToaDo, b: ToaDo, moi: ToaDo, tc: Tuy
   });
 }
 
+/**
+ * Thêm đỉnh sau đỉnh thứ `dinh` của vành `vanh` (bảng tọa độ). Giữa hai đỉnh: chèn vào cạnh, thửa bên chung cạnh cũng nhận đỉnh nếu `tc.chi` = null.
+ * Sau đỉnh cuối của đường: nối dài đường đó.
+ */
+export function themDinhSau(ds: DoiTuong[], id: string, vanh: number, dinh: number, moi: ToaDo, tc: TuyChonSuaDinh): KetQuaSuaDinh {
+  const d = ds.find((x) => x.id === id), v = d && vanhCua(d)[vanh], a = v?.[dinh];
+  if (!d || !v || !a || (d.loai !== "vung" && d.loai !== "duong")) return { doiTuong: ds, doi: [], loi: "Chỉ thêm đỉnh được cho đường và vùng." };
+  const b = v[dinh + 1] ?? (d.loai === "vung" ? v[0] : undefined);
+  if (cach(a, moi) <= tc.saiSo || (b && cach(b, moi) <= tc.saiSo)) return { doiTuong: ds, doi: [], loi: "Đỉnh mới trùng đỉnh kề bên: không thêm." };
+  if (b && cach(a, b) > tc.saiSo) return themDinh(ds, a, b, moi, tc);
+  const m = doiVanh(d, (r, k) => (k === vanh ? [...r.slice(0, dinh + 1), [moi[0], moi[1]] as ToaDo, ...r.slice(dinh + 1)] : r));
+  return { doiTuong: ds.map((x) => (x === d ? m : x)), doi: [id] };
+}
+
 /** Xóa đỉnh tại `goc` ở mọi thửa dùng chung; từ chối khi có vành còn dưới 3 đỉnh (đường: 2). */
 export function xoaDinh(ds: DoiTuong[], goc: ToaDo, tc: TuyChonSuaDinh): KetQuaSuaDinh {
   let hong = false;
-  const kq = apDung(ds, tc, (v, kin) => {
+  const kq = apDung(ds, tc, (v, _kin, toiThieu) => {
+    if (toiThieu === 1) return v; // đối tượng điểm nằm đúng đỉnh (mốc): giữ lại
     const r = v.filter((p) => cach(p, goc) > tc.saiSo);
     if (r.length === v.length) return v;
-    if (r.length < (kin ? 3 : 2)) hong = true;
+    if (r.length < toiThieu) hong = true;
     return r;
   });
+  if (!hong && !kq.doi.length && ds.some((d) => d.loai === "diem" && (tc.chi === null || d.id === tc.chi) && cach(d.toaDo[0]!, goc) <= tc.saiSo)) return { doiTuong: ds, doi: [], loi: "Đây là đối tượng điểm, không phải đỉnh. Muốn bỏ thì xóa đối tượng." };
   return hong ? { doiTuong: ds, doi: [], loi: "Không xóa được: có vành sẽ còn dưới số đỉnh tối thiểu (vùng 3, đường 2). Muốn bỏ hẳn thì xóa đối tượng." } : kq;
 }
