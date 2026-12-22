@@ -24,6 +24,15 @@ fn than(req: &Request<'_>) -> Result<Vec<u8>, String> {
     }
 }
 
+/// Ghi qua tệp tạm rồi đổi tên: ghi lỗi giữa chừng thì tệp đích giữ nguyên, tệp tạm được dọn.
+fn ghi_qua_tam(dich: &std::path::Path, du_lieu: &[u8]) -> Result<(), String> {
+    let tam = dich.with_extension("bvtd-tam");
+    fs::write(&tam, du_lieu).and_then(|_| fs::rename(&tam, dich)).map_err(|e| {
+        let _ = fs::remove_file(&tam);
+        format!("Không ghi được {}: {e}", dich.display())
+    })
+}
+
 /// Thư mục tạm riêng của phần mềm (mỗi lần gọi một thư mục con mới).
 fn thu_muc_tam(ten: &str) -> Result<PathBuf, String> {
     let d = std::env::temp_dir().join("ban-ve-toa-do").join(format!("{ten}-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|t| t.as_nanos()).unwrap_or(0)));
@@ -56,10 +65,7 @@ async fn luu_tep_chon_noi(app: tauri::AppHandle, da_luu: tauri::State<'_, TepDaL
     .await
     .map_err(|e| e.to_string())?;
     let Some(dich) = chon else { return Ok(None) };
-    // Ghi qua tệp tạm rồi đổi tên: không để lại tệp hỏng nếu ghi lỗi giữa chừng.
-    let tam = dich.with_extension("bvtd-tam");
-    fs::write(&tam, &du_lieu).map_err(|e| format!("Không ghi được {}: {e}", tam.display()))?;
-    fs::rename(&tam, &dich).map_err(|e| format!("Không ghi được {}: {e}", dich.display()))?;
+    ghi_qua_tam(&dich, &du_lieu)?;
     da_luu.0.lock().map_err(|e| e.to_string())?.insert(dich.clone());
     Ok(Some(dich.display().to_string()))
 }
@@ -76,9 +82,7 @@ async fn ghi_lai_tep(da_luu: tauri::State<'_, TepDaLuu>, request: Request<'_>) -
     if !da_luu.0.lock().map_err(|e| e.to_string())?.contains(&dich) {
         return Err("Tệp này chưa được chọn qua hộp thoại Lưu thành trong phiên làm việc — dùng Lưu thành.".into());
     }
-    let tam = dich.with_extension("bvtd-tam");
-    fs::write(&tam, &du_lieu).map_err(|e| format!("Không ghi được {}: {e}", tam.display()))?;
-    fs::rename(&tam, &dich).map_err(|e| format!("Không ghi được {}: {e}", dich.display()))?;
+    ghi_qua_tam(&dich, &du_lieu)?;
     Ok(dich.display().to_string())
 }
 
@@ -149,9 +153,7 @@ async fn ghi_vao_thu_muc(app: tauri::AppHandle, request: Request<'_>) -> Result<
     if dich.exists() && !ghi_de {
         return Err(format!("Đã có tệp {} — không ghi đè khi chưa xác nhận", dich.display()));
     }
-    let tam = dich.with_extension("bvtd-tam");
-    fs::write(&tam, &du_lieu).map_err(|e| format!("Không ghi được {}: {e}", tam.display()))?;
-    fs::rename(&tam, &dich).map_err(|e| format!("Không ghi được {}: {e}", dich.display()))?;
+    ghi_qua_tam(&dich, &du_lieu)?;
     Ok(dich.display().to_string())
 }
 
@@ -255,7 +257,10 @@ async fn dong_tep_ghi_dan(tep: tauri::State<'_, TepGhiDan>, giu: bool) -> Result
         return Ok(());
     }
     dong.map_err(|e| format!("Không ghi được {}: {e}", tam.display()))?;
-    fs::rename(&tam, &dich).map_err(|e| format!("Không ghi được {}: {e}", dich.display()))
+    fs::rename(&tam, &dich).map_err(|e| {
+        let _ = fs::remove_file(&tam);
+        format!("Không ghi được {}: {e}", dich.display())
+    })
 }
 
 /// Ghi tệp vào thư mục tạm rồi mở bằng phần mềm Windows gắn với loại tệp (vd. .kmz → Google Earth Pro).
@@ -362,4 +367,24 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![luu_tep_chon_noi, ghi_lai_tep, goi_cloudflare_ai, mo_bang_ung_dung_mac_dinh, mo_tep_da_luu, chuyen_dwg, chon_thu_muc_ghi, ghi_vao_thu_muc, chon_thu_muc_goi, chon_tep_du_an, doc_tep_du_an, liet_ke_goi, doc_doan_goi, mo_tep_ghi_dan, ghi_tiep, dong_tep_ghi_dan, cap_nhat::cap_nhat_kiem_tra, cap_nhat::cap_nhat_cai_dat, dong_cua_so::dat_chua_luu, dong_cua_so::da_nhan_hoi_dong, dong_cua_so::dong_phan_mem])
         .run(tauri::generate_context!())
         .expect("Không khởi động được ứng dụng");
+}
+
+#[cfg(test)]
+mod kiem_thu {
+    use super::*;
+
+    #[test]
+    fn ghi_qua_tam_loi_thi_don_tep_tam() {
+        let d = thu_muc_tam("thu").unwrap();
+        let dich = d.join("a.bvtd");
+        ghi_qua_tam(&dich, b"mot").unwrap();
+        ghi_qua_tam(&dich, b"hai").unwrap();
+        assert_eq!(fs::read(&dich).unwrap(), b"hai");
+        // đích là một thư mục có tệp: đổi tên không được, tệp tạm phải được xóa
+        let dich2 = d.join("b.bvtd");
+        fs::create_dir_all(dich2.join("con")).unwrap();
+        assert!(ghi_qua_tam(&dich2, b"ba").is_err());
+        assert!(!d.join("b.bvtd-tam").exists() && dich2.join("con").exists());
+        let _ = fs::remove_dir_all(&d);
+    }
 }

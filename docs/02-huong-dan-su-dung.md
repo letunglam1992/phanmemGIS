@@ -99,7 +99,7 @@ Bấm dòng kết quả để tô sáng và phóng tới; lọc theo loại; xu�
   - Số diện tích đã ghi vào cột không tự đổi theo hình: sửa ranh xong thì tính lại.
 - **Kiểm tra lỗi**: tìm vùng tự cắt, đối tượng trùng, chồng nhau trong lớp, khe hở, đỉnh thừa. Bấm dòng để phóng tới. "Tạo lớp đã sửa" tạo bản sao, lớp gốc giữ nguyên; xem lại lớp mới trước khi dùng.
 - **Xử lý lớp**: Cắt theo ranh, Giao hai lớp, Trừ, Gộp vùng (theo trường), Vùng đệm, Đường khép kín thành vùng. Kết quả là lớp mới có cột diện tích; vùng nhiều phần là một đối tượng (muốn tách từng mảnh: phép **Tách vùng nhiều phần**).
-- **Bắt điểm** (nút nam châm): khi vẽ, điểm gần đỉnh có sẵn lấy đúng tọa độ của đỉnh đó.
+- **Bắt điểm** (nút nam châm): khi vẽ, điểm gần đỉnh có sẵn lấy đúng tọa độ của đỉnh đó, kể cả hình vừa vẽ. Bấm nhầm điểm khi đang vẽ dở: Ctrl+Z bỏ điểm vừa bấm.
 - **Sửa đỉnh** (thanh trên bản đồ; chọn lớp trước): kéo đỉnh để dời, kéo cạnh để thêm đỉnh, bấm chuột phải (hoặc Alt + bấm) vào đỉnh để xóa. "Giữ ranh chung" bật sẵn: đỉnh trùng nhau (≤ 1 mm) của các thửa trong lớp cùng đổi, thửa bên có cạnh thẳng đi qua được chèn đỉnh, nên không sinh khe hở hay chồng lấn. Không sửa được lớp lấy từ gói bản đồ của tỉnh và lớp từ 20.000 đối tượng.
 - **Tách thửa** (bấm chọn thửa trước): vẽ đường cắt trên bản đồ, hoặc nhập diện tích (m², %) kèm cạnh làm chuẩn và hướng; xem trước ngay trong hộp. Thửa con chép thuộc tính, thêm `dien_tich_m2`, `tach_tu`; số thửa, chủ sử dụng phải sửa lại theo hồ sơ. Lớp phải ở hệ phẳng (VN-2000/UTM).
 

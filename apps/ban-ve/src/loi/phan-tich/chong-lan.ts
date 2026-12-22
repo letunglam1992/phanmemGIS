@@ -170,6 +170,7 @@ export interface ThongKe {
 const GIOI_HAN_HOP = 30_000;
 
 interface MucChiMuc {
+  stt: number;
   g: Geometry;
   lop: LopPhanTich;
   dt: DoiTuong;
@@ -247,6 +248,13 @@ function chieuDaiTuyen(g: Geometry): number {
   duyet(g);
   return s;
 }
+const doanDaiNhat = (g: Geometry): number => {
+  const n = g.getNumGeometries();
+  if (n <= 1) return chieuDaiTuyen(g);
+  let m = 0;
+  for (let i = 0; i < n; i++) m = Math.max(m, doanDaiNhat(g.getGeometryN(i)));
+  return m;
+};
 function soDiem(g: Geometry): number {
   let n = 0;
   const duyet = (x: Geometry) => {
@@ -304,7 +312,7 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
         if (c.isEmpty()) continue;
         g = c;
       }
-      const m: MucChiMuc = { g, lop, dt, dien: dt.loai === "vung" ? g.getArea() : g.getLength() };
+      const m: MucChiMuc = { stt: ds.length, g, lop, dt, dien: dt.loai === "vung" ? g.getArea() : g.getLength() };
       ds.push(m);
       const env = g.getEnvelopeInternal().copy();
       env.expandBy(tol);
@@ -344,7 +352,8 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
       if (B0 === A) continue;
       if (B0.lop.id === A.lop.id && !tc.trongCungLop) continue;
       if (capHopLe && !capHopLe.has(`${A.lop.id}|${B0.lop.id}`)) continue;
-      const khoa = A.dt.id < B0.dt.id ? `${A.dt.id}|${B0.dt.id}` : `${B0.dt.id}|${A.dt.id}`;
+      // theo số thứ tự, không theo mã đối tượng: lớp chép từ lớp khác giữ nguyên mã đối tượng
+      const khoa = A.stt < B0.stt ? `${A.stt}|${B0.stt}` : `${B0.stt}|${A.stt}`;
       if (daXet.has(khoa)) continue;
       daXet.add(khoa);
       soCap++;
@@ -420,7 +429,8 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
     if (tol > 0) {
       const gan = giao(a.g, dem(b.g, tol));
       const daiGan = chieuDaiTuyen(gan);
-      if (daiGan > 2 * tol) {
+      // Hai đường cắt chéo luôn có một đoạn 2 × ngưỡng / sin(góc) lọt vào vùng đệm: chỉ là gần trùng khi có đoạn dài hơn hẳn
+      if (soGiao ? doanDaiNhat(gan) > 20 * tol : daiGan > 2 * tol) {
         them(a, b, "TRUNG_DUONG", { chieuDai: daiGan, soDiemGiao: soGiao || undefined, hinh: tachHinh(gan), moTa: `Hai đường gần trùng (cách ≤ ${tol} m) trên ${so(daiGan)} m` });
         return;
       }
@@ -471,8 +481,8 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
   let tongDT = 0, tongDai = 0;
   for (const k of ketQua) {
     theoLoai[k.loai] = (theoLoai[k.loai] ?? 0) + 1;
-    lienQuan.add(k.a.doiTuongId);
-    lienQuan.add(k.b.doiTuongId);
+    lienQuan.add(`${k.a.lopId}|${k.a.doiTuongId}`);
+    lienQuan.add(`${k.b.lopId}|${k.b.doiTuongId}`);
     if (k.loai === "CHONG_LAN_HOAN_TOAN" || k.loai === "NAM_TRONG" || k.loai === "CHONG_LAN_MOT_PHAN") tongDT += k.dienTich ?? 0;
     if (k.loai === "TRUNG_RANH" || k.loai === "TRUNG_DUONG") tongDai += k.chieuDai ?? 0;
   }

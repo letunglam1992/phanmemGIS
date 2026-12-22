@@ -3,11 +3,14 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 export function Hop({ tieuDe, children, chan, onDong, rong = 640 }: { tieuDe: string; children: ReactNode; chan?: ReactNode; onDong(): void; rong?: number }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Esc phải gọi đúng hàm đóng hiện tại (có hộp đang chạy việc nền: đóng là dừng việc), không phải hàm lúc mới mở.
+  const dong = useRef(onDong);
+  dong.current = onDong;
   useEffect(() => {
     const truoc = document.activeElement as HTMLElement | null;
     ref.current?.querySelector<HTMLElement>("input,select,textarea,button:not(.dong)")?.focus();
     const k = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onDong();
+      if (e.key === "Escape") dong.current();
       if (e.key !== "Tab" || !ref.current) return;
       const ds = [...ref.current.querySelectorAll<HTMLElement>("input,select,textarea,button,[tabindex]")].filter((x) => !x.hasAttribute("disabled"));
       if (!ds.length) return;

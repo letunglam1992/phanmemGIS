@@ -182,14 +182,14 @@ export function useDuAn() {
   const ghiNhatKy = useCallback((muc: DongNhatKy["muc"], noiDung: string) => datNhatKy((n) => [dongNhatKy(muc, noiDung), ...n].slice(0, 1000)), []);
 
   const capNhat = useCallback(
-    (moTa: string, f: (da: DuAn) => DuAn) => {
+    (moTa: string, f: (da: DuAn) => DuAn, khoaGop?: string) => {
       const cu = hienTai.current;
       const moi = { ...f(cu), suaLuc: new Date().toISOString() };
-      lichSu.current.ghi(cu, moTa);
+      const buocMoi = lichSu.current.ghi(cu, moTa, khoaGop);
       hienTai.current = moi;
       daSua.current = true;
       datDuAn(moi);
-      ghiNhatKy("thong-tin", moTa);
+      if (buocMoi) ghiNhatKy("thong-tin", moTa);
     },
     [ghiNhatKy],
   );

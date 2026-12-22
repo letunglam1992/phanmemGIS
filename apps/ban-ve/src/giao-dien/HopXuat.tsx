@@ -100,10 +100,11 @@ export function HopXuat(p: Props) {
         const t = await taoTep(n.ds, n.ten);
         if (moGe) {
           const duong = await moBangUngDung(t.bytes, t.ten);
-          p.onBao("thong-tin", `Đã mở ${t.ten} bằng ứng dụng mặc định (${duong}).`);
+          p.onBao("thong-tin", `${duong}.`);
         } else {
           const noi = await taiXuong(t.bytes, t.ten, t.mime);
-          if (noi) p.onBao("thong-tin", `Đã xuất ${dd.toUpperCase()}: ${noi} — ${n.ds.length} lớp, ${n.ds.reduce((s, l) => s + l.doiTuong.length, 0)} đối tượng, hệ ${tenHe(heRa)}.`);
+          if (!noi) return; // bấm Hủy ở hộp chọn nơi lưu: giữ hộp này để sửa rồi xuất lại
+          p.onBao("thong-tin", `Đã xuất ${dd.toUpperCase()}: ${noi} — ${n.ds.length} lớp, ${n.ds.reduce((s, l) => s + l.doiTuong.length, 0)} đối tượng, hệ ${tenHe(heRa)}.`);
         }
       }
       p.onDong();

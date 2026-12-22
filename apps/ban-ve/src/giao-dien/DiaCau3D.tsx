@@ -10,6 +10,7 @@ import * as Cesium from "cesium";
 import "cesium/Build/Cesium/Widgets/widgets.css";
 import { cacPhanVung, vanhCua, type DoiTuong, type DuAn, type LopDuLieu, type ToaDo } from "../loi/kieu";
 import { hamDoi, sangWgs84, WGS84, type HeToaDo } from "../loi/he-toa-do";
+import { khungWgs84 } from "../loi/phan-tich/vi-tri-xa";
 import type { KetQuaChongLan } from "../loi/phan-tich/chong-lan";
 import { NGUON_NEN, type ApiBanDo, type DoiTuongChon, type NenBanDo } from "./BanDo2D";
 
@@ -24,7 +25,7 @@ interface Props {
   onConTro(lonLat: [number, number] | null): void;
 }
 
-export type ApiDiaCau = Pick<ApiBanDo, "phongToi" | "chupAnh" | "phongToiLonLat">;
+export type ApiDiaCau = Pick<ApiBanDo, "phongToi" | "chupAnh" | "phongToiLonLat" | "phongToiKhung">;
 
 const mau = (hex: string, a: number) => Cesium.Color.fromCssColorString(hex).withAlpha(a);
 
@@ -235,7 +236,16 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
     v.camera.flyToBoundingSphere(Cesium.BoundingSphere.fromBoundingSpheres(bao), { duration: giay });
   };
   useImperativeHandle(ref, () => ({
-    phongToi: () => toiDuLieu(1),
+    phongToi(lopId) {
+      const lop = lopId ? props.current.duAn.lop.find((l) => l.id === lopId) : undefined, k = lop?.he ? khungWgs84(lop.doiTuong, lop.he, 0) : null;
+      if (k) this.phongToiKhung(k);
+      else if (!lopId) toiDuLieu(1);
+    },
+    phongToiKhung([x0, y0, x1, y1]) {
+      const b = Cesium.BoundingSphere.fromRectangle3D(Cesium.Rectangle.fromDegrees(x0!, y0!, x1!, y1!));
+      b.radius = Math.max(b.radius, 60);
+      viewer.current?.camera.flyToBoundingSphere(b, { duration: 1 });
+    },
     phongToiLonLat(lon, lat) {
       viewer.current?.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lon, lat, 1500), duration: 1 });
     },

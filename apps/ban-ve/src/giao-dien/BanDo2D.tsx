@@ -65,6 +65,8 @@ export interface ApiBanDo {
   /** Khung kinh, vĩ độ [minLon, minLat, maxLon, maxLat]. */
   phongToiKhung(k: readonly number[]): void;
   chupAnh(): Promise<Uint8Array>;
+  /** Đang vẽ dở: bỏ điểm vừa bấm. false = không có hình nào đang vẽ. */
+  boDiemCuoi(): boolean;
   /** Khung nhìn hiện tại [minLon, minLat, maxLon, maxLat]. */
   khungNhin(): [number, number, number, number];
   /** Tâm khung nhìn (kinh, vĩ độ) và mức zoom. */
@@ -360,6 +362,7 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
   }, [p.phamVi, p.diemKhongChe]);
 
   // Công cụ vẽ / đo
+  const dangVe = useRef<Draw | null>(null);
   useEffect(() => {
     const map = banDo.current!;
     if (p.cheDo === "chon") return;
@@ -379,9 +382,6 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
     map.addLayer(lop);
     const draw = new Draw({ source: src, type: loai });
     map.addInteraction(draw);
-    // Snap phải thêm SAU Draw. Lớp quá lớn không bắt (lập chỉ mục từng cạnh sẽ đứng hình).
-    const bat = p.batDiem ? [...lopDuLieu.current.values()].filter((v) => v.lop.hien && v.layer && v.lop.doiTuong.length < LOP_LON).map((v) => new Snap({ source: v.layer!.getSource()!, pixelTolerance: 12 })) : [];
-    bat.forEach((x) => map.addInteraction(x));
     const tinhDo = (g: Geometry): KetQuaDo | null => {
       const he = props.current.duAn.heLamViec;
       const lonlat = (g instanceof Polygon ? g.getCoordinates()[0]! : g instanceof LineString ? g.getCoordinates() : []).map((c) => toLonLat(c) as ToaDo);
@@ -396,7 +396,9 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
       return null;
     };
     let ngheThayDoi: (() => void) | null = null;
+    draw.on("drawabort", () => void (dangVe.current = null));
     draw.on("drawstart", (e) => {
+      dangVe.current = draw;
       src.clear();
       const g = e.feature.getGeometry()!;
       const f = () => (p.cheDo === "do-dai" || p.cheDo === "do-dien-tich" ? props.current.onDo(tinhDo(g)) : undefined);
@@ -404,6 +406,7 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
       ngheThayDoi = () => g.un("change", f);
     });
     draw.on("drawend", (e) => {
+      dangVe.current = null;
       ngheThayDoi?.();
       const g = e.feature.getGeometry()!;
       const cd = props.current.cheDo;
@@ -417,11 +420,31 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
       props.current.onVeXong(cd === "ve-diem" ? "diem" : cd === "ve-duong" ? "duong" : cd === "ve-vung" ? "vung" : cd === "khoanh" ? "khoanh" : cd === "tach-duong" ? "tach-duong" : "diem-khong-che", td);
     });
     return () => {
-      bat.forEach((x) => map.removeInteraction(x));
+      dangVe.current = null;
       map.removeInteraction(draw);
       map.removeLayer(lop);
     };
-  }, [p.cheDo, p.batDiem]);
+  }, [p.cheDo]);
+
+  // Bắt điểm khi vẽ, đo: Snap phải thêm SAU Draw; cập nhật theo lớp để bắt được cả hình vừa vẽ, bỏ lớp vừa ẩn.
+  // Lớp quá lớn không bắt (lập chỉ mục từng cạnh sẽ đứng hình).
+  const batHut = useRef(new Map<VectorSource, Snap>());
+  useEffect(() => {
+    const map = banDo.current!, cu = batHut.current;
+    const can = new Set(p.batDiem && p.cheDo !== "chon" && p.cheDo !== "sua-dinh" ? [...lopDuLieu.current.values()].filter((v) => v.lop.hien && v.layer && v.lop.doiTuong.length < LOP_LON).map((v) => v.layer!.getSource()! as VectorSource) : []);
+    for (const [s, x] of cu) if (!can.has(s)) map.removeInteraction(x), cu.delete(s);
+    for (const s of can) {
+      if (cu.has(s)) continue;
+      const x = new Snap({ source: s, pixelTolerance: 12 });
+      map.addInteraction(x);
+      cu.set(s, x);
+    }
+  }, [p.cheDo, p.batDiem, p.duAn.lop]);
+  // đổi công cụ là có Draw mới: gỡ hết để lần sau thêm lại phía sau Draw
+  useEffect(() => () => {
+    for (const x of batHut.current.values()) banDo.current?.removeInteraction(x);
+    batHut.current.clear();
+  }, [p.cheDo]);
 
   useImperativeHandle(ref, () => ({
     phongToi(lopId) {
@@ -461,6 +484,11 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
     },
     phongToiKhung(k) {
       banDo.current!.getView().fit(transformExtent([...k], "EPSG:4326", "EPSG:3857"), { padding: [30, 30, 30, 30], duration: 300 });
+    },
+    boDiemCuoi() {
+      if (!dangVe.current) return false;
+      dangVe.current.removeLastPoint();
+      return true;
     },
     async chupAnh() {
       const map = banDo.current!;

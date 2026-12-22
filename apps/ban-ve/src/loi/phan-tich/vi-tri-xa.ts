@@ -20,12 +20,12 @@ export function layMau(ds: DoiTuong[]): { ds: DoiTuong[]; gan: boolean } {
   return { ds: ra, gan: true };
 }
 
-/** Khung bao WGS-84 của lớp (nới nhẹ), để chỉ gửi ranh các xã có thể chạm. */
-export function khungWgs84(ds: DoiTuong[], he: HeToaDo): [number, number, number, number] | null {
+/** Khung bao WGS-84 của lớp (nới `noi` độ, mặc định đủ để không sót ranh xã có thể chạm). */
+export function khungWgs84(ds: DoiTuong[], he: HeToaDo, noi = 0.002): [number, number, number, number] | null {
   const f = hamDoi(he, WGS84), k = khungBao(ds.flatMap((d) => [...moiToaDo(d)]));
   if (!k || !k.every(Number.isFinite)) return null;
   const n = khungBao([[k[0], k[1]], [k[2], k[1]], [k[2], k[3]], [k[0], k[3]], [(k[0] + k[2]) / 2, k[1]], [(k[0] + k[2]) / 2, k[3]]].map((p) => f(p as ToaDo)))!;
-  return n.every(Number.isFinite) ? [n[0] - 0.002, n[1] - 0.002, n[2] + 0.002, n[3] + 0.002] : null;
+  return n.every(Number.isFinite) ? [n[0] - noi, n[1] - noi, n[2] + noi, n[3] + noi] : null;
 }
 const cham = (a: readonly number[], b: readonly number[]) => a[0]! <= b[2]! && a[2]! >= b[0]! && a[1]! <= b[3]! && a[3]! >= b[1]!;
 const khungXa = new WeakMap<RanhMa, [number, number, number, number]>();

@@ -134,19 +134,31 @@ export async function docDuAn(u8: Uint8Array): Promise<DuAn> {
 export class LichSu<T> {
   private truoc: { tt: T; moTa: string }[] = [];
   private sau: { tt: T; moTa: string }[] = [];
+  /** việc liên tục đang gộp (gõ chữ, kéo thanh trượt) */
+  private gop: { khoa: string; luc: number } | null = null;
   constructor(private toiDa = 60) {}
-  ghi(cu: T, moTa: string) {
+  /**
+   * `khoaGop`: việc xảy ra liên tục (gõ tên, kéo thanh trượt, chọn màu); các lần cùng khóa cách nhau dưới 1,5 giây là một bước.
+   * Trả false khi đã gộp vào bước trước.
+   */
+  ghi(cu: T, moTa: string, khoaGop?: string, luc = Date.now()): boolean {
+    const noi = khoaGop !== undefined && this.gop?.khoa === khoaGop && luc - this.gop.luc < 1500 && this.truoc.length > 0;
+    this.gop = khoaGop === undefined ? null : { khoa: khoaGop, luc };
+    this.sau = [];
+    if (noi) return false;
     this.truoc.push({ tt: cu, moTa });
     if (this.truoc.length > this.toiDa) this.truoc.shift();
-    this.sau = [];
+    return true;
   }
   hoanTac(hienTai: T): { tt: T; moTa: string } | null {
+    this.gop = null;
     const b = this.truoc.pop();
     if (!b) return null;
     this.sau.push({ tt: hienTai, moTa: b.moTa });
     return b;
   }
   lamLai(hienTai: T): { tt: T; moTa: string } | null {
+    this.gop = null;
     const b = this.sau.pop();
     if (!b) return null;
     this.truoc.push({ tt: hienTai, moTa: b.moTa });

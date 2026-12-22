@@ -66,9 +66,11 @@ export async function tinhHienTrang(ranh: RanhVao[], heRanh: HeToaDo, he: HeToaD
         if (ma) thay.add(ma);
         return true;
       });
+      // số thứ tự lấy trước khi lọc theo lớp: hai lớp lọc khác nhau không được trùng mã lô
+      const stt = new Map(lo.map((o, i) => [o, i]));
       for (const l of ls)
-        for (const [i, o] of locLo(lo, l).entries()) {
-          const n = nhomLo(l, o.thuocTinh), maLo = `${cd}:${o.thuocTinh.nguon_stt ?? `${x.ma}-${i}`}`;
+        for (const o of locLo(lo, l)) {
+          const n = nhomLo(l, o.thuocTinh), maLo = `${cd}:${o.thuocTinh.nguon_stt ?? `${x.ma}-${stt.get(o)}`}`;
           for (const d of loSangDoiTuong([o], maLo, l.truongNhan)) daCo.get(`${cd}:${l.ma}`)!.push({ ...n, maLo, d: doiToaDo(d, f) });
         }
     }

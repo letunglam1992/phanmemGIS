@@ -1,6 +1,6 @@
 # Kiểm thử
 
-## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 244 kiểm thử (+5 tệp mẫu AutoCAD khi đặt `BVTD_DWG_MAU`)
+## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 253 kiểm thử (+5 tệp mẫu AutoCAD khi đặt `BVTD_DWG_MAU`)
 | Tệp | Nội dung |
 |---|---|
 | he-toa-do.test.ts | VN-2000 ↔ WGS-84 (7 tham số QĐ 05/2007), UTM, khứ hồi, chuỗi PROJ |
@@ -104,6 +104,9 @@ Sửa hai lỗi cũ: đọc GPS trong ảnh luôn báo "không có vị trí"; G
 
 ## Bố cục bảng bên trái, thanh công cụ (22/12/2026)
 Chạy trên giao diện (Chromium) với 4 gói bản đồ thật, ở các bề rộng 1280 đến 2560 px: thanh công cụ không phải cuộn ngang; thu gọn thẻ rồi mở lại, xem thêm xã, bật xã, menu "Tra cứu nhanh", "Lập hồ sơ" (chuột và phím mũi tên, Esc). Dưới 1.110 px thanh công cụ vẫn phải cuộn ngang. **Chưa thử** trên Windows thật.
+
+## Rà soát sau bản 1.0.7 (22/12/2026)
+Mỗi lỗi lõi có kiểm thử thất bại trước khi sửa (`test/dot-8.test.ts`); lỗi giao diện chạy lại trên Chromium. Chi tiết ở `05-bao-cao-kiem-toan.md` mục 2b. Ghi tệp qua tệp tạm có kiểm thử Rust. Chưa thử trên Windows thật: phím Esc khi hộp lưu của Windows đang mở, bay tới đối tượng 3D trên ảnh vệ tinh thật (máy kiểm thử không có ảnh nền).
 
 ## Chưa kiểm thử được
 MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong môi trường xây dựng); nền ảnh vệ tinh, Esri Wayback, Gemini, Cloudflare, Apps Script (môi trường chặn — đã giả lập); bản cài Windows chạy thật (CSP với Cesium/gdal3.js) — kiểm khi cài bộ cài từ CI.

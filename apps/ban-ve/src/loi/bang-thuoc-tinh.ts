@@ -52,6 +52,8 @@ export function sangSo(v: string | number): number | null {
   if (typeof v === "number") return Number.isFinite(v) ? v : null;
   let s = v.trim().replace(/\s/g, "");
   if (!s) return null;
+  // từ hai nhóm nghìn trở lên thì chắc chắn là dấu phân nhóm: 1.234.567 hoặc 1,234,567
+  if (/^[+-]?\d{1,3}([.,])\d{3}(\1\d{3})+$/.test(s)) s = s.replace(/[.,]/g, "");
   if (s.includes(",")) s = s.includes(".") && s.lastIndexOf(".") > s.lastIndexOf(",") ? s.replace(/,/g, "") : s.replace(/\./g, "").replace(",", ".");
   const n = Number(s);
   return Number.isFinite(n) ? n : null;

@@ -46,17 +46,31 @@ function apDung(ds: DoiTuong[], tc: TuyChonSuaDinh, f: (v: ToaDo[], kin: boolean
   return { doiTuong, doi };
 }
 
+/** Bỏ đỉnh trùng đỉnh liền trước (vùng: cả đỉnh cuối trùng đỉnh đầu). Không có gì để bỏ thì trả đúng mảng cũ. */
+export function boDinhTrung(v: ToaDo[], saiSo: number, kin: boolean): ToaDo[] {
+  const r = v.filter((p, i) => !i || cach(p, v[i - 1]!) > saiSo);
+  while (kin && r.length > 1 && cach(r[0]!, r[r.length - 1]!) <= saiSo) r.pop();
+  return r.length === v.length ? v : r;
+}
+
 /** Dời đỉnh tại `goc` tới `moi` ở mọi thửa dùng chung đỉnh đó. */
 export function doiDinh(ds: DoiTuong[], goc: ToaDo, moi: ToaDo, tc: TuyChonSuaDinh): KetQuaSuaDinh {
-  return apDung(ds, tc, (v, kin) => {
+  let hong = false;
+  const kq = apDung(ds, tc, (v, kin) => {
     let r: ToaDo[] | null = null;
     v.forEach((p, i) => {
       if (cach(p, goc) <= tc.saiSo) (r ??= [...v])[i] = [moi[0], moi[1]];
     });
-    if (r) return r;
+    if (r) {
+      // dời trùng vào đỉnh kề: hai đỉnh nhập làm một
+      const g = boDinhTrung(r, tc.saiSo, kin);
+      if (g.length < (kin ? 3 : 2)) hong = true;
+      return g;
+    }
     // cạnh thẳng của thửa bên đi qua đỉnh được dời (thửa bên không có đỉnh ở đó): chèn đỉnh để ranh chung không bị hở
     return chenVao(v, kin, [goc], tc.saiSo, () => [[moi[0], moi[1]]]);
   });
+  return hong ? { doiTuong: ds, doi: [], loi: "Không dời được: có vành sẽ còn dưới số đỉnh tối thiểu (vùng 3, đường 2)." } : kq;
 }
 
 /** Chèn các điểm nằm trên cạnh; `doi` đổi điểm tìm được thành các đỉnh sẽ chèn. */

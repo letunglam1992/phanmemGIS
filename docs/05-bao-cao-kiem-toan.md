@@ -23,6 +23,21 @@ Cách làm: dùng phần mềm trên trình duyệt (Chromium/Playwright), đố
 | Nhầm hệ | Tệp EPSG:3405 bị nhận thành hệ khác | Hệ bị đổi khi qua MIF | Đọc WKT của tệp gốc |
 | Hiển thị | Phạm vi khoanh vẽ sai chỗ; thanh công cụ tràn ở 1 440 px; 3D mở ra chỉ thấy một chấm | | Đã sửa; thanh công cụ không tràn từ 1 280 đến 1 920 px |
 
+## 2b. Lỗi phát hiện khi rà soát lại sau bản 1.0.7
+| Lỗi | Hậu quả | Đã sửa |
+|---|---|---|
+| Kiểm tra chồng lấn nhận cặp theo mã đối tượng, không kèm lớp | Có từ hai lớp chép của nhau: bỏ sót cặp chồng lấn, đếm thiếu đối tượng | Nhận cặp theo từng đối tượng của từng lớp |
+| Hai đường cắt chéo (dưới khoảng 80°) bị xếp là "trùng / gần trùng" | Sai loại kết quả | Có giao cắt thì chỉ là gần trùng khi có đoạn đi sát nhau dài hơn 20 lần ngưỡng |
+| Hiện trạng: hai bản đồ lọc từ cùng một gói, gói không có số thứ tự gốc, dùng lẫn diện tích phủ | Sai diện tích "không có dữ liệu" | Số thứ tự lô lấy trước khi lọc |
+| Gõ tên, kéo thanh trượt: mỗi phím là một bước hoàn tác | Mất hết các bước hoàn tác trước đó | Việc liền nhau dưới 1,5 giây là một bước |
+| Ctrl+Z, Ctrl+N, Ctrl+O chạy cả khi hộp thoại đang mở | Đổi dự án phía sau mà không thấy | Chặn khi có hộp thoại; đang vẽ dở thì Ctrl+Z bỏ điểm vừa bấm |
+| Không bắt điểm vào hình vừa vẽ, vẫn bắt vào lớp vừa ẩn | Hở ranh khi vẽ tiếp | Cập nhật ngay theo lớp |
+| Esc trong hộp đang xuất không dừng việc xuất | Hộp lưu tệp bật ra sau khi đã đóng | Esc dừng đúng việc đang chạy |
+| Ở chế độ 3D: phóng tới lớp, đối tượng, kết quả không bay đúng chỗ; báo cáo PDF chụp bản đồ 2D đang ẩn | Không dùng được khi xem 3D | Bay đúng nơi, chụp đúng màn đang xem |
+| Số "1.234.567" trong bảng, Excel không được nhận là số | Thiếu khi cộng tổng | Nhận là số khi có từ hai dấu phân nhóm |
+| Dời đỉnh trùng đỉnh kề, bấm hai lần khi vẽ: để lại đỉnh trùng | Lỗi hình khi xuất, kiểm tra | Nhập làm một; không cho vùng còn dưới 3 đỉnh |
+| Bấm Hủy ở hộp lưu khi xuất làm mất thiết lập; mở dự án kèm tệp khác thì tệp khác bị bỏ qua không báo; ghi lỗi để lại tệp tạm | Khó chịu, khó hiểu | Giữ hộp xuất; báo tên tệp chưa mở; dọn tệp tạm |
+
 ## 3. Chức năng bổ sung
 | Chức năng | Kiểm chứng |
 |---|---|
