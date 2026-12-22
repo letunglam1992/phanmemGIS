@@ -104,7 +104,7 @@ Bật theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng, **hi�
 - Mỏ khoáng sản: khu vực mỏ có ranh và điểm mỏ (chỉ có tọa độ điểm) là hai lớp riêng, màu theo loại khoáng sản, nhãn là mã mỏ và loại. Mỏ nằm trên nhiều xã có mặt ở mọi xã đó. Bấm vào mỏ để xem tên, diện tích theo Biểu, ghi chú, nội dung cần kiểm tra lại (`CAN_KT`). Trong "Hiện trạng dự án", điểm mỏ nằm trong ranh được đếm và liệt kê, không có diện tích. Mỏ chưa có tọa độ không hiện trên bản đồ.
 **Toàn bộ 75 xã, phường**: tích ô này để hiện cùng lúc bản đồ cả tỉnh theo các lớp đang tích. Lần đầu mất khoảng nửa phút đến vài phút tùy máy, lần sau nhanh hơn. Chế độ này chỉ để xem ở bản đồ 2D; muốn bấm xem từng lô, tính diện tích, xuất tệp thì tích riêng xã đó.
 
-1. Lần đầu: bấm "Nạp gói dữ liệu rừng (.gpmbrung)" và chọn gói do người quản lý dữ liệu gửi (gói không nằm trong bộ cài; lưu trong máy, lần sau không phải nạp lại).
+1. Bấm "Nạp gói dữ liệu (.gpmbrung)" (đã có gói thì là nút "+ Nạp thêm gói bản đồ" ở đầu bảng) và chọn gói do người quản lý dữ liệu gửi (gói không nằm trong bộ cài; lưu trong máy, lần sau không phải nạp lại).
 2. Chọn lớp cần hiện (Quy hoạch 3 loại rừng / Hiện trạng rừng / Ranh giới xã), gõ tên xã để lọc, tích vào xã → các lớp được thêm vào Bảng lớp và bản đồ phóng tới xã. Bỏ tích thì gỡ lớp của xã đó.
 3. Màu: QH — đặc dụng xanh đậm, phòng hộ xanh lam, sản xuất xanh nhạt, ngoài quy hoạch chỉ viền; HT — rừng tự nhiên, rừng trồng, chưa có rừng chỉ viền; cam = chờ kiểm tra mã. Chú giải và nguồn dữ liệu ở mục "Chú giải màu, nguồn dữ liệu".
 4. Tọa độ giữ nguyên VN-2000 KTT 104°00′ múi 3° như dữ liệu gốc; ranh xã dùng WGS-84. Gói chỉ có số hiệu lô, mã loại đất loại rừng, diện tích, phân loại — không có tên chủ rừng hay thông tin cá nhân.

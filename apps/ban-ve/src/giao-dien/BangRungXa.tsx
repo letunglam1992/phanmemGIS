@@ -273,6 +273,7 @@ export function BangRungXa(p: Props) {
       )}
       {!!goi?.length && (
         <>
+          <div className="hang-nut">{oNap("+ Nạp thêm gói bản đồ…")}</div>
           <div className="lop-chon">
             {goi.map((g) => (
               <div key={chuDeCua(g)} className="nhom-chon">
@@ -315,7 +316,7 @@ export function BangRungXa(p: Props) {
             })}
           </ul>
           <details className="chu-giai">
-            <summary>Chú giải màu, nguồn dữ liệu, quản lý gói</summary>
+            <summary>Chú giải màu, nguồn dữ liệu, xóa gói</summary>
             {goi.map((g) => (
               <div key={chuDeCua(g)} className="goi" data-goi={chuDeCua(g)}>
                 <b>{g.tenChuDe ?? "Dữ liệu rừng (QH 3 loại rừng, hiện trạng)"}</b>
@@ -331,7 +332,6 @@ export function BangRungXa(p: Props) {
                 <button className="nho" onClick={() => window.confirm(`Xóa gói "${g.tenChuDe ?? "Dữ liệu rừng"}" khỏi máy? (Lớp đã bật trong dự án không bị xóa; muốn dùng lại phải nạp lại gói.)`) && void xoaGoiRung(chuDeCua(g)).then(docLai)} data-nut="xoa-goi">Xóa gói này khỏi máy</button>
               </div>
             ))}
-            <div className="hang-nut">{oNap("Nạp thêm / thay gói…")}</div>
           </details>
         </>
       )}
