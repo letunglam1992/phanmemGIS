@@ -102,6 +102,9 @@ Tệp xuất ghi `TILEMODE = 0` nên VinaCAD, MicroStation mở vào trang Layou
 Sửa hai lỗi cũ: đọc GPS trong ảnh luôn báo "không có vị trí"; GeoJSON không có thuộc tính nào thì không mở được.
 **Chưa thử**: Microsoft Word, ảnh từ điện thoại thật, bản đồ địa chính thật, hộp thoại mở dự án trên Windows thật, nhập tệp vào phần mềm GPMB đang chạy (mới đối chiếu tên trang, tên cột).
 
+## Bố cục bảng bên trái, thanh công cụ (22/12/2026)
+Chạy trên giao diện (Chromium) với 4 gói bản đồ thật, ở các bề rộng 1280 đến 2560 px: thanh công cụ không phải cuộn ngang; thu gọn thẻ rồi mở lại, xem thêm xã, bật xã, menu "Tra cứu nhanh", "Lập hồ sơ" (chuột và phím mũi tên, Esc). Dưới 1.110 px thanh công cụ vẫn phải cuộn ngang. **Chưa thử** trên Windows thật.
+
 ## Chưa kiểm thử được
 MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong môi trường xây dựng); nền ảnh vệ tinh, Esri Wayback, Gemini, Cloudflare, Apps Script (môi trường chặn — đã giả lập); bản cài Windows chạy thật (CSP với Cesium/gdal3.js) — kiểm khi cài bộ cài từ CI.
 

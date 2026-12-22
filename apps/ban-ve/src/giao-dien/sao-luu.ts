@@ -17,7 +17,7 @@ export const DUOI_SAO_LUU = "gisluu";
 const LOAI = "sao-luu-gis-son-la";
 /** Khóa cài đặt riêng tài khoản và khóa dùng chung của máy. Nhật ký tải xuống không đưa vào (đường dẫn của máy cũ). */
 const KHOA_RIENG = ["bvtd-cai-dat", "bvtd-ban-in", "bvtd-mau-bao-cao", "bvtd-phieu", "bvtd-mau-kieu", "bvtd-mau-ban-in", "bvtd-mau-so-do", "bvtd-du-an-gan-day"], KHOA_AI = "bvtd-cau-hinh-ai";
-const KHOA_CHUNG = ["bvtd-rung-xa-lop", "bvtd-bat-diem", "bvtd-mo-rung-xa"];
+const KHOA_CHUNG = ["bvtd-rung-xa-lop", "bvtd-bat-diem", "bvtd-hien-ban-do-xa"];
 
 export interface ChiMucSaoLuu {
   loai: typeof LOAI; phienBan: 1; phanMem: string; luc: string;

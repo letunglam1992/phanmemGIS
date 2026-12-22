@@ -63,6 +63,7 @@ import { HopRung } from "./HopRung";
 import { HopAiToaDo } from "./HopAiToaDo";
 import { ThanhLichSu } from "./ThanhLichSu";
 import { BangRungXa } from "./BangRungXa";
+import { nhanHaiDong, NhomCongCu, TheGap, useMoThe } from "./TheGap";
 import { OTim } from "./OTim";
 import { HopHuongDan } from "./HopHuongDan";
 import { DanhSachLop } from "./DanhSachLop";
@@ -134,13 +135,14 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   const dangRa = useRef(false);
   // Module rừng giữ trạng thái (bảng đã phân tích, cấu hình mã) khi tạm đóng để khoanh vùng / kiểm tra chồng lấn.
   const [rungDaMo, datRungDaMo] = useState(false);
-  const [moRungXa, datMoRungXa] = useState(() => localStorage.getItem("bvtd-mo-rung-xa") === "1" || docCaiDat().tuBatXa);
+  const [moRungXa, datMoRungXa] = useState(() => localStorage.getItem("bvtd-hien-ban-do-xa") !== "0" || docCaiDat().tuBatXa);
+  const [moBangLop, datMoBangLop] = useMoThe("bang-lop");
   const [caiDat, datCaiDat] = useState(docCaiDat);
   const cn = useCapNhat();
   const [toanTinh, datToanTinh] = useState<ChonToanTinh | null>(null);
   const [tienDoTT, datTienDoTT] = useState<TienDoToanTinh | null>(null);
   const [yeuCauXa, datYeuCauXa] = useState<{ ma: string; ten: string; duoiLop: string; lan: number } | null>(null);
-  useEffect(() => localStorage.setItem("bvtd-mo-rung-xa", moRungXa ? "1" : "0"), [moRungXa]);
+  useEffect(() => localStorage.setItem("bvtd-hien-ban-do-xa", moRungXa ? "1" : "0"), [moRungXa]);
   const [hangDoi, datHangDoi] = useState<KetQuaNhom[]>([]);
   const [nen, datNen] = useState<NenBanDo>(() => docCaiDat().nen);
   const [la3d, datLa3d] = useState(false);
@@ -608,7 +610,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   const nut = (nhan: string, bieuTuong: string, f: () => void, o: { tieuDe?: string; tat?: boolean; chon?: boolean; ma?: string } = {}) => (
     <button className={`nut-cong-cu${o.chon ? " chon" : ""}`} onClick={f} disabled={o.tat} title={o.tieuDe ?? nhan} data-nut={o.ma}>
       <span className="bt"><BieuTuong ten={bieuTuong} co={19} /></span>
-      <span>{nhan}</span>
+      <span>{nhanHaiDong(nhan)}</span>
     </button>
   );
 
@@ -655,11 +657,22 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
         </div>
         <div className="nhom" role="group" aria-label="Chuyên đề">
           <div className="nhom-nut">
-            {nut("Bản đồ theo xã", "rung", () => datMoRungXa(!moRungXa), { tieuDe: "Bật/tắt theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng (2023, 2025), quy hoạch tỉnh, mỏ khoáng sản, ranh giới xã (gói dữ liệu nạp sẵn trong máy)", ma: "rung-xa", chon: moRungXa })}
+            {nut("Bản đồ theo xã", "rung", () => (datMoRungXa(!(moRungXa && moBangLop)), datMoBangLop(true)), { tieuDe: "Bật/tắt theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng (2023, 2025), quy hoạch tỉnh, mỏ khoáng sản, ranh giới xã (gói dữ liệu nạp sẵn trong máy)", ma: "rung-xa", chon: moRungXa && moBangLop })}
             {nut("Hiện trạng dự án", "baoCao", () => datHop({ loai: "hien-trang" }), { tat: !soDoiTuong, tieuDe: "Đối chiếu ranh dự án với 3 loại rừng, hiện trạng rừng, quy hoạch tỉnh, mỏ khoáng sản… rồi xuất báo cáo Word, Excel", ma: "hien-trang" })}
             {nut("Xử lý MapInfo", "caiDat", () => (datRungDaMo(true), datHop({ loai: "rung" })), { tieuDe: "Quản lý bản đồ rừng MapInfo: phân tích, tách 03 loại rừng, rừng tự nhiên/trồng, thống kê, xuất GeoPackage, tách gói theo xã", ma: "ban-do-rung" })}
           </div>
         </div>
+        <NhomCongCu ten="Tra cứu nhanh" bieuTuong="traCuu" muc={[
+          { ma: "phieu", nhan: "Kiểm tra vị trí", bieuTuong: "viTri", tieuDe: "Dán tọa độ hoặc chọn ranh: ra một trang về xã, loại rừng, quy hoạch, mỏ, dự án và khoảng cách gần nhất", chay: () => datHop({ loai: "phieu" }) },
+          { ma: "danh-muc", nhan: "Danh mục dự án", bieuTuong: "coSoDuLieu", tieuDe: "Tên, chủ đầu tư, diện tích, tình trạng và ranh từng dự án; ranh mới mở tự đối chiếu với danh mục", chay: () => datHop({ loai: "danh-muc" }) },
+          { ma: "tim-mo", nhan: "Tìm mỏ", bieuTuong: "traCuu", tieuDe: "Tìm mỏ khoáng sản toàn tỉnh theo tên, mã, loại, xã; xuất Excel", chay: () => datHop({ loai: "tim-mo" }) },
+        ]} />
+        <NhomCongCu ten="Lập hồ sơ" bieuTuong="hoSo" muc={[
+          { ma: "so-do", nhan: "Sơ đồ khu đất", bieuTuong: "vung", tieuDe: "Vẽ sơ đồ từng thửa, khu đất: số hiệu góc, chiều dài cạnh, bảng tọa độ, diện tích; xuất PDF, Word, nhiều thửa một lần", chay: () => datHop({ loai: "so-do" }) },
+          { ma: "thu-hoi", nhan: "Thống kê thu hồi", bieuTuong: "bangToaDo", tieuDe: "Cắt thửa đất theo ranh dự án: diện tích thu hồi, còn lại từng thửa, cộng theo chủ và loại đất; xuất Excel", chay: () => datHop({ loai: "thu-hoi", che: "thu-hoi" }) },
+          { ma: "so-ranh", nhan: "So hai ranh", bieuTuong: "soSanh", tieuDe: "So ranh dự án cũ và mới: phần thêm, phần bớt, thửa bị ảnh hưởng", chay: () => datHop({ loai: "thu-hoi", che: "so-ranh" }) },
+          { ma: "anh-hien-truong", nhan: "Ảnh hiện trường", bieuTuong: "chup", tieuDe: "Đặt ảnh chụp có GPS lên bản đồ, ghi chú, xuất phụ lục ảnh Word", chay: () => datHop({ loai: "anh-hien-truong" }) },
+        ]} />
         <div className="nhom-phu" role="group" aria-label="Phần mềm">
           <TaiXuongGanDay />
           <button className="nut-phu" onClick={() => datHop({ loai: "tai-khoan" })} title={`Tài khoản: ${tk.hoTen} (${tk.ten}). Đổi mật khẩu, đăng xuất`} aria-label="Tài khoản" data-nut="tai-khoan"><BieuTuong ten="nguoi" co={18} /></button>
@@ -692,28 +705,15 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
 
       <div className={`than-chinh${anBang ? " an-bang" : ""}`}>
         <aside className="bang-lop">
-          <section className="tra-cuu" aria-label="Tra cứu nhanh">
-            <div className="nhan-muc">Tra cứu nhanh</div>
-            <div className="hang-tra-cuu">
-              <button onClick={() => datHop({ loai: "phieu" })} title="Dán tọa độ hoặc chọn ranh: ra một trang về xã, loại rừng, quy hoạch, mỏ, dự án và khoảng cách gần nhất" data-nut="phieu"><BieuTuong ten="viTri" co={17} /><span>Kiểm tra vị trí</span></button>
-              <button onClick={() => datHop({ loai: "danh-muc" })} title="Tên, chủ đầu tư, diện tích, tình trạng và ranh từng dự án; ranh mới mở tự đối chiếu với danh mục" data-nut="danh-muc"><BieuTuong ten="coSoDuLieu" co={17} /><span>Danh mục dự án</span></button>
-              <button onClick={() => datHop({ loai: "tim-mo" })} title="Tìm mỏ khoáng sản toàn tỉnh theo tên, mã, loại, xã; xuất Excel" data-nut="tim-mo"><BieuTuong ten="traCuu" co={17} /><span>Tìm mỏ</span></button>
-            </div>
-            <div className="nhan-muc">Lập hồ sơ</div>
-            <div className="hang-tra-cuu bon">
-              <button onClick={() => datHop({ loai: "so-do" })} title="Vẽ sơ đồ từng thửa, khu đất: số hiệu góc, chiều dài cạnh, bảng tọa độ, diện tích; xuất PDF, Word, nhiều thửa một lần" data-nut="so-do"><BieuTuong ten="vung" co={17} /><span>Sơ đồ khu đất</span></button>
-              <button onClick={() => datHop({ loai: "thu-hoi", che: "thu-hoi" })} title="Cắt thửa đất theo ranh dự án: diện tích thu hồi, còn lại từng thửa, cộng theo chủ và loại đất; xuất Excel" data-nut="thu-hoi"><BieuTuong ten="bangToaDo" co={17} /><span>Thống kê thu hồi</span></button>
-              <button onClick={() => datHop({ loai: "thu-hoi", che: "so-ranh" })} title="So ranh dự án cũ và mới: phần thêm, phần bớt, thửa bị ảnh hưởng" data-nut="so-ranh"><BieuTuong ten="soSanh" co={17} /><span>So hai ranh</span></button>
-              <button onClick={() => datHop({ loai: "anh-hien-truong" })} title="Đặt ảnh chụp có GPS lên bản đồ, ghi chú, xuất phụ lục ảnh Word" data-nut="anh-hien-truong"><BieuTuong ten="chup" co={17} /><span>Ảnh hiện trường</span></button>
-            </div>
-          </section>
-          <section className="he-lam-viec">
-            <div className="nhan-muc">Hệ làm việc của dự án</div>
-            <button className="nut-he" onClick={() => datHop({ loai: "he-lam-viec" })} data-nut="he-lam-viec">{duAn.heLamViec ? tenHe(duAn.heLamViec) : "Chưa chọn — bấm để chọn"}</button>
-            <small>Dùng để phân tích các lớp khác hệ, hiện tọa độ con trỏ, tìm theo X/Y, vẽ.</small>
-          </section>
+          <button className={`nut-he${duAn.heLamViec ? "" : " thieu"}`} onClick={() => datHop({ loai: "he-lam-viec" })} data-nut="he-lam-viec"
+            title="Hệ làm việc của dự án: dùng để phân tích các lớp khác hệ, hiện tọa độ con trỏ, tìm theo X/Y, vẽ. Bấm để chọn hoặc đổi.">
+            <BieuTuong ten="quaCau" co={17} /><span>Hệ làm việc</span><b>{duAn.heLamViec ? tenHe(duAn.heLamViec) : "Chưa chọn, bấm để chọn"}</b>
+          </button>
+          <section className="bang-chinh">
+          <h2><button onClick={() => datMoBangLop(!moBangLop)} aria-expanded={moBangLop} data-nut="gap-bang-lop"><BieuTuong ten="lopDac" co={22} /><span>Bản đồ &amp; Lớp dữ liệu</span><BieuTuong ten={moBangLop ? "len" : "xuong"} co={18} /></button></h2>
+          <div className="than-bang" hidden={!moBangLop}>
           {moRungXa && (
-            <BangRungXa lop={duAn.lop} thuTuLop={duAn.lop.length} onThemLop={themLop} onBao={bao} onThuMuc={() => datHop({ loai: "thu-muc-goi" })} onDong={() => datMoRungXa(false)}
+            <BangRungXa lop={duAn.lop} thuTuLop={duAn.lop.length} onThemLop={themLop} onBao={bao} onThuMuc={() => datHop({ loai: "thu-muc-goi" })}
               xaCoDuLieu={viTri.theoXa} yeuCau={yeuCauXa} onXongYeuCau={() => datYeuCauXa(null)}
               onChenDuoi={(ds, moTa, duoi) => capNhat(moTa, (da) => {
                 const i = da.lop.findIndex((x) => x.id === duoi), lop = [...da.lop];
@@ -735,7 +735,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
               }
               onGoLop={(ids, moTa) => capNhat(moTa, (da) => ({ ...da, lop: da.lop.filter((x) => !ids.includes(x.id)) }))} />
           )}
-          <div className="nhan-muc">Lớp dữ liệu ({duAn.lop.length})</div>
+          <TheGap ma="lop" bieuTuong="lopDac" ten="Lớp dữ liệu" phu={`(${duAn.lop.length})`}>
           {!duAn.lop.length && (
             <div className="trong">
               <p>Chưa có dữ liệu.</p>
@@ -750,7 +750,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
             onXoa={(ids) => datHop({ loai: "xoa", lopIds: ids })}
             onPhongToi={(id) => (la3d ? ban3d.current?.phongToi() : ban2d.current?.phongToi(id))}
             nhanHe={(l) => <span className={`nhan-he${l.he ? "" : " thieu"}`} title={tenHe(l.he)}>{l.he ? (l.he.loai === "VN2000" ? `VN ${l.he.kinhTuyenTruc}°` : l.he.loai === "UTM" ? `UTM${l.he.mui}` : l.he.loai === "WGS84" ? "WGS84" : l.he.loai === "PROJ" ? "PROJ" : "VN địa lý") : "chưa hệ"}</span>}
-            dongPhu={(l) => <DongViTri kq={viTri.kq.get(l.id)} daBat={(ma) => duAn.lop.some((x) => x.tenTep?.startsWith(`rung-xa:${ma}:`))} onBat={(x) => (datMoRungXa(true), datYeuCauXa({ ...x, duoiLop: l.id, lan: Date.now() }))} />}
+            dongPhu={(l) => <DongViTri kq={viTri.kq.get(l.id)} daBat={(ma) => duAn.lop.some((x) => x.tenTep?.startsWith(`rung-xa:${ma}:`))} onBat={(x) => (datMoRungXa(true), datMoBangLop(true), datYeuCauXa({ ...x, duoiLop: l.id, lan: Date.now() }))} />}
             chiTiet={(l) => (
                     <div className="chi-tiet" onClick={(e) => e.stopPropagation()}>
                       <div className="tt">{l.anh ? `Ảnh ${l.anh.rong}×${l.anh.cao} px` : `${l.doiTuong.length} đối tượng`} · nguồn {l.nguon}{l.tenTep ? ` · ${l.tenTep}` : ""}</div>
@@ -783,6 +783,9 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
                       )}
                     </div>
             )} />
+          </TheGap>
+          </div>
+          </section>
         </aside>
 
         <main className="vung-ban-do">

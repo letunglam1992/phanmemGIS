@@ -59,6 +59,12 @@ const P: Record<string, ReactNode> = {
   toaNha: <><path d="M4 20.500h16M6 20.500V4.500h8v16M14 9.500h4v11" /><path d="M9 8h2M9 11.500h2M9 15h2" /></>,
   chiaKhoa: <><circle cx="8" cy="15.5" r="4" /><path d="M11 12.5l8.5-8.500M16.5 7l2.5 2.5M14 9.500l1.8 1.8" /></>,
   xuong: <path d="M6 9l6 6 6-6" />,
+  lopDac: <><path d="M12 3l9.5 5-9.5 5-9.5-5z" fill="currentColor" /><path d="M2.5 12.300l9.500 5 9.500-5M2.500 16.300l9.500 5 9.500-5" /></>,
+  cayDac: <path d="M12 2.500L6.500 9H9l-4.500 6H11v6h2v-6h6.500L15 9h2.500z" fill="currentColor" />,
+  rungDac: <><path d="M8 4l-4.500 7H6l-3 5h4.500v4h1v-4H13l-3-5h2.500z" fill="currentColor" /><path d="M17 7l-2.500 4H16l-1.500 5h2.200v4h.8v-4H21l-2-5h1z" fill="currentColor" /></>,
+  moDa: <><path d="M3 20L9.500 9l3.500 5 2.500-3L21 20z" fill="currentColor" fillOpacity=".3" /><path d="M13.500 3.500c3.200 0 5.800 1.400 7 4M17.500 5L11 11" /></>,
+  luoiO: <><rect x="3.500" y="3.500" width="7" height="7" rx="1.500" fill="currentColor" /><rect x="13.500" y="3.500" width="7" height="7" rx="1.500" fill="currentColor" /><rect x="3.500" y="13.500" width="7" height="7" rx="1.500" fill="currentColor" /><rect x="13.500" y="13.500" width="7" height="7" rx="1.500" fill="currentColor" /></>,
+  hoSo: <><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M7.500 11.500h9M7.500 15h6" /></>,
   len: <path d="M6 15l6-6 6 6" />,
 };
 

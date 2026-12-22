@@ -12,6 +12,8 @@ import { chuDeCua, CHU_DE_MAC_DINH, lopCuaGoi, locLo, loSangDoiTuong, type ChiMu
 import { docCacGoiRung, docXaRung, napGoiRung, SU_KIEN_GOI, xoaGoiRung } from "./kho-rung";
 import { taiRanh } from "./ranh-xa";
 import type { ChonToanTinh, TienDoToanTinh } from "./toan-tinh-ban-do";
+import { TheGap } from "./TheGap";
+import { BieuTuong } from "./BieuTuong";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
 
 interface Props {
@@ -22,7 +24,6 @@ interface Props {
   onChenLop(ds: LopDuLieu[], moTa: string): void;
   onGoLop(ids: string[], moTa: string): void;
   onBao(kieu: "loi" | "thong-tin", noiDung: string): void;
-  onDong(): void;
   /** mở hộp đặt thư mục tự nạp gói */
   onThuMuc(): void;
   /** Xã có dữ liệu của người dùng (mã → tên các lớp): đưa lên đầu danh sách. */
@@ -61,10 +62,15 @@ const KHOA_CHON = "bvtd-rung-xa-lop";
 const chuanTen = (s: string) => s.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
 const boLap = (r: ToaDo[]) => (r.length > 1 && r[0]![0] === r[r.length - 1]![0] && r[0]![1] === r[r.length - 1]![1] ? r.slice(0, -1) : r);
 
+const BIEU_TUONG_GOI: Record<string, string> = { [CHU_DE_MAC_DINH]: "rungDac", "htr-2025": "cayDac", "qh-tinh": "banDo", "mo-khoang-san": "moDa" };
+/** Số xã hiện ngay; phần còn lại nằm sau "Xem thêm" (xã đang bật, xã có dữ liệu luôn hiện). */
+const SO_XA_GON = 6;
+
 export function BangRungXa(p: Props) {
   const [goi, datGoi] = useState<ChiMucGoiRung[] | undefined>(undefined);
   const [dang, datDang] = useState<string | null>(null);
   const [loc, datLoc] = useState("");
+  const [xemHet, datXemHet] = useState(false);
   const [chon, datChon] = useState<Record<string, boolean>>(() => {
     try {
       const c = JSON.parse(localStorage.getItem(KHOA_CHON) ?? "{}") as Record<string, boolean>;
@@ -253,6 +259,7 @@ export function BangRungXa(p: Props) {
     const co = (x: XaHop) => (p.xaCoDuLieu?.has(x.ma) ? 0 : 1);
     return dsXa.filter((x) => !q || chuanTen(x.ten).includes(q)).sort((a, b) => co(a) - co(b));
   }, [dsXa, loc, p.xaCoDuLieu]);
+  const dsHien = xemHet || loc.trim() ? ds : ds.filter((x, i) => i < SO_XA_GON || dangBat(x.ma) || p.xaCoDuLieu?.has(x.ma));
   const soBat = dsXa.filter((x) => dangBat(x.ma)).length;
 
   const oNap = (nhan: string) => (
@@ -263,65 +270,25 @@ export function BangRungXa(p: Props) {
   );
   const oMau = (m: string) => <span className="o-mau" style={m === "none" ? { background: "transparent", border: "1px solid #999" } : { background: m }} />;
 
+  const goiRung = goi?.find((g) => chuDeCua(g) === CHU_DE_MAC_DINH);
+  const oRanh = <label className="chk"><input type="checkbox" checked={dangChon("ranh")} disabled={!!dang} onChange={(e) => void doiChon("ranh", e.target.checked, "Ranh giới xã")} data-truong="rung-xa-ranh" /> Ranh giới xã</label>;
+
   return (
-    <section className="rung-xa" data-khung="rung-xa">
-      <div className="dau">
-        <div className="nhan-muc">Bản đồ theo xã{dsXa.length ? ` (${soBat}/${dsXa.length} đang bật)` : ""}</div>
-        <button className="nho" onClick={p.onDong} aria-label="Đóng bảng bản đồ theo xã" title="Đóng bảng (lớp đã bật vẫn giữ)">×</button>
-      </div>
-      {dang && <div className="chu-phu"><span className="quay" aria-hidden /> {dang}</div>}
-      {goi === undefined && <div className="chu-phu">Đang đọc dữ liệu trong máy…</div>}
-      {goi?.length === 0 && (
-        <div className="trong">
-          <p>Chưa có gói dữ liệu nào trong máy.</p>
-          <div className="hang-nut">{oNap("Nạp gói dữ liệu (.gpmbrung)…")}<button className="nho" onClick={p.onThuMuc} data-nut="thu-muc-goi">Tự nạp từ thư mục…</button></div>
-          <p className="tt">Chọn được nhiều gói một lần (rừng, hiện trạng rừng 2025, quy hoạch tỉnh, mỏ khoáng sản…). Nạp một lần; lần sau mở phần mềm đã có sẵn.</p>
-        </div>
-      )}
-      {!!goi?.length && (
-        <>
-          <div className="hang-nut">{oNap("+ Nạp thêm gói bản đồ…")}<button className="nho" onClick={p.onThuMuc} title="Đặt thư mục (vd. Google Drive trên máy) để phần mềm tự nạp gói mới" data-nut="thu-muc-goi">Tự nạp từ thư mục…</button></div>
-          <div className="lop-chon">
-            {goi.map((g) => (
-              <div key={chuDeCua(g)} className="nhom-chon">
-                <div className="tieu-de" title={`${g.nguon.tep} · ${g.moTaHe}`}>{tenChuDeNgan(g)}</div>
-                <div className="cac-o">
-                  {lopCuaGoi(g).map((l) => (
-                    <label key={khoaLop(g, l)} className="chk" title={l.ten}><input type="checkbox" checked={dangChon(khoaLop(g, l), !l.macDinhTat)} disabled={!!dang} onChange={(e) => void doiChon(khoaLop(g, l), e.target.checked, tenLopNgan(g, l), { g, l })} data-truong={`rung-xa-${chuDeCua(g) === CHU_DE_MAC_DINH ? l.ma : khoaLop(g, l)}`} /> {tenLopNgan(g, l)}</label>
-                  ))}
-                </div>
-              </div>
-            ))}
-            <label className="chk"><input type="checkbox" checked={dangChon("ranh")} disabled={!!dang} onChange={(e) => void doiChon("ranh", e.target.checked, "Ranh giới xã")} data-truong="rung-xa-ranh" /> Ranh giới xã</label>
+    <div className="rung-xa" data-khung="rung-xa">
+      <TheGap ma="xa" bieuTuong="viTri" ten="Bản đồ theo xã" phu={dsXa.length ? `${soBat}/${dsXa.length} đang bật` : undefined}>
+        {dang && <div className="chu-phu"><span className="quay" aria-hidden /> {dang}</div>}
+        {goi === undefined && <div className="chu-phu">Đang đọc dữ liệu trong máy…</div>}
+        {goi?.length === 0 && (
+          <div className="trong">
+            <p>Chưa có gói dữ liệu nào trong máy.</p>
+            <div className="hang-nut">{oNap("Nạp gói dữ liệu (.gpmbrung)…")}<button className="nho" onClick={p.onThuMuc} data-nut="thu-muc-goi">Tự nạp từ thư mục…</button></div>
+            <p className="tt">Chọn được nhiều gói một lần (rừng, hiện trạng rừng 2025, quy hoạch tỉnh, mỏ khoáng sản…). Nạp một lần; lần sau mở phần mềm đã có sẵn.</p>
           </div>
-          <label className="chk toan-tinh" title="Hiện cùng lúc bản đồ của mọi xã, theo các lớp đang tích ở trên">
-            <input type="checkbox" checked={!!p.toanTinh} onChange={(e) => p.onToanTinh(e.target.checked ? chonToanTinh(chon) : null)} data-truong="toan-tinh" /> <b>Toàn bộ 75 xã, phường</b>
-          </label>
-          {p.toanTinh && (
-            <div className="tt" data-tien-do-toan-tinh>
-              {p.tienDo?.loi ? <span className="loi">{p.tienDo.loi}</span>
-                : p.tienDo && p.tienDo.xong < p.tienDo.tong ? <><span className="quay" aria-hidden /> Đang vẽ {Math.floor((p.tienDo.xong / p.tienDo.tong) * 100)}% (chỉ lâu ở lần đầu)…</>
-                : p.la3d ? "Chỉ hiện ở bản đồ 2D."
-                : "Chỉ để xem. Muốn bấm xem từng lô, tính diện tích, xuất tệp: tích riêng xã đó bên dưới."}
-            </div>
-          )}
-          <input value={loc} onChange={(e) => datLoc(e.target.value)} placeholder="Tìm xã, phường…" aria-label="Tìm xã" data-truong="rung-xa-tim" />
-          <ul className="ds-xa">
-            {ds.map((x) => {
-              const b = dangBat(x.ma);
-              const tong = Object.values(x.so).reduce((a, v) => a + v, 0);
-              return (
-                <li key={x.ma} className={p.xaCoDuLieu?.has(x.ma) ? "co-du-lieu" : undefined}>
-                  <label className="chk" title={Object.entries(x.so).map(([k, v]) => `${k}: ${v.toLocaleString("vi-VN")}`).join("\n")}>
-                    <input type="checkbox" checked={b} disabled={!!dang} onChange={() => (b ? tat(x) : void bat(x))} data-xa={x.ma} />
-                    <span className="ten">{x.ten}</span>
-                    {p.xaCoDuLieu?.has(x.ma) && <span className="nhan-o-day" title={`Dữ liệu của bạn nằm ở xã này: ${p.xaCoDuLieu.get(x.ma)!.join(", ")}`}>có dữ liệu</span>}
-                    <small>{tong.toLocaleString("vi-VN")}</small>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
+        )}
+        {!!goi?.length && (
+          <>
+            <div className="hang-nap">{oNap("+ Nạp thêm gói bản đồ…")}<button onClick={p.onThuMuc} title="Tự nạp từ thư mục: đặt thư mục (vd. Google Drive trên máy) để phần mềm tự nạp gói mới" aria-label="Tự nạp từ thư mục" data-nut="thu-muc-goi"><BieuTuong ten="moTep" co={17} /></button></div>
+            {!goiRung && oRanh}
           <details className="chu-giai">
             <summary>Chú giải màu, nguồn dữ liệu, xóa gói</summary>
             {goi.map((g) => (
@@ -340,8 +307,58 @@ export function BangRungXa(p: Props) {
               </div>
             ))}
           </details>
-        </>
+          </>
+        )}
+      </TheGap>
+      {goi?.map((g) => {
+        const cacLop = lopCuaGoi(g), rung = g === goiRung;
+        const soTich = cacLop.filter((l) => dangChon(khoaLop(g, l), !l.macDinhTat)).length + (rung && dangChon("ranh") ? 1 : 0);
+        return (
+          <TheGap key={chuDeCua(g)} ma={`goi-${chuDeCua(g)}`} bieuTuong={BIEU_TUONG_GOI[chuDeCua(g)] ?? "banDo"} ten={tenChuDeNgan(g)} nhan={`${soTich}/${cacLop.length + (rung ? 1 : 0)} lớp`} tieuDe={`${tenChuDeNgan(g)} · ${g.nguon.tep} · ${g.moTaHe}`}>
+            <div className="cac-o">
+              {cacLop.map((l) => (
+                <label key={khoaLop(g, l)} className="chk" title={l.ten}><input type="checkbox" checked={dangChon(khoaLop(g, l), !l.macDinhTat)} disabled={!!dang} onChange={(e) => void doiChon(khoaLop(g, l), e.target.checked, tenLopNgan(g, l), { g, l })} data-truong={`rung-xa-${rung ? l.ma : khoaLop(g, l)}`} /> {tenLopNgan(g, l)}</label>
+              ))}
+              {rung && oRanh}
+            </div>
+          </TheGap>
+        );
+      })}
+      {!!goi?.length && (
+        <TheGap ma="ds-xa" bieuTuong="luoiO" ten="Danh sách xã, phường" nhan={`${dsXa.length}`}>
+          <input value={loc} onChange={(e) => datLoc(e.target.value)} placeholder="Tìm xã, phường…" aria-label="Tìm xã" data-truong="rung-xa-tim" />
+          <label className="chk toan-tinh" title="Hiện cùng lúc bản đồ của mọi xã, theo các lớp đang tích ở trên">
+            <input type="checkbox" checked={!!p.toanTinh} onChange={(e) => p.onToanTinh(e.target.checked ? chonToanTinh(chon) : null)} data-truong="toan-tinh" /> <b>Hiện toàn bộ 75 xã, phường</b>
+          </label>
+          {p.toanTinh && (
+            <div className="tt" data-tien-do-toan-tinh>
+              {p.tienDo?.loi ? <span className="loi">{p.tienDo.loi}</span>
+                : p.tienDo && p.tienDo.xong < p.tienDo.tong ? <><span className="quay" aria-hidden /> Đang vẽ {Math.floor((p.tienDo.xong / p.tienDo.tong) * 100)}% (chỉ lâu ở lần đầu)…</>
+                : p.la3d ? "Chỉ hiện ở bản đồ 2D."
+                : "Chỉ để xem. Muốn bấm xem từng lô, tính diện tích, xuất tệp: tích riêng xã đó."}
+            </div>
+          )}
+          <ul className="ds-xa">
+            {dsHien.map((x) => {
+              const b = dangBat(x.ma);
+              const tong = Object.values(x.so).reduce((a, v) => a + v, 0);
+              return (
+                <li key={x.ma} className={b ? "dang-bat" : undefined}>
+                  <label className="chk" title={Object.entries(x.so).map(([k, v]) => `${k}: ${v.toLocaleString("vi-VN")}`).join("\n")}>
+                    <input type="checkbox" checked={b} disabled={!!dang} onChange={() => (b ? tat(x) : void bat(x))} data-xa={x.ma} />
+                    <span className="ten">{x.ten}</span>
+                    {p.xaCoDuLieu?.has(x.ma) && <span className="nhan-o-day" title={`Dữ liệu của bạn nằm ở xã này: ${p.xaCoDuLieu.get(x.ma)!.join(", ")}`}>{b ? <BieuTuong ten="viTri" co={14} /> : "có dữ liệu"}</span>}
+                    {b && <span className="nhan-bat">Đang bật</span>}
+                    <span className="vien-so">{tong.toLocaleString("vi-VN")}</span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+          {!xemHet && !loc.trim() && ds.length > dsHien.length && <button className="xem-them" onClick={() => datXemHet(true)} data-nut="xem-them-xa"><BieuTuong ten="xuong" co={15} /> Xem thêm (còn {ds.length - dsHien.length} xã, phường)</button>}
+          {xemHet && !loc.trim() && <button className="xem-them" onClick={() => datXemHet(false)} data-nut="xem-them-xa"><BieuTuong ten="len" co={15} /> Thu gọn</button>}
+        </TheGap>
       )}
-    </section>
+    </div>
   );
 }
