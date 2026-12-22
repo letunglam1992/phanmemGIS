@@ -6,11 +6,12 @@ import { doiHeDoiTuong } from "../loi/phan-tich/chuan-bi";
 import { dungNguon, type KetQuaHienTrang, type LoVao, type NguonVao } from "../loi/phan-tich/hien-trang";
 
 export type ChonNguon = { loai: "goi"; chuDe: string; ma: string } | { loai: "lop"; lop: LopDuLieu; truong: string };
-export interface RanhVao { ten: string; doiTuong: DoiTuong[] }
+/** `he`: hệ riêng của ranh (đối chiếu nhiều lớp khác hệ); không ghi thì theo hệ chung truyền vào. */
+export interface RanhVao { ten: string; doiTuong: DoiTuong[]; he?: HeToaDo }
 export interface RanhXa { ten: string; vung: ToaDo[][][] }
 
 /** Trường đưa vào danh sách lô (chỉ các trường mô tả lô; bỏ mã nội bộ). */
-const COT = ["tk", "khoanh", "lo_rs", "ddanh", "LDLR_23", "namtr", "TK", "KHOANH", "LO", "DIADANH", "LDLR", "MDSD", "NAMTR", "ten_level", "nhan"];
+const COT = ["tk", "khoanh", "lo_rs", "ddanh", "LDLR_23", "namtr", "TK", "KHOANH", "LO", "DIADANH", "LDLR", "MDSD", "NAMTR", "ten_level", "nhan", "loai_dat", "giai_doan"];
 
 /** Khóa + tên nhóm của một lô. Bản đồ CAD tô theo màu (không có bảng loại): nhóm theo chữ trong vùng + màu, không tự diễn giải. */
 export function nhomLo(l: MoTaLopGoi, tt: Record<string, string | number>): { khoa: string; nhan: string; mau: string } {
@@ -26,11 +27,11 @@ export interface KhoGoi { cacGoi(): Promise<ChiMucGoiRung[]>; xa(chuDe: string, 
 
 export async function tinhHienTrang(ranh: RanhVao[], heRanh: HeToaDo, he: HeToaDo, chon: ChonNguon[], ranhXa: RanhXa[], kho: KhoGoi): Promise<KetQuaHienTrang[]> {
   if (laHeDiaLy(he)) throw new Error("Cần hệ phẳng (mét) để tính diện tích — chọn Hệ làm việc là VN-2000 hoặc UTM.");
-  const R = ranh.map((r) => ({ ten: r.ten, doiTuong: doiHeDoiTuong(r.doiTuong.filter((d) => d.loai === "vung"), heRanh, he) }));
-  const pv = khungBao(R.flatMap((r) => r.doiTuong.flatMap((d) => [...moiToaDo(d)])));
-  if (!pv) throw new Error("Ranh dự án không có vùng nào.");
-  /** Khung của ranh trong hệ khác, nới 50 m vì khung chữ nhật không giữ nguyên khi đổi hệ. */
-  const pvTrong = (h: HeToaDo): [number, number, number, number] => {
+  const R = ranh.map((r) => ({ ten: r.ten, doiTuong: doiHeDoiTuong(r.doiTuong.filter((d) => d.loai === "vung"), r.he ?? heRanh, he) }));
+  const dsPv = R.map((r) => khungBao(r.doiTuong.flatMap((d) => [...moiToaDo(d)]))).filter((k) => !!k);
+  if (!dsPv.length) throw new Error("Ranh dự án không có vùng nào.");
+  /** Khung từng ranh trong hệ khác, nới 50 m vì khung chữ nhật không giữ nguyên khi đổi hệ. */
+  const pvTrong = (h: HeToaDo) => dsPv.map((pv): [number, number, number, number] => {
     const f = hamDoi(he, h), n = 20, p: ToaDo[] = [];
     for (let i = 0; i <= n; i++) {
       const x = pv[0] + ((pv[2] - pv[0]) * i) / n, y = pv[1] + ((pv[3] - pv[1]) * i) / n;
@@ -38,7 +39,8 @@ export async function tinhHienTrang(ranh: RanhVao[], heRanh: HeToaDo, he: HeToaD
     }
     const k = khungBao(p)!, d = laHeDiaLy(h) ? 0.0005 : 50;
     return [k[0] - d, k[1] - d, k[2] + d, k[3] + d];
-  };
+  });
+  const chamMot = (a: readonly number[], ds: readonly (readonly number[])[]) => ds.some((b) => cham(a, b));
   const cham = (a: readonly number[], b: readonly number[]) => a[0]! <= b[2]! && a[2]! >= b[0]! && a[1]! <= b[3]! && a[3]! >= b[1]!;
   const nguon: NguonVao[] = [];
   const cacGoi = chon.some((c) => c.loai === "goi") ? await kho.cacGoi() : [];
@@ -54,13 +56,13 @@ export async function tinhHienTrang(ranh: RanhVao[], heRanh: HeToaDo, he: HeToaD
     const cd = chuDeCua(g), k = pvTrong(g.he), f = hamDoi(g.he, he), thay = new Set<string>();
     for (const l of ls) daCo.set(`${cd}:${l.ma}`, []);
     for (const x of g.xa) {
-      if (!cham(x.khung, k)) continue;
+      if (!chamMot(x.khung, k)) continue;
       const lo = (await kho.xa(cd, x.ma)).filter((o) => {
         // gói quy hoạch tỉnh: một vùng có mặt ở nhiều xã → chỉ lấy một lần
         const ma = String(o.thuocTinh.nguon_stt ?? "");
         if (ma && thay.has(ma)) return false;
         const b = khungBao(o.phan.flatMap((p) => p[0] ?? []));
-        if (!b || !cham(b, k)) return false;
+        if (!b || !chamMot(b, k)) return false;
         if (ma) thay.add(ma);
         return true;
       });
@@ -89,7 +91,14 @@ export async function tinhHienTrang(ranh: RanhVao[], heRanh: HeToaDo, he: HeToaD
     nguon.push({ ma: `lop:${lop.id}`, ten: lop.ten, moTa: `lớp "${lop.ten}" trong dự án${lop.tenTep && !lop.tenTep.startsWith("rung-xa:") ? `, tệp ${lop.tenTep}` : ""}${truong ? `; phân nhóm theo trường ${truong}` : ""}`, lo, cot: [...cot] });
   }
   const fx = hamDoi(WGS84, he), kx = pvTrong(WGS84);
-  const xa = ranhXa.filter((x) => cham(khungBao(x.vung.flatMap((v) => v[0] ?? []))!, kx)).map((x) => ({ ten: x.ten, doiTuong: x.vung.map((v, i): DoiTuong => ({ id: `${i}`, loai: "vung", toaDo: v[0]!.map(fx), ...(v.length > 1 ? { lo: v.slice(1).map((r) => r.map(fx)) } : {}), thuocTinh: {} })) }));
+  const xa = ranhXa.filter((x) => chamMot(khungBao(x.vung.flatMap((v) => v[0] ?? []))!, kx)).map((x) => ({ ten: x.ten, doiTuong: x.vung.map((v, i): DoiTuong => ({ id: `${i}`, loai: "vung", toaDo: v[0]!.map(fx), ...(v.length > 1 ? { lo: v.slice(1).map((r) => r.map(fx)) } : {}), thuocTinh: {} })) }));
   const tinh = dungNguon(nguon, xa);
-  return R.map((r) => tinh(r.ten, r.doiTuong));
+  if (R.length === 1) return [tinh(R[0]!.ten, R[0]!.doiTuong)];
+  return R.map((r) => {
+    try {
+      return tinh(r.ten, r.doiTuong);
+    } catch (e) {
+      return { ten: r.ten, dienTich: 0, soVung: 0, chongRanh: 0, soVungSua: 0, xa: [], ngoaiXa: 0, nguon: [], ghiChu: [], loi: e instanceof Error ? e.message : String(e) };
+    }
+  });
 }

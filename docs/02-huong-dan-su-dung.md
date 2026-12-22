@@ -74,10 +74,14 @@ Nút **Hiện trạng dự án**: chọn lớp ranh (hoặc chỉ đối tượn
 Kết quả: diện tích theo xã, theo từng loại, phần không có dữ liệu, số lô. **Xuất Word** (bảng, bản đồ, nguồn dữ liệu), **Xuất Excel** (công thức, danh sách từng lô), **Đưa kết quả lên bản đồ** (lớp mới, cắt theo ranh).
 Báo cáo chỉ nêu số liệu và nguồn, không kết luận về sự phù hợp quy hoạch. Bố cục là bố cục chung, chưa theo mẫu của Sở. Bản đồ quy hoạch tỉnh nhóm theo ký hiệu chữ và màu của bản vẽ gốc; các vùng của bản đồ này chồng nhau nhiều nên cộng các dòng có thể lớn hơn diện tích ranh (báo cáo ghi rõ phần chồng).
 
+**Nhiều dự án một lúc**: chọn "Mỗi đối tượng trong lớp là một dự án" (lấy tên theo cột) hoặc "Mỗi lớp ranh là một dự án" → một bảng tổng hợp cho mỗi bản đồ, xuất một tệp Excel. Ranh nào không tính được thì ghi rõ lý do, các ranh khác vẫn có kết quả. Bấm "Xem riêng" để mở báo cáo từng dự án.
+**Biến động giữa hai bản đồ** (cuối kết quả từng dự án): chọn bản đồ trước, bản đồ sau → bảng chuyển đổi (ha) giữa các loại, xuất Excel, đưa các khoảnh thay đổi lên bản đồ. Khác loại có thể do hai bản đồ phân loại hoặc vẽ ranh lô khác nhau, không phải lúc nào cũng là thay đổi thật.
+
 ## 6a. Bản đồ theo xã (nút "Bản đồ theo xã")
 Bật theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng, **hiện trạng rừng 2025**, **quy hoạch tỉnh**, ranh giới xã/phường — không cần xử lý MapInfo. Mỗi chủ đề là một gói `.gpmbrung` riêng; nạp được nhiều gói (chọn nhiều tệp một lần), nạp lại gói cùng chủ đề thì thay gói cũ. Lớp đã tích đều hiện.
 - Hiện trạng rừng 2025: hệ VN-2000 UTM múi 48 (KTT 105°, k 0,9996) theo tệp .prj; màu theo mã loại đất loại rừng (Maldlr) như lớp hiện trạng.
 - Quy hoạch tỉnh: vùng kín của bản vẽ DGN quy hoạch tỉnh, giữ nguyên màu bản vẽ, nhãn là chữ nằm trong vùng (mã đất HNK, RSX…); phần mềm không tự diễn giải màu — đối chiếu chú dẫn. Vùng nằm qua nhiều xã có mặt ở mọi xã đó (nguyên hình), cột `ty_le_trong_xa`. Hai lớp: vùng sử dụng đất (level 48) và vùng khác (mặc định không chọn).
+- Quy hoạch sử dụng đất Khu du lịch quốc gia Mộc Châu: theo bản vẽ QH 05A, loại đất và giai đoạn (hiện trạng, quy hoạch, dài hạn) lấy từ tên lớp và chú giải của bản vẽ. Khung tên bản vẽ để trống số, ngày quyết định: đối chiếu hồ sơ được duyệt trước khi dùng. Còn thiếu khoảng 2.500 ha (1,2%) không có trong tệp đường bao, nên "Không có dữ liệu" không có nghĩa là đất không có quy hoạch.
 1. Lần đầu: bấm "Nạp gói dữ liệu rừng (.gpmbrung)" và chọn gói do người quản lý dữ liệu gửi (gói không nằm trong bộ cài; lưu trong máy, lần sau không phải nạp lại).
 2. Chọn lớp cần hiện (Quy hoạch 3 loại rừng / Hiện trạng rừng / Ranh giới xã), gõ tên xã để lọc, tích vào xã → các lớp được thêm vào Bảng lớp và bản đồ phóng tới xã. Bỏ tích thì gỡ lớp của xã đó.
 3. Màu: QH — đặc dụng xanh đậm, phòng hộ xanh lam, sản xuất xanh nhạt, ngoài quy hoạch chỉ viền; HT — rừng tự nhiên, rừng trồng, chưa có rừng chỉ viền; cam = chờ kiểm tra mã. Chú giải và nguồn dữ liệu ở mục "Chú giải màu, nguồn dữ liệu".
@@ -132,7 +136,7 @@ Tệp chỉ được đọc, không sửa; bảng thuộc tính đọc ở luồ
 - **Xuất GIS**: Shapefile, GeoPackage, MapInfo TAB (giữ hệ tọa độ của lớp), GeoJSON (WGS-84). Tên trường Shapefile rút còn 10 ký tự, bảng đối chiếu ở `ten-truong.txt`.
 - **In bản đồ**: PDF khổ A4 đến A0, ngang hoặc dọc, đúng tỷ lệ đã chọn (in ở máy in phải chọn "Kích thước thực"/100%). Có khung, lưới tọa độ, thước tỷ lệ, mũi tên Bắc, chú giải, khung tên; ô khung tên để trống thì không in. Kéo trên hình xem trước để dời vị trí. "In ảnh nền" cần Internet. Hướng Bắc là Bắc của lưới tọa độ.
 - **Tọa độ**: Excel tọa độ các lớp đang hiện.
-- **Lưu dự án** (Ctrl+S) `.bvtd`, Lưu thành (Ctrl+Shift+S); hoàn tác Ctrl+Z, làm lại Ctrl+Y. Dấu "● chưa lưu" = có thay đổi chưa ghi ra tệp. Phần mềm giữ hai bản tự lưu gần nhất, mở lại sẽ hỏi khôi phục. Bấm X khi còn thay đổi chưa lưu, phần mềm hỏi: Lưu và đóng / Đóng, không lưu / Hủy.
+- **Lưu dự án** (Ctrl+S) `.bvtd`, Lưu thành (Ctrl+Shift+S); hoàn tác Ctrl+Z, làm lại Ctrl+Y. Dự án rất lớn (từ khoảng 1 triệu đỉnh) được ghi theo khối, chỉ mở được bằng bản có chức năng này trở lên; dự án nhỏ hơn vẫn mở được bằng bản cũ. Dấu "● chưa lưu" = có thay đổi chưa ghi ra tệp. Phần mềm giữ hai bản tự lưu gần nhất, mở lại sẽ hỏi khôi phục. Bấm X khi còn thay đổi chưa lưu, phần mềm hỏi: Lưu và đóng / Đóng, không lưu / Hủy.
 
 Bản cài: mọi lệnh xuất mở hộp thoại chọn nơi lưu — không ghi đè tệp gốc nếu không xác nhận.
 

@@ -527,7 +527,7 @@ function vanhHatch(pt: Nhom[]): Diem[][] {
 }
 
 /** Đỉnh polyline kèm độ phồng (bulge = tan(góc ở tâm / 4)) → dãy điểm, cung xấp xỉ bằng đoạn thẳng. */
-function moRongBulge(dinh: { d: Diem; bulge: number }[], kin: boolean): Diem[] {
+export function moRongBulge(dinh: { d: Diem; bulge: number }[], kin: boolean): Diem[] {
   const out: Diem[] = [];
   const n = dinh.length;
   for (let k = 0; k < n; k++) {

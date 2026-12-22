@@ -8,7 +8,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import * as Cesium from "cesium";
 import "cesium/Build/Cesium/Widgets/widgets.css";
-import { cacPhanVung, type DuAn, type ToaDo } from "../loi/kieu";
+import { cacPhanVung, vanhCua, type DoiTuong, type DuAn, type LopDuLieu, type ToaDo } from "../loi/kieu";
 import { hamDoi, sangWgs84, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import type { KetQuaChongLan } from "../loi/phan-tich/chong-lan";
 import { NGUON_NEN, type ApiBanDo, type DoiTuongChon, type NenBanDo } from "./BanDo2D";
@@ -28,12 +28,65 @@ export type ApiDiaCau = Pick<ApiBanDo, "phongToi" | "chupAnh" | "phongToiLonLat"
 
 const mau = (hex: string, a: number) => Cesium.Color.fromCssColorString(hex).withAlpha(a);
 
-const GIOI_HAN_3D = 15_000;
+/** Lớp từ ngần này đối tượng thì gộp thành lô hình (Primitive) thay cho từng thực thể Cesium: nhẹ hơn nhiều lần, chọn vẫn được. */
+const GOP_TU = 800;
+/** Tổng số đỉnh vẽ ở 3D; quá mức này bộ nhớ card màn hình không chịu nổi. */
+const GIOI_HAN_DINH = 3_000_000;
+const DT_MOI_LO = 4000;
+const GIOI_HAN_DIEM = 15_000;
+
+/** Lớp lớn: mỗi lô một Primitive nền và một Primitive viền, dựng ở luồng phụ của Cesium. Id của từng hình = id thực thể cũ để bấm chọn. */
+function dungLoHinh(lop: LopDuLieu, f: (d: ToaDo) => ToaDo): { hinh: Cesium.Primitive[]; bao: Cesium.BoundingSphere } {
+  const k = lop.kieu, hinh: Cesium.Primitive[] = [], bao: Cesium.BoundingSphere[] = [];
+  let nen: Cesium.GeometryInstance[] = [], net: Cesium.GeometryInstance[] = [];
+  const vt = (td: ToaDo[]) => Cesium.Cartesian3.fromDegreesArray(td.flatMap((d) => f(d)));
+  // cạnh dài hơn ~1 km phải uốn theo mặt cầu; cạnh ngắn nối thẳng (võng dưới 2 cm) để không sinh thêm đỉnh
+  const dai = (v: Cesium.Cartesian3[]) => v.some((c, i) => i > 0 && Cesium.Cartesian3.distanceSquared(c, v[i - 1]!) > 1e6);
+  const xa = () => {
+    const them = (ds: Cesium.GeometryInstance[], appearance: Cesium.Appearance) => ds.length && hinh.push(new Cesium.Primitive({ geometryInstances: ds, appearance, asynchronous: true, releaseGeometryInstances: true, allowPicking: true }));
+    them(nen, new Cesium.PerInstanceColorAppearance({ flat: true, translucent: true, closed: false }));
+    them(net, new Cesium.PolylineColorAppearance({ translucent: k.doDuc < 1 }));
+    nen = [];
+    net = [];
+  };
+  const themNet = (id: string, v: Cesium.Cartesian3[], c: Cesium.Color) => {
+    const p = v.filter((x, i) => !i || !Cesium.Cartesian3.equals(x, v[i - 1]));
+    if (p.length < 2) return;
+    net.push(new Cesium.GeometryInstance({ id, geometry: new Cesium.PolylineGeometry({ positions: p, width: k.netDay, vertexFormat: Cesium.PolylineColorAppearance.VERTEX_FORMAT, arcType: dai(p) ? Cesium.ArcType.GEODESIC : Cesium.ArcType.NONE }), attributes: { color: Cesium.ColorGeometryInstanceAttribute.fromColor(c) } }));
+  };
+  lop.doiTuong.forEach((d, i) => {
+    if (i && i % DT_MOI_LO === 0) xa();
+    if (d.loai === "diem" || d.loai === "chu") return;
+    const id = `${lop.id}::${d.id}`, m = mauCua(lop, d);
+    if (d.loai === "duong") {
+      const v = vt(d.toaDo);
+      if (v.length) bao.push(Cesium.BoundingSphere.fromPoints(v));
+      return themNet(id, v, mau(k.mau, k.doDuc));
+    }
+    for (const ph of cacPhanVung(d)) {
+      if (ph.toaDo.length < 3) continue;
+      const v = vt(ph.toaDo), lo = (ph.lo ?? []).map(vt);
+      bao.push(Cesium.BoundingSphere.fromPoints(v));
+      if (m !== "none") nen.push(new Cesium.GeometryInstance({ id, geometry: new Cesium.PolygonGeometry({ polygonHierarchy: new Cesium.PolygonHierarchy(v, lo.map((x) => new Cesium.PolygonHierarchy(x))), height: 0, vertexFormat: Cesium.PerInstanceColorAppearance.FLAT_VERTEX_FORMAT }), attributes: { color: Cesium.ColorGeometryInstanceAttribute.fromColor(mau(m, k.doDucNen)) } }));
+      for (const x of [v, ...lo]) themNet(id, [...x, x[0]!], mau(k.mau, k.doDuc));
+    }
+  });
+  xa();
+  return { hinh, bao: Cesium.BoundingSphere.fromBoundingSpheres(bao) };
+}
+
+/** Màu nền theo bảng phân loại của lớp (như bản đồ 2D); "none" = chỉ vẽ viền. */
+const mauCua = (lop: LopDuLieu, d: DoiTuong) => {
+  const mt = lop.kieu.mauTheo;
+  return mt ? (mt.bang[String(d.thuocTinh[mt.truong] ?? "")] ?? mt.khac ?? lop.kieu.mau) : lop.kieu.mau;
+};
 
 export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
   const khung = useRef<HTMLDivElement>(null);
   const viewer = useRef<Cesium.Viewer | null>(null);
   const daToi = useRef(false);
+  /** Lô hình của lớp lớn; giữ lại khi lớp không đổi để không dựng lại lúc bật tắt lớp khác. */
+  const loHinh = useRef(new Map<string, { lop: LopDuLieu; hinh: Cesium.Primitive[]; bao: Cesium.BoundingSphere }>());
   const props = useRef(p);
   props.current = p;
 
@@ -59,8 +112,8 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
     v.camera.setView({ destination: Cesium.Cartesian3.fromDegrees(103.9, 21.3, 250000) });
     const h = new Cesium.ScreenSpaceEventHandler(v.scene.canvas);
     h.setInputAction((e: Cesium.ScreenSpaceEventHandler.PositionedEvent) => {
-      const pick = v.scene.pick(e.position) as { id?: Cesium.Entity } | undefined;
-      const id = pick?.id?.id;
+      const pick = v.scene.pick(e.position) as { id?: Cesium.Entity | string } | undefined;
+      const id = typeof pick?.id === "string" ? pick.id : pick?.id?.id;
       if (id && id.includes("::")) {
         const [lopId, dtId] = id.split("::");
         props.current.onChon({ lopId: lopId!, dtId: dtId! });
@@ -75,6 +128,7 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
     viewer.current = v;
     return () => {
       h.destroy();
+      loHinh.current.clear();
       v.destroy();
       viewer.current = null;
       daToi.current = false;
@@ -94,21 +148,34 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
     const v = viewer.current!;
     v.entities.suspendEvents();
     v.entities.removeAll();
-    // Địa cầu 3D vẽ từng đối tượng thành thực thể Cesium: quá ~15 000 đối tượng sẽ rất chậm/treo.
-    // Lớp vượt ngân sách còn lại thì bỏ qua và báo — xem lớp đó ở bản đồ 2D (vẽ dạng ảnh, chịu được lớp rất lớn).
-    let conLai = GIOI_HAN_3D;
-    const boQua: string[] = [];
+    let conLai = GIOI_HAN_DINH;
+    const boQua: string[] = [], dungLo = new Set<string>();
     for (const lop of p.duAn.lop) {
       if (!lop.he || !lop.hien) continue;
-      if (lop.doiTuong.length > conLai) {
-        boQua.push(`"${lop.ten}" (${lop.doiTuong.length.toLocaleString("vi-VN")} đối tượng)`);
+      const dinh = lop.doiTuong.reduce((s, d) => s + vanhCua(d).reduce((a, r) => a + r.length, 0), 0);
+      if (dinh > conLai) {
+        boQua.push(`"${lop.ten}" (${lop.doiTuong.length.toLocaleString("vi-VN")} đối tượng, ${dinh.toLocaleString("vi-VN")} đỉnh)`);
         continue;
       }
-      conLai -= lop.doiTuong.length;
+      conLai -= dinh;
+      const gop = lop.doiTuong.length >= GOP_TU;
+      if (gop) {
+        dungLo.add(lop.id);
+        const cu = loHinh.current.get(lop.id);
+        if (!cu || cu.lop.doiTuong !== lop.doiTuong || cu.lop.kieu !== lop.kieu || cu.lop.he !== lop.he) {
+          cu?.hinh.forEach((x) => v.scene.primitives.remove(x));
+          const m = dungLoHinh(lop, sangWgs84(lop.he) as (d: ToaDo) => ToaDo);
+          m.hinh.forEach((x) => v.scene.primitives.add(x));
+          loHinh.current.set(lop.id, { lop, ...m });
+        }
+      }
       const f = sangWgs84(lop.he);
       const k = lop.kieu;
       const vt = (td: ToaDo[]) => Cesium.Cartesian3.fromDegreesArray(td.flatMap((d) => f(d)));
-      for (const d of lop.doiTuong) {
+      // lớp lớn: chỉ điểm và chữ còn là thực thể riêng, có giới hạn số lượng
+      const rieng = gop ? lop.doiTuong.filter((d) => d.loai === "diem" || d.loai === "chu") : lop.doiTuong;
+      if (rieng.length > GIOI_HAN_DIEM) boQua.push(`${rieng.length.toLocaleString("vi-VN")} điểm, chữ của "${lop.ten}"`);
+      for (const d of rieng.length > GIOI_HAN_DIEM ? [] : rieng) {
         const id = `${lop.id}::${d.id}`;
         const nhan = k.hienNhan && d.nhan ? { text: d.nhan, font: "13px sans-serif", fillColor: Cesium.Color.WHITE, outlineColor: Cesium.Color.BLACK, outlineWidth: 3, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -14), distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 20000) } : undefined;
         if (d.loai === "diem" || d.loai === "chu") {
@@ -123,7 +190,7 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
           v.entities.add({
             id: i ? `${id}::${i}` : id,
             position: tam,
-            polygon: { hierarchy: new Cesium.PolygonHierarchy(ngoai, (ph.lo ?? []).map((l) => new Cesium.PolygonHierarchy(vt(l)))), material: mau(k.mau, k.doDucNen), outline: false, height: 0 },
+            polygon: { hierarchy: new Cesium.PolygonHierarchy(ngoai, (ph.lo ?? []).map((l) => new Cesium.PolygonHierarchy(vt(l)))), material: mau(mauCua(lop, d) === "none" ? k.mau : mauCua(lop, d), mauCua(lop, d) === "none" ? 0 : k.doDucNen), outline: false, height: 0 },
             polyline: { positions: vt([...ph.toaDo, ph.toaDo[0]!]), width: k.netDay, material: mau(k.mau, k.doDuc) },
             label: i ? undefined : nhan,
           });
@@ -131,7 +198,8 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
         }
       }
     }
-    if (boQua.length) p.onCanhBao?.(`Địa cầu 3D không vẽ lớp ${boQua.join(", ")} vì quá nhiều đối tượng (giới hạn ${GIOI_HAN_3D.toLocaleString("vi-VN")}) — xem các lớp này ở bản đồ 2D.`);
+    for (const [id, m] of loHinh.current) if (!dungLo.has(id)) m.hinh.forEach((x) => v.scene.primitives.remove(x)), loHinh.current.delete(id);
+    if (boQua.length) p.onCanhBao?.(`Địa cầu 3D không vẽ ${boQua.join(", ")} vì quá lớn (giới hạn ${GIOI_HAN_DINH.toLocaleString("vi-VN")} đỉnh, ${GIOI_HAN_DIEM.toLocaleString("vi-VN")} điểm mỗi lớp) — xem ở bản đồ 2D.`);
     if (p.heKetQua) {
       const f = hamDoi(p.heKetQua, WGS84);
       for (const k of p.ketQua) {
@@ -149,17 +217,25 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
     }
     v.entities.resumeEvents();
     // Lần đầu mở địa cầu: đưa máy ảnh tới dữ liệu thay vì để ở độ cao 250 km (bản vẽ vài trăm mét chỉ thấy một chấm)
-    if (!daToi.current && v.entities.values.length) {
+    if (!daToi.current && (v.entities.values.length || loHinh.current.size)) {
       daToi.current = true;
-      void v.zoomTo(v.entities);
+      toiDuLieu(0);
     }
   }, [p.duAn.lop, p.ketQua, p.heKetQua]);
 
+  const toiDuLieu = (giay: number) => {
+    const v = viewer.current;
+    if (!v) return;
+    if (!loHinh.current.size) {
+      if (v.entities.values.length) void (giay ? v.flyTo(v.entities, { duration: giay }) : v.zoomTo(v.entities));
+      return;
+    }
+    const t = v.clock.currentTime, bao = [...loHinh.current.values()].map((m) => m.bao);
+    for (const e of v.entities.values) { const c = e.position?.getValue(t) ?? (e.polyline?.positions?.getValue(t) as Cesium.Cartesian3[] | undefined)?.[0]; if (c) bao.push(new Cesium.BoundingSphere(c, 50)); }
+    v.camera.flyToBoundingSphere(Cesium.BoundingSphere.fromBoundingSpheres(bao), { duration: giay });
+  };
   useImperativeHandle(ref, () => ({
-    phongToi() {
-      const v = viewer.current;
-      if (v && v.entities.values.length) void v.flyTo(v.entities, { duration: 1 });
-    },
+    phongToi: () => toiDuLieu(1),
     phongToiLonLat(lon, lat) {
       viewer.current?.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lon, lat, 1500), duration: 1 });
     },

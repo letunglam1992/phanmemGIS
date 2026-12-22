@@ -26,6 +26,9 @@ on:
       qh_mui:
         description: "Múi chiếu (3 hoặc 6)"
         default: "3"
+      kdl_rar:
+        description: "Tệp rar bản vẽ QH 05A Khu du lịch quốc gia Mộc Châu, KTT 104 múi 3 (gõ - để bỏ qua)"
+        default: "QH05A_BAN.DO.QUY.HOACH.SU.DUNG.DAT.THEO.CAC.GIAI.DOAN.rar"
 
 permissions:
   contents: write
@@ -72,3 +75,17 @@ jobs:
           unzip -q -o -j "$RUNNER_TEMP/qh/$ZIP" "*/$DGN" -d "$RUNNER_TEMP/qh"
           NODE_OPTIONS="--max-old-space-size=12000" npx --yes tsx tools/dong-goi-qh-dgn.mts "$RUNNER_TEMP/qh/$DGN" public/du-lieu/ranh-75-xa-phuong-son-la.geojson "$RUNNER_TEMP/quy-hoach-tinh-son-la.gpmbrung" "$KTT" "$MUI"
           gh release upload "$REL" "$RUNNER_TEMP/quy-hoach-tinh-son-la.gpmbrung" --clobber
+      - name: Quy hoạch Khu du lịch quốc gia Mộc Châu (DWG)
+        if: inputs.kdl_rar != '' && inputs.kdl_rar != '-'
+        working-directory: apps/ban-ve
+        env:
+          RAR: ${{ inputs.kdl_rar }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq unar
+          mkdir -p "$RUNNER_TEMP/kdl"
+          gh release download "$REL" -p "$RAR" -D "$RUNNER_TEMP/kdl"
+          unar -q -f -o "$RUNNER_TEMP/kdl" "$RUNNER_TEMP/kdl/$RAR"
+          DWG="$(find "$RUNNER_TEMP/kdl" -name Xref_SDD_bao00.dwg | head -1)"
+          test -n "$DWG"
+          NODE_OPTIONS="--max-old-space-size=12000" npx --yes tsx tools/dong-goi-qh-dwg.mts "$DWG" public/du-lieu/ranh-75-xa-phuong-son-la.geojson "$RUNNER_TEMP/quy-hoach-kdl-moc-chau.gpmbrung" 104 3
+          gh release upload "$REL" "$RUNNER_TEMP/quy-hoach-kdl-moc-chau.gpmbrung" --clobber

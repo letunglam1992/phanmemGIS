@@ -1,6 +1,6 @@
 # Kiểm thử
 
-## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 184 kiểm thử (+5 tệp mẫu AutoCAD khi đặt `BVTD_DWG_MAU`)
+## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 192 kiểm thử (+5 tệp mẫu AutoCAD khi đặt `BVTD_DWG_MAU`)
 | Tệp | Nội dung |
 |---|---|
 | he-toa-do.test.ts | VN-2000 ↔ WGS-84 (7 tham số QĐ 05/2007), UTM, khứ hồi, chuỗi PROJ |
@@ -20,6 +20,7 @@
 | bao-cao.test.ts, du-an.test.ts | Excel/PDF, tệp dự án, hoàn tác |
 | ban-in.test.ts | Trang in: đúng tỷ lệ trên giấy (200 m ở 1:2.000 = 100 mm), lỗ, khổ giấy, lưới, chuyển hệ, chú giải tràn trang |
 | hien-trang.test.ts | Hiện trạng dự án: chia loại, xã, phần thiếu, phần chồng, ranh tự cắt; gói khác hệ, vùng lặp ở nhiều xã; Excel, Word |
+| dot-3.test.ts | Biến động hai bản đồ (ô vuông biết trước diện tích), đối chiếu hàng loạt có ranh hỏng và ranh khác hệ, Excel, dự án lớn ghi theo khối (khứ hồi, tệp cụt/hỏng) |
 | rung.test.ts | Module rừng trên bộ mẫu tự tạo (34 lô): đọc .DAT native, nhận diện trường, phân loại A/B, lỗi mã/diện tích, WOR, GPKG nhiều lớp, GEOS; tách gói theo xã (liệt kê, bảng ghép, .gpkg hình + `thuoc_tinh`, đọc lại theo nhóm), bộ lọc `-spat` còn dính và `datLaiBoLoc`; tách theo ranh GeoJSON tự tạo (2 đơn vị, ranh cắt qua cột lô: 30 %/70 %, hình nơ giữ đủ 2 thùy, lô ngoài ranh, gói theo nhóm FID, cột `ty_le_ngoai_dv`) |
 
 ## Đối chiếu bằng công cụ độc lập (đã làm khi xây dựng)
@@ -30,6 +31,11 @@
 - KMZ xuất ra đọc lại đúng lớp, tọa độ.
 - Giao diện (Playwright, Chromium): mở DGN, DXF, MIF/MID, KMZ mẫu → khai báo hệ → kiểm tra chồng lấn (18 kết quả) → xuất Excel, PDF, DGN, KMZ, `.bvtd` (kiểm tra chữ ký tệp) → địa cầu 3D; không lỗi trang.
 - Vỏ Rust: `cargo test` (tên tệp an toàn, tham số ODA).
+
+- Đối chiếu hàng loạt và biến động: 30 ranh thử × 3 bản đồ thật, 295 cặp loại so với shapely: lệch lớn nhất dưới 0,001 m².
+- Dự án 14 triệu đỉnh: lưu 202 MB trong 30 s, mở lại 32 s, mọi đỉnh trùng khít.
+- 3D: lớp 30.000 vùng vẽ xong sau khoảng 5 s (Chromium, dựng hình bằng phần mềm), bấm chọn được từng vùng.
+- Ranh thật dạng DWG (33,64 ha): mở, đối chiếu, xuất Word/Excel; diện tích từng loại trùng shapely. Máy chủ phát triển của Vite đổi tên lớp nên không mở được DWG: thử DWG phải dùng bản dựng (`vite build` rồi `vite preview`).
 
 ## Bản đồ rừng thật toàn tỉnh (chỉ kiểm tại máy xây dựng, không đưa dữ liệu vào kho)
 Bộ "Ban do 3 loai rung" (SONLA_RUNG: 304 811 bản ghi, 300 347 hợp lệ; .MAP 552 MB, .DAT 241 MB), Playwright + Chromium, bản dựng `vite build`:

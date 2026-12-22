@@ -1,6 +1,6 @@
 /** Báo cáo hiện trạng dự án ra Excel và Word. Bố cục trung tính (chưa có mẫu của Sở), chỉ nêu số liệu đo và nguồn. */
 import ExcelJS from "exceljs";
-import type { KetQuaHienTrang, KetQuaNguon } from "../phan-tich/hien-trang";
+import type { KetQuaBienDong, KetQuaHienTrang, KetQuaNguon } from "../phan-tich/hien-trang";
 import { tenHe, type HeToaDo } from "../he-toa-do";
 import { ghiDocx, type Khoi } from "./docx";
 
@@ -20,9 +20,9 @@ export function luuY(kq: KetQuaHienTrang, tt: ThongTinHT): string[] {
     ...kq.ghiChu,
   ];
 }
-const ghiChuNguon = (n: KetQuaNguon) => (n.chong > 0.01 ? `Các lô của bản đồ này chồng nhau ${m2(n.chong)} m² trong ranh, nên cộng các dòng lớn hơn phần diện tích có dữ liệu.` : "");
+const ghiChuNguon = (n: KetQuaNguon) => (n.chong > 0.05 ? `Các lô của bản đồ này chồng nhau ${m2(n.chong)} m² trong ranh, nên cộng các dòng lớn hơn phần diện tích có dữ liệu.` : "");
 
-export async function xuatHienTrangExcel(kq: KetQuaHienTrang, tt: ThongTinHT): Promise<Uint8Array> {
+function soTinh() {
   const wb = new ExcelJS.Workbook();
   wb.creator = "Bản vẽ – Tọa độ Sơn La";
   const daDung = new Set<string>();
@@ -33,9 +33,120 @@ export async function xuatHienTrangExcel(kq: KetQuaHienTrang, tt: ThongTinHT): P
     daDung.add(t.toLowerCase());
     return wb.addWorksheet(t);
   };
-  const dauBang = (ws: ExcelJS.Worksheet, h: number, cot: string[]) => {
-    cot.forEach((c, i) => Object.assign(ws.getCell(h, i + 1), { value: c, font: { bold: true }, border: VIEN, alignment: { horizontal: "center", vertical: "middle", wrapText: true }, fill: { type: "pattern", pattern: "solid", fgColor: { argb: "FFE8EEF6" } } }));
+  return { wb, trang };
+}
+const dauBang = (ws: ExcelJS.Worksheet, h: number, cot: string[]) => {
+  cot.forEach((c, i) => Object.assign(ws.getCell(h, i + 1), { value: c, font: { bold: true }, border: VIEN, alignment: { horizontal: "center", vertical: "middle", wrapText: true }, fill: { type: "pattern", pattern: "solid", fgColor: { argb: "FFE8EEF6" } } }));
+};
+
+/** Các loại của một bản đồ gặp trong mọi dự án, loại diện tích lớn đứng trước. */
+export function loaiHangLoat(kq: KetQuaHienTrang[], ma: string): { khoa: string; nhan: string; mau: string; tong: number }[] {
+  const m = new Map<string, { khoa: string; nhan: string; mau: string; tong: number }>();
+  for (const k of kq) for (const g of k.nguon.find((n) => n.ma === ma)?.nhom ?? []) (m.get(g.khoa) ?? m.set(g.khoa, { khoa: g.khoa, nhan: g.nhan, mau: g.mau, tong: 0 }).get(g.khoa)!).tong += g.dienTich;
+  return [...m.values()].sort((a, b) => b.tong - a.tong);
+}
+
+/** Nhiều dự án một lượt: một trang tổng hợp, mỗi bản đồ một trang dự án × loại, một trang danh sách dạng dòng để lọc. */
+export async function xuatHangLoatExcel(kq: KetQuaHienTrang[], tt: ThongTinHT): Promise<Uint8Array> {
+  const { wb, trang } = soTinh(), ok = kq.filter((k) => !k.loi), nguon = ok[0]?.nguon ?? [];
+  const chuCot = (ws: ExcelJS.Worksheet, n: number) => ws.getColumn(n).letter;
+  const tongDong = (ws: ExcelJS.Worksheet, dau: number, h: number, tuCot: number, denCot: number, gt: (c: number) => number) => {
+    if (h === dau) return;
+    ws.getCell(h, 2).value = "Cộng";
+    for (let c = tuCot; c <= denCot; c++) ws.getCell(h, c).value = { formula: `SUM(${chuCot(ws, c)}${dau}:${chuCot(ws, c)}${h - 1})`, result: gt(c) };
+    ws.getRow(h).font = { bold: true };
   };
+  const ws = trang("Tổng hợp");
+  ws.getCell("A1").value = `ĐỐI CHIẾU ${kq.length} DỰ ÁN VỚI ${nguon.length} BẢN ĐỒ`;
+  ws.getCell("A1").font = { bold: true, size: 14 };
+  ws.getCell("A2").value = `Ranh: ${tt.nguonRanh}. Hệ tọa độ tính toán: ${tenHe(tt.he)}. Lập ngày ${tt.luc.toLocaleString("vi-VN")}.`;
+  dauBang(ws, 4, ["STT", "Dự án", "Diện tích ranh (ha)", "Xã, phường", ...nguon.map((n) => `Có dữ liệu ở "${n.ten}" (ha)`), "Ghi chú"]);
+  const cuoi = 5 + nguon.length;
+  kq.forEach((k, i) => {
+    const ghi = [...(k.loi ? [`KHÔNG TÍNH ĐƯỢC: ${k.loi}`] : []), ...k.ghiChu, ...(k.chongRanh > 0.01 ? [`Các vùng của ranh chồng nhau ${m2(k.chongRanh)} m², tính một lần.`] : []), ...(k.ngoaiXa > 1 ? [`${m2(k.ngoaiXa)} m² ngoài ranh 75 xã, phường.`] : []), ...k.nguon.filter((n) => n.chong > 0.05).map((n) => `${n.ten}: các lô chồng nhau ${m2(n.chong)} m².`)];
+    ws.getRow(5 + i).values = [i + 1, k.ten, k.loi ? null : k.dienTich / 1e4, k.xa.map((x) => `${x.ten} (${ha(x.dienTich)} ha)`).join("; "), ...(k.loi ? nguon.map(() => null) : k.nguon.map((n) => n.phu / 1e4)), ghi.join(" ")];
+  });
+  tongDong(ws, 5, 5 + kq.length, 3, 3, () => ok.reduce((s, k) => s + k.dienTich, 0) / 1e4);
+  tongDong(ws, 5, 5 + kq.length, 5, cuoi - 1, (c) => ok.reduce((s, k) => s + k.nguon[c - 5]!.phu, 0) / 1e4);
+  for (let h = 5; h <= 5 + kq.length; h++) for (let c = 1; c <= cuoi; c++) Object.assign(ws.getCell(h, c), { border: VIEN, alignment: { wrapText: true, vertical: "top" }, ...(c === 3 || (c > 4 && c < cuoi) ? { numFmt: "#,##0.0000" } : {}) });
+  [6, 36, 16, 40, ...nguon.map(() => 20), 50].forEach((w, i) => (ws.getColumn(i + 1).width = w));
+  ws.views = [{ state: "frozen", ySplit: 4, xSplit: 2 }];
+  let h = 7 + kq.length;
+  for (const n of nguon) ws.getCell(h++, 1).value = `Nguồn "${n.ten}": ${n.moTa}`;
+  for (const s of luuY({ ...(ok[0] ?? kq[0]!), ghiChu: [], chongRanh: 0, ngoaiXa: 0 }, tt)) ws.getCell(h++, 1).value = `- ${s}`;
+
+  nguon.forEach((n, iN) => {
+    const w = trang(n.ten), loai = loaiHangLoat(ok, n.ma), k0 = 3 + loai.length;
+    dauBang(w, 1, ["STT", "Dự án", ...loai.map((l) => `${l.nhan} (ha)`), "Không có dữ liệu (ha)", "Cộng (ha)", "Diện tích ranh (ha)"]);
+    ok.forEach((k, i) => {
+      const r = i + 2, x = k.nguon[iN]!, v = loai.map((l) => (x.nhom.find((g) => g.khoa === l.khoa)?.dienTich ?? 0) / 1e4), kh = (x.khong > 0.05 ? x.khong : 0) / 1e4;
+      w.getRow(r).values = [i + 1, k.ten, ...v, kh, { formula: `SUM(C${r}:${chuCot(w, k0)}${r})`, result: v.reduce((a, b) => a + b, 0) + kh }, k.dienTich / 1e4];
+    });
+    const cot = (c: number) => ok.reduce((s, k) => { const x = k.nguon[iN]!; return s + (c < k0 ? (x.nhom.find((g) => g.khoa === loai[c - 3]!.khoa)?.dienTich ?? 0) : c === k0 ? (x.khong > 0.05 ? x.khong : 0) : c === k0 + 1 ? x.nhom.reduce((a, g) => a + g.dienTich, 0) + (x.khong > 0.05 ? x.khong : 0) : k.dienTich); }, 0) / 1e4;
+    tongDong(w, 2, 2 + ok.length, 3, k0 + 2, cot);
+    for (let r = 2; r <= 2 + ok.length; r++) for (let c = 1; c <= k0 + 2; c++) Object.assign(w.getCell(r, c), { border: VIEN, ...(c > 2 ? { numFmt: "#,##0.0000" } : {}) });
+    w.columns.forEach((c, i) => (c.width = i === 0 ? 6 : i === 1 ? 36 : 18));
+    w.views = [{ state: "frozen", ySplit: 1, xSplit: 2 }];
+  });
+
+  const wd = trang("Danh sách");
+  dauBang(wd, 1, ["Dự án", "Bản đồ", "Loại", "Số lô", "Diện tích (m²)", "Diện tích (ha)", "Tỷ lệ so với ranh"]);
+  let r = 2;
+  for (const k of ok) for (const n of k.nguon) for (const g of [...n.nhom, ...(n.khong > 0.05 ? [{ nhan: "Không có dữ liệu trên bản đồ này", soLo: null, dienTich: n.khong }] : [])]) {
+    wd.getRow(r).values = [k.ten, n.ten, g.nhan, g.soLo, g.dienTich, { formula: `E${r}/10000`, result: g.dienTich / 1e4 }, k.dienTich ? g.dienTich / k.dienTich : 0];
+    wd.getCell(r, 5).numFmt = "#,##0.0";
+    wd.getCell(r, 6).numFmt = "#,##0.0000";
+    wd.getCell(r++, 7).numFmt = "0.00%";
+  }
+  [36, 34, 44, 10, 18, 16, 14].forEach((w, i) => (wd.getColumn(i + 1).width = w));
+  wd.views = [{ state: "frozen", ySplit: 1 }];
+  wd.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: 7 } };
+  return new Uint8Array(await wb.xlsx.writeBuffer());
+}
+
+/** Bảng chuyển đổi giữa hai bản đồ: hàng = loại ở bản đồ trước, cột = loại ở bản đồ sau; kèm danh sách khoảnh thay đổi. */
+export async function xuatBienDongExcel(ten: string, kq: KetQuaBienDong, moTa: [string, string], dienTich: number, tt: ThongTinHT): Promise<Uint8Array> {
+  const { wb, trang } = soTinh(), ws = trang("Bảng chuyển đổi"), n = kq.cot.length, dau = 8;
+  ws.getCell("A1").value = `BIẾN ĐỘNG — ${ten}`;
+  ws.getCell("A1").font = { bold: true, size: 14 };
+  ws.getCell("A2").value = `Bản đồ trước: ${kq.truoc}. Nguồn: ${moTa[0]}`;
+  ws.getCell("A3").value = `Bản đồ sau: ${kq.sau}. Nguồn: ${moTa[1]}`;
+  ws.getCell("A4").value = `Hệ tọa độ tính toán: ${tenHe(tt.he)}. Diện tích ranh ${ha(dienTich)} ha. Lập ngày ${tt.luc.toLocaleString("vi-VN")}.`;
+  ws.getCell("A6").value = "Đơn vị: ha. Hàng là loại ở bản đồ trước, cột là loại ở bản đồ sau; ô tô màu là loại có cùng tên ở hai bản đồ.";
+  dauBang(ws, dau - 1, ["Trước \\ Sau", ...kq.cot, "Cộng (trước)"]);
+  const L = (c: number) => ws.getColumn(c).letter, gt = (a: string, b: string) => (kq.o[a]?.[b]?.dienTich ?? 0) / 1e4;
+  kq.hang.forEach((a, i) => {
+    const h = dau + i;
+    ws.getRow(h).values = [a, ...kq.cot.map((b) => gt(a, b)), { formula: `SUM(B${h}:${L(n + 1)}${h})`, result: kq.cot.reduce((s, b) => s + gt(a, b), 0) }];
+    const j = kq.cot.indexOf(a);
+    if (j >= 0) ws.getCell(h, j + 2).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFDDEFE3" } };
+  });
+  const c = dau + kq.hang.length;
+  ws.getRow(c).values = ["Cộng (sau)", ...[...kq.cot, null].map((b, i) => ({ formula: `SUM(${L(i + 2)}${dau}:${L(i + 2)}${c - 1})`, result: kq.hang.reduce((s, a) => s + (b === null ? kq.cot.reduce((q, x) => q + gt(a, x), 0) : gt(a, b)), 0) }))];
+  ws.getRow(c).font = { bold: true };
+  for (let h = dau; h <= c; h++) for (let k = 1; k <= n + 2; k++) Object.assign(ws.getCell(h, k), { border: VIEN, ...(k > 1 ? { numFmt: "#,##0.0000" } : { alignment: { wrapText: true } }) });
+  ws.columns.forEach((x, i) => (x.width = i ? 18 : 36));
+  let h = c + 2;
+  for (const s of [`Cùng loại ở hai bản đồ: ${ha(kq.giu)} ha. Khác loại: ${ha(kq.doi)} ha. Chỉ một bản đồ có dữ liệu: ${ha(kq.lech)} ha.`, ...kq.ghiChu, ...LUU_Y_BIEN_DONG]) ws.getCell(h++, 1).value = `- ${s}`;
+  const w = trang("Khoảnh thay đổi");
+  dauBang(w, 1, ["STT", "Trước", "Sau", "Diện tích (m²)", "Diện tích (ha)"]);
+  kq.manh.filter((d) => d.thuocTinh.loai_truoc !== d.thuocTinh.loai_sau).forEach((d, i) => {
+    w.getRow(i + 2).values = [i + 1, d.thuocTinh.loai_truoc, d.thuocTinh.loai_sau, d.thuocTinh.dien_tich_m2, { formula: `D${i + 2}/10000`, result: Number(d.thuocTinh.dien_tich_m2) / 1e4 }];
+    w.getCell(i + 2, 4).numFmt = "#,##0.0";
+    w.getCell(i + 2, 5).numFmt = "#,##0.0000";
+  });
+  [6, 36, 36, 18, 16].forEach((x, i) => (w.getColumn(i + 1).width = x));
+  w.views = [{ state: "frozen", ySplit: 1 }];
+  w.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: 5 } };
+  return new Uint8Array(await wb.xlsx.writeBuffer());
+}
+export const LUU_Y_BIEN_DONG = [
+  "Khác loại giữa hai bản đồ có thể do thay đổi thật, do hai bản đồ phân loại khác nhau, hoặc do ranh lô vẽ lệch nhau; khoảnh nhỏ, hẹp dọc ranh lô cần kiểm tra lại.",
+  "Chỉ nêu số liệu đo trên bản đồ, không kết luận nguyên nhân và không thay kết quả kiểm kê, theo dõi diễn biến.",
+];
+
+export async function xuatHienTrangExcel(kq: KetQuaHienTrang, tt: ThongTinHT): Promise<Uint8Array> {
+  const { wb, trang } = soTinh();
   const ws = trang("Tổng hợp");
   ws.getCell("A1").value = `BÁO CÁO HIỆN TRẠNG — ${kq.ten}`;
   ws.getCell("A1").font = { bold: true, size: 14 };

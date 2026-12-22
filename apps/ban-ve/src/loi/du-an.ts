@@ -4,14 +4,31 @@
  * Kiểm tra toàn vẹn khi mở: mã băm SHA-256 phần dữ liệu ghi trong tệp; lệch → báo tệp hỏng.
  */
 import { gzipSync, gunzipSync, strToU8, strFromU8 } from "fflate";
-import { moiToaDo, type DuAn, type LopDuLieu } from "./kieu";
+import { moiToaDo, vanhCua, type DoiTuong, type DuAn, type LopDuLieu } from "./kieu";
 
 export const DUOI_DU_AN = "bvtd";
 const CHU_KY = "BVTD1";
+/**
+ * Dự án lớn (từ NGUONG_KHOI đỉnh): định dạng BVTD2, dữ liệu chia khối nhỏ để không vượt độ dài tối đa của một chuỗi (~512 MB).
+ *   "BVTD2\n" | khối đầu (dự án, các lớp không kèm đối tượng, số khối) | khối dữ liệu { l: thứ tự lớp, dt: đối tượng[] }…
+ *   Mỗi khối: u32 LE độ dài phần nén | 32 byte SHA-256 của phần chưa nén | JSON nén gzip.
+ * Dự án nhỏ vẫn ghi BVTD1 để bản phần mềm cũ mở được.
+ */
+const CHU_KY_2 = "BVTD2";
+export const NGUONG_KHOI = 1_000_000;
+const DINH_MOI_KHOI = 200_000;
 
 export function duAnMoi(ten = "Dự án mới"): DuAn {
   const t = new Date().toISOString();
   return { phienBan: 1, ten, heLamViec: null, lop: [], taoLuc: t, suaLuc: t };
+}
+
+/** Nhường luồng giao diện giữa các khối. */
+const nghi = () => new Promise<void>((ok) => setTimeout(ok, 0));
+
+async function bam32(u8: Uint8Array): Promise<Uint8Array> {
+  const g = globalThis.crypto?.subtle;
+  return g ? new Uint8Array(await g.digest("SHA-256", u8 as Uint8Array<ArrayBuffer>)) : new Uint8Array(32);
 }
 
 async function sha256(u8: Uint8Array): Promise<string> {
@@ -21,7 +38,66 @@ async function sha256(u8: Uint8Array): Promise<string> {
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export async function ghiDuAn(da: DuAn): Promise<Uint8Array> {
+const soDinh = (d: DoiTuong) => vanhCua(d).reduce((s, v) => s + v.length, 0);
+
+async function ghiKhoi(da: DuAn): Promise<Uint8Array> {
+  const manh: Uint8Array[] = [strToU8(`${CHU_KY_2}\n`)];
+  const them = async (o: unknown) => {
+    const tho = strToU8(JSON.stringify(o)), nen = gzipSync(tho, { level: 6 });
+    manh.push(new Uint8Array(new Uint32Array([nen.length]).buffer), await bam32(tho), nen);
+    await nghi();
+  };
+  const khoi: { l: number; tu: number; den: number }[] = [];
+  da.lop.forEach((lop, l) => {
+    let tu = 0, n = 0;
+    lop.doiTuong.forEach((d, i) => {
+      n += soDinh(d) + 5;
+      if (n >= DINH_MOI_KHOI || i === lop.doiTuong.length - 1) khoi.push({ l, tu, den: i + 1 }), (tu = i + 1), (n = 0);
+    });
+  });
+  await them({ ...da, suaLuc: new Date().toISOString(), lop: da.lop.map((l) => ({ ...l, doiTuong: [] })), soKhoi: khoi.length, soDoiTuong: da.lop.map((l) => l.doiTuong.length) });
+  for (const k of khoi) await them({ l: k.l, dt: da.lop[k.l]!.doiTuong.slice(k.tu, k.den) });
+  const kq = new Uint8Array(manh.reduce((s, m) => s + m.length, 0));
+  let p = 0;
+  for (const m of manh) kq.set(m, p), (p += m.length);
+  return kq;
+}
+
+async function docKhoi(u8: Uint8Array): Promise<DuAn> {
+  const hong = (s: string) => new LoiDuAn(`Tệp dự án bị hỏng (${s})`);
+  let p = CHU_KY_2.length + 1;
+  const tiep = async <T,>(): Promise<T> => {
+    if (p + 36 > u8.length) throw hong("thiếu dữ liệu ở cuối tệp");
+    const dai = new DataView(u8.buffer, u8.byteOffset + p, 4).getUint32(0, true), bam = u8.subarray(p + 4, p + 36);
+    p += 36;
+    if (p + dai > u8.length) throw hong("thiếu dữ liệu ở cuối tệp");
+    let tho: Uint8Array;
+    try {
+      tho = gunzipSync(u8.subarray(p, p + dai));
+    } catch {
+      throw hong("không giải nén được");
+    }
+    p += dai;
+    const that = await bam32(tho);
+    if (that.some(Boolean) && bam.some(Boolean) && that.some((b, i) => b !== bam[i])) throw hong("mã kiểm tra toàn vẹn không khớp");
+    await nghi();
+    return JSON.parse(strFromU8(tho)) as T;
+  };
+  const { soKhoi, soDoiTuong, ...da } = await tiep<DuAn & { soKhoi: number; soDoiTuong: number[] }>();
+  if (da.phienBan !== 1 || !Array.isArray(da.lop)) throw new LoiDuAn("Phiên bản tệp dự án không được hỗ trợ");
+  for (let i = 0; i < soKhoi; i++) {
+    const { l, dt } = await tiep<{ l: number; dt: DoiTuong[] }>();
+    for (const d of dt) da.lop[l]!.doiTuong.push(d);
+  }
+  if (da.lop.some((l, i) => l.doiTuong.length !== soDoiTuong[i])) throw hong("số đối tượng không khớp");
+  return da;
+}
+
+/** `nguong`: số đỉnh từ đó ghi theo khối (chỉ đổi khi kiểm thử). */
+export async function ghiDuAn(da: DuAn, nguong = NGUONG_KHOI): Promise<Uint8Array> {
+  let dinh = 0;
+  for (const l of da.lop) for (const d of l.doiTuong) dinh += soDinh(d) + 5;
+  if (dinh >= nguong) return ghiKhoi(da);
   const duLieu = strToU8(JSON.stringify({ ...da, suaLuc: new Date().toISOString() }));
   const bam = await sha256(duLieu);
   const dau = strToU8(`${CHU_KY}\n${bam}\n`);
@@ -35,7 +111,8 @@ export async function ghiDuAn(da: DuAn): Promise<Uint8Array> {
 export class LoiDuAn extends Error {}
 
 export async function docDuAn(u8: Uint8Array): Promise<DuAn> {
-  const dau = strFromU8(u8.subarray(0, 80));
+  const dau = strFromU8(u8.subarray(0, 80), true);
+  if (dau.startsWith(`${CHU_KY_2}\n`)) return docKhoi(u8);
   if (!dau.startsWith(`${CHU_KY}\n`)) throw new LoiDuAn("Không phải tệp dự án Bản vẽ – Tọa độ (.bvtd)");
   const dong = dau.split("\n");
   const bam = dong[1] ?? "";

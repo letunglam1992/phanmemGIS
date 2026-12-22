@@ -4,7 +4,7 @@
  * Mọi hình vào phải ở cùng một hệ phẳng (mét). Hàm không sửa dữ liệu vào.
  */
 import { hinhTuPhan, taoId, vanhCua, type DoiTuong } from "../kieu";
-import { cacPhan, chiLay, giaoHinh, hopHinh, tachVung, vungHopLe, type Hinh } from "./hinh-hoc";
+import { cacPhan, chiLay, giaoHinh, hopHinh, tachVung, truHinh, vungHopLe, type Hinh } from "./hinh-hoc";
 import { boChiMuc } from "./chi-muc";
 
 export interface LoVao {
@@ -55,6 +55,8 @@ export interface KetQuaHienTrang {
   ngoaiXa: number;
   nguon: KetQuaNguon[];
   ghiChu: string[];
+  /** đối chiếu hàng loạt: ranh này không tính được (các ranh khác vẫn tính) */
+  loi?: string;
 }
 
 const dt = (g: Hinh) => g.getArea();
@@ -142,5 +144,75 @@ export function dungNguon(nguon: NguonVao[], xa: XaVao[]) {
       };
     });
     return { ten, dienTich: tong, soVung: r.so, chongRanh: Math.max(0, r.tong - tong), soVungSua: r.sua, xa: phanXa.map((x) => ({ ten: x.ten, dienTich: dt(x.g) })), ngoaiXa, nguon: kq, ghiChu };
+  };
+}
+
+export interface OBienDong { dienTich: number; so: number }
+export interface KetQuaBienDong {
+  truoc: string;
+  sau: string;
+  /** loại ở bản đồ trước (hàng), bản đồ sau (cột); KHONG_CO khi bản đồ kia không có dữ liệu */
+  hang: string[];
+  cot: string[];
+  o: Record<string, Record<string, OBienDong>>;
+  /** hai bản đồ đều có dữ liệu và cùng tên loại / khác tên loại (m²) */
+  giu: number;
+  doi: number;
+  /** chỉ một bản đồ có dữ liệu (m²) */
+  lech: number;
+  manh: DoiTuong[];
+  ghiChu: string[];
+}
+export const KHONG_CO = "Không có dữ liệu";
+
+/**
+ * Bảng chuyển đổi giữa hai bản đồ đã cắt theo cùng ranh (kết quả của `dungNguon`): diện tích từ loại A sang loại B.
+ * "Giữ nguyên" = tên loại ở hai bản đồ trùng nhau từng chữ; hai bản đồ phân loại khác nhau thì chỉ nên đọc bảng chuyển đổi.
+ */
+export function bienDong(truoc: KetQuaNguon, sau: KetQuaNguon): KetQuaBienDong {
+  type M = { loai: string; g: Hinh };
+  const doc = (n: KetQuaNguon): M[] => n.manh.flatMap((d) => { const g = vungHopLe(d).g; return g && !g.isEmpty() ? [{ loai: String(d.thuocTinh.loai), g }] : []; });
+  const A = doc(truoc), B = doc(sau), khung = (g: Hinh) => { const e = g.getEnvelopeInternal(); return [e.getMinX(), e.getMinY(), e.getMaxX(), e.getMaxY()] as [number, number, number, number]; };
+  const goc = (g: Hinh): [number, number][] => { const k = khung(g); return [[k[0], k[1]], [k[2], k[3]]]; };
+  const tim = boChiMuc(B.map((b) => goc(b.g))), chamB = B.map(() => [] as Hinh[]), congB = B.map(() => 0);
+  const o: KetQuaBienDong["o"] = {}, manh: DoiTuong[] = [];
+  let giu = 0, doi = 0, lech = 0;
+  const them = (a: string, b: string, g: Hinh) => {
+    const v = chiLay(g, "Polygon"), s = dt(v);
+    if (s <= VUN) return 0;
+    const x = ((o[a] ??= {})[b] ??= { dienTich: 0, so: 0 });
+    x.dienTich += s;
+    x.so++;
+    if (a === KHONG_CO || b === KHONG_CO) lech += s;
+    else if (a === b) giu += s;
+    else doi += s;
+    const mieng = cacPhan(v, "Polygon").filter((p) => dt(p) > VUN).map((p) => tachVung(p)!);
+    if (mieng.length) manh.push({ id: taoId(), loai: "vung", ...hinhTuPhan(mieng), thuocTinh: { bien_dong: a === b ? "Giữ nguyên" : `${a} → ${b}`, loai_truoc: a, loai_sau: b, dien_tich_m2: Math.round(s * 100) / 100 } });
+    return s;
+  };
+  // lô chồng nhau trong một bản đồ làm tổng các giao lớn hơn thật → phần còn lại phải trừ hình, không trừ số
+  const conLai = (g: Hinh, cong: number, ds: Hinh[], chong: number) => (!ds.length ? g : chong <= 0.01 && dt(g) - cong <= VUN ? null : truHinh(g, hopHinh(ds)));
+  for (const a of A) {
+    const cham: Hinh[] = [];
+    let cong = 0;
+    for (const i of tim(khung(a.g))) {
+      const b = B[i]!, s = them(a.loai, b.loai, giaoHinh(a.g, b.g));
+      if (!s) continue;
+      cong += s;
+      congB[i]! += s;
+      cham.push(b.g);
+      chamB[i]!.push(a.g);
+    }
+    const c = conLai(a.g, cong, cham, sau.chong);
+    if (c) them(a.loai, KHONG_CO, c);
+  }
+  B.forEach((b, i) => { const c = conLai(b.g, congB[i]!, chamB[i]!, truoc.chong); if (c) them(KHONG_CO, b.loai, c); });
+  const cuoi = (ds: string[]) => [...ds.filter((x) => x !== KHONG_CO), ...(ds.includes(KHONG_CO) ? [KHONG_CO] : [])];
+  const tt = (n: KetQuaNguon) => n.nhom.map((x) => x.nhan);
+  const coCot = new Set(Object.values(o).flatMap((h) => Object.keys(h)));
+  return {
+    truoc: truoc.ten, sau: sau.ten, o, giu, doi, lech, manh: manh.sort((p, q) => Number(q.thuocTinh.dien_tich_m2) - Number(p.thuocTinh.dien_tich_m2)),
+    hang: cuoi([...new Set([...tt(truoc), KHONG_CO])].filter((x) => o[x])), cot: cuoi([...new Set([...tt(sau), KHONG_CO])].filter((x) => coCot.has(x))),
+    ghiChu: [truoc, sau].filter((n) => n.chong > 0.05).map((n) => `Các lô của "${n.ten}" chồng nhau ${n.chong.toFixed(1).replace(".", ",")} m² trong ranh; phần chồng được tính ở mỗi lô nên tổng bảng lớn hơn diện tích thật.`),
   };
 }

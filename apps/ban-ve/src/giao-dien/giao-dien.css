@@ -372,3 +372,6 @@ table.bang-ht th:not(:first-child), table.bang-ht td:not(:first-child) { text-al
 .cot label > .hang { display: flex; gap: 6px; }
 .cot label > .hang input { flex: 1; min-width: 0; }
 .cot label > .hang select { width: auto; }
+.cuon-ngang { overflow-x: auto; margin: 8px 0; }
+.cuon-ngang th { white-space: normal; min-width: 92px; }
+[data-bien-dong] .hang-nut { gap: 8px; margin: 8px 0; }

@@ -14,7 +14,7 @@ import { chuoiProj, laHeDiaLy } from "../loi/he-toa-do";
 import { dienTichDoiTuong, type DoiTuong, type LopDuLieu } from "../loi/kieu";
 import { chieuPhang } from "./chieu";
 import type { ChonNguon, RanhVao, RanhXa } from "./hien-trang-nen";
-import type { KetQuaHienTrang } from "../loi/phan-tich/hien-trang";
+import type { KetQuaBienDong, KetQuaHienTrang, KetQuaNguon } from "../loi/phan-tich/hien-trang";
 import type { ThongTinHT } from "../loi/xuat/bao-cao-hien-trang";
 import type { AnhNenIn, TuyChonIn } from "../loi/xuat/ban-in";
 import { rungCsvDonVi, rungDoiChieu, rungDungLop, rungGanSoBo, rungLietKeDonVi, rungTongHopRanh, rungPhanLoai, rungPhanTich, rungTim } from "../loi/rung/nen-rung";
@@ -74,6 +74,15 @@ export const HAM = {
   },
   async hienTrangExcel(kq: KetQuaHienTrang, tt: ThongTinHT) {
     return (await import("../loi/xuat/bao-cao-hien-trang")).xuatHienTrangExcel(kq, tt);
+  },
+  async hangLoatExcel(kq: KetQuaHienTrang[], tt: ThongTinHT) {
+    return (await import("../loi/xuat/bao-cao-hien-trang")).xuatHangLoatExcel(kq, tt);
+  },
+  async bienDong(truoc: KetQuaNguon, sau: KetQuaNguon) {
+    return (await import("../loi/phan-tich/hien-trang")).bienDong(truoc, sau);
+  },
+  async bienDongExcel(ten: string, kq: KetQuaBienDong, moTa: [string, string], dienTich: number, tt: ThongTinHT) {
+    return (await import("../loi/xuat/bao-cao-hien-trang")).xuatBienDongExcel(ten, kq, moTa, dienTich, tt);
   },
   /** Trang in bản đồ: PDF đúng tỷ lệ. */
   async banIn(lop: LopDuLieu[], tc: TuyChonIn, phong: { thuong: Uint8Array; dam: Uint8Array }, nen: AnhNenIn | null) {

@@ -38,7 +38,8 @@ npm -w @gpmb/ban-ve run mau
 - Gói phiên bản 2 (nhiều chủ đề): chỉ mục thêm `chuDe`, `tenChuDe`, `luoi` (1000 = mm), `saiSoLuoi`, `lop[]` (tên, trường tô màu, bảng màu, `loc` theo trường, `macDinhTat`). Lưu trong máy theo khóa `chi-muc:<chủ đề>`, `<chủ đề>:xa:<mã>` (khóa cũ tự chuyển). Mã xã mọi gói = `stt` trong ranh 75 xã.
 - HTR 2025 từ shapefile: `npx tsx tools/dong-goi-shp-rung.mts <.shp> public/du-lieu/ranh-75-xa-phuong-son-la.geojson <ra.gpmbrung>` (gán theo trường XA, kiểm .prj VN-2000 KTT 105° k 0,9996, giữ trường `TRUONG_HTR`).
 - Quy hoạch tỉnh từ DGN V8: `npx tsx tools/dong-goi-qh-dgn.mts <.dgn> <ranh75.geojson> <ra.gpmbrung> <KTT> <múi>` (hệ bắt buộc nhập — DGN không ghi hệ).
-- Cả hai: `NODE_OPTIONS="--max-old-space-size=12000"`; tọa độ gốc là số thực → lưới 1 mm, sai số ≤ 0,5 mm, kiểm lại từng điểm.
+- Quy hoạch Khu du lịch quốc gia Mộc Châu từ DWG: `npx tsx tools/dong-goi-qh-dwg.mts <Xref_SDD_bao00.dwg> <ranh75.geojson> <ra.gpmbrung> 104 3`; CI: ô `kdl_rar` của workflow "Dựng gói dữ liệu theo xã".
+- Các gói từ bản vẽ, shapefile: `NODE_OPTIONS="--max-old-space-size=12000"`; tọa độ gốc là số thực → lưới 1 mm, sai số ≤ 0,5 mm, kiểm lại từng điểm.
 - **Không đưa gói hay dữ liệu rừng thật vào kho.**
 
 ## Tài nguyên lớn

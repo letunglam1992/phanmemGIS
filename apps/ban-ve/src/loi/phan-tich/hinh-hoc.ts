@@ -28,7 +28,7 @@ export interface Hinh {
   getGeometryN(i: number): Hinh;
   getCoordinates(): { x: number; y: number }[];
   getCoordinate(): { x: number; y: number } | null;
-  getEnvelopeInternal(): { copy(): { expandBy(d: number): void }; intersects(e: unknown): boolean };
+  getEnvelopeInternal(): { copy(): { expandBy(d: number): void }; intersects(e: unknown): boolean; getMinX(): number; getMinY(): number; getMaxX(): number; getMaxY(): number };
 }
 type HamHai = (a: Hinh, b: Hinh, op: number) => Hinh;
 const chuan = OverlayOp.overlayOp as unknown as HamHai;

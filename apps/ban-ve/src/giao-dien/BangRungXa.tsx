@@ -31,8 +31,9 @@ const tenTepLop = (g: ChiMucGoiRung, l: MoTaLopGoi, ma: string) => (chuDeCua(g) 
 const tenChuDeNgan = (g: ChiMucGoiRung) => (chuDeCua(g) === CHU_DE_MAC_DINH ? "Bản đồ rừng (3 loại rừng)" : g.tenChuDe ?? chuDeCua(g));
 const tenLopNgan = (g: ChiMucGoiRung, l: MoTaLopGoi) => {
   if (chuDeCua(g) === CHU_DE_MAC_DINH) return l.ma === "qh" ? "Quy hoạch" : l.ma === "ht" ? "Hiện trạng" : l.ten;
-  const t = l.ten.replace(/^QH tỉnh\s*[–-]\s*/i, "").replace(/\s*\(.*\)\s*$/, "");
-  return t === g.tenChuDe ? "Hiện trạng" : t.charAt(0).toUpperCase() + t.slice(1);
+  let t = l.ten.replace(/^QH tỉnh\s*[–-]\s*/i, "").replace(/\s*\(.*\)\s*$/, "");
+  if (g.tenChuDe && t.startsWith(`${g.tenChuDe} – `)) t = t.slice(g.tenChuDe.length + 3);
+  return t === g.tenChuDe ? (/^hiện trạng/i.test(t) ? "Hiện trạng" : "Toàn bộ bản đồ") : t.charAt(0).toUpperCase() + t.slice(1);
 };
 interface XaHop {
   ma: string;

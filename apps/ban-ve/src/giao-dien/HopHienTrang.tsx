@@ -4,7 +4,7 @@ import { goiNen, huyViecNen } from "../nen/may-nen";
 import type { ChonNguon, RanhVao } from "../nen/hien-trang-nen";
 import type { KetQuaHienTrang, KetQuaNguon } from "../loi/phan-tich/hien-trang";
 import { chuDeCua, lopCuaGoi, type ChiMucGoiRung } from "../loi/rung/goi-du-lieu";
-import { luuY, xuatHienTrangWord, type ThongTinHT } from "../loi/xuat/bao-cao-hien-trang";
+import { loaiHangLoat, luuY, xuatHienTrangWord, type ThongTinHT } from "../loi/xuat/bao-cao-hien-trang";
 import { chuoiProj, laHeDiaLy, tenHe, type HeToaDo } from "../loi/he-toa-do";
 import { khungBao, moiToaDo, taoLop, type DoiTuong, type DuAn, type LopDuLieu, type ToaDo } from "../loi/kieu";
 import { duongThanhVung } from "../loi/phan-tich/xu-ly";
@@ -15,6 +15,7 @@ import { canvasSangTep } from "./anh-nen-in";
 import type { DoiTuongChon } from "./BanDo2D";
 import { taiRanh } from "./BangRungXa";
 import { docCacGoiRung } from "./kho-rung";
+import { BienDong } from "./BienDong";
 import { Hop } from "./Hop";
 
 export const f = (v: number, d: number) => v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -79,9 +80,15 @@ export function HopHienTrang({ duAn, lopChon, chon, bao, onThemLop, onDong }: {
   const [dang, datDang] = useState<string | null>(null);
   const [loi, datLoi] = useState<string | null>(null);
   const [kq, datKq] = useState<{ kq: KetQuaHienTrang; tt: ThongTinHT; ranh: DoiTuong[] } | null>(null);
+  /** gop: cả lớp là một dự án; tung: mỗi đối tượng (hoặc mỗi giá trị của một trường) một dự án; lop: mỗi lớp ranh một dự án */
+  const [cach, datCach] = useState<"gop" | "tung" | "lop">("gop");
+  const [truongTen, datTruongTen] = useState("");
+  const [boLop, datBoLop] = useState<Record<string, boolean>>({});
+  const [loat, datLoat] = useState<{ kq: KetQuaHienTrang[]; ranh: DoiTuong[][]; tt: ThongTinHT } | null>(null);
+  const [xemNguon, datXemNguon] = useState("");
   useEffect(() => void docCacGoiRung().then(datGoi).catch(() => datGoi([])), []);
   const ranh = dsRanh.find((l) => l.id === ranhId);
-  const dungChon = chiChon && chon?.lopId === ranhId;
+  const dungChon = cach === "gop" && chiChon && chon?.lopId === ranhId;
   const he = duAn.heLamViec && !laHeDiaLy(duAn.heLamViec) ? duAn.heLamViec : ranh?.he && !laHeDiaLy(ranh.he) ? ranh.he : null;
   const lopKhac = duAn.lop.filter((l) => l.id !== ranhId && l.he && !l.anh && !l.tenTep?.startsWith("rung-xa:") && l.doiTuong.some((d) => d.loai === "vung"));
   const nguonGoi = (goi ?? []).flatMap((g) => lopCuaGoi(g).map((l) => ({ khoa: `${chuDeCua(g)}:${l.ma}`, g, l })));
@@ -89,22 +96,38 @@ export function HopHienTrang({ duAn, lopChon, chon, bao, onThemLop, onDong }: {
 
   const chay = async () => {
     if (!ranh || !he) return;
-    let ds = dungChon ? ranh.doiTuong.filter((d) => d.id === chon!.dtId) : ranh.doiTuong;
-    ds = duongThanhVung(ds, laHeDiaLy(ranh.he!) ? 1e-7 : 0.01).doiTuong.filter((d) => d.loai === "vung");
-    if (!ds.length) return datLoi("Ranh đã chọn không có vùng khép kín nào. Vẽ hoặc đổi đường khép kín thành vùng trước.");
+    const vungCua = (l: LopDuLieu, dt: DoiTuong[]) => duongThanhVung(dt, laHeDiaLy(l.he!) ? 1e-7 : 0.01).doiTuong.filter((d) => d.loai === "vung");
+    const ds = vungCua(ranh, dungChon ? ranh.doiTuong.filter((d) => d.id === chon!.dtId) : ranh.doiTuong);
+    const vao: RanhVao[] = [];
+    if (cach === "gop") vao.push({ ten: ten.trim() || ranh.ten, doiTuong: ds, he: ranh.he! });
+    else if (cach === "lop") for (const l of dsRanh) { const v = boLop[l.id] ? [] : vungCua(l, l.doiTuong); if (v.length) vao.push({ ten: l.ten, doiTuong: v, he: l.he! }); }
+    else {
+      const nhom = new Map<string, DoiTuong[]>();
+      ds.forEach((d, i) => {
+        const t = String((truongTen ? d.thuocTinh[truongTen] : d.nhan) ?? "").trim(), k = t || `Đối tượng ${i + 1}`;
+        // theo nhãn: mỗi đối tượng một dự án, trùng tên thì đánh số; theo trường: cùng giá trị là cùng dự án
+        let q = k;
+        if (!truongTen) for (let n = 2; nhom.has(q); n++) q = `${k} (${n})`;
+        (nhom.get(q) ?? nhom.set(q, []).get(q)!).push(d);
+      });
+      for (const [k, v] of nhom) vao.push({ ten: k, doiTuong: v, he: ranh.he! });
+    }
+    if (!vao.length || !vao[0]!.doiTuong.length) return datLoi("Ranh đã chọn không có vùng khép kín nào. Vẽ hoặc đổi đường khép kín thành vùng trước.");
     const nguon: ChonNguon[] = [
       ...nguonGoi.filter((n) => bat(n.khoa, !n.l.macDinhTat)).map((n): ChonNguon => ({ loai: "goi", chuDe: chuDeCua(n.g), ma: n.l.ma })),
       ...lopKhac.filter((l) => bat(`lop:${l.id}`, false)).map((lop): ChonNguon => ({ loai: "lop", lop, truong: truong[lop.id] ?? lop.kieu.mauTheo?.truong ?? "" })),
     ];
     if (!nguon.length) return datLoi("Chọn ít nhất một bản đồ để đối chiếu.");
     datLoi(null);
-    datDang("Đang đọc dữ liệu các xã liên quan và tính diện tích…");
+    datDang(vao.length > 1 ? `Đang đối chiếu ${vao.length} dự án…` : "Đang đọc dữ liệu các xã liên quan và tính diện tích…");
     try {
       const xa = (await taiRanh()).map((x) => ({ ten: x.ten, vung: x.vung }));
-      const vao: RanhVao[] = [{ ten: ten.trim() || ranh.ten, doiTuong: ds }];
-      const [r] = await goiNen("hienTrang", [vao, ranh.he!, he, nguon, xa]);
+      const r = await goiNen("hienTrang", [vao, ranh.he!, he, nguon, xa]);
       const { doiHeDoiTuong } = await import("../loi/phan-tich/chuan-bi");
-      datKq({ kq: r!, ranh: chuoiProj(ranh.he!) === chuoiProj(he) ? ds : doiHeDoiTuong(ds, ranh.he!, he), tt: { he, luc: new Date(), nguonRanh: `lớp "${ranh.ten}"${ranh.tenTep ? ` (tệp ${ranh.tenTep})` : ""}${dungChon ? ", đối tượng đang chọn" : ""}` } });
+      const veHe = vao.map((v) => (chuoiProj(v.he!) === chuoiProj(he) ? v.doiTuong : doiHeDoiTuong(v.doiTuong, v.he!, he)));
+      const tt: ThongTinHT = { he, luc: new Date(), nguonRanh: cach === "lop" ? `${vao.length} lớp ranh của dự án "${duAn.ten}"` : `lớp "${ranh.ten}"${ranh.tenTep ? ` (tệp ${ranh.tenTep})` : ""}${dungChon && cach === "gop" ? ", đối tượng đang chọn" : ""}` };
+      if (cach === "gop") datKq({ kq: r[0]!, ranh: veHe[0]!, tt });
+      else datLoat({ kq: r, ranh: veHe, tt }), datXemNguon(r.find((k) => !k.loi)?.nguon[0]?.ma ?? "");
     } catch (e) {
       datLoi(thongDiepLoi(e));
     } finally {
@@ -152,7 +175,7 @@ export function HopHienTrang({ duAn, lopChon, chon, bao, onThemLop, onDong }: {
   if (kq)
     return (
       <Hop tieuDe={`Hiện trạng: ${kq.kq.ten}`} rong={940} onDong={() => (dang && huyViecNen(), onDong())}
-        chan={<>{loi && <span className="loi">{loi}</span>}{dang && <span className="tt"><span className="quay" aria-hidden /> {dang}</span>}<button onClick={() => datKq(null)} disabled={!!dang}>Chọn lại</button><button onClick={themLop} disabled={!!dang} data-nut="ht-them-lop">Đưa kết quả lên bản đồ</button><button onClick={() => void xuat("xlsx")} disabled={!!dang} data-nut="ht-excel">Xuất Excel</button><button className="chinh" onClick={() => void xuat("docx")} disabled={!!dang} data-nut="ht-word">Xuất Word</button></>}>
+        chan={<>{loi && <span className="loi">{loi}</span>}{dang && <span className="tt"><span className="quay" aria-hidden /> {dang}</span>}<button onClick={() => datKq(null)} disabled={!!dang}>{loat ? "Về bảng tổng hợp" : "Chọn lại"}</button><button onClick={themLop} disabled={!!dang} data-nut="ht-them-lop">Đưa kết quả lên bản đồ</button><button onClick={() => void xuat("xlsx")} disabled={!!dang} data-nut="ht-excel">Xuất Excel</button><button className="chinh" onClick={() => void xuat("docx")} disabled={!!dang} data-nut="ht-word">Xuất Word</button></>}>
         <div data-ket-qua-ht>
           <p>Diện tích theo ranh: <b data-dt-ranh={kq.kq.dienTich}>{f(kq.kq.dienTich, 1)} m²</b> ({f(kq.kq.dienTich / 1e4, 4)} ha), {kq.kq.soVung} vùng. {kq.kq.xa.length ? `Thuộc: ${kq.kq.xa.map((x) => `${x.ten} ${f(x.dienTich / 1e4, 4)} ha`).join("; ")}.` : "Không giao xã, phường nào trong ranh 75 xã."}</p>
           {kq.kq.nguon.map((n) => (
@@ -167,23 +190,67 @@ export function HopHienTrang({ duAn, lopChon, chon, bao, onThemLop, onDong }: {
                   </tbody>
                 </table>
               )}
-              {n.chong > 0.01 && <p className="tt">Các lô của bản đồ này chồng nhau {f(n.chong, 1)} m² trong ranh, nên cộng các dòng lớn hơn diện tích ranh.</p>}
+              {n.chong > 0.05 && <p className="tt">Các lô của bản đồ này chồng nhau {f(n.chong, 1)} m² trong ranh, nên cộng các dòng lớn hơn diện tích ranh.</p>}
             </section>
           ))}
+          <BienDong kq={kq.kq} tt={kq.tt} khoa={!!dang} datDang={datDang} datLoi={datLoi} bao={bao} onThemLop={(ds, moTa) => (onThemLop(ds, moTa), onDong())} />
           <h3>Lưu ý</h3>
           {luuY(kq.kq, kq.tt).map((s) => <p key={s} className="tt">{s}</p>)}
         </div>
       </Hop>
     );
+  if (loat) {
+    const ok = loat.kq.filter((k) => !k.loi), loai = loaiHangLoat(ok, xemNguon), cua = (k: KetQuaHienTrang) => k.nguon.find((n) => n.ma === xemNguon);
+    const xuatLoat = async () => {
+      datLoi(null);
+      datDang("Đang ghi tệp Excel…");
+      try {
+        const noi = await taiXuong(await goiNen("hangLoatExcel", [loat.kq, loat.tt]), `Doi-chieu-${loat.kq.length}-du-an_${tenTep(duAn.ten)}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        if (noi) bao("thong-tin", `Đã xuất bảng đối chiếu ${loat.kq.length} dự án: ${noi}`);
+      } catch (e) {
+        datLoi(thongDiepLoi(e));
+      } finally {
+        datDang(null);
+      }
+    };
+    return (
+      <Hop tieuDe={`Đối chiếu ${loat.kq.length} dự án`} rong={1100} onDong={() => (dang && huyViecNen(), onDong())}
+        chan={<>{loi && <span className="loi">{loi}</span>}{dang && <span className="tt"><span className="quay" aria-hidden /> {dang}</span>}<button onClick={() => datLoat(null)} disabled={!!dang}>Chọn lại</button><button className="chinh" onClick={() => void xuatLoat()} disabled={!!dang || !ok.length} data-nut="loat-excel">Xuất Excel tổng hợp</button></>}>
+        <div data-ket-qua-loat>
+          <label>Xem theo bản đồ<select value={xemNguon} onChange={(e) => datXemNguon(e.target.value)} data-truong="loat-nguon">{(ok[0]?.nguon ?? []).map((n) => <option key={n.ma} value={n.ma}>{n.ten}</option>)}</select></label>
+          <div className="cuon-ngang">
+            <table className="bang bang-ht">
+              <thead><tr><th>Dự án</th><th>Diện tích (ha)</th>{loai.map((l) => <th key={l.khoa}><span className="o-mau" style={{ background: l.mau === "none" ? "transparent" : l.mau }} /> {l.nhan}</th>)}<th>Không có dữ liệu</th><th /></tr></thead>
+              <tbody>
+                {loat.kq.map((k, i) => <tr key={i} data-du-an={k.ten}><td>{k.ten}<br /><small className="tt">{k.xa.map((x) => x.ten).join("; ")}</small></td>{k.loi ? <td colSpan={loai.length + 3} className="loi">{k.loi}</td> : <>
+                  <td>{f(k.dienTich / 1e4, 4)}</td>
+                  {loai.map((l) => { const g = cua(k)?.nhom.find((x) => x.khoa === l.khoa); return <td key={l.khoa}>{g ? f(g.dienTich / 1e4, 4) : ""}</td>; })}
+                  <td>{(cua(k)?.khong ?? 0) > 0.05 ? f(cua(k)!.khong / 1e4, 4) : ""}</td>
+                  <td><button className="nho" disabled={!!dang} onClick={() => datKq({ kq: k, ranh: loat.ranh[i]!, tt: loat.tt })} data-nut="loat-xem">Xem riêng</button></td></>}</tr>)}
+                <tr><td><b>Cộng</b></td><td><b>{f(ok.reduce((s, k) => s + k.dienTich, 0) / 1e4, 4)}</b></td>{loai.map((l) => <td key={l.khoa}><b>{f(l.tong / 1e4, 4)}</b></td>)}<td><b>{f(ok.reduce((s, k) => s + (cua(k)?.khong ?? 0), 0) / 1e4, 4)}</b></td><td /></tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="tt">Mỗi dự án tính riêng; các dự án chồng nhau thì phần chồng có mặt ở từng dự án. "Xem riêng" mở báo cáo của một dự án để xuất Word, Excel hoặc đưa lên bản đồ.</p>
+        </div>
+      </Hop>
+    );
+  }
   return (
     <Hop tieuDe="Hiện trạng dự án" rong={760} onDong={() => (dang && huyViecNen(), onDong())}
       chan={<>{loi && <span className="loi">{loi}</span>}{dang && <span className="tt"><span className="quay" aria-hidden /> {dang}</span>}<button onClick={() => (dang ? huyViecNen() : onDong())}>{dang ? "Dừng" : "Đóng"}</button><button className="chinh" onClick={() => void chay()} disabled={!!dang || goi === null} data-nut="ht-chay">Đối chiếu</button></>}>
       <div className="luoi-2">
         <label>Lớp ranh dự án<select value={ranhId} onChange={(e) => datRanhId(e.target.value)} data-truong="ht-ranh">{dsRanh.map((l) => <option key={l.id} value={l.id}>{l.ten} ({l.doiTuong.length})</option>)}</select></label>
-        <label>Tên dự án ghi trong báo cáo<input value={ten} onChange={(e) => datTen(e.target.value)} placeholder={ranh?.ten} data-truong="ht-ten" /></label>
+        {cach === "tung" ? <label>Tên từng dự án lấy từ<select value={truongTen} onChange={(e) => datTruongTen(e.target.value)} data-truong="ht-truong-ten"><option value="">nhãn của đối tượng</option>{[...new Set((ranh?.doiTuong ?? []).slice(0, 2000).flatMap((d) => Object.keys(d.thuocTinh)))].map((c) => <option key={c} value={c}>cột {c}</option>)}</select></label>
+          : <label>Tên dự án ghi trong báo cáo<input value={cach === "lop" ? "" : ten} disabled={cach === "lop"} onChange={(e) => datTen(e.target.value)} placeholder={cach === "lop" ? "theo tên từng lớp" : ranh?.ten} data-truong="ht-ten" /></label>}
       </div>
-      {chon?.lopId === ranhId && <label className="chk"><input type="checkbox" checked={chiChon} onChange={(e) => datChiChon(e.target.checked)} data-truong="ht-chi-chon" /> Chỉ lấy đối tượng đang chọn trên bản đồ</label>}
-      {!dungChon && (ranh?.doiTuong.length ?? 0) > 1 && <p className="tt">Lớp ranh có {ranh!.doiTuong.length} đối tượng: tất cả được gộp thành một khu vực.</p>}
+      <div className="hang-nut" role="radiogroup" aria-label="Cách tính">
+        {([["gop", "Một dự án"], ["tung", "Mỗi đối tượng trong lớp là một dự án"], ...(dsRanh.length > 1 ? [["lop", "Mỗi lớp ranh là một dự án"]] : [])] as ["gop" | "tung" | "lop", string][]).map(([k, t]) => <label key={k} className="chk"><input type="radio" name="ht-cach" checked={cach === k} onChange={() => datCach(k)} data-cach={k} /> {t}</label>)}
+      </div>
+      {cach === "lop" && <fieldset><legend>Lớp ranh đưa vào</legend>{dsRanh.map((l) => <label key={l.id} className="chk"><input type="checkbox" checked={!boLop[l.id]} onChange={(e) => datBoLop({ ...boLop, [l.id]: !e.target.checked })} /> {l.ten} ({l.doiTuong.length})</label>)}</fieldset>}
+      {cach === "tung" && truongTen && <p className="tt">Các đối tượng có cùng giá trị ở cột {truongTen} được gộp thành một dự án.</p>}
+      {cach === "gop" && chon?.lopId === ranhId && <label className="chk"><input type="checkbox" checked={chiChon} onChange={(e) => datChiChon(e.target.checked)} data-truong="ht-chi-chon" /> Chỉ lấy đối tượng đang chọn trên bản đồ</label>}
+      {cach === "gop" && !dungChon && (ranh?.doiTuong.length ?? 0) > 1 && <p className="tt">Lớp ranh có {ranh!.doiTuong.length} đối tượng: tất cả được gộp thành một khu vực.</p>}
       <fieldset>
         <legend>Bản đồ để đối chiếu</legend>
         {goi === null && <span className="tt">Đang đọc các gói trong máy…</span>}

@@ -112,6 +112,7 @@ export function UngDung() {
   const [kqChon, datKqChon] = useState<string | null>(null);
   const [phamVi, datPhamVi] = useState<ToaDo[] | null>(null);
   const [dang, datDang] = useState<string | null>(null);
+  const dangLuu = useRef(false);
   const [tab, datTab] = useState<Tab>("toa-do");
   const [anBang, datAnBang] = useState(false);
   const [tuLuu, datTuLuu] = useState<BanTuLuu[]>([]);
@@ -294,6 +295,9 @@ export function UngDung() {
   /* ---------------------------------------------------------------- dự án */
   /** Lưu: ghi lại đúng tệp đã lưu/chọn trước (không hỏi); chưa có thì như Lưu thành. */
   const luuDuAn = async (hoiNoi = false): Promise<boolean> => {
+    if (dangLuu.current) return false;
+    dangLuu.current = true;
+    datDang("Đang lưu dự án…");
     try {
       const u8 = await ghiDuAn(duAn);
       const ten = tenDuAnTep.current ?? `${duAn.ten.replace(/[\\/:*?"<>|]+/g, "_")}.${DUOI_DU_AN}`;
@@ -309,6 +313,9 @@ export function UngDung() {
     } catch (e) {
       bao("loi", `Lưu dự án không thành công: ${thongDiepLoi(e)}`);
       return false;
+    } finally {
+      dangLuu.current = false;
+      datDang(null);
     }
   };
   const xuatToaDo = async () => {
