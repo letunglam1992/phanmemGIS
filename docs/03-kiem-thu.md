@@ -77,6 +77,11 @@ DWG xuất ra đọc bằng LibreDWG 0.13.3 (`dwgread -v3`, dựng tại máy x�
 Giao diện (Playwright, bản dựng thật): một ranh DWG thật báo đúng xã; 4 gói thật, 245 lượt xã vẽ lần đầu 37 s, bật lại 8,6 s; vị trí lô ở chế độ 75 xã trùng lớp xã dạng đối tượng; xóa gói khi đang bật, bật/tắt nhanh không lỗi trang; thanh công cụ không tràn từ 1280 px.
 Mở tệp, mở thư mục, cập nhật trong hộp Giới thiệu: mới thử bằng giả lập lệnh Tauri, **chưa chạy trên Windows thật**.
 
+## Tài khoản, tạo dự án
+`test/tai-khoan.test.ts` (5 kiểm thử): băm mật khẩu, mã khôi phục dùng một lần, khóa dữ liệu riêng từng tài khoản, thông tin dự án còn nguyên khi lưu và mở.
+Giao diện (Playwright): đăng ký, đăng nhập, sai 5 lần phải chờ 30 giây, quên mật khẩu, đổi mật khẩu, đăng xuất khi chưa lưu; tài khoản thứ hai không thấy bản tự lưu, cài đặt của tài khoản thứ nhất.
+Đổi tên phần mềm: `src-tauri/thu-doi-ten.ps1` chạy trên Windows ở mỗi lần CI.
+
 ## Chưa kiểm thử được
 MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong môi trường xây dựng); nền ảnh vệ tinh, Esri Wayback, Gemini, Cloudflare, Apps Script (môi trường chặn — đã giả lập); bản cài Windows chạy thật (CSP với Cesium/gdal3.js) — kiểm khi cài bộ cài từ CI.
 

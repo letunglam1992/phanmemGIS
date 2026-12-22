@@ -1,6 +1,6 @@
 [package]
 name = "ban-ve-toa-do"
-version = "0.1.0"
+version = "1.0.0"
 description = "GIS Sơn La: nhập, chồng ghép, kiểm tra chồng lấn, xuất DGN/DXF/DWG/KML"
 edition = "2021"
 

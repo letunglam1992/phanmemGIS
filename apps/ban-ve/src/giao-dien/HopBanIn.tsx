@@ -1,5 +1,6 @@
 /** Hộp "In bản đồ": chọn khổ giấy, tỷ lệ, vị trí; xem trước phần bản đồ; xuất PDF đúng tỷ lệ có lưới, chú giải, khung tên. */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { khoaRieng, phienHienTai } from "../loi/tai-khoan";
 import { goiNen, huyViecNen } from "../nen/may-nen";
 import { hamDoi, laHeDiaLy, tenHe, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import { khungBao, moiToaDo, type DuAn, type LopDuLieu, type ToaDo } from "../loi/kieu";
@@ -37,7 +38,7 @@ export function HopBanIn({ duAn, nen, anhLichSu, khungNhin, bao, onDong }: {
   const he = duAn.heLamViec && !laHeDiaLy(duAn.heLamViec) ? duAn.heLamViec : (duAn.lop.find((l) => l.he && !laHeDiaLy(l.he) && l.doiTuong.length)?.he ?? null);
   const nho = useMemo<Partial<Nho>>(() => {
     try {
-      return JSON.parse(localStorage.getItem(KHOA) ?? "{}") as Partial<Nho>;
+      return JSON.parse(localStorage.getItem(khoaRieng(KHOA)) ?? "{}") as Partial<Nho>;
     } catch {
       return {};
     }
@@ -60,7 +61,7 @@ export function HopBanIn({ duAn, nen, anhLichSu, khungNhin, bao, onDong }: {
   const [chuGiai, datChuGiai] = useState(true);
   const [coNen, datCoNen] = useState(false);
   const [dpi, datDpi] = useState(150);
-  const [kt, datKt] = useState<KhungTen>({ donVi: nho.donVi ?? "", duAn: duAn.ten === "Dự án mới" ? "" : duAn.ten, nguoiLap: nho.nguoiLap ?? "", nguoiKiem: nho.nguoiKiem ?? "", ngay: new Date().toLocaleDateString("vi-VN"), ghiChu: "" });
+  const [kt, datKt] = useState<KhungTen>({ donVi: duAn.thongTin?.donVi || nho.donVi || phienHienTai()?.donVi || "", duAn: duAn.ten === "Dự án mới" ? "" : duAn.ten, nguoiLap: nho.nguoiLap || phienHienTai()?.hoTen || "", nguoiKiem: nho.nguoiKiem ?? "", ngay: new Date().toLocaleDateString("vi-VN"), ghiChu: "" });
   const [dang, datDang] = useState<string | null>(null);
   const [loi, datLoi] = useState<string | null>(null);
   const [tomTat, datTomTat] = useState<string[]>([]);
@@ -104,7 +105,7 @@ export function HopBanIn({ duAn, nen, anhLichSu, khungNhin, bao, onDong }: {
   const datVua = (p: [number, number, number, number], k = kho, n = ngang) => (datTam(giua(p)), datTyLe(String(tyLeVua(p, k, n))));
   const xuat = async () => {
     if (!tc || !pv) return;
-    localStorage.setItem(KHOA, JSON.stringify({ kho, ngang, donVi: kt.donVi, nguoiLap: kt.nguoiLap, nguoiKiem: kt.nguoiKiem } satisfies Nho));
+    localStorage.setItem(khoaRieng(KHOA), JSON.stringify({ kho, ngang, donVi: kt.donVi, nguoiLap: kt.nguoiLap, nguoiKiem: kt.nguoiKiem } satisfies Nho));
     datLoi(null);
     datDang("Đang dựng bản in…");
     try {

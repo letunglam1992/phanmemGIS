@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { dongNhatKy, duAnMoi, LichSu, type DongNhatKy } from "../loi/du-an";
 import { docCaiDat } from "../loi/cai-dat";
+import { khoaRieng } from "../loi/tai-khoan";
 import type { DuAn } from "../loi/kieu";
 
 /** Dự án mới với hệ làm việc mặc định đã đặt ở Cài đặt (chưa đặt thì để trống như trước). */
@@ -17,7 +18,7 @@ const KHOA_TRUOC = "du-an-truoc";
 
 function moCsdl(): Promise<IDBDatabase> {
   return new Promise((ok, loi) => {
-    const r = indexedDB.open(CSDL, 1);
+    const r = indexedDB.open(khoaRieng(CSDL), 1);
     r.onupgradeneeded = () => r.result.createObjectStore("tu-luu");
     r.onsuccess = () => ok(r.result);
     r.onerror = () => loi(r.error);

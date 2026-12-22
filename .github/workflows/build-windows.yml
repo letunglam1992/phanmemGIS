@@ -41,7 +41,7 @@ jobs:
       - name: Kiểm thử vỏ Rust (tên tệp an toàn, tham số ODA File Converter)
         working-directory: apps/ban-ve/src-tauri
         run: cargo test
-      # Mỗi lần đẩy lên main: phiên bản 0.2.<số lần chạy>, ký bản cập nhật (secret TAURI_SIGNING_PRIVATE_KEY) và phát hành
+      # Mỗi lần đẩy lên main: phiên bản 1.0.<số lần chạy − 29>, ký bản cập nhật (secret TAURI_SIGNING_PRIVATE_KEY) và phát hành
       # để phần mềm đã cài hiện nút "Cập nhật phần mềm". Nhánh khác / chưa có secret: chỉ đóng gói bộ cài như cũ.
       - name: Chọn phiên bản và chế độ phát hành
         id: pb
@@ -49,7 +49,8 @@ jobs:
         env:
           KHOA: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
-          PB="0.2.${{ github.run_number }}"
+          # 1.0.0 là lần chạy thứ 29; mỗi lần sau tăng số cuối (lớn hơn mọi bản 0.2.x nên máy đã cài vẫn nhận cập nhật)
+          PB="1.0.$(( ${{ github.run_number }} - 29 ))"
           PH=0
           if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
             if [ -n "$KHOA" ]; then PH=1; else echo "::warning::Chưa có secret TAURI_SIGNING_PRIVATE_KEY — bỏ qua phát hành bản cập nhật"; fi

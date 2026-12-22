@@ -1,4 +1,6 @@
 /** Danh sách tệp phần mềm đã xuất gần đây (tên, nơi lưu, cỡ, giờ) — chỉ lưu trên máy này. */
+import { khoaRieng } from "./tai-khoan";
+
 export interface TepDaTai {
   id: string;
   ten: string;
@@ -14,7 +16,7 @@ export const SU_KIEN_TAI = "bvtd-tai-xuong";
 
 export function docNhatKyTai(): TepDaTai[] {
   try {
-    const d = JSON.parse(globalThis.localStorage?.getItem(KHOA) ?? "[]") as TepDaTai[];
+    const d = JSON.parse(globalThis.localStorage?.getItem(khoaRieng(KHOA)) ?? "[]") as TepDaTai[];
     return Array.isArray(d) ? d.filter((t) => t && typeof t.ten === "string" && typeof t.luc === "number") : [];
   } catch {
     return [];
@@ -22,7 +24,7 @@ export function docNhatKyTai(): TepDaTai[] {
 }
 export function luuNhatKyTai(ds: TepDaTai[], moi = false): void {
   try {
-    localStorage.setItem(KHOA, JSON.stringify(ds.slice(0, TOI_DA)));
+    localStorage.setItem(khoaRieng(KHOA), JSON.stringify(ds.slice(0, TOI_DA)));
   } catch {
     // hết chỗ lưu: bỏ qua, không ảnh hưởng tệp đã xuất
   }

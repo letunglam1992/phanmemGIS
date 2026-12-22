@@ -9,6 +9,9 @@ import { Hop } from "./Hop";
 import { CapNhat, useCapNhat } from "./CapNhat";
 import { HopGioiThieu } from "./HopGioiThieu";
 import { HopCaiDat } from "./HopCaiDat";
+import { HopTaiKhoan } from "./HopTaiKhoan";
+import { HopBatDau, type DuAnTao } from "./HopBatDau";
+import { dongPhien, type TaiKhoan } from "../loi/tai-khoan";
 import { TaiXuongGanDay } from "./TaiXuongGanDay";
 import { useViTriXa, DongViTri } from "./vi-tri";
 import type { ChonToanTinh, TienDoToanTinh } from "./toan-tinh-ban-do";
@@ -76,6 +79,9 @@ type HopMo =
   | { loai: "hien-trang" }
   | { loai: "cai-dat" }
   | { loai: "gioi-thieu" }
+  | { loai: "tai-khoan" }
+  | { loai: "bat-dau" }
+  | { loai: "dang-xuat" }
   | { loai: "ban-in"; khungNhin: [number, number, number, number] }
   | { loai: "thong-bao"; tieuDe: string; noiDung: string[] };
 
@@ -94,13 +100,15 @@ const dinhDangSo = (v: number, d: number) => v.toLocaleString("vi-VN", { minimum
 
 const goiRust = async (lenh: string, ts?: Record<string, unknown>) => (await import("@tauri-apps/api/core")).invoke(lenh, ts);
 
-export function UngDung() {
+export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: boolean }) {
   const kho = useDuAn();
   const { duAn, capNhat, ghiNhatKy } = kho;
   const ban2d = useRef<ApiBanDo>(null);
   const ban3d = useRef<ApiDiaCau>(null);
   const tepVao = useRef<HTMLInputElement>(null);
-  const [hop, datHop] = useState<HopMo>(null);
+  const [hop, datHop] = useState<HopMo>(vuaVao ? { loai: "bat-dau" } : null);
+  const [tk, datTk] = useState(taiKhoan);
+  const dangRa = useRef(false);
   // Module rừng giữ trạng thái (bảng đã phân tích, cấu hình mã) khi tạm đóng để khoanh vùng / kiểm tra chồng lấn.
   const [rungDaMo, datRungDaMo] = useState(false);
   const [moRungXa, datMoRungXa] = useState(() => localStorage.getItem("bvtd-mo-rung-xa") === "1" || docCaiDat().tuBatXa);
@@ -184,7 +192,7 @@ export function UngDung() {
   // Trình duyệt hỏi lại khi đóng thẻ còn thay đổi chưa lưu ra tệp.
   useEffect(() => {
     if (!kho.chuaLuu || laBanCai()) return;
-    const f = (e: BeforeUnloadEvent) => e.preventDefault();
+    const f = (e: BeforeUnloadEvent) => dangRa.current || e.preventDefault();
     window.addEventListener("beforeunload", f);
     return () => window.removeEventListener("beforeunload", f);
   }, [kho.chuaLuu]);
@@ -351,13 +359,43 @@ export function UngDung() {
     boKetQua();
     datLopChon(null);
   };
-  const duAnMoiXN = () => {
+  const duAnMoiXN = () => datHop({ loai: "bat-dau" });
+  const taoDuAn = (d: DuAnTao) => {
     if (duAn.lop.length && !window.confirm(`Tạo dự án mới và đóng "${duAn.ten}"? ${kho.chuaLuu ? "Có thay đổi CHƯA LƯU ra tệp (bản tự lưu được giữ, mở lại phần mềm để khôi phục)." : ""}`)) return;
-    kho.thayDuAn(duAnMoiTheoCaiDat(), "Tạo dự án mới");
+    if (d.luuMacDinh) {
+      const c = { ...caiDat, heMacDinh: d.he };
+      luuCaiDat(c);
+      datCaiDat(c);
+    }
+    let xa: { ten: string; tam: ToaDo } | undefined;
+    if (d.xa) {
+      let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+      for (const v of d.xa.vung) for (const [x, y] of v[0]!) ((x0 = Math.min(x0, x)), (y0 = Math.min(y0, y)), (x1 = Math.max(x1, x)), (y1 = Math.max(y1, y)));
+      xa = { ten: d.xa.ten, tam: [(x0 + x1) / 2, (y0 + y1) / 2] };
+    }
+    kho.thayDuAn({ ...duAnMoiTheoCaiDat(), ten: d.ten, heLamViec: d.he, thongTin: { donVi: d.donVi, xa } }, `Tạo dự án "${d.ten}"`);
     tenDuAnTep.current = null;
     noiDaLuu.current = null;
     boKetQua();
     datLopChon(null);
+    datHop(null);
+    if (xa) setTimeout(() => ban2d.current?.phongToiLonLat(xa.tam[0], xa.tam[1], 12), 60);
+  };
+  const khoiPhuc = (t: BanTuLuu): boolean => {
+    if (duAn.lop.length && !window.confirm(`Khôi phục "${t.duAn.ten}" sẽ thay dự án đang mở "${duAn.ten}"${kho.chuaLuu ? " (có thay đổi CHƯA LƯU ra tệp)" : ""}. Tiếp tục?`)) return false;
+    kho.thayDuAn(t.duAn, `Khôi phục bản tự lưu "${t.duAn.ten}"`, true);
+    tenDuAnTep.current = null;
+    noiDaLuu.current = null;
+    boKetQua();
+    datTuLuu([]);
+    setTimeout(() => ban2d.current?.phongToi(), 80);
+    return true;
+  };
+  const dangXuat = async () => {
+    dangRa.current = true;
+    dongPhien();
+    if (laBanCai()) await goiRust("dat_chua_luu", { chuaLuu: false }).catch(() => {});
+    location.reload(); // dựng lại từ đầu: không để dữ liệu, cài đặt của người trước còn trong bộ nhớ
   };
 
   /* ---------------------------------------------------------------- sửa đỉnh, tách thửa */
@@ -559,6 +597,7 @@ export function UngDung() {
         </div>
         <div className="nhom-phu" role="group" aria-label="Phần mềm">
           <TaiXuongGanDay />
+          <button className="nut-phu" onClick={() => datHop({ loai: "tai-khoan" })} title={`Tài khoản: ${tk.hoTen} (${tk.ten}). Đổi mật khẩu, đăng xuất`} aria-label="Tài khoản" data-nut="tai-khoan"><BieuTuong ten="nguoi" co={18} /></button>
           <button className="nut-phu" onClick={() => datHop({ loai: "cai-dat" })} title="Cài đặt mặc định: hệ tọa độ, đơn vị diện tích, bản đồ nền…" aria-label="Cài đặt mặc định" data-nut="cai-dat"><BieuTuong ten="banhRang" co={18} /></button>
           <button className="nut-phu" onClick={() => datHop({ loai: "gioi-thieu" })} title="Giới thiệu, bản quyền, phiên bản, cập nhật" aria-label="Giới thiệu phần mềm" data-nut="gioi-thieu"><BieuTuong ten="thongTin" co={18} /></button>
         </div>
@@ -566,19 +605,11 @@ export function UngDung() {
           accept=".dgn,.dxf,.dwg,.kml,.kmz,.tab,.map,.dat,.id,.ind,.mif,.mid,.shp,.shx,.dbf,.prj,.cpg,.gpkg,.geojson,.json,.xlsx,.xlsm,.xls,.csv,.txt,.png,.jpg,.jpeg,.tif,.tiff,.jgw,.pgw,.tfw,.wld,.bvtd" data-tep="mo" />
       </header>
 
-      {tuLuu.length > 0 && (
+      {tuLuu.length > 0 && hop?.loai !== "bat-dau" && (
         <div className="bang-khoi-phuc" data-khoi-phuc>
           Có bản tự lưu:
           {tuLuu.map((t) => (
-            <button key={t.luc} title={`${t.duAn.lop.length} lớp`} onClick={() => {
-              if (duAn.lop.length && !window.confirm(`Khôi phục "${t.duAn.ten}" sẽ thay dự án đang mở "${duAn.ten}"${kho.chuaLuu ? " (có thay đổi CHƯA LƯU ra tệp)" : ""}. Tiếp tục?`)) return;
-              kho.thayDuAn(t.duAn, `Khôi phục bản tự lưu "${t.duAn.ten}"`, true);
-              tenDuAnTep.current = null;
-              noiDaLuu.current = null;
-              boKetQua();
-              datTuLuu([]);
-              setTimeout(() => ban2d.current?.phongToi(), 80);
-            }}>Khôi phục "{t.duAn.ten}" · {t.duAn.lop.length} lớp · {new Date(t.luc).toLocaleString("vi-VN")}</button>
+            <button key={t.luc} title={`${t.duAn.lop.length} lớp`} onClick={() => khoiPhuc(t)}>Khôi phục "{t.duAn.ten}" · {t.duAn.lop.length} lớp · {new Date(t.luc).toLocaleString("vi-VN")}</button>
           ))}
           <button onClick={() => datTuLuu([])}>Để sau</button>
         </div>
@@ -903,6 +934,22 @@ export function UngDung() {
           </Hop>
         );
       })()}
+      {hop?.loai === "bat-dau" && (
+        <HopBatDau tk={tk} heMacDinh={caiDat.heMacDinh} tuLuu={tuLuu} onTao={taoDuAn} onDong={() => datHop(null)}
+          onMo={() => (datHop(null), tepVao.current?.click())} onKhoiPhuc={(t) => khoiPhuc(t) && datHop(null)} />
+      )}
+      {hop?.loai === "tai-khoan" && <HopTaiKhoan tk={tk} onDoi={datTk} onDong={() => datHop(null)} onDangXuat={() => (kho.chuaLuu ? datHop({ loai: "dang-xuat" }) : void dangXuat())} />}
+      {hop?.loai === "dang-xuat" && (
+        <Hop tieuDe="Lưu dự án trước khi đăng xuất?" onDong={() => datHop(null)} rong={520}
+          chan={<>
+            <button onClick={() => datHop(null)}>Tiếp tục làm việc</button>
+            <button className="nguy-hiem" onClick={() => void dangXuat()} data-nut="ra-khong-luu">Đăng xuất, không lưu</button>
+            <button className="chinh" onClick={() => void luuDuAn().then((da) => (da ? dangXuat() : datHop(null)))} data-nut="ra-luu">Lưu và đăng xuất</button>
+          </>}>
+          <p>Dự án <b>{duAn.ten}</b> có thay đổi chưa lưu ra tệp .bvtd.</p>
+          <p className="tt">Nếu không lưu, chỉ còn bản tự lưu gần nhất trong máy; đăng nhập lại đúng tài khoản này để khôi phục.</p>
+        </Hop>
+      )}
       {hoiDong && (
         <Hop tieuDe="Lưu dự án trước khi đóng?" onDong={() => datHoiDong(false)} rong={520}
           chan={<>

@@ -81,6 +81,8 @@ export interface DuAn {
   /** Hệ tọa độ làm việc của dự án — dùng để phân tích chồng lấn khi các lớp khác hệ; null = chưa chọn. */
   heLamViec: HeToaDo | null;
   lop: LopDuLieu[];
+  /** Khai khi tạo dự án (bản cũ không có): điền sẵn khung tên bản in, phóng tới địa điểm. */
+  thongTin?: { donVi?: string; xa?: { ten: string; tam: ToaDo } };
   taoLuc: string;
   suaLuc: string;
 }

@@ -71,7 +71,7 @@ CSP (`tauri.conf.json`) chỉ mở máy chủ ảnh nền Esri/OSM, Esri Wayback
 `.github/workflows/build-windows.yml`: kiểm thử (Ubuntu) → `cargo test` + bộ cài NSIS (Windows), tệp ở Artifacts `gis-son-la-windows-setup`. Chạy mỗi lần đẩy mã.
 
 ## Cập nhật phần mềm tự động
-- Mỗi lần đẩy lên `main`, CI đặt phiên bản `0.2.<số lần chạy>`, đóng gói có ký bản cập nhật (secret `TAURI_SIGNING_PRIVATE_KEY`, khóa không mật khẩu; không nằm trong kho), tạo bản phát hành `ban-ve-v0.2.N` (bộ cài + `.sig` + `latest.json`, ghi chú = các commit của lần đẩy) và chép `latest.json` vào bản phát hành cố định `cap-nhat`.
+- Mỗi lần đẩy lên `main`, CI đặt phiên bản `1.0.<số lần chạy − 29>`, đóng gói có ký bản cập nhật (secret `TAURI_SIGNING_PRIVATE_KEY`, khóa không mật khẩu; không nằm trong kho), tạo bản phát hành `ban-ve-v0.2.N` (bộ cài + `.sig` + `latest.json`, ghi chú = các commit của lần đẩy) và chép `latest.json` vào bản phát hành cố định `cap-nhat`.
 - Phần mềm đã cài (`src-tauri/src/cap_nhat.rs`, `src/giao-dien/CapNhat.tsx`): 4 s sau khi mở và mỗi 3 giờ đọc `https://github.com/letunglam1992/phanmemGIS/releases/download/cap-nhat/latest.json`; có bản mới thì hiện nút cam "Cập nhật phần mềm (x.y.z)" ở thanh trạng thái → xem thay đổi → "Cập nhật ngay": tải, **kiểm chữ ký** với `src-tauri/khoa-cap-nhat.pub` (trùng `plugins.updater.pubkey`, `cargo test` kiểm), cài đè chế độ passive, mở lại. Bấm số phiên bản để kiểm tra thủ công.
 - Điều kiện: kho phải công khai (ứng dụng không mang mã truy cập GitHub). Chưa có secret → CI chỉ đóng gói, cảnh báo, không phát hành.
 - Mất khóa bí mật → tạo cặp khóa mới (`npx tauri signer generate`), thay `.pub` ở 2 chỗ, cài tay một lần.
@@ -81,3 +81,4 @@ CSP (`tauri.conf.json`) chỉ mở máy chủ ảnh nền Esri/OSM, Esri Wayback
 - Tên hiển thị "GIS Sơn La" (trước 12/2026: "Bản vẽ – Tọa độ"). **Giữ nguyên** `identifier` `vn.sonla.banve-toado`, đuôi `.bvtd`, tên khóa IndexedDB/localStorage, tên tệp chạy `ban-ve-toa-do.exe`: đổi là mất dữ liệu trên máy đã cài.
 - `src-tauri/doi-ten.nsh`: bộ cài tự gỡ bản mang tên cũ (giữ dữ liệu), tạo lại lối tắt. `src-tauri/thu-doi-ten.ps1` thử việc này trên Windows ở mỗi lần CI; không đạt thì không phát hành.
 - Biểu tượng: `public/bieu-tuong.svg`; các cỡ ở `src-tauri/icons` (cỡ 16–24 trong `icon.ico` là hình giản lược).
+- Tài khoản: `src/loi/tai-khoan.ts` (localStorage `bvtd-tai-khoan`, PBKDF2-SHA256). Dữ liệu riêng từng người đọc, ghi qua `khoaRieng(khoa)`; tài khoản đầu giữ khóa gốc.

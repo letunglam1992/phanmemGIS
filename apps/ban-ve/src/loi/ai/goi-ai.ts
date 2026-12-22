@@ -4,6 +4,7 @@
  * - "gemini": khóa Google AI Studio người dùng nhập, gọi thẳng generativelanguage.googleapis.com.
  * - "cloudflare": Account ID + API Token Workers AI; bản cài gọi qua lệnh Rust (API Cloudflare không mở CORS).
  */
+import { khoaRieng } from "../tai-khoan";
 import { laBanCai } from "../../tai-xuong";
 import { docKetQuaAi, vanBanTraLoi, yeuCauCloudflare, yeuCauGemini, yeuCauMayChu, CAU_HINH_AI_MAC_DINH, type AnhGui, type CauHinhAi, type KetQuaBocTach } from "./toa-do-anh";
 
@@ -11,13 +12,13 @@ const KHOA_LUU = "bvtd-cau-hinh-ai";
 
 export function docCauHinhAi(): CauHinhAi {
   try {
-    return { ...CAU_HINH_AI_MAC_DINH, ...(JSON.parse(localStorage.getItem(KHOA_LUU) ?? "{}") as Partial<CauHinhAi>) };
+    return { ...CAU_HINH_AI_MAC_DINH, ...(JSON.parse(localStorage.getItem(khoaRieng(KHOA_LUU)) ?? "{}") as Partial<CauHinhAi>) };
   } catch {
     return { ...CAU_HINH_AI_MAC_DINH };
   }
 }
 export function luuCauHinhAi(c: CauHinhAi): void {
-  localStorage.setItem(KHOA_LUU, JSON.stringify(c));
+  localStorage.setItem(khoaRieng(KHOA_LUU), JSON.stringify(c));
 }
 
 export function kiemCauHinh(c: CauHinhAi): string | null {

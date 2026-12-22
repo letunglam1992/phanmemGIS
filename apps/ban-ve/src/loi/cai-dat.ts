@@ -1,5 +1,6 @@
 /** Cài đặt mặc định của phần mềm, lưu trên máy (localStorage). Chỉ áp cho dự án, lớp tạo về sau; không đổi dữ liệu đã có. */
 import type { HeToaDo } from "./he-toa-do";
+import { khoaRieng } from "./tai-khoan";
 
 export interface CaiDat {
   /** Hệ làm việc của dự án mới và hệ điền sẵn khi nhập tọa độ, bản vẽ. null: hỏi như trước. */
@@ -40,7 +41,7 @@ let nho: CaiDat | null = null;
 export function docCaiDat(): CaiDat {
   if (nho) return nho;
   try {
-    nho = lamSachCaiDat(JSON.parse(globalThis.localStorage?.getItem(KHOA) ?? "{}"));
+    nho = lamSachCaiDat(JSON.parse(globalThis.localStorage?.getItem(khoaRieng(KHOA)) ?? "{}"));
   } catch {
     nho = CAI_DAT_GOC;
   }
@@ -48,7 +49,7 @@ export function docCaiDat(): CaiDat {
 }
 export function luuCaiDat(c: CaiDat): void {
   nho = lamSachCaiDat(c);
-  localStorage.setItem(KHOA, JSON.stringify(nho));
+  localStorage.setItem(khoaRieng(KHOA), JSON.stringify(nho));
   window.dispatchEvent(new Event(SU_KIEN_CAI_DAT));
 }
 

@@ -2,7 +2,17 @@
 
 Màn hình: **thanh công cụ** (trên) · **bảng lớp** (trái) · **bản đồ** (giữa) · **bảng tọa độ / thuộc tính / kết quả / nhật ký** (dưới) · **thanh trạng thái** (tọa độ con trỏ, tỷ lệ, số lớp).
 
-Góc phải thanh công cụ có ba nút: **Tải xuống gần đây**, **Cài đặt mặc định**, **Giới thiệu** (tác giả, bản quyền, phiên bản, cập nhật).
+Góc phải thanh công cụ có bốn nút: **Tải xuống gần đây**, **Cài đặt mặc định**, **Tài khoản**, **Giới thiệu** (tác giả, bản quyền, phiên bản, cập nhật).
+
+## 0a. Tài khoản
+Mở phần mềm là màn hình **Đăng nhập**; máy chưa có tài khoản thì hiện **Đăng ký**. Tài khoản chỉ lưu trên máy, dùng được khi không có mạng.
+- Đăng ký xong, phần mềm hiện **mã khôi phục** một lần. Hãy cất mã: đây là cách duy nhất để đặt lại mật khẩu khi quên.
+- Tài khoản đầu tiên dùng tiếp dự án tự lưu, cài đặt đang có. Mỗi tài khoản sau có bản tự lưu, cài đặt mặc định, danh sách tải xuống, khóa API riêng. Gói bản đồ theo xã dùng chung cho cả máy.
+- Nút hình người ở góc phải: sửa họ tên, đơn vị; đổi mật khẩu; đăng xuất.
+- Dữ liệu trên máy không mã hóa: đăng nhập để tách việc của từng người, không thay cho mật khẩu Windows.
+
+## 0b. Tạo dự án mới
+Đăng nhập xong (hoặc bấm **Mới**, Ctrl+N) hiện màn hình tạo dự án: tên, xã thực hiện (bản đồ phóng tới xã đó), đơn vị, hệ tọa độ. Cũng từ đây mở dự án đã có hoặc làm tiếp bản tự lưu.
 
 ## 0. Cài đặt mặc định (nút bánh răng)
 - **Hệ tọa độ mặc định**: điền sẵn khi tạo dự án, nhập tọa độ, mở bản vẽ; vẫn đổi được từng lần, không đổi lớp hay dự án đã có. Chưa đặt thì phần mềm hỏi như trước.

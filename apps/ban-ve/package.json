@@ -1,6 +1,6 @@
 {
   "name": "@gpmb/ban-ve",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Phần mềm GIS Sơn La: nhập/trích xuất tọa độ, xuất DGN/DXF/KML, bản đồ 2D/3D, kiểm tra chồng lấn",
