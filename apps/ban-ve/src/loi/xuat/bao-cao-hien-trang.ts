@@ -1,5 +1,6 @@
 /** Báo cáo hiện trạng dự án ra Excel và Word (theo mẫu báo cáo của Sở hoặc bố cục gọn), chỉ nêu số liệu đo và nguồn. */
 import ExcelJS from "exceljs";
+import { tenTrangExcel } from "./chung";
 import type { KetQuaBienDong, KetQuaHienTrang, KetQuaNguon } from "../phan-tich/hien-trang";
 import { tenHe, type HeToaDo } from "../he-toa-do";
 import { ghiDocx, type Khoi } from "./docx";
@@ -28,13 +29,7 @@ function soTinh() {
   const wb = new ExcelJS.Workbook();
   wb.creator = "GIS Sơn La";
   const daDung = new Set<string>();
-  const trang = (ten: string) => {
-    const goc = ten.replace(/[\\/?*[\]:]/g, " ").trim().slice(0, 28);
-    let t = goc;
-    for (let i = 2; daDung.has(t.toLowerCase()); i++) t = `${goc} ${i}`;
-    daDung.add(t.toLowerCase());
-    return wb.addWorksheet(t);
-  };
+  const trang = (ten: string) => wb.addWorksheet(tenTrangExcel(ten, daDung));
   return { wb, trang };
 }
 const dauBang = (ws: ExcelJS.Worksheet, h: number, cot: string[]) => {

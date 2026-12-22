@@ -36,6 +36,8 @@ Cách làm: dùng phần mềm trên trình duyệt (Chromium/Playwright), đố
 | Ở chế độ 3D: phóng tới lớp, đối tượng, kết quả không bay đúng chỗ; báo cáo PDF chụp bản đồ 2D đang ẩn | Không dùng được khi xem 3D | Bay đúng nơi, chụp đúng màn đang xem |
 | Số "1.234.567" trong bảng, Excel không được nhận là số | Thiếu khi cộng tổng | Nhận là số khi có từ hai dấu phân nhóm |
 | Dời đỉnh trùng đỉnh kề, bấm hai lần khi vẽ: để lại đỉnh trùng | Lỗi hình khi xuất, kiểm tra | Nhập làm một; không cho vùng còn dưới 3 đỉnh |
+| Xuất bảng tọa độ ra Excel khi hai lớp trùng tên (hoặc trùng 31 ký tự đầu, có dấu nháy ở đầu, cuối) | Báo lỗi, không ra tệp | Tên trang tự thêm số thứ tự |
+| Chữ lẫn ký tự điều khiển từ bản vẽ CAD | KML/KMZ có thể bị Google Earth từ chối | Lọc ký tự khi ghi |
 | Bấm Hủy ở hộp lưu khi xuất làm mất thiết lập; mở dự án kèm tệp khác thì tệp khác bị bỏ qua không báo; ghi lỗi để lại tệp tạm | Khó chịu, khó hiểu | Giữ hộp xuất; báo tên tệp chưa mở; dọn tệp tạm |
 
 ## 3. Chức năng bổ sung

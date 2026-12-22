@@ -42,3 +42,12 @@ export function rgb(hex: string): [number, number, number] {
 
 /** Nhãn hiển thị cho điểm: tên, hoặc STT, hoặc rỗng. */
 export const nhanDiem = (d: DoiTuong) => d.nhan ?? String(d.thuocTinh.ten ?? d.thuocTinh.stt ?? "");
+
+/** Tên trang Excel hợp lệ (≤ 31 ký tự, bỏ ký tự cấm, không trùng dù khác chữ hoa thường); `daDung` giữ các tên đã cấp trong sổ. */
+export function tenTrangExcel(ten: string, daDung: Set<string>): string {
+  const goc = ten.replace(/[\\/?*[\]:\u0000-\u001f]/g, " ").replace(/^[\s']+|[\s']+$/g, "").replace(/^history$/i, "$& 1") || "Lớp";
+  let t = goc.slice(0, 31).replace(/[\s']+$/, "");
+  for (let i = 2; daDung.has(t.toLowerCase()); i++) t = `${goc.slice(0, 30 - String(i).length)} ${i}`;
+  daDung.add(t.toLowerCase());
+  return t;
+}

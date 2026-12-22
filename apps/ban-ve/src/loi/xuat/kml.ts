@@ -23,7 +23,8 @@ export interface LopKml {
   tenHeGoc?: string;
 }
 
-export const xmlThoat = (s: string) => s.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]!);
+/** Bỏ ký tự điều khiển (chữ từ bản vẽ CAD hay lẫn): XML không cho phép, Google Earth từ chối cả tệp. */
+export const xmlThoat = (s: string) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "").replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]!);
 
 /** Màu KML aabbggrr. */
 export function mauKml(hex: string, doDuc: number): string {

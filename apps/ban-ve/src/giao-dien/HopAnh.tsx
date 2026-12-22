@@ -12,6 +12,7 @@ import { bangTuOcr, docGeoTiff, docGpsExif, nanAnh, type Affine, type DiemKhongC
 import type { O } from "../loi/nhap/bang";
 import { tenHe, type HeToaDo } from "../loi/he-toa-do";
 import { taoId, taoLop, type LopDuLieu } from "../loi/kieu";
+import { sangSo } from "../loi/bang-thuoc-tinh";
 import { ChonHe } from "./ChonHe";
 import { Hop } from "./Hop";
 
@@ -113,10 +114,10 @@ export function HopAnh(p: Props) {
   }, [p.u8, p.mime, p.thietLap?.affine]);
 
   const k = anh ? anh.canvas.width / anh.rongGoc : 1;
-  const hopLe = diem.filter((d) => Number.isFinite(Number(d.eS.replace(",", "."))) && d.eS.trim() && Number.isFinite(Number(d.nS.replace(",", "."))) && d.nS.trim());
+  const hopLe = diem.filter((d) => sangSo(d.eS) !== null && sangSo(d.nS) !== null);
   const nan = useMemo((): KetQuaNan | string | null => {
     if (affineSan) return null;
-    const ds = hopLe.map((d) => ({ ...d, thuc: [Number(d.eS.replace(",", ".")), Number(d.nS.replace(",", "."))] as [number, number] }));
+    const ds = hopLe.map((d) => ({ ...d, thuc: [sangSo(d.eS)!, sangSo(d.nS)!] as [number, number] }));
     if (ds.length < (pp === "helmert" ? 2 : 3)) return `Cần ít nhất ${pp === "helmert" ? 2 : 3} điểm khống chế có đủ tọa độ (hiện có ${ds.length}).`;
     try {
       return nanAnh(ds, pp);
@@ -173,7 +174,7 @@ export function HopAnh(p: Props) {
     ];
     const ds: LopDuLieu[] = [lop];
     if (!affineSan && hopLe.length) {
-      const l2 = taoLop(`${lop.ten} · điểm khống chế`, "anh", he, hopLe.map((d) => ({ id: taoId(), loai: "diem" as const, toaDo: [[Number(d.eS.replace(",", ".")), Number(d.nS.replace(",", "."))]], nhan: d.ten, thuocTinh: { ten: d.ten ?? "", cot_anh: +d.anh[0].toFixed(2), hang_anh: +d.anh[1].toFixed(2) } })), p.thuTuLop + 1);
+      const l2 = taoLop(`${lop.ten} · điểm khống chế`, "anh", he, hopLe.map((d) => ({ id: taoId(), loai: "diem" as const, toaDo: [[sangSo(d.eS)!, sangSo(d.nS)!]], nhan: d.ten, thuocTinh: { ten: d.ten ?? "", cot_anh: +d.anh[0].toFixed(2), hang_anh: +d.anh[1].toFixed(2) } })), p.thuTuLop + 1);
       ds.push(l2);
     }
     p.onXong(ds);

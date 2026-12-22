@@ -10,6 +10,7 @@ import { cacPhanVung, chieuDai, dienTichDoiTuong, vanhCua, type LopDuLieu } from
 import { TEN_LOI, type KetQuaKiemTra } from "../phan-tich/kiem-tra-hinh";
 import { giaTri, type DongBang, type NhomThongKe } from "../bang-thuoc-tinh";
 import { laHeDiaLy, tenHe, type HeToaDo } from "../he-toa-do";
+import { tenTrangExcel } from "./chung";
 
 const VIEN: Partial<ExcelJS.Borders> = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
 
@@ -30,8 +31,9 @@ function tieuDeBang(ws: ExcelJS.Worksheet, hang: number, cot: string[]) {
 export async function xuatBangToaDo(dsLop: LopDuLieu[], soThapPhan = 3): Promise<Uint8Array> {
   const wb = new ExcelJS.Workbook();
   wb.creator = "GIS Sơn La";
+  const daDung = new Set<string>();
   for (const lop of dsLop) {
-    const ws = wb.addWorksheet(lop.ten.replace(/[\\/?*[\]:]/g, "_").slice(0, 31) || "Lop");
+    const ws = wb.addWorksheet(tenTrangExcel(lop.ten, daDung));
     const diaLy = lop.he ? laHeDiaLy(lop.he) : false;
     ws.getCell("A1").value = `BẢNG TỌA ĐỘ — ${lop.ten}`;
     ws.getCell("A1").font = { bold: true, size: 13 };
