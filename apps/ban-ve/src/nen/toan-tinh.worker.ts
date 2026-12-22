@@ -60,7 +60,7 @@ async function veO(v: Extract<ViecVe, { viec: "o" }>): Promise<ImageBitmap> {
   const cv = new OffscreenCanvas(v.co, v.co), c = cv.getContext("2d")!;
   for (const ma of v.xa) {
     const xa = await layXa(v.goi, ma);
-    if (xa.x) veXa(c, xa.x, mauCua(xa, v.lop), v.khung, v.res, v.res < 12);
+    if (xa.x) veXa(c, xa.x, mauCua(xa, v.lop), v.khung, v.res, v.res < 12, v.lop.veChamNho);
   }
   return cv.transferToImageBitmap();
 }

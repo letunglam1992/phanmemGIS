@@ -15,7 +15,7 @@ import { fromLonLat } from "ol/proj";
 import { createXYZ } from "ol/tilegrid";
 import { Fill, Stroke, Style, Text } from "ol/style";
 import { chuDeCua, type ChiMucGoiRung, type MoTaLopGoi } from "../loi/rung/goi-du-lieu";
-import { luoiChieu, RES_NHO } from "../nen/toan-tinh";
+import { BK_CHAM, luoiChieu, RES_NHO } from "../nen/toan-tinh";
 import type { AnhNho, GoiVe, ViecVe } from "../nen/toan-tinh.worker";
 import type { Ranh } from "./ranh-xa";
 
@@ -168,7 +168,9 @@ export class BanDoToanTinh {
       transition: 0,
       loader: async (z, tx, ty, o) => {
         const e = luoi.getTileCoordExtent([z, tx, ty]) as [number, number, number, number];
-        const xa = this.xaCua(x.g).filter(({ k }) => k[0]! <= e[2] && k[2]! >= e[0] && k[1]! <= e[3] && k[3]! >= e[1]).map((v) => v.ma);
+        // chấm thay hình nhỏ có thể lấn sang ô bên
+        const le = x.l.veChamNho ? (BK_CHAM + 2) * luoi.getResolution(z) : 0;
+        const xa = this.xaCua(x.g).filter(({ k }) => k[0]! - le <= e[2] && k[2]! + le >= e[0] && k[1]! - le <= e[3] && k[3]! + le >= e[1]).map((v) => v.ma);
         if (!xa.length || !this.doi) return Object.assign(document.createElement("canvas"), { width: 512, height: 512 });
         const vung = Math.floor(e[0] / 20_000) + 3 * Math.floor(e[1] / 20_000);
         return this.doi.giao<ImageBitmap>({ viec: "o", goi: this.goiVe(x.g), xa, lop: x.l, khung: e, res: luoi.getResolution(z), co: 512 }, vung, o.signal).catch((err: Error) => {
@@ -177,11 +179,11 @@ export class BanDoToanTinh {
         });
       },
     });
-    const mo = x.l.doDucNen ?? 0.5;
+    const mo = x.l.veChamNho ? 0.9 : x.l.doDucNen ?? 0.5;
     const m = {
       x, anh,
       nho: new ImageLayer({ source: nguon, opacity: mo, maxZoom: ZOOM_GAN }),
-      gan: new TileLayer({ source: gan, opacity: mo, minZoom: ZOOM_GAN }),
+      gan: new TileLayer({ source: gan, opacity: mo, ...(x.l.veChamNho ? {} : { minZoom: ZOOM_GAN }) }),
     };
     this.map.addLayer(m.nho);
     this.map.addLayer(m.gan);
@@ -200,7 +202,7 @@ export class BanDoToanTinh {
   private daCo = new Set<string>();
   private async taiNho(phien: number) {
     const theoGoi = new Map<ChiMucGoiRung, MoTaLopGoi[]>();
-    for (const { x } of this.lop.values()) (theoGoi.get(x.g) ?? theoGoi.set(x.g, []).get(x.g)!).push(x.l);
+    for (const { x } of this.lop.values()) if (!x.l.veChamNho) (theoGoi.get(x.g) ?? theoGoi.set(x.g, []).get(x.g)!).push(x.l);
     for (const k of this.daCo) if (!this.lop.has(k.slice(0, k.lastIndexOf("|")))) this.daCo.delete(k);
     const tam = this.map.getView().getCenter() ?? [0, 0];
     const viec = [...theoGoi].flatMap(([g, ls]) =>

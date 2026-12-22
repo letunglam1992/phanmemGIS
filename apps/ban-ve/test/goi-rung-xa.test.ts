@@ -1,6 +1,6 @@
 import { cacPhanVung } from "../src/loi/kieu";
 import { describe, expect, it } from "vitest";
-import { dongGoi, giaiMaXa, locLo, lopCuaGoi, loSangDoiTuong, maHoaXa, moGoi, sangCm, TRUONG_GIU, type ChiMucGoiRung, type LoRung } from "../src/loi/rung/goi-du-lieu";
+import { diemCuaLo, dongGoi, giaiMaXa, locLo, lopCuaGoi, loSangDoiTuong, maHoaXa, moGoi, sangCm, TRUONG_GIU, type ChiMucGoiRung, type LoRung } from "../src/loi/rung/goi-du-lieu";
 
 // Số liệu tự lập (không phải dữ liệu thật): tọa độ trên lưới 1 cm như bản đồ rừng MapInfo gốc.
 const lo: LoRung[] = [
@@ -77,5 +77,12 @@ describe("gói phiên bản 2 (nhiều chủ đề, lưới mm)", () => {
     expect(locLo(lo, l).map((x) => x.thuocTinh.level)).toEqual([48]);
     expect(locLo(lo, { ...l, loc: { ...l.loc, nguoc: true } }).map((x) => x.thuocTinh.level)).toEqual([132]);
     expect(lopCuaGoi({ xa: [] } as unknown as ChiMucGoiRung).map((x) => [x.ma, x.truongMau])).toEqual([["qh", "nhom_3lr"], ["ht", "nhom_hien_trang"]]);
+  });
+  it("đối tượng điểm (vành một đỉnh) đi qua gói rồi thành đối tượng điểm có nhãn", () => {
+    const d: LoRung = { phan: [[[[480123.456, 2350000.5]]]], thuocTinh: { MA: "X.1", LOAI_KS: "Vàng" } };
+    const lai = giaiMaXa(maHoaXa([d, lo[1]!], ["MA", "LOAI_KS"], { luoi: 1000 }));
+    expect(diemCuaLo(lai[0]!)).toEqual([480123.456, 2350000.5]);
+    expect(diemCuaLo(lai[1]!)).toBeNull();
+    expect(loSangDoiTuong(lai, "t", ["MA", "LOAI_KS"]).map((x) => [x.loai, x.nhan])).toEqual([["diem", "X.1/Vàng"], ["vung", undefined]]);
   });
 });

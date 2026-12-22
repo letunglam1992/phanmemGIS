@@ -79,7 +79,7 @@ export function dungXaVe(x: XaPhang, he: HeToaDo): XaVe | null {
   return { ox, oy, toaDo: ra, ketThuc: x.ketThuc, loDau: x.loDau, khungLo: kl, khung: [kh[0] + ox, kh[1] + oy, kh[2] + ox, kh[3] + oy], cot: x.cot, soLo: x.soLo };
 }
 
-export type LopVeTinh = Pick<MoTaLopGoi, "ma" | "truongMau" | "bang" | "mauKhac" | "loc">;
+export type LopVeTinh = Pick<MoTaLopGoi, "ma" | "truongMau" | "bang" | "mauKhac" | "loc" | "veChamNho">;
 /** Màu từng lô theo lớp; null = lô không thuộc lớp. */
 export function mauLo(x: Pick<XaVe, "cot" | "soLo">, l: LopVeTinh): (string | null)[] {
   const m = x.cot[l.truongMau], c = l.loc ? x.cot[l.loc.truong] : null;
@@ -89,11 +89,14 @@ export function mauLo(x: Pick<XaVe, "cot" | "soLo">, l: LopVeTinh): (string | nu
   });
 }
 
+/** Bán kính chấm (điểm ảnh) thay cho hình quá nhỏ. */
+export const BK_CHAM = 4;
 type But = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
-/** Vẽ các lô chạm `kh` (Web Mercator) lên ảnh; gốc ảnh = góc trên trái của `kh`, `res` m/điểm ảnh. `vien`: vẽ viền lô. */
-export function veXa(c: But, x: XaVe, mau: (string | null)[], kh: readonly number[], res: number, vien: boolean) {
+/** Vẽ các lô chạm `kh` (Web Mercator) lên ảnh; gốc ảnh = góc trên trái của `kh`, `res` m/điểm ảnh. `vien`: vẽ viền lô; `cham`: hình nhỏ hơn chấm và đối tượng điểm vẽ thành chấm tròn. */
+export function veXa(c: But, x: XaVe, mau: (string | null)[], kh: readonly number[], res: number, vien: boolean, cham = false) {
   const dx = x.ox - kh[0]!, dy = kh[3]! - x.oy, t = x.toaDo, k = x.khungLo;
-  const a0 = kh[0]! - x.ox - 2 * res, b0 = kh[1]! - x.oy - 2 * res, a1 = kh[2]! - x.ox + 2 * res, b1 = kh[3]! - x.oy + 2 * res;
+  const le = (cham ? BK_CHAM + 2 : 2) * res;
+  const a0 = kh[0]! - x.ox - le, b0 = kh[1]! - x.oy - le, a1 = kh[2]! - x.ox + le, b1 = kh[3]! - x.oy + le;
   c.lineJoin = "round";
   for (let i = 0; i < x.soLo; i++) {
     const m = mau[i];
@@ -101,6 +104,16 @@ export function veXa(c: But, x: XaVe, mau: (string | null)[], kh: readonly numbe
     const p = i * 4;
     if (!(k[p]! <= a1 && k[p + 2]! >= a0 && k[p + 1]! <= b1 && k[p + 3]! >= b0)) continue;
     const w = (k[p + 2]! - k[p]!) / res, h = (k[p + 3]! - k[p + 1]!) / res;
+    if (cham && m !== "none" && w < 2 * BK_CHAM && h < 2 * BK_CHAM) {
+      c.beginPath();
+      c.arc(((k[p]! + k[p + 2]!) / 2 + dx) / res, (dy - (k[p + 1]! + k[p + 3]!) / 2) / res, BK_CHAM, 0, 2 * Math.PI);
+      c.fillStyle = m;
+      c.fill();
+      c.strokeStyle = "#ffffff";
+      c.lineWidth = 1.2;
+      c.stroke();
+      continue;
+    }
     if (w < 1 && h < 1) {
       if (m === "none") continue;
       c.fillStyle = m;

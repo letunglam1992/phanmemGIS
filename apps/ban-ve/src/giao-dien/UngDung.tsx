@@ -590,8 +590,8 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
         </div>
         <div className="nhom" role="group" aria-label="Chuyên đề">
           <div className="nhom-nut">
-            {nut("Bản đồ theo xã", "rung", () => datMoRungXa(!moRungXa), { tieuDe: "Bật/tắt theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng (2023, 2025), quy hoạch tỉnh, ranh giới xã (gói dữ liệu nạp sẵn trong máy)", ma: "rung-xa", chon: moRungXa })}
-            {nut("Hiện trạng dự án", "baoCao", () => datHop({ loai: "hien-trang" }), { tat: !soDoiTuong, tieuDe: "Đối chiếu ranh dự án với 3 loại rừng, hiện trạng rừng, quy hoạch tỉnh… rồi xuất báo cáo Word, Excel", ma: "hien-trang" })}
+            {nut("Bản đồ theo xã", "rung", () => datMoRungXa(!moRungXa), { tieuDe: "Bật/tắt theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng (2023, 2025), quy hoạch tỉnh, mỏ khoáng sản, ranh giới xã (gói dữ liệu nạp sẵn trong máy)", ma: "rung-xa", chon: moRungXa })}
+            {nut("Hiện trạng dự án", "baoCao", () => datHop({ loai: "hien-trang" }), { tat: !soDoiTuong, tieuDe: "Đối chiếu ranh dự án với 3 loại rừng, hiện trạng rừng, quy hoạch tỉnh, mỏ khoáng sản… rồi xuất báo cáo Word, Excel", ma: "hien-trang" })}
             {nut("Xử lý MapInfo", "caiDat", () => (datRungDaMo(true), datHop({ loai: "rung" })), { tieuDe: "Quản lý bản đồ rừng MapInfo: phân tích, tách 03 loại rừng, rừng tự nhiên/trồng, thống kê, xuất GeoPackage, tách gói theo xã", ma: "ban-do-rung" })}
           </div>
         </div>

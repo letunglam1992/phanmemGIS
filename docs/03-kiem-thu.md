@@ -85,6 +85,9 @@ Giao diện (Playwright): đăng ký, đăng nhập, sai 5 lần phải chờ 30
 ## DWG mở ra trống (22/12/2026)
 Tệp xuất ghi `TILEMODE = 0` nên VinaCAD, MicroStation mở vào trang Layout1 trống, dù đối tượng đủ ở Model. Đã ghi `1`. Đối chiếu bằng LibreDWG trên tệp người dùng gửi: nội dung trước và sau sửa trùng từng đối tượng, chỉ khác `TILEMODE`.
 
+## Gói mỏ khoáng sản (22/12/2026)
+484 mỏ (315 vùng, 169 điểm), 71 xã. Đối chiếu bằng shapely: tọa độ lệch ≤ 0,5 mm, thuộc tính và gán xã không lệch. Báo cáo hiện trạng trên ranh thử 16 km²: 121.758,8 m² và 6 điểm, trùng shapely. Giao diện: nạp gói, bật xã, bật cả tỉnh, xuất Word/Excel (Chromium, không lỗi trang).
+
 ## Chưa kiểm thử được
 MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong môi trường xây dựng); nền ảnh vệ tinh, Esri Wayback, Gemini, Cloudflare, Apps Script (môi trường chặn — đã giả lập); bản cài Windows chạy thật (CSP với Cesium/gdal3.js) — kiểm khi cài bộ cài từ CI.
 

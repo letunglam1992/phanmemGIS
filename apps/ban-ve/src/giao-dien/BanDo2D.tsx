@@ -185,6 +185,9 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
     map.on("singleclick", (e) => {
       if (props.current.cheDo !== "chon") return;
       let thay = false;
+      // Ranh xã là nền tham chiếu nằm trên cùng: chỉ chọn khi dưới con trỏ không có đối tượng nào khác
+      const ranhXa = new Set(props.current.duAn.lop.filter((l) => /^rung-xa:[^:]+:ranh$/.test(l.tenTep ?? "")).map((l) => l.id));
+      let ranh: DoiTuongChon | null = null;
       map.forEachFeatureAtPixel(
         e.pixel,
         (ft, layer) => {
@@ -195,14 +198,15 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
             return;
           }
           const lopId = ft.get("lopId") as string | undefined;
-          if (lopId) {
+          if (lopId && ranhXa.has(lopId)) ranh ??= { lopId, dtId: String(ft.getId()) };
+          else if (lopId) {
             props.current.onChon({ lopId, dtId: String(ft.getId()) });
             thay = true;
           }
         },
         { hitTolerance: 5 },
       );
-      if (!thay) props.current.onChon(null);
+      if (!thay) props.current.onChon(ranh);
     });
     return () => map.setTarget(undefined);
   }, []);

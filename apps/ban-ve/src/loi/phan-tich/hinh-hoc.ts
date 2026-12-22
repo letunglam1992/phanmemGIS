@@ -15,6 +15,7 @@ import BufferOp from "jsts/org/locationtech/jts/operation/buffer/BufferOp.js";
 import UnaryUnionOp from "jsts/org/locationtech/jts/operation/union/UnaryUnionOp.js";
 import Polygonizer from "jsts/org/locationtech/jts/operation/polygonize/Polygonizer.js";
 import InteriorPointArea from "jsts/org/locationtech/jts/algorithm/InteriorPointArea.js";
+import RelateOp from "jsts/org/locationtech/jts/operation/relate/RelateOp.js";
 import IsValidOp from "jsts/org/locationtech/jts/operation/valid/IsValidOp.js";
 import { cacPhanVung, vanhCua, type DoiTuong, type ToaDo } from "../kieu";
 
@@ -63,6 +64,8 @@ function phep(a: Hinh, b: Hinh, op: number): Hinh {
     return bat(a, b, op); // lỗi topo do số thực: thử lại có bắt điểm (snap)
   }
 }
+/** Điểm nằm trong hoặc trên biên vùng. */
+export const diemThuocVung = ([x, y]: ToaDo, g: Hinh): boolean => (RelateOp as unknown as { intersects(a: unknown, b: unknown): boolean }).intersects(g, gf.createPoint(new Coordinate(x, y)));
 export const giaoHinh = (a: Hinh, b: Hinh) => phep(a, b, OverlayOp.INTERSECTION as number);
 export const truHinh = (a: Hinh, b: Hinh) => phep(a, b, OverlayOp.DIFFERENCE as number);
 export const demHinh = (g: Hinh, d: number) => (BufferOp.bufferOp as unknown as (g: Hinh, d: number) => Hinh)(g, d);

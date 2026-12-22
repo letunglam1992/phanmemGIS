@@ -32,6 +32,16 @@ describe("báo cáo hiện trạng", () => {
     expect([n.phu, n.khong, n.chong].map((x) => Math.round(x))).toEqual([8000, 2000, 1000]);
     expect(n.lo.find((x) => x.thuocTinh.ten === "A")).toMatchObject({ trong: expect.closeTo(5000, 6), ca: expect.closeTo(10000, 6), xa: "Xã Trái" });
   });
+  it("điểm mỏ không có ranh: đếm điểm trong ranh, ghi xã, không cộng diện tích; điểm ngoài ranh bỏ qua", () => {
+    const diem = (id: string, e: number, n: number): LoVao => ({ d: { id, loai: "diem", toaDo: [[E0 + e, N0 + n]], thuocTinh: { ten: id }, nhan: id }, khoa: "vang", nhan: "Vàng", mau: "#ffb300", maLo: id });
+    const kq = dungNguon([nguon([diem("trong", 20, 20), diem("ngoai", 120, 20), lo("A", o(0, 0, 50, 100), "1")])], [{ ten: "Xã", doiTuong: [v("x", o(-100, -100, 400))] }])("D", [v("r", o(0, 0, 100))]);
+    const n = kq.nguon[0]!;
+    expect(n.nhom.map((x) => [x.nhan, x.soLo, Math.round(x.dienTich)])).toEqual([["Loại 1", 1, 5000], ["Vàng (điểm, không có ranh)", 1, 0]]);
+    expect(n.lo.find((x) => x.nhan === "trong")).toMatchObject({ xa: "Xã", trong: 0, ca: 0 });
+    expect([n.phu, n.khong].map(Math.round)).toEqual([5000, 5000]);
+    expect(dungNguon([nguon([diem("trong", 20, 20)])], [])("D", [v("r", o(0, 0, 100))]).nguon[0]!.khong).toBe(0);
+    expect(kq.ghiChu.join()).toMatch(/có 1 điểm nằm trong ranh/);
+  });
   it("ranh chồng nhau tính một lần; ranh tự cắt được sửa và báo; ngoài 75 xã được nêu", () => {
     const kq = dungNguon([nguon([])], [{ ten: "Xã", doiTuong: [v("x", o(0, 0, 50, 100))] }])("D", [v("a", o(0, 0, 100)), v("b", o(50, 0, 100)), v("no", [[E0, N0 + 200], [E0 + 100, N0 + 300], [E0 + 100, N0 + 200], [E0, N0 + 300]])]);
     expect(kq.dienTich).toBeCloseTo(15000 + 5000, 5);

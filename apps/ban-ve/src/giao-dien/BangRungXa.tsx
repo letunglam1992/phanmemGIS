@@ -114,7 +114,7 @@ export function BangRungXa(p: Props) {
           mau: "#9e9e9e",
           doDucNen: l.doDucNen ?? 0.5,
           netDay: 1,
-          hienNhan: false,
+          hienNhan: !!l.hienNhan,
           mauTheo: {
             truong: l.truongMau,
             bang: Object.fromEntries(Object.entries(l.bang).map(([k, v]) => [k, v.mau])),
@@ -268,7 +268,7 @@ export function BangRungXa(p: Props) {
         <div className="trong">
           <p>Chưa có gói dữ liệu nào trong máy.</p>
           {oNap("Nạp gói dữ liệu (.gpmbrung)…")}
-          <p className="tt">Chọn được nhiều gói một lần (rừng, hiện trạng rừng 2025, quy hoạch tỉnh…). Nạp một lần; lần sau mở phần mềm đã có sẵn.</p>
+          <p className="tt">Chọn được nhiều gói một lần (rừng, hiện trạng rừng 2025, quy hoạch tỉnh, mỏ khoáng sản…). Nạp một lần; lần sau mở phần mềm đã có sẵn.</p>
         </div>
       )}
       {!!goi?.length && (

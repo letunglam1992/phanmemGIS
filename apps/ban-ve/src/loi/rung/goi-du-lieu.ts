@@ -61,6 +61,10 @@ export interface MoTaLopGoi {
   doDucNen?: number;
   /** chỉ lấy đối tượng có `truong` thuộc `giaTri` (nguoc: không thuộc) — nhiều lớp dùng chung một khối dữ liệu xã */
   loc?: { truong: string; giaTri: (string | number)[]; nguoc?: boolean };
+  /** hiện nhãn đối tượng khi phóng gần (mặc định tắt) */
+  hienNhan?: boolean;
+  /** gói ít đối tượng, hình nhỏ (mỏ khoáng sản): bản đồ cả tỉnh vẽ từ hình gốc ở mọi mức phóng, hình quá nhỏ thay bằng chấm */
+  veChamNho?: boolean;
   /** lớp không được chọn sẵn ở bảng (người dùng tự tích) */
   macDinhTat?: boolean;
 }
@@ -92,7 +96,7 @@ export interface ChiMucGoiRung {
 }
 
 export interface LoRung {
-  /** các phần của lô (đa vùng); mỗi phần: vành ngoài + lỗ, mỗi vành giữ nguyên số điểm như nguồn */
+  /** các phần của lô (đa vùng); mỗi phần: vành ngoài + lỗ, mỗi vành giữ nguyên số điểm như nguồn. Vành một đỉnh = đối tượng điểm. */
   phan: ToaDo[][][];
   thuocTinh: Record<string, string | number>;
 }
@@ -296,11 +300,16 @@ export function giaiMaPhang(khoi: Uint8Array): XaPhang {
 /** Bỏ điểm cuối lặp điểm đầu (quy ước DoiTuong vùng). */
 const boLap = (r: ToaDo[]): ToaDo[] => (r.length > 1 && r[0]![0] === r[r.length - 1]![0] && r[0]![1] === r[r.length - 1]![1] ? r.slice(0, -1) : r);
 
-/** Lô → đối tượng vùng của phần mềm (mỗi phần của đa vùng một đối tượng, cùng thuộc tính). */
+/** Lô là một điểm (điểm mỏ chưa khép được vùng) → tọa độ điểm. */
+export const diemCuaLo = (l: LoRung): ToaDo | null => (l.phan.length === 1 && l.phan[0]!.length === 1 && l.phan[0]![0]!.length === 1 ? l.phan[0]![0]![0]! : null);
+
+/** Lô → đối tượng vùng (hoặc điểm) của phần mềm; vùng nhiều phần là một đối tượng. */
 export function loSangDoiTuong(dsLo: LoRung[], tienTo: string, truongNhan: string[] = ["tk", "khoanh", "lo_rs"]): DoiTuong[] {
   const ra: DoiTuong[] = [];
   dsLo.forEach((l, i) => {
     const nhan = truongNhan.map((t) => l.thuocTinh[t]).filter((v) => v !== undefined && v !== "").join("/");
+    const diem = diemCuaLo(l);
+    if (diem) return void ra.push({ id: `${tienTo}-${i}`, loai: "diem", toaDo: [diem], thuocTinh: { ...l.thuocTinh }, ...(nhan ? { nhan } : {}) });
     const phan = l.phan.filter((v) => v[0] && v[0].length >= 3).map((v) => ({ ngoai: boLap(v[0]!), lo: v.slice(1).map(boLap) }));
     if (phan.length) ra.push({ id: `${tienTo}-${i}`, loai: "vung", ...hinhTuPhan(phan), thuocTinh: { ...l.thuocTinh }, ...(nhan ? { nhan } : {}) });
   });

@@ -11,7 +11,7 @@ export interface RanhVao { ten: string; doiTuong: DoiTuong[]; he?: HeToaDo }
 export interface RanhXa { ten: string; vung: ToaDo[][][] }
 
 /** Trường đưa vào danh sách lô (chỉ các trường mô tả lô; bỏ mã nội bộ). */
-const COT = ["tk", "khoanh", "lo_rs", "ddanh", "LDLR_23", "namtr", "TK", "KHOANH", "LO", "DIADANH", "LDLR", "MDSD", "NAMTR", "ten_level", "nhan", "loai_dat", "giai_doan"];
+const COT = ["tk", "khoanh", "lo_rs", "ddanh", "LDLR_23", "namtr", "TK", "KHOANH", "LO", "DIADANH", "LDLR", "MDSD", "NAMTR", "ten_level", "nhan", "loai_dat", "giai_doan", "MA", "TEN", "LOAI_KS", "MUC", "DT_BIEU", "TINH_TRANG", "GHI_CHU", "CAN_KT"];
 
 /** Khóa + tên nhóm của một lô. Bản đồ CAD tô theo màu (không có bảng loại): nhóm theo chữ trong vùng + màu, không tự diễn giải. */
 export function nhomLo(l: MoTaLopGoi, tt: Record<string, string | number>): { khoa: string; nhan: string; mau: string } {

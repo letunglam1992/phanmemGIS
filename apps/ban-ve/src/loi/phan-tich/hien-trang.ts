@@ -4,7 +4,7 @@
  * Mọi hình vào phải ở cùng một hệ phẳng (mét). Hàm không sửa dữ liệu vào.
  */
 import { hinhTuPhan, taoId, vanhCua, type DoiTuong } from "../kieu";
-import { cacPhan, chiLay, giaoHinh, hopHinh, tachVung, truHinh, vungHopLe, type Hinh } from "./hinh-hoc";
+import { cacPhan, chiLay, diemThuocVung, giaoHinh, hopHinh, tachVung, truHinh, vungHopLe, type Hinh } from "./hinh-hoc";
 import { boChiMuc } from "./chi-muc";
 
 export interface LoVao {
@@ -37,7 +37,7 @@ export interface KetQuaNguon {
   nhom: NhomHT[];
   /** diện tích dự án có dữ liệu của nguồn này (chỗ nhiều lô chồng nhau tính một lần) */
   phu: number;
-  /** diện tích dự án không có dữ liệu */
+  /** diện tích dự án không có dữ liệu (nguồn chỉ có điểm trong ranh: 0, vì điểm không phủ diện tích) */
   khong: number;
   /** cộng theo lô − phủ: do các lô của nguồn chồng nhau */
   chong: number;
@@ -81,7 +81,7 @@ export function vungCuaRanh(ds: DoiTuong[]): { g: Hinh | null; so: number; sua: 
 export function dungNguon(nguon: NguonVao[], xa: XaVao[]) {
   const dungLo = nguon.map((n) => {
     const lo = n.lo.map((l) => ({ l, g: undefined as Hinh | null | undefined, sua: false }));
-    return { n, lo, tim: boChiMuc(n.lo.map((l) => vanhCua(l.d).flat())) };
+    return { n, lo, tim: boChiMuc(n.lo.map((l) => (l.d.loai === "diem" ? l.d.toaDo : vanhCua(l.d).flat()))) };
   });
   const vungXa = xa.map((x) => ({ ten: x.ten, g: vungCuaRanh(x.doiTuong).g })).filter((x): x is { ten: string; g: Hinh } => !!x.g);
   return (ten: string, ranh: DoiTuong[]): KetQuaHienTrang => {
@@ -102,9 +102,20 @@ export function dungNguon(nguon: NguonVao[], xa: XaVao[]) {
     const daHop = new Map<string, number>();
     const kq = dungLo.map(({ n, lo, tim }): KetQuaNguon => {
       const nhom = new Map<string, NhomHT & { ma: Set<string> }>(), bangLo = new Map<string, LoHT & { xaDt: Record<string, number> }>(), manh: DoiTuong[] = [], phan: Hinh[] = [];
-      let sua = 0;
+      let sua = 0, soDiem = 0;
       for (const i of tim(khungP)) {
         const x = lo[i]!;
+        // Đối tượng điểm (điểm mỏ chưa có ranh): đếm và liệt kê, không có diện tích
+        if (x.l.d.loai === "diem") {
+          const { l } = x, vt = l.d.toaDo[0]!;
+          if (!diemThuocVung(vt, P)) continue;
+          soDiem++;
+          const k = `${l.khoa}|diem`, h = nhom.get(k) ?? nhom.set(k, { khoa: k, nhan: `${l.nhan} (điểm, không có ranh)`, mau: l.mau, soLo: 0, dienTich: 0, theoXa: {}, ma: new Set() }).get(k)!;
+          h.ma.add(l.maLo);
+          const oXa = phanXa.find((q) => diemThuocVung(vt, q.g))?.ten;
+          bangLo.set(l.maLo, { nhan: l.d.nhan ?? "", nhom: h.nhan, xa: oXa ?? "", trong: 0, ca: 0, thuocTinh: Object.fromEntries(n.cot.filter((c) => l.d.thuocTinh[c] !== undefined).map((c) => [c, l.d.thuocTinh[c]!])), xaDt: oXa ? { [oXa]: 0 } : {} });
+          continue;
+        }
         if (x.g === undefined) {
           const v = vungHopLe(x.l.d);
           x.g = v.g;
@@ -128,17 +139,18 @@ export function dungNguon(nguon: NguonVao[], xa: XaVao[]) {
       // diện tích cả lô: cộng mọi phần của lô (kể cả phần không chạm ranh)
       if (bangLo.size) for (const x of lo) {
         const b = bangLo.get(x.l.maLo);
-        if (!b) continue;
+        if (!b || x.l.d.loai === "diem") continue;
         if (x.g === undefined) x.g = vungHopLe(x.l.d).g;
         if (x.g) b.ca += dt(x.g);
       }
       if (sua) ghiChu.push(`${n.ten}: ${sua} vùng tự cắt trong dữ liệu nguồn đã được làm hợp lệ trên bản sao.`);
+      if (soDiem) ghiChu.push(`${n.ten}: có ${soDiem} điểm nằm trong ranh. Dữ liệu chỉ có tọa độ điểm, không có ranh khu vực nên không tính được diện tích.`);
       const cong = phan.reduce((s, g) => s + dt(g), 0), khoaHop = [...bangLo.keys()].sort().join("\n");
       // hai bản đồ dựng từ cùng các lô (vd. 3 loại rừng và hiện trạng rừng của một gói) dùng chung phép gộp — phép tốn thời gian nhất
       const phu = daHop.get(khoaHop) ?? (phan.length ? Math.min(tong, dt(hopHinh(phan))) : 0);
       daHop.set(khoaHop, phu);
       return {
-        ma: n.ma, ten: n.ten, moTa: n.moTa, cot: n.cot, phu, khong: Math.max(0, tong - phu), chong: Math.max(0, cong - phu), manh,
+        ma: n.ma, ten: n.ten, moTa: n.moTa, cot: n.cot, phu, khong: soDiem && !phan.length ? 0 : Math.max(0, tong - phu), chong: Math.max(0, cong - phu), manh,
         nhom: [...nhom.values()].map(({ ma, ...h }) => ({ ...h, soLo: ma.size })).sort((a, b) => b.dienTich - a.dienTich),
         lo: [...bangLo.values()].map(({ xaDt, ...b }) => ({ ...b, xa: Object.entries(xaDt).sort((p, q) => q[1] - p[1]).map(([t]) => t).join("; ") })).sort((a, b) => b.trong - a.trong),
       };
