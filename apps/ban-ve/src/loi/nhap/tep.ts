@@ -6,6 +6,7 @@ import ExcelJS from "exceljs";
 import { laCfb, laDwg, laDxf, HUONG_DAN_DWG } from "@gpmb/gis";
 import { tachVanBan, type O } from "./bang";
 import { docXls, laXls } from "./xls";
+import { docGpx } from "./gpx";
 import { docKml, docKmz } from "./kml";
 import { nhapCad, type KetQuaNhapCad } from "./cad";
 import { dwgSangDxf, phienBanDwg } from "./dwg";
@@ -14,7 +15,7 @@ import type { KetQuaKml } from "./kml";
 export type KetQuaNhapTep =
   | { dang: "bang"; tenTep: string; nguon: "excel" | "csv" | "txt"; trang: { ten: string; bang: O[][] }[]; ghiChu: string }
   | { dang: "cad"; tenTep: string; nguon: "dgn" | "dxf" | "dwg"; kq: KetQuaNhapCad }
-  | { dang: "kml"; tenTep: string; nguon: "kml" | "kmz"; kq: KetQuaKml }
+  | { dang: "kml"; tenTep: string; nguon: "kml" | "kmz" | "gpx"; kq: KetQuaKml }
   | { dang: "anh"; tenTep: string; u8: Uint8Array; mime: string };
 
 export class LoiNhap extends Error {}
@@ -89,6 +90,7 @@ export async function nhapTep(ten: string, u8: Uint8Array): Promise<KetQuaNhapTe
   const anh = loaiAnh(u8);
   if (anh) return { dang: "anh", tenTep: ten, u8, mime: anh };
   const vb = giaiMaVanBan(u8);
+  if (d === "gpx" || /^\s*(<\?xml[^>]*>\s*)?<gpx[\s>]/i.test(vb.slice(0, 500))) return { dang: "kml", tenTep: ten, nguon: "gpx", kq: docGpx(vb) };
   if (d === "kml" || /^\s*(<\?xml[^>]*>\s*)?<kml[\s>]/i.test(vb.slice(0, 500))) return { dang: "kml", tenTep: ten, nguon: "kml", kq: docKml(vb) };
   if (d === "xls" && /<table|<html/i.test(vb.slice(0, 2000))) throw new LoiNhap("Tệp .xls này thực chất là trang HTML (xuất từ phần mềm web) — mở bằng Excel rồi lưu lại dạng .xlsx.");
   if (u8.subarray(0, 4096).some((b) => b === 0)) throw new LoiNhap(`Không nhận dạng được định dạng tệp "${ten}" (tệp nhị phân không được hỗ trợ).`);

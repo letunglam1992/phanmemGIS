@@ -9,7 +9,7 @@ import { taiRanh } from "./ranh-xa";
 type KQ = KetQuaViTri & { gan: boolean };
 const pt = (v: number) => (v >= 0.9995 ? "" : ` ${(v * 100).toLocaleString("vi-VN", { maximumFractionDigits: v < 0.01 ? 2 : 1 })}%`);
 let ranhMa: Promise<RanhMa[]> | null = null;
-const layRanh = () => (ranhMa ??= taiRanh().then((ds) => ds.map((r) => ({ ma: String(r.stt), ten: r.ten, vung: r.vung }))).catch((e) => ((ranhMa = null), Promise.reject(e))));
+export const layRanh = () => (ranhMa ??= taiRanh().then((ds) => ds.map((r) => ({ ma: String(r.stt), ten: r.ten, vung: r.vung }))).catch((e) => ((ranhMa = null), Promise.reject(e))));
 const cuaToi = (l: LopDuLieu) => !!l.he && !l.tenTep?.startsWith("rung-xa:") && (l.doiTuong.length > 0 || !!l.anh);
 /** Ảnh đã nắn: xét khung ảnh như một vùng. */
 const khungAnh = (l: LopDuLieu): DoiTuong[] => {

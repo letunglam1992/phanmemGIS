@@ -48,7 +48,7 @@ export interface KieuHienThi {
   mauTheo?: { truong: string; bang: Record<string, string>; nhan?: Record<string, string>; khac?: string };
 }
 
-export type NguonLop = "bang" | "excel" | "txt" | "csv" | "nhap-tay" | "dgn" | "dxf" | "dwg" | "kml" | "kmz" | "mapinfo" | "shp" | "anh" | "geotiff" | "ve" | "ket-qua";
+export type NguonLop = "bang" | "excel" | "txt" | "csv" | "nhap-tay" | "dgn" | "dxf" | "dwg" | "kml" | "kmz" | "gpx" | "mapinfo" | "shp" | "anh" | "geotiff" | "ve" | "ket-qua";
 
 export interface LopDuLieu {
   id: string;

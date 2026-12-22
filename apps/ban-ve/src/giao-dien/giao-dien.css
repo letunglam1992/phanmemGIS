@@ -476,3 +476,27 @@ table.bang td.so { text-align: right; }
 table.bang-phieu th:not(:first-child), table.bang-phieu td:not(:first-child) { text-align: left; }
 table.bang-phieu td:first-child { min-width: 130px; }
 [data-phieu] table.bang-phieu td:last-child { white-space: nowrap; }
+
+/* ô tìm, cột bảng, hướng dẫn */
+.tim { position: relative; }
+.kq-tim { position: absolute; top: calc(100% + 4px); right: 0; width: min(380px, 90vw); max-height: 340px; overflow: auto; z-index: 30; background: var(--mat); border: 1px solid var(--vien); border-radius: var(--bo); box-shadow: 0 8px 24px rgb(0 0 0 / .16); padding: 4px; }
+.kq-tim button { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 6px; }
+.kq-tim button:hover, .kq-tim button:focus-visible { background: var(--mat-hover); }
+.kq-tim p { margin: 6px 8px; }
+.cot-phep { display: grid; grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr); gap: 8px; align-items: end; }
+.ds-cot-lay { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 12px; max-height: 180px; overflow: auto; }
+.huong-dan { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 16px; height: min(64vh, 640px); }
+.huong-dan nav { display: flex; flex-direction: column; gap: 2px; overflow: auto; padding: 2px; }
+.huong-dan nav input { margin-bottom: 6px; }
+.huong-dan nav button { text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 6px; }
+.huong-dan nav button:hover { background: rgb(0 0 0 / .05); }
+.huong-dan nav button.chon { background: #e3efe9; font-weight: 600; }
+.huong-dan article { overflow: auto; line-height: 1.6; padding-right: 8px; }
+.huong-dan article h3 { margin: 0 0 8px; }
+.huong-dan article h4 { margin: 14px 0 4px; }
+.huong-dan article p { margin: 0 0 8px; }
+.huong-dan article td { white-space: normal; vertical-align: top; }
+.hd-gach { display: grid; grid-template-columns: 18px minmax(0, 1fr); margin-bottom: 6px; }
+@media (max-width: 720px) { .huong-dan { grid-template-columns: 1fr; height: auto; } }
+/* Màn hình thường dùng: thu hẹp năm nút phụ để thanh công cụ không tràn ngang */
+@media (max-width: 2140px) { .nhom-phu { gap: 0; padding-left: 0; } .nut-phu { width: 26px; } }

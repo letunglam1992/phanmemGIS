@@ -45,6 +45,8 @@ npm -w @gpmb/ban-ve run mau
 
 - Đọc, ghi ZIP theo đoạn: `src/loi/zip-doan.ts` (không ZIP64, dưới 4 GB). Tự nạp gói: `src/giao-dien/tu-nap-goi.ts` + lệnh Rust `liet_ke_goi`, `doc_doan_goi` (chỉ đuôi `.gpmbrung`, chỉ đọc). `ghiGoiTheoXa` ghi khóa tạm `tam:` rồi mới thay gói cũ trong một giao dịch.
 - Sao lưu `.gisluu`: `src/giao-dien/sao-luu.ts`. Thêm khóa cài đặt mới (localStorage) thì bổ sung vào `KHOA_RIENG` hoặc `KHOA_CHUNG` ở đó.
+- Cột, nhãn, nối Excel: `src/loi/cot-bang.ts` + `HopCot.tsx`; ô tìm: `src/loi/tim-kiem.ts` + `OTim.tsx`; GPX: `src/loi/nhap/gpx.ts`.
+- Hướng dẫn F1 đọc thẳng `docs/02-huong-dan-su-dung.md` lúc dựng: sửa tài liệu là sửa luôn hướng dẫn. Mỗi mục là một tiêu đề `##`.
 - Tên cột hiển thị: `src/loi/ten-cot.ts`; tệp GIS xuất ra giữ tên trường gốc.
 
 ## Tài nguyên lớn

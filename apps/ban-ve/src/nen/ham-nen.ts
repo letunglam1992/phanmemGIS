@@ -104,6 +104,14 @@ export const HAM = {
     return (await import("../loi/xuat/bao-cao-hien-trang")).xuatBienDongExcel(ten, kq, moTa, dienTich, tt);
   },
   /** Lớp nằm ở xã nào (`ranh`: các xã có thể chạm). */
+  /** Tên xã của từng đối tượng, xã chiếm nhiều diện tích đứng trước; bỏ phần dưới 0,1%. */
+  async xaTungDoiTuong(ds: DoiTuong[], he: HeToaDo, ranh: RanhMa[]): Promise<[string, string][]> {
+    const { khungWgs84, viTriXa, xaGanKhung } = await import("../loi/phan-tich/vi-tri-xa");
+    return ds.map((d) => {
+      const k = khungWgs84([d], he), gan = k ? xaGanKhung(ranh, k) : [];
+      return [d.id, gan.length ? viTriXa([d], he, gan).xa.filter((x) => x.tyLe >= 0.001).map((x) => x.ten).join("; ") : ""];
+    });
+  },
   async viTriXa(ds: DoiTuong[], he: HeToaDo, ranh: RanhMa[]) {
     return (await import("../loi/phan-tich/vi-tri-xa")).viTriXa(ds, he, ranh);
   },

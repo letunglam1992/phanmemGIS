@@ -62,6 +62,8 @@ export interface ApiBanDo {
   phongToiDoiTuong(lopId: string, dtId: string): void;
   phongToiKetQua(kq: KetQuaChongLan): void;
   phongToiLonLat(lon: number, lat: number, z?: number): void;
+  /** Khung kinh, vĩ độ [minLon, minLat, maxLon, maxLat]. */
+  phongToiKhung(k: readonly number[]): void;
   chupAnh(): Promise<Uint8Array>;
   /** Khung nhìn hiện tại [minLon, minLat, maxLon, maxLat]. */
   khungNhin(): [number, number, number, number];
@@ -456,6 +458,9 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
     },
     phongToiLonLat(lon, lat, z = 17) {
       banDo.current!.getView().animate({ center: fromLonLat([lon, lat]), zoom: z, duration: 300 });
+    },
+    phongToiKhung(k) {
+      banDo.current!.getView().fit(transformExtent([...k], "EPSG:4326", "EPSG:3857"), { padding: [30, 30, 30, 30], duration: 300 });
     },
     async chupAnh() {
       const map = banDo.current!;

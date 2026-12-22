@@ -14,6 +14,7 @@ const TEN: Record<string, string> = {
   // quy hoạch
   ten_level: "Lớp trong bản vẽ", level: "Số lớp (level)", mau: "Màu trong bản vẽ", mau_dgn: "Số màu DGN", nhan: "Ký hiệu trên bản vẽ", loai_dat: "Loại đất", giai_doan: "Giai đoạn", nhom: "Nhóm", dien_tich_ha: "Diện tích cả vùng (ha)", so_xa: "Số xã có vùng này", ty_le_trong_xa: "Phần nằm trong xã (%)",
   // phần mềm tự ghi
+  tep: "Tệp nguồn", ban_ghi: "Số bản ghi", do_cao_gps_m: "Độ cao GPS (m)", thoi_gian: "Thời gian", so_diem: "Số điểm", bat_dau: "Bắt đầu", ket_thuc: "Kết thúc", doan: "Đoạn", moTa: "Mô tả",
   loai: "Loại", dien_tich_m2: "Diện tích (m²)", chu_vi_m: "Chu vi (m)", bien_dong: "Biến động", loai_truoc: "Loại trước", loai_sau: "Loại sau", ten: "Tên", stt: "Số thứ tự", nguon: "Nguồn", tach_tu: "Tách từ",
   chu_dau_tu: "Chủ đầu tư", tinh_trang: "Tình trạng", dien_tich_ho_so_ha: "Diện tích theo hồ sơ (ha)", ghi_chu: "Ghi chú",
 };

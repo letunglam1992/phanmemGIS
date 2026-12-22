@@ -1,6 +1,6 @@
 # Kiểm thử
 
-## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 219 kiểm thử (+5 tệp mẫu AutoCAD khi đặt `BVTD_DWG_MAU`)
+## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 230 kiểm thử (+5 tệp mẫu AutoCAD khi đặt `BVTD_DWG_MAU`)
 | Tệp | Nội dung |
 |---|---|
 | he-toa-do.test.ts | VN-2000 ↔ WGS-84 (7 tham số QĐ 05/2007), UTM, khứ hồi, chuỗi PROJ |
@@ -93,6 +93,9 @@ Tệp xuất ghi `TILEMODE = 0` nên VinaCAD, MicroStation mở vào trang Layou
 - Báo cáo Word theo mẫu Sở: dựng PDF bằng LibreOffice, so trang đầu với báo cáo mẫu người dùng gửi. Chưa mở bằng Microsoft Word.
 - Sao lưu và khôi phục sang trình duyệt trống: gói rừng thật 227 MB khoảng 8 giây; tài khoản, dự án, danh mục về đủ.
 - Tự nạp gói: Playwright với vỏ Tauri giả lập đọc đĩa thật (gói mới, gói đã có, tệp đồng bộ dở, thư mục không có, gói mới hơn khi mở lại, gói đã xóa). Lệnh Rust có kiểm thử đơn vị. **Chưa chạy trên Windows với ổ Google Drive thật.**
+
+## Cột và nhãn, nối Excel, ô tìm, GPX, hướng dẫn F1 (22/12/2026)
+11 kiểm thử tự động (`dot-6.test.ts`) và một lượt trên giao diện (Chromium): tính cột xã, phép tính, nối Excel khóa đơn và khóa ghép, đặt nhãn, xóa cột rồi hoàn tác, tìm tọa độ/xã/đối tượng, mở GPX, tìm trong hướng dẫn. Thanh công cụ không tràn ngang ở 1280–2080 px. GPX thử bằng tệp tự tạo, **chưa thử tệp từ máy định vị thật**.
 
 ## Chưa kiểm thử được
 MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong môi trường xây dựng); nền ảnh vệ tinh, Esri Wayback, Gemini, Cloudflare, Apps Script (môi trường chặn — đã giả lập); bản cài Windows chạy thật (CSP với Cesium/gdal3.js) — kiểm khi cài bộ cài từ CI.

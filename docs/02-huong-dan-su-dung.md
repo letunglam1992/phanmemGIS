@@ -2,7 +2,8 @@
 
 Màn hình: **thanh công cụ** (trên) · **bảng lớp** (trái) · **bản đồ** (giữa) · **bảng tọa độ / thuộc tính / kết quả / nhật ký** (dưới) · **thanh trạng thái** (tọa độ con trỏ, tỷ lệ, số lớp).
 
-Góc phải thanh công cụ có bốn nút: **Tải xuống gần đây**, **Cài đặt mặc định**, **Tài khoản**, **Giới thiệu** (tác giả, bản quyền, phiên bản, cập nhật).
+Bấm **F1** hoặc nút dấu hỏi để mở hướng dẫn này ngay trong phần mềm và tìm theo từ khóa.
+Góc phải thanh công cụ còn có: **Tải xuống gần đây**, **Cài đặt mặc định**, **Tài khoản**, **Giới thiệu** (tác giả, bản quyền, phiên bản, cập nhật).
 
 ## 0a. Tài khoản
 Mở phần mềm là màn hình **Đăng nhập**; máy chưa có tài khoản thì hiện **Đăng ký**. Tài khoản chỉ lưu trên máy, dùng được khi không có mạng.
@@ -36,6 +37,7 @@ Tham số chuyển VN-2000 ↔ WGS-84: mặc định 7 tham số theo Quyết đ
 | DGN (V7/V8), DXF | Mở tệp → khai báo hệ tọa độ của bản vẽ | Bản vẽ CAD không lưu hệ; phải khai báo mới đưa lên ảnh vệ tinh được. Có thể tách lớp theo Level/Layer, bỏ chữ |
 | DWG | Mở tệp AutoCAD 2000–2018 (không cần ODA) | Đọc trực tiếp bằng acad-ts, chuyển sang DXF trong bộ nhớ rồi đọc như DXF; HATCH thành vùng ở lớp "… (nền tô)", DIMENSION thành nét và chữ ở lớp "… (kích thước)", SPLINE thành đường; phần tử chưa hỗ trợ (SOLID, LEADER, 3DFACE…) được liệt kê trong ghi chú |
 | KML/KMZ | Mở tệp | Luôn là WGS-84 |
+| GPX (máy định vị cầm tay, ứng dụng điện thoại) | Mở tệp | Luôn là WGS-84; đọc điểm, tuyến, vết, độ cao, thời gian. Sai số vài mét: chỉ để tham khảo, khảo sát |
 | MapInfo TAB (bản đồ rừng…) | **Chọn cùng lúc** `.tab`, `.map`, `.dat`, `.id` (và `.ind` nếu có) | Hệ tọa độ đọc từ CoordSys, có thể sửa; chọn bảng mã chữ (UTF-8, TCVN3, Windows-1258) và xem trước tên thuộc tính; chọn cột làm nhãn |
 | MapInfo MIF/MID | Chọn cùng lúc `.mif` và `.mid` | Như trên |
 | TAB ảnh quét | Chọn `.tab` cùng tệp ảnh | Nắn theo điểm khống chế trong TAB |
@@ -57,7 +59,8 @@ Các lớp của cùng một xã (bật từ "Bản đồ theo xã") được go
 **Dữ liệu ở xã nào**: dưới tên lớp có dòng ghi xã, phường chứa dữ liệu (và tỷ lệ diện tích nếu nằm ở nhiều xã), không cần bật lớp ranh. Bấm **Bật bản đồ xã** để thêm các lớp bản đồ của xã đó xuống dưới lớp của bạn. Ở bảng "Bản đồ theo xã", xã có dữ liệu được đưa lên đầu. Lớp trên 1.500 đối tượng chỉ lấy mẫu, có dấu "≈". Báo "Ngoài ranh 75 xã" thường do sai kinh tuyến trục.
 
 ## 4. Bản đồ
-Công cụ: chọn (xem thuộc tính), đo dài, đo diện tích, vẽ điểm/đường/vùng, khoanh vùng phân tích. Nền: ảnh vệ tinh / địa hình / OSM / không nền. 2D ↔ 3D, phóng toàn bộ, lưu ảnh PNG, ô tìm (vĩ độ, kinh độ hoặc X Y theo hệ làm việc).
+Công cụ: chọn (xem thuộc tính), đo dài, đo diện tích, vẽ điểm/đường/vùng, khoanh vùng phân tích. Nền: ảnh vệ tinh / địa hình / OSM / không nền. 2D ↔ 3D, phóng toàn bộ, lưu ảnh PNG.
+**Ô tìm** (góc phải trên bản đồ) nhận: vĩ độ, kinh độ; X Y theo hệ làm việc; tên xã; hoặc chữ có trong nhãn và bảng dữ liệu của các lớp đang hiện, như số thửa, tên chủ, mã mỏ. Gõ không dấu được. Bấm một dòng để phóng tới.
 Đo đạc tính trên mặt phẳng của hệ làm việc (nếu đã chọn), nếu không tính trắc địa trên mặt cầu — kết quả ghi rõ cách tính.
 - **Phóng sâu**: ảnh vệ tinh Esri cho phóng tới mức 20; nơi máy chủ chưa có ô ảnh ở mức đó ("Map data not yet available"), phần mềm lấy ô ảnh mức thấp hơn (tới 6 mức) phóng to lên thay vì để ô xám.
 - **Ảnh theo thời gian** (nút đồng hồ trên thanh bản đồ, như ảnh lịch sử của Google Earth): thanh trượt hiện ngay trên thanh bản đồ (bấm lại nút đồng hồ hoặc × để ẩn); kéo (cũ → mới) hoặc bấm ‹ › để đổi mốc ảnh Esri World Imagery Wayback, bấm ô ngày mốc để mở chi tiết; mặc định chỉ liệt kê các mốc có ảnh thay đổi tại tâm bản đồ ("Dò lại tại đây" sau khi di chuyển). Dòng dưới ghi ngày phát hành, ngày chụp, nguồn, độ phân giải theo siêu dữ liệu Esri. "Ảnh hiện hành" để trở lại. Chỉ có ở bản đồ 2D.
@@ -88,6 +91,11 @@ Bấm dòng kết quả để tô sáng và phóng tới; lọc theo loại; xu�
 
 ## 6c. Bảng dữ liệu, Kiểm tra lỗi, Xử lý lớp
 - **Bảng dữ liệu** (thẻ dưới bản đồ): tìm, lọc theo trường, bấm tiêu đề để sắp xếp, bấm đúp ô để sửa (hoàn tác được). "Thống kê theo trường" cho số đối tượng, diện tích, tỷ lệ; "Tô màu bản đồ theo trường này"; tách kết quả lọc thành lớp mới; xuất Excel. Dòng cảnh báo vàng = có vùng tự cắt, diện tích chưa đúng.
+- **Cột và nhãn…** (trong Bảng dữ liệu):
+  - *Thêm, tính cột và nhãn*: diện tích m² hoặc ha, chu vi, xã chứa đối tượng, số thứ tự, phép tính giữa hai cột, ghép chữ từ nhiều cột. Ghi vào cột mới, cột có sẵn (hỏi trước khi ghi đè) hoặc **Nhãn trên bản đồ**; ví dụ mẫu `{to}/{thua}` cho nhãn 4/12. Đang lọc thì có thể chỉ ghi cho phần đang lọc.
+  - *Nối dữ liệu Excel*: ghép bảng Excel vào bản vẽ theo cột chung, như số tờ và số thửa. Phần mềm báo số đối tượng khớp, thửa thiếu, dòng Excel thừa. Khóa có nhiều dòng trong Excel thì không ghép. Cột trùng tên được thêm chữ "(Excel)", không ghi đè cột cũ.
+  - *Đổi tên, xóa cột*: tệp gốc không đổi, hoàn tác được.
+  - Số diện tích đã ghi vào cột không tự đổi theo hình: sửa ranh xong thì tính lại.
 - **Kiểm tra lỗi**: tìm vùng tự cắt, đối tượng trùng, chồng nhau trong lớp, khe hở, đỉnh thừa. Bấm dòng để phóng tới. "Tạo lớp đã sửa" tạo bản sao, lớp gốc giữ nguyên; xem lại lớp mới trước khi dùng.
 - **Xử lý lớp**: Cắt theo ranh, Giao hai lớp, Trừ, Gộp vùng (theo trường), Vùng đệm, Đường khép kín thành vùng. Kết quả là lớp mới có cột diện tích; vùng nhiều phần là một đối tượng (muốn tách từng mảnh: phép **Tách vùng nhiều phần**).
 - **Bắt điểm** (nút nam châm): khi vẽ, điểm gần đỉnh có sẵn lấy đúng tọa độ của đỉnh đó.

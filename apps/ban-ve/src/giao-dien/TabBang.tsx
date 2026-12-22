@@ -10,6 +10,7 @@ import { xuatBangThuocTinh, xuatThongKe } from "../loi/xuat/bao-cao";
 import { goiNen } from "../nen/may-nen";
 import { taiXuong } from "../tai-xuong";
 import type { DoiTuongChon } from "./BanDo2D";
+import { HopCot } from "./HopCot";
 
 const TRANG = 200;
 /** Lớp nhiều đối tượng hơn mức này không tự dò vùng tự cắt khi mở bảng (dùng nút "Kiểm tra lỗi"). */
@@ -43,6 +44,7 @@ function Bang({ duAn, lop, chon, suaLop, onThemLop, onChonDoiTuong, bao }: Props
   const [cotNhom, datCotNhom] = useState("");
   const [cotTong, datCotTong] = useState("");
   const [sua, datSua] = useState<{ id: string; cot: string } | null>(null);
+  const [moCot, datMoCot] = useState(false);
   const [timCham, dkCham] = [useDeferredValue(tim), useDeferredValue(dk)];
   const he = heDo(lop.he, duAn.heLamViec);
   const { dong, cot } = useMemo(() => lapBang(lop.doiTuong, lop.he, duAn.heLamViec), [lop.doiTuong, lop.he, duAn.heLamViec]);
@@ -99,6 +101,7 @@ function Bang({ duAn, lop, chon, suaLop, onThemLop, onChonDoiTuong, bao }: Props
 
   return (
     <>
+      {moCot && <HopCot duAn={duAn} lop={lop} cot={cot} dong={dong} daLoc={daLoc} coLoc={coLoc} soHong={soHong} suaLop={suaLop} bao={bao} onDong={() => datMoCot(false)} />}
       <div className="thanh-nho">
         <input type="search" placeholder="Tìm trong mọi trường" aria-label="Tìm trong mọi trường" value={tim} onChange={(e) => datTim(e.target.value)} data-truong="bang-tim" />
         <select aria-label="Lọc theo trường" value={dk.cot} onChange={(e) => datDk({ ...dk, cot: e.target.value })} data-truong="loc-cot">
@@ -118,6 +121,7 @@ function Bang({ duAn, lop, chon, suaLop, onThemLop, onChonDoiTuong, bao }: Props
           {coLoc ? `${daLoc.length.toLocaleString("vi-VN")}/` : ""}{dong.length.toLocaleString("vi-VN")} đối tượng{tongDt > 0 ? ` · tổng ${chuDienTich(tongDt)}` : ""}{he ? ` · đo trên ${tenHe(he)}` : " · chưa đo được diện tích: lớp cần có hệ tọa độ, dự án cần Hệ làm việc phẳng"}
         </span>
         <span className="gian" />
+        <button className="nho" onClick={() => datMoCot(true)} title="Thêm, tính cột; đặt nhãn bản đồ theo cột; nối Excel; đổi tên, xóa cột" data-nut="cot-nhan">Cột và nhãn…</button>
         <button className="nho" onClick={tachLop} disabled={!coLoc || !daLoc.length} title={coLoc ? "Tạo lớp mới từ các đối tượng đang lọc" : "Cần lọc hoặc tìm trước"} data-nut="tach-lop-loc">Tách thành lớp mới</button>
         <button className="nho" onClick={() => void ghi("bảng dữ liệu", () => xuatBangThuocTinh(lop.ten, tenHe(lop.he), moTaLoc, moiCot.map((c, i) => [c, tenMoiCot[i]!]), ds, ghiHong), "du-lieu")} data-nut="xuat-thuoc-tinh">Xuất Excel</button>
       </div>
