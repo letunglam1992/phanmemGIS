@@ -42,6 +42,8 @@ const P: Record<string, ReactNode> = {
   xuLyLop: <><circle cx="9" cy="9.5" r="5.5" /><circle cx="15" cy="14.5" r="5.5" /><path d="M9.6 15a5.5 5.5 0 0 1 4.8-6 5.5 5.5 0 0 1-4.8 6z" fill="currentColor" fillOpacity=".35" /></>,
   xuatGis: <><path d="M12 3l8 4.5-8 4.5-8-4.5z" /><path d="M4 12l8 4.5 3-1.7" /><path d="M18.5 13v7M15.8 17.3l2.7 2.7 2.7-2.7" /></>,
   batDiem: <><path d="M6 4v7a6 6 0 0 0 12 0V4h-4v7a2 2 0 0 1-4 0V4z" /><path d="M6 7.5h4M14 7.5h4" /></>,
+  mayIn: <><path d="M7 9V3.5h10V9" /><rect x="3.5" y="9" width="17" height="8" rx="1.5" /><path d="M7 14h10v6.5H7z" /></>,
+  baoCao: <><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 17v-3M12 17v-6M15 17v-4" /></>,
   xuong: <path d="M6 9l6 6 6-6" />,
   len: <path d="M6 15l6-6 6 6" />,
 };

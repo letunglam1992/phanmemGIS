@@ -16,6 +16,8 @@ import { HopChongLan, type PhienPhanTich } from "./HopChongLan";
 import { BangDuoi, type Tab } from "./BangDuoi";
 import { HopKiemTra, HopXuLy, type PhienKiemTra } from "./HopPhanTich";
 import { HopXuatGis } from "./HopXuatGis";
+import { HopBanIn } from "./HopBanIn";
+import { HopHienTrang } from "./HopHienTrang";
 import { TEN_LOI } from "../loi/phan-tich/kiem-tra-hinh";
 import { nhapNhomTep, type KetQuaNhom } from "../loi/nhap/nhom";
 import { layGdalTrinhDuyet, type LopGdal } from "../loi/nhap/gdal-mapinfo";
@@ -58,6 +60,8 @@ type HopMo =
   | { loai: "dich"; lopId: string }
   | { loai: "xoa"; lopIds: string[] }
   | { loai: "ai-toa-do" }
+  | { loai: "hien-trang" }
+  | { loai: "ban-in"; khungNhin: [number, number, number, number] }
   | { loai: "thong-bao"; tieuDe: string; noiDung: string[] };
 
 const NHAN_CHE_DO: Partial<Record<CheDo, string>> = {
@@ -70,6 +74,8 @@ const NHAN_CHE_DO: Partial<Record<CheDo, string>> = {
 };
 
 const dinhDangSo = (v: number, d: number) => v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+const goiRust = async (lenh: string, ts?: Record<string, unknown>) => (await import("@tauri-apps/api/core")).invoke(lenh, ts);
 
 export function UngDung() {
   const kho = useDuAn();
@@ -106,6 +112,7 @@ export function UngDung() {
   useEffect(() => localStorage.setItem("bvtd-bat-diem", batDiem ? "1" : "0"), [batDiem]);
   /** Số giây việc đang chạy đã kéo dài — báo cho người dùng biết có thể bấm Hủy khi tệp hỏng làm bộ đọc không dừng. */
   const [giay, datGiay] = useState(0);
+  const [hoiDong, datHoiDong] = useState(false);
   const [timKiem, datTimKiem] = useState("");
   const [thongBao, datThongBao] = useState<{ muc: "thong-tin" | "canh-bao" | "loi"; s: string } | null>(null);
   const tenDuAnTep = useRef<string | null>(null);
@@ -134,7 +141,22 @@ export function UngDung() {
     const t0 = Date.now(), t = setInterval(() => datGiay(Math.round((Date.now() - t0) / 1000)), 1000);
     return () => clearInterval(t);
   }, [dang]);
-  // Trình duyệt hỏi lại khi đóng thẻ còn thay đổi chưa lưu ra tệp (bản cài: đã có tự lưu, không chặn đóng cửa sổ).
+  // Bản cài: báo cho Rust biết có thay đổi chưa lưu; bấm X thì Rust gửi "hoi-dong" → hộp Lưu / Không lưu / Hủy.
+  useEffect(() => {
+    if (laBanCai()) void goiRust("dat_chua_luu", { chuaLuu: kho.chuaLuu });
+  }, [kho.chuaLuu]);
+  useEffect(() => {
+    if (!laBanCai()) return;
+    let bo: (() => void) | undefined, daBo = false;
+    void import("@tauri-apps/api/event").then(({ listen }) =>
+      listen("hoi-dong", () => {
+        void goiRust("da_nhan_hoi_dong");
+        datHoiDong(true);
+      }).then((f) => (daBo ? f() : (bo = f))),
+    );
+    return () => ((daBo = true), bo?.());
+  }, []);
+  // Trình duyệt hỏi lại khi đóng thẻ còn thay đổi chưa lưu ra tệp.
   useEffect(() => {
     if (!kho.chuaLuu || laBanCai()) return;
     const f = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -260,7 +282,7 @@ export function UngDung() {
 
   /* ---------------------------------------------------------------- dự án */
   /** Lưu: ghi lại đúng tệp đã lưu/chọn trước (không hỏi); chưa có thì như Lưu thành. */
-  const luuDuAn = async (hoiNoi = false) => {
+  const luuDuAn = async (hoiNoi = false): Promise<boolean> => {
     try {
       const u8 = await ghiDuAn(duAn);
       const ten = tenDuAnTep.current ?? `${duAn.ten.replace(/[\\/:*?"<>|]+/g, "_")}.${DUOI_DU_AN}`;
@@ -272,8 +294,10 @@ export function UngDung() {
         kho.danhDauDaLuu(duAn);
         bao("thong-tin", `Đã lưu dự án: ${noiMoi} (${duAn.lop.length} lớp, có mã kiểm tra toàn vẹn SHA-256).`);
       }
+      return !!noiMoi;
     } catch (e) {
       bao("loi", `Lưu dự án không thành công: ${thongDiepLoi(e)}`);
+      return false;
     }
   };
   const xuatToaDo = async () => {
@@ -432,6 +456,7 @@ export function UngDung() {
             {nut("KML/KMZ", "quaCau", () => datHop({ loai: "xuat", dinhDang: "kml" }), { tat: !soDoiTuong, tieuDe: "Xuất KML/KMZ (Google Earth)", ma: "xuat-kml" })}
             {nut("Xuất GIS", "xuatGis", () => datHop({ loai: "xuat-gis" }), { tat: !soDoiTuong, tieuDe: "Xuất Shapefile, GeoPackage, GeoJSON, MapInfo TAB kèm toàn bộ thuộc tính (QGIS, ArcGIS, MapInfo)", ma: "xuat-gis" })}
             {nut("Google Earth", "traiDat", () => void moGoogleEarth(), { tat: !soDoiTuong, tieuDe: laBanCai() ? "Xuất KMZ các lớp đang hiện và mở bằng Google Earth Pro" : "Lưu KMZ các lớp đang hiện để mở bằng Google Earth Pro", ma: "google-earth" })}
+            {nut("In bản đồ", "mayIn", () => datHop({ loai: "ban-in", khungNhin: ban2d.current!.khungNhin() }), { tat: !soDoiTuong, tieuDe: "Xuất trang in PDF A4–A0 đúng tỷ lệ: lưới tọa độ, thước, mũi tên Bắc, chú giải, khung tên", ma: "ban-in" })}
             {nut("Tọa độ", "bangToaDo", () => void xuatToaDo(), { tat: !soDoiTuong, tieuDe: "Xuất bảng tọa độ các lớp đang hiện ra Excel", ma: "xuat-toa-do" })}
             {nut("Chuyển hệ", "doiHe", () => lopChon && datHop({ loai: "he", lopId: lopChon }), { tat: !lopHienTai, tieuDe: lopHienTai ? `Khai báo / chuyển hệ tọa độ của lớp "${lopHienTai.ten}"` : "Chuyển hệ tọa độ — chọn một lớp ở bảng bên trái", ma: "chuyen-he" })}
           </div>
@@ -447,6 +472,7 @@ export function UngDung() {
         <div className="nhom" role="group" aria-label="Chuyên đề">
           <div className="nhom-nut">
             {nut("Bản đồ theo xã", "rung", () => datMoRungXa(!moRungXa), { tieuDe: "Bật/tắt theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng (2023, 2025), quy hoạch tỉnh, ranh giới xã (gói dữ liệu nạp sẵn trong máy)", ma: "rung-xa", chon: moRungXa })}
+            {nut("Hiện trạng dự án", "baoCao", () => datHop({ loai: "hien-trang" }), { tat: !soDoiTuong, tieuDe: "Đối chiếu ranh dự án với 3 loại rừng, hiện trạng rừng, quy hoạch tỉnh… rồi xuất báo cáo Word, Excel", ma: "hien-trang" })}
             {nut("Xử lý MapInfo", "caiDat", () => (datRungDaMo(true), datHop({ loai: "rung" })), { tieuDe: "Quản lý bản đồ rừng MapInfo: phân tích, tách 03 loại rừng, rừng tự nhiên/trồng, thống kê, xuất GeoPackage, tách gói theo xã", ma: "ban-do-rung" })}
           </div>
         </div>
@@ -732,6 +758,8 @@ export function UngDung() {
         datAnBang(false);
         bao("thong-tin", moTa);
       }} />}
+      {hop?.loai === "hien-trang" && <HopHienTrang duAn={duAn} lopChon={lopChon} chon={chon} bao={bao} onThemLop={themLop} onDong={() => datHop(null)} />}
+      {hop?.loai === "ban-in" && <HopBanIn duAn={duAn} nen={nen} anhLichSu={moLichSu ? anhLichSu : null} khungNhin={hop.khungNhin} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "xuat-gis" && <HopXuatGis duAn={duAn} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "nhap-tay" && <HopNhapTay onDong={() => datHop(null)} onTiep={(vb) => { const { bang, phanCach } = tachVanBan(vb); datHop({ loai: "bang", tenTep: "Nhập tay", nguon: "nhap-tay", trang: [{ ten: "Nhập tay", bang }], ghiChu: `Nhập tay/dán, phân cách: ${phanCach}` }); }} />}
       {hop?.loai === "he-lam-viec" && <HopHeLamViec he={duAn.heLamViec} onDong={() => datHop(null)} onChon={(he) => (capNhat(`Chọn hệ làm việc: ${tenHe(he)}`, (da) => ({ ...da, heLamViec: he })), datHop(null))} />}
@@ -750,6 +778,17 @@ export function UngDung() {
           </Hop>
         );
       })()}
+      {hoiDong && (
+        <Hop tieuDe="Lưu dự án trước khi đóng?" onDong={() => datHoiDong(false)} rong={520}
+          chan={<>
+            <button onClick={() => datHoiDong(false)} data-nut="dong-huy">Tiếp tục làm việc</button>
+            <button className="nguy-hiem" onClick={() => void goiRust("dong_phan_mem")} data-nut="dong-khong-luu">Đóng, không lưu</button>
+            <button className="chinh" onClick={() => void luuDuAn().then((da) => (da ? goiRust("dong_phan_mem") : datHoiDong(false)))} data-nut="dong-luu">Lưu và đóng</button>
+          </>}>
+          <p>Dự án <b>{duAn.ten}</b> có thay đổi chưa lưu ra tệp .bvtd.</p>
+          <p className="tt">Nếu đóng mà không lưu, phần mềm chỉ còn bản tự lưu gần nhất trong máy (khôi phục được khi mở lại).</p>
+        </Hop>
+      )}
       {hop?.loai === "thong-bao" && (
         <Hop tieuDe={hop.tieuDe} onDong={() => datHop(null)} rong={640} chan={<button className="chinh" onClick={() => datHop(null)}>Đóng</button>}>
           {hop.noiDung.map((s, i) => <p key={i} style={{ whiteSpace: "pre-wrap" }}>{s}</p>)}

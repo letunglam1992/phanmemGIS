@@ -92,23 +92,26 @@ details summary { cursor: pointer; font-size: 12px; color: var(--chu-phu); }
 .thanh-cong-cu .nhom:last-of-type { border-right: 0; }
 .thanh-cong-cu .nhom, .ten-ud { flex: none; }
 /* Màn hình hẹp: thu gọn dần thay vì xuống dòng */
-@media (max-width: 1750px) {
+@media (max-width: 1910px) {
   .thanh-cong-cu .nhom { padding: 0 3px; }
   .thanh-cong-cu .nut-cong-cu { min-width: 0; padding: 4px 5px; font-size: 11px; }
   .ten-du-an { width: 140px; }
 }
 /* Hẹp hơn nữa: nhãn xuống hai dòng để mọi nút đều thấy được, không phải cuộn ngang */
-@media (max-width: 1560px) {
+@media (max-width: 1690px) {
   .thanh-cong-cu { padding: 6px 8px; gap: 2px; }
   .thanh-cong-cu .nhom { align-items: flex-start; }
   .thanh-cong-cu .nhom-nut { gap: 0; align-items: flex-start; }
   .thanh-cong-cu .nut-cong-cu { white-space: normal; max-width: 68px; text-wrap: balance; line-height: 1.15; padding: 3px 4px; }
 }
-@media (max-width: 1300px) {
+@media (max-width: 1480px) {
+  .thanh-cong-cu .nhom { padding: 0 2px; }
+  .thanh-cong-cu .nut-cong-cu { padding: 3px 1px; font-size: 10.5px; max-width: 60px; }
+}
+@media (max-width: 1390px) {
   .ten-ud-chu b { display: none; }
   .ten-ud { padding-right: 8px; gap: 6px; }
-  .ten-du-an { width: 110px; }
-  .thanh-cong-cu .nut-cong-cu { padding: 3px 2px; font-size: 10.5px; }
+  .ten-du-an { width: 100px; }
 }
 .nut-cong-cu { display: flex; flex-direction: column; align-items: center; gap: 2px; background: transparent; border: 1px solid transparent; border-radius: var(--r-md); color: #fff; padding: 4px 6px; min-width: 58px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
 .nut-cong-cu .bt { display: grid; place-items: center; height: 20px; }
@@ -351,3 +354,13 @@ body.dang-keo-lop, body.dang-keo-lop * { cursor: grabbing !important; }
 .tieu-de-cot { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 .tieu-de-cot:hover { text-decoration: underline; }
 .chua-luu { color: #ffd54f; font-size: 11px; font-weight: 600; white-space: nowrap; }
+
+/* Hộp in bản đồ, báo cáo hiện trạng */
+.ban-in { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 16px; align-items: start; }
+.ban-in > .cot { min-width: 0; }
+.ban-in .xem-truoc { width: 100%; max-height: 62vh; border: 1px solid var(--vien-dam); background: #fff; cursor: grab; touch-action: none; object-fit: contain; }
+table.bang-ht tbody tr { cursor: default; }
+table.bang-ht th:not(:first-child), table.bang-ht td:not(:first-child) { text-align: right; }
+[data-ket-qua-ht] h3 { margin: 14px 0 6px; font-size: 14px; }
+.ngang { display: flex; flex-direction: row; align-items: center; gap: 6px; }
+.ban-in .hang-nut { display: flex; flex-wrap: wrap; gap: 6px; }

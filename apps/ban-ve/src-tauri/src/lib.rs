@@ -4,6 +4,7 @@
 
 mod cap_nhat;
 mod cong_cu;
+mod dong_cua_so;
 
 use cong_cu::{duoc_mo, giai_ma, tham_so_oda, ten_tep_an_toan, tim_oda, HUONG_DAN_ODA};
 use std::fs;
@@ -223,7 +224,9 @@ pub fn run() {
         .manage(cap_nhat::BanCho::default())
         .manage(ThuMucGhi::default())
         .manage(TepDaLuu::default())
-        .invoke_handler(tauri::generate_handler![luu_tep_chon_noi, ghi_lai_tep, goi_cloudflare_ai, mo_bang_ung_dung_mac_dinh, chuyen_dwg, chon_thu_muc_ghi, ghi_vao_thu_muc, cap_nhat::cap_nhat_kiem_tra, cap_nhat::cap_nhat_cai_dat])
+        .manage(dong_cua_so::TrangThaiDong::default())
+        .on_window_event(dong_cua_so::su_kien)
+        .invoke_handler(tauri::generate_handler![luu_tep_chon_noi, ghi_lai_tep, goi_cloudflare_ai, mo_bang_ung_dung_mac_dinh, chuyen_dwg, chon_thu_muc_ghi, ghi_vao_thu_muc, cap_nhat::cap_nhat_kiem_tra, cap_nhat::cap_nhat_cai_dat, dong_cua_so::dat_chua_luu, dong_cua_so::da_nhan_hoi_dong, dong_cua_so::dong_phan_mem])
         .run(tauri::generate_context!())
         .expect("Không khởi động được ứng dụng");
 }

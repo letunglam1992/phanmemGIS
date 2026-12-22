@@ -13,6 +13,10 @@ import { duongThanhVung, xuLyKhongGian, type TuyChonXuLy } from "../loi/phan-tic
 import { chuoiProj, laHeDiaLy } from "../loi/he-toa-do";
 import { dienTichVanh, type DoiTuong, type LopDuLieu } from "../loi/kieu";
 import { chieuPhang } from "./chieu";
+import type { ChonNguon, RanhVao, RanhXa } from "./hien-trang-nen";
+import type { KetQuaHienTrang } from "../loi/phan-tich/hien-trang";
+import type { ThongTinHT } from "../loi/xuat/bao-cao-hien-trang";
+import type { AnhNenIn, TuyChonIn } from "../loi/xuat/ban-in";
 import { rungCsvDonVi, rungDoiChieu, rungDungLop, rungGanSoBo, rungLietKeDonVi, rungTongHopRanh, rungPhanLoai, rungPhanTich, rungTim } from "../loi/rung/nen-rung";
 import type { CauHinhRung, KetQuaRung } from "../loi/rung/phan-tich";
 import type { DoiChieuHinhHoc, ThongTinBaoCaoRung } from "../loi/rung/bao-cao-rung";
@@ -59,6 +63,24 @@ export const HAM = {
   nhapTep,
   docLopMif,
   chieuPhang,
+  /** Hiện trạng một hay nhiều dự án; gói theo xã đọc thẳng từ IndexedDB trong luồng nền. */
+  async hienTrang(ranh: RanhVao[], heRanh: HeToaDo, he: HeToaDo, chon: ChonNguon[], ranhXa: RanhXa[]) {
+    const [{ tinhHienTrang }, k] = await Promise.all([import("./hien-trang-nen"), import("../giao-dien/kho-rung")]);
+    return tinhHienTrang(ranh, heRanh, he, chon, ranhXa, { cacGoi: k.docCacGoiRung, xa: k.docXaRung });
+  },
+  async hienTrangExcel(kq: KetQuaHienTrang, tt: ThongTinHT) {
+    return (await import("../loi/xuat/bao-cao-hien-trang")).xuatHienTrangExcel(kq, tt);
+  },
+  /** Trang in bản đồ: PDF đúng tỷ lệ. */
+  async banIn(lop: LopDuLieu[], tc: TuyChonIn, phong: { thuong: Uint8Array; dam: Uint8Array }, nen: AnhNenIn | null) {
+    const { xuatBanIn } = await import("../loi/xuat/ban-in");
+    return xuatBanIn(lop, tc, phong, nen);
+  },
+  /** Hình các lớp đã đưa về giấy, để vẽ xem trước / ảnh báo cáo. */
+  async chuanBiIn(lop: LopDuLieu[], tc: TuyChonIn) {
+    const { chuanBiIn } = await import("../loi/xuat/ban-in");
+    return chuanBiIn(lop, tc);
+  },
   /** Chuẩn bị (đưa các lớp về hệ phân tích chung) rồi phân tích chồng lấn — cả hai chạy nền.
    *  Phạm vi khoanh trên bản đồ gửi dạng kinh/vĩ độ, đổi sang hệ phân tích tại đây. */
   phanTichLop(dsLop: LopDuLieu[], heDuAn: HeToaDo | null, tuyChon: Omit<TuyChonPhanTich, "phamVi">, phamViLonLat: [number, number][] | null) {

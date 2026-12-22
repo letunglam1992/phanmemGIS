@@ -44,9 +44,9 @@ const tenGon = (ten: string) => ten.replace(/^(Xã|Phường)\s+/i, "");
 const KHOA_CHON = "bvtd-rung-xa-lop";
 const URL_RANH = "./du-lieu/ranh-75-xa-phuong-son-la.geojson";
 
-type Ranh = { ten: string; stt: number; vung: ToaDo[][][] };
+export type Ranh = { ten: string; stt: number; vung: ToaDo[][][] };
 let ranhNho: Promise<Ranh[]> | null = null;
-function taiRanh(): Promise<Ranh[]> {
+export function taiRanh(): Promise<Ranh[]> {
   ranhNho ??= fetch(new URL(URL_RANH, document.baseURI))
     .then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status}`);

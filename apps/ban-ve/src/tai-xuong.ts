@@ -14,6 +14,7 @@ const MO_TA: Record<string, string> = {
   kml: "Google Earth KML",
   kmz: "Google Earth KMZ",
   xlsx: "Bảng tính Excel",
+  docx: "Văn bản Word",
   pdf: "Tệp PDF",
   png: "Ảnh PNG",
   bvtd: "Dự án Bản vẽ – Tọa độ",

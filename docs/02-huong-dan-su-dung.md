@@ -67,6 +67,11 @@ Bấm dòng kết quả để tô sáng và phóng tới; lọc theo loại; xu�
 - **Xử lý lớp**: Cắt theo ranh, Giao hai lớp, Trừ, Gộp vùng (theo trường), Vùng đệm, Đường khép kín thành vùng. Kết quả là lớp mới có cột diện tích; vùng nhiều phần tách thành nhiều đối tượng (cột `phan`).
 - **Bắt điểm** (nút nam châm): khi vẽ, điểm gần đỉnh có sẵn lấy đúng tọa độ của đỉnh đó.
 
+## 6d. Hiện trạng dự án
+Nút **Hiện trạng dự án**: chọn lớp ranh (hoặc chỉ đối tượng đang chọn; đường khép kín được coi là vùng), đặt tên dự án, tích các bản đồ cần đối chiếu. Nguồn gồm các gói đã nạp ở "Bản đồ theo xã" (không cần bật từng xã; phần mềm tự đọc các xã mà ranh đi qua) và các lớp vùng khác của dự án, chọn trường để phân loại.
+Kết quả: diện tích theo xã, theo từng loại, phần không có dữ liệu, số lô. **Xuất Word** (bảng, bản đồ, nguồn dữ liệu), **Xuất Excel** (công thức, danh sách từng lô), **Đưa kết quả lên bản đồ** (lớp mới, cắt theo ranh).
+Báo cáo chỉ nêu số liệu và nguồn, không kết luận về sự phù hợp quy hoạch. Bố cục là bố cục chung, chưa theo mẫu của Sở. Bản đồ quy hoạch tỉnh nhóm theo ký hiệu chữ và màu của bản vẽ gốc; các vùng của bản đồ này chồng nhau nhiều nên cộng các dòng có thể lớn hơn diện tích ranh (báo cáo ghi rõ phần chồng).
+
 ## 6a. Bản đồ theo xã (nút "Bản đồ theo xã")
 Bật theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng, **hiện trạng rừng 2025**, **quy hoạch tỉnh**, ranh giới xã/phường — không cần xử lý MapInfo. Mỗi chủ đề là một gói `.gpmbrung` riêng; nạp được nhiều gói (chọn nhiều tệp một lần), nạp lại gói cùng chủ đề thì thay gói cũ. Lớp đã tích đều hiện.
 - Hiện trạng rừng 2025: hệ VN-2000 UTM múi 48 (KTT 105°, k 0,9996) theo tệp .prj; màu theo mã loại đất loại rừng (Maldlr) như lớp hiện trạng.
@@ -123,8 +128,9 @@ Tệp chỉ được đọc, không sửa; bảng thuộc tính đọc ở luồ
 - **Xuất CAD**: DGN (MicroStation V7), DXF (R12), DWG (ghi trực tiếp, định dạng AutoCAD 2000 — mọi bản AutoCAD từ 2000 trở lên mở được, chữ tiếng Việt ghi dạng \\U+XXXX; khi mở, bản vẽ hiện ngay vùng có dữ liệu). Chọn lớp, Level DGN, giữ hệ gốc hoặc chuyển sang hệ chọn, chiều cao chữ, cỡ ký hiệu, bỏ dấu tiếng Việt, một tệp hay mỗi lớp một tệp.
 - **Xuất KML/KMZ**: kiểu nét, màu, độ đục theo lớp; tùy chọn mở bằng Google Earth Pro.
 - **Xuất GIS**: Shapefile, GeoPackage, MapInfo TAB (giữ hệ tọa độ của lớp), GeoJSON (WGS-84). Tên trường Shapefile rút còn 10 ký tự, bảng đối chiếu ở `ten-truong.txt`.
+- **In bản đồ**: PDF khổ A4 đến A0, ngang hoặc dọc, đúng tỷ lệ đã chọn (in ở máy in phải chọn "Kích thước thực"/100%). Có khung, lưới tọa độ, thước tỷ lệ, mũi tên Bắc, chú giải, khung tên; ô khung tên để trống thì không in. Kéo trên hình xem trước để dời vị trí. "In ảnh nền" cần Internet. Hướng Bắc là Bắc của lưới tọa độ.
 - **Tọa độ**: Excel tọa độ các lớp đang hiện.
-- **Lưu dự án** (Ctrl+S) `.bvtd`, Lưu thành (Ctrl+Shift+S); hoàn tác Ctrl+Z, làm lại Ctrl+Y. Dấu "● chưa lưu" = có thay đổi chưa ghi ra tệp. Phần mềm giữ hai bản tự lưu gần nhất, mở lại sẽ hỏi khôi phục.
+- **Lưu dự án** (Ctrl+S) `.bvtd`, Lưu thành (Ctrl+Shift+S); hoàn tác Ctrl+Z, làm lại Ctrl+Y. Dấu "● chưa lưu" = có thay đổi chưa ghi ra tệp. Phần mềm giữ hai bản tự lưu gần nhất, mở lại sẽ hỏi khôi phục. Bấm X khi còn thay đổi chưa lưu, phần mềm hỏi: Lưu và đóng / Đóng, không lưu / Hủy.
 
 Bản cài: mọi lệnh xuất mở hộp thoại chọn nơi lưu — không ghi đè tệp gốc nếu không xác nhận.
 

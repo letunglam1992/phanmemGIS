@@ -166,3 +166,24 @@ export function tachVung(p: Hinh): { ngoai: ToaDo[]; lo: ToaDo[][] } | null {
   const td = (r: Hinh) => r.getCoordinates().slice(0, -1).map((c) => [c.x, c.y] as ToaDo);
   return { ngoai: td(q.getExteriorRing()), lo: Array.from({ length: q.getNumInteriorRing() }, (_, i) => td(q.getInteriorRingN(i))) };
 }
+
+/** Điểm nằm trong vùng để đặt nhãn; `khung` [x0, y0, x1, y1]: vùng lòi ra ngoài thì lấy điểm trong phần còn thấy. */
+export function diemTrongVung(ngoai: ToaDo[], lo: ToaDo[][], khung?: [number, number, number, number]): ToaDo | null {
+  const d: DoiTuong = { id: "", loai: "vung", toaDo: ngoai, lo, thuocTinh: {} };
+  try {
+    let g = dungHinh(d);
+    if (!g) return null;
+    const loi = khung && ngoai.some(([x, y]) => x < khung[0] || y < khung[1] || x > khung[2] || y > khung[3]);
+    if (loi) {
+      const v = vungHopLe(d).g;
+      if (!v) return null;
+      const [a, b, c, e] = khung!;
+      g = chiLay(giaoHinh(v, dungHinh({ ...d, toaDo: [[a, b], [c, b], [c, e], [a, e]], lo: [] })!), "Polygon");
+      if (g.isEmpty()) return null;
+    }
+    const p = (InteriorPointArea.getInteriorPoint as unknown as (g: Hinh) => { x: number; y: number } | null)(g);
+    return p ? [p.x, p.y] : null;
+  } catch {
+    return null;
+  }
+}

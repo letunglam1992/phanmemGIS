@@ -1,6 +1,6 @@
 # Kiểm thử
 
-## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 154 kiểm thử (+5 tệp mẫu AutoCAD khi đặt `BVTD_DWG_MAU`)
+## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 165 kiểm thử (+5 tệp mẫu AutoCAD khi đặt `BVTD_DWG_MAU`)
 | Tệp | Nội dung |
 |---|---|
 | he-toa-do.test.ts | VN-2000 ↔ WGS-84 (7 tham số QĐ 05/2007), UTM, khứ hồi, chuỗi PROJ |
@@ -17,10 +17,14 @@
 | goi-rung-xa.test.ts | Gói rừng theo xã: mã hóa/giải mã khứ hồi (đa vùng, có lỗ, tọa độ âm), từ chối điểm lệch lưới 1 cm, loại trường cá nhân, kiểm tra gói, dựng lớp |
 | nang-cap-gis.test.ts | Vùng tự cắt, xử lý lớp, kiểm tra lỗi, bảng dữ liệu, xuất GIS rồi đọc lại, WKT, tệp cắt cụt, POINT DXF, bắt điểm |
 | bao-cao.test.ts, du-an.test.ts | Excel/PDF, tệp dự án, hoàn tác |
+| ban-in.test.ts | Trang in: đúng tỷ lệ trên giấy (200 m ở 1:2.000 = 100 mm), lỗ, khổ giấy, lưới, chuyển hệ, chú giải tràn trang |
+| hien-trang.test.ts | Hiện trạng dự án: chia loại, xã, phần thiếu, phần chồng, ranh tự cắt; gói khác hệ, vùng lặp ở nhiều xã; Excel, Word |
 | rung.test.ts | Module rừng trên bộ mẫu tự tạo (34 lô): đọc .DAT native, nhận diện trường, phân loại A/B, lỗi mã/diện tích, WOR, GPKG nhiều lớp, GEOS; tách gói theo xã (liệt kê, bảng ghép, .gpkg hình + `thuoc_tinh`, đọc lại theo nhóm), bộ lọc `-spat` còn dính và `datLaiBoLoc`; tách theo ranh GeoJSON tự tạo (2 đơn vị, ranh cắt qua cột lô: 30 %/70 %, hình nơ giữ đủ 2 thùy, lô ngoài ranh, gói theo nhóm FID, cột `ty_le_ngoai_dv`) |
 
 ## Đối chiếu bằng công cụ độc lập (đã làm khi xây dựng)
 - Đợt kiểm toán 22/12/2026: xem [05-bao-cao-kiem-toan.md](05-bao-cao-kiem-toan.md).
+- Hiện trạng dự án: một ranh thử 2.366 ha qua 2 xã, đủ 5 lớp của 3 gói thật; diện tích, số lô từng loại, phần phủ và phần thiếu trùng shapely + pyproj đến 0,01 m².
+- Trang in: PDF A4, A3, A0 từ dữ liệu một phường (854 lô) xem lại bằng mắt; ảnh nền thử bằng ô giả, chưa thử với máy chủ Esri thật.
 - DGN xuất ra đọc bằng GDAL/OGR (driver DGN, qua pyogrio): đủ 31 đối tượng, diện tích vùng đúng.
 - KMZ xuất ra đọc lại đúng lớp, tọa độ.
 - Giao diện (Playwright, Chromium): mở DGN, DXF, MIF/MID, KMZ mẫu → khai báo hệ → kiểm tra chồng lấn (18 kết quả) → xuất Excel, PDF, DGN, KMZ, `.bvtd` (kiểm tra chữ ký tệp) → địa cầu 3D; không lỗi trang.

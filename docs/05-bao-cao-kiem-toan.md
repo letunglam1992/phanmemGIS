@@ -46,10 +46,9 @@ Cách làm: dùng phần mềm trên trình duyệt (Chromium/Playwright), đố
 - DWG 2004 trở lên bị cắt cụt không nhận ra trước; việc đọc có thể lâu, bấm Hủy.
 - Shapefile giới hạn tên trường 10 ký tự; bảng đổi tên ở `ten-truong.txt`.
 - Tệp dự án là một chuỗi JSON: dự án trên khoảng 512 MB không lưu được.
-- Đóng cửa sổ bản cài chưa hỏi lưu; khôi phục từ bản tự lưu, có thể mất vài giây cuối.
 - DXF/DWG: HATCH, DIMENSION, SPLINE chưa đọc (có liệt kê khi mở).
 
 ## 6. Tự đánh giá
-Đủ dùng cho việc nghiệp vụ: đối chiếu ranh dự án với rừng, quy hoạch, thửa đất; kiểm tra và làm sạch bản vẽ; tính, thống kê diện tích; trao đổi dữ liệu CAD–GIS. **Chưa thay thế được QGIS/ArcGIS** ở: biên tập topology dùng chung ranh, trang in bản đồ có khung – lưới – chú giải, phân tích raster/địa hình, cơ sở dữ liệu nhiều người dùng, bình sai trắc địa. Diện tích dùng cho hồ sơ pháp lý vẫn phải đối chiếu với tài liệu đo đạc đã được thẩm định.
+Đủ dùng cho việc nghiệp vụ: đối chiếu ranh dự án với rừng, quy hoạch, thửa đất; kiểm tra và làm sạch bản vẽ; tính, thống kê diện tích; trao đổi dữ liệu CAD–GIS. **Chưa thay thế được QGIS/ArcGIS** ở: biên tập topology dùng chung ranh, phân tích raster/địa hình, cơ sở dữ liệu nhiều người dùng, bình sai trắc địa. Diện tích dùng cho hồ sơ pháp lý vẫn phải đối chiếu với tài liệu đo đạc đã được thẩm định.
 
-Việc nên làm tiếp: (1) hỏi lưu khi đóng cửa sổ bản cài; (2) trang in bản đồ có khung, tỷ lệ, chú giải; (3) đối tượng nhiều phần; (4) sửa đỉnh trực tiếp trên bản đồ, giữ ranh chung.
+Đã làm sau đợt kiểm toán: hỏi lưu khi đóng cửa sổ, trang in bản đồ, báo cáo hiện trạng dự án. Việc nên làm tiếp: (1) đối tượng nhiều phần; (2) sửa đỉnh trực tiếp trên bản đồ, giữ ranh chung.

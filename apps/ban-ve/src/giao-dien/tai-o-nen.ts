@@ -9,7 +9,7 @@ import { laOTrongEsri, oCha, urlKhongOTrong, urlO } from "../loi/nen/o-du-phong"
 
 const CANH = 256;
 
-async function docO(url: string, kiemOTrong: boolean): Promise<ImageBitmap | null> {
+export async function docO(url: string, kiemOTrong: boolean): Promise<ImageBitmap | null> {
   const r = await fetch(url, { mode: "cors" }).catch(() => null);
   if (!r || !r.ok) return null;
   const bm = await createImageBitmap(await r.blob()).catch(() => null);

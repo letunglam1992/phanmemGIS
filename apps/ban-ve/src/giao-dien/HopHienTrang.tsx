@@ -1,0 +1,205 @@
+/** Hộp "Hiện trạng dự án": chọn ranh, chọn bản đồ đối chiếu → bảng diện tích theo loại, theo xã; xuất Word, Excel; đưa kết quả lên bản đồ. */
+import { useEffect, useMemo, useState } from "react";
+import { goiNen, huyViecNen } from "../nen/may-nen";
+import type { ChonNguon, RanhVao } from "../nen/hien-trang-nen";
+import type { KetQuaHienTrang, KetQuaNguon } from "../loi/phan-tich/hien-trang";
+import { chuDeCua, lopCuaGoi, type ChiMucGoiRung } from "../loi/rung/goi-du-lieu";
+import { luuY, xuatHienTrangWord, type ThongTinHT } from "../loi/xuat/bao-cao-hien-trang";
+import { chuoiProj, laHeDiaLy, tenHe, type HeToaDo } from "../loi/he-toa-do";
+import { khungBao, taoLop, type DoiTuong, type DuAn, type LopDuLieu, type ToaDo } from "../loi/kieu";
+import { duongThanhVung } from "../loi/phan-tich/xu-ly";
+import { boCuc, tyLeVua, soTron, veCanvas, type TuyChonIn } from "../loi/xuat/ban-in";
+import { thongDiepLoi } from "../loi/thong-diep-loi";
+import { taiXuong } from "../tai-xuong";
+import { canvasSangTep } from "./anh-nen-in";
+import type { DoiTuongChon } from "./BanDo2D";
+import { taiRanh } from "./BangRungXa";
+import { docCacGoiRung } from "./kho-rung";
+import { Hop } from "./Hop";
+
+export const f = (v: number, d: number) => v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
+const tenTep = (s: string) => s.replace(/[\\/:*?"<>|]+/g, "_").slice(0, 80);
+
+/** Lớp mảnh kết quả, tô theo loại. */
+export function lopManh(n: KetQuaNguon, ten: string, he: HeToaDo, thuTu: number): LopDuLieu {
+  const l = taoLop(ten, "ket-qua", he, n.manh, thuTu);
+  l.kieu = { ...l.kieu, netDay: 1, doDucNen: 0.55, hienNhan: false, mau: "#9e9e9e", mauTheo: { truong: "loai", bang: Object.fromEntries(n.nhom.map((x) => [x.nhan, x.mau])) } };
+  return l;
+}
+
+/** Bản đồ một nguồn trong ranh (PNG): cùng cách vẽ với trang in, thêm thước tỷ lệ và mũi tên Bắc. */
+async function anhNguon(n: KetQuaNguon, ranh: DoiTuong[], he: HeToaDo): Promise<{ ma: string; png: Uint8Array; tyLeCao: number }> {
+  const pv = khungBao(ranh.flatMap((d) => d.toaDo))!, ngang = pv[2] - pv[0] >= pv[3] - pv[1];
+  const vien = taoLop("Ranh khu vực", "ket-qua", he, ranh.map((d) => ({ ...d, nhan: undefined })));
+  vien.kieu = { ...vien.kieu, mau: "#d50000", doDucNen: 0, netDay: 4, hienNhan: false };
+  const tc: TuyChonIn = { kho: "A4", ngang, tyLe: tyLeVua(pv, "A4", ngang), tam: [(pv[0] + pv[2]) / 2, (pv[1] + pv[3]) / 2] as ToaDo, he, tieuDe: "", luoi: 0, nhan: false, chuGiai: false, khungTen: { donVi: "", duAn: "", nguoiLap: "", nguoiKiem: "", ngay: "", ghiChu: "" } };
+  const cb = await goiNen("chuanBiIn", [[lopManh(n, n.ten, he, 0), vien], tc]);
+  const b = boCuc(tc).khung, px = 1600, c = document.createElement("canvas");
+  c.width = px;
+  c.height = Math.round((px * b.h) / b.w);
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#fff";
+  g.fillRect(0, 0, c.width, c.height);
+  veCanvas(g, cb, tc, px);
+  const mPx = (b.w * tc.tyLe) / 1000 / px, d = soTron(mPx * px * 0.12), w = d / mPx, y = c.height - 40;
+  g.fillStyle = "rgba(255,255,255,.85)";
+  g.fillRect(18, y - 46, w + 190, 72);
+  g.strokeStyle = g.fillStyle = "#000";
+  g.lineWidth = 3;
+  g.strokeRect(30, y - 12, w, 12);
+  g.fillRect(30, y - 12, w / 2, 12);
+  g.font = "26px 'Times New Roman', 'Liberation Serif', serif";
+  g.textAlign = "left";
+  g.textBaseline = "alphabetic";
+  g.fillText(d >= 1000 ? `${f(d / 1000, d % 1000 ? 1 : 0)} km` : `${f(d, 0)} m`, 30 + w + 14, y);
+  g.beginPath();
+  g.moveTo(c.width - 40, 60);
+  g.lineTo(c.width - 26, 116);
+  g.lineTo(c.width - 40, 104);
+  g.lineTo(c.width - 54, 116);
+  g.closePath();
+  g.fill();
+  g.textAlign = "center";
+  g.fillText("B", c.width - 40, 48);
+  g.strokeRect(1, 1, c.width - 2, c.height - 2);
+  return { ma: n.ma, png: await canvasSangTep(c, "image/png"), tyLeCao: c.height / c.width };
+}
+
+export function HopHienTrang({ duAn, lopChon, chon, bao, onThemLop, onDong }: {
+  duAn: DuAn; lopChon: string | null; chon: DoiTuongChon | null;
+  bao(muc: "thong-tin" | "canh-bao" | "loi", s: string): void; onThemLop(ds: LopDuLieu[], moTa: string): void; onDong(): void;
+}) {
+  const dsRanh = useMemo(() => duAn.lop.filter((l) => !l.anh && l.he && l.doiTuong.some((d) => d.loai === "vung" || d.loai === "duong") && (!l.tenTep?.startsWith("rung-xa:") || l.tenTep.endsWith(":ranh"))), [duAn.lop]);
+  const [ranhId, datRanhId] = useState(() => dsRanh.find((l) => l.id === lopChon)?.id ?? dsRanh[0]?.id ?? "");
+  const [chiChon, datChiChon] = useState(!!chon && dsRanh.some((l) => l.id === chon.lopId));
+  const [ten, datTen] = useState(duAn.ten === "Dự án mới" ? "" : duAn.ten);
+  const [goi, datGoi] = useState<ChiMucGoiRung[] | null>(null);
+  const [tat, datTat] = useState<Record<string, boolean>>({});
+  const [truong, datTruong] = useState<Record<string, string>>({});
+  const [dang, datDang] = useState<string | null>(null);
+  const [loi, datLoi] = useState<string | null>(null);
+  const [kq, datKq] = useState<{ kq: KetQuaHienTrang; tt: ThongTinHT; ranh: DoiTuong[] } | null>(null);
+  useEffect(() => void docCacGoiRung().then(datGoi).catch(() => datGoi([])), []);
+  const ranh = dsRanh.find((l) => l.id === ranhId);
+  const dungChon = chiChon && chon?.lopId === ranhId;
+  const he = duAn.heLamViec && !laHeDiaLy(duAn.heLamViec) ? duAn.heLamViec : ranh?.he && !laHeDiaLy(ranh.he) ? ranh.he : null;
+  const lopKhac = duAn.lop.filter((l) => l.id !== ranhId && l.he && !l.anh && !l.tenTep?.startsWith("rung-xa:") && l.doiTuong.some((d) => d.loai === "vung"));
+  const nguonGoi = (goi ?? []).flatMap((g) => lopCuaGoi(g).map((l) => ({ khoa: `${chuDeCua(g)}:${l.ma}`, g, l })));
+  const bat = (k: string, macDinh: boolean) => !(tat[k] ?? !macDinh);
+
+  const chay = async () => {
+    if (!ranh || !he) return;
+    let ds = dungChon ? ranh.doiTuong.filter((d) => d.id === chon!.dtId) : ranh.doiTuong;
+    ds = duongThanhVung(ds, laHeDiaLy(ranh.he!) ? 1e-7 : 0.01).doiTuong.filter((d) => d.loai === "vung");
+    if (!ds.length) return datLoi("Ranh đã chọn không có vùng khép kín nào. Vẽ hoặc đổi đường khép kín thành vùng trước.");
+    const nguon: ChonNguon[] = [
+      ...nguonGoi.filter((n) => bat(n.khoa, !n.l.macDinhTat)).map((n): ChonNguon => ({ loai: "goi", chuDe: chuDeCua(n.g), ma: n.l.ma })),
+      ...lopKhac.filter((l) => bat(`lop:${l.id}`, false)).map((lop): ChonNguon => ({ loai: "lop", lop, truong: truong[lop.id] ?? lop.kieu.mauTheo?.truong ?? "" })),
+    ];
+    if (!nguon.length) return datLoi("Chọn ít nhất một bản đồ để đối chiếu.");
+    datLoi(null);
+    datDang("Đang đọc dữ liệu các xã liên quan và tính diện tích…");
+    try {
+      const xa = (await taiRanh()).map((x) => ({ ten: x.ten, vung: x.vung }));
+      const vao: RanhVao[] = [{ ten: ten.trim() || ranh.ten, doiTuong: ds }];
+      const [r] = await goiNen("hienTrang", [vao, ranh.he!, he, nguon, xa]);
+      const { doiHeDoiTuong } = await import("../loi/phan-tich/chuan-bi");
+      datKq({ kq: r!, ranh: chuoiProj(ranh.he!) === chuoiProj(he) ? ds : doiHeDoiTuong(ds, ranh.he!, he), tt: { he, luc: new Date(), nguonRanh: `lớp "${ranh.ten}"${ranh.tenTep ? ` (tệp ${ranh.tenTep})` : ""}${dungChon ? ", đối tượng đang chọn" : ""}` } });
+    } catch (e) {
+      datLoi(thongDiepLoi(e));
+    } finally {
+      datDang(null);
+    }
+  };
+  const xuat = async (loai: "docx" | "xlsx") => {
+    if (!kq) return;
+    datLoi(null);
+    datDang(loai === "docx" ? "Đang vẽ bản đồ và ghi tệp Word…" : "Đang ghi tệp Excel…");
+    try {
+      let u8: Uint8Array;
+      if (loai === "xlsx") u8 = await goiNen("hienTrangExcel", [kq.kq, kq.tt]);
+      else {
+        const anh = [];
+        for (const n of kq.kq.nguon) if (n.manh.length) anh.push(await anhNguon(n, kq.ranh, kq.tt.he));
+        u8 = xuatHienTrangWord(kq.kq, kq.tt, anh);
+      }
+      const noi = await taiXuong(u8, `Hien-trang_${tenTep(kq.kq.ten)}.${loai}`, loai === "docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      if (noi) bao("thong-tin", `Đã xuất báo cáo hiện trạng: ${noi}`);
+    } catch (e) {
+      datLoi(thongDiepLoi(e));
+    } finally {
+      datDang(null);
+    }
+  };
+  const themLop = () => {
+    if (!kq) return;
+    const ds = kq.kq.nguon.filter((n) => n.manh.length).map((n, i) => {
+      const l = lopManh(n, `${n.ten} trong ranh ${kq.kq.ten}`, kq.tt.he, duAn.lop.length + i);
+      l.canhBao = [`Phần nằm trong ranh "${kq.kq.ten}", cắt từ ${n.moTa}`];
+      return l;
+    });
+    if (!ds.length) return datLoi("Không có mảnh nào để đưa lên bản đồ.");
+    onThemLop(ds, `Hiện trạng ${kq.kq.ten}: ${ds.length} lớp`);
+    onDong();
+  };
+
+  if (!dsRanh.length || !he)
+    return (
+      <Hop tieuDe="Hiện trạng dự án" onDong={onDong} rong={560} chan={<button onClick={onDong}>Đóng</button>}>
+        <p>{dsRanh.length ? <>Tính diện tích cần hệ phẳng (mét): chọn <b>Hệ làm việc của dự án</b> là VN-2000 hoặc UTM rồi mở lại.</> : "Chưa có lớp ranh nào (vùng, hoặc đường khép kín) đã khai báo hệ tọa độ. Mở tệp ranh dự án, nhập tọa độ hoặc vẽ ranh trước."}</p>
+      </Hop>
+    );
+  if (kq)
+    return (
+      <Hop tieuDe={`Hiện trạng: ${kq.kq.ten}`} rong={940} onDong={() => (dang && huyViecNen(), onDong())}
+        chan={<>{loi && <span className="loi">{loi}</span>}{dang && <span className="tt"><span className="quay" aria-hidden /> {dang}</span>}<button onClick={() => datKq(null)} disabled={!!dang}>Chọn lại</button><button onClick={themLop} disabled={!!dang} data-nut="ht-them-lop">Đưa kết quả lên bản đồ</button><button onClick={() => void xuat("xlsx")} disabled={!!dang} data-nut="ht-excel">Xuất Excel</button><button className="chinh" onClick={() => void xuat("docx")} disabled={!!dang} data-nut="ht-word">Xuất Word</button></>}>
+        <div data-ket-qua-ht>
+          <p>Diện tích theo ranh: <b data-dt-ranh={kq.kq.dienTich}>{f(kq.kq.dienTich, 1)} m²</b> ({f(kq.kq.dienTich / 1e4, 4)} ha), {kq.kq.soVung} vùng. {kq.kq.xa.length ? `Thuộc: ${kq.kq.xa.map((x) => `${x.ten} ${f(x.dienTich / 1e4, 4)} ha`).join("; ")}.` : "Không giao xã, phường nào trong ranh 75 xã."}</p>
+          {kq.kq.nguon.map((n) => (
+            <section key={n.ma} data-nguon-ht={n.ma}>
+              <h3>{n.ten}</h3>
+              {!n.nhom.length ? <p className="tt">Bản đồ này không có dữ liệu trong ranh.</p> : (
+                <table className="bang bang-ht">
+                  <thead><tr><th>Loại</th><th>Số lô</th><th>Diện tích (m²)</th><th>Diện tích (ha)</th><th>Tỷ lệ</th></tr></thead>
+                  <tbody>
+                    {n.nhom.map((x) => <tr key={x.khoa}><td><span className="o-mau" style={x.mau === "none" ? { background: "transparent", border: "1px solid #999" } : { background: x.mau }} /> {x.nhan}</td><td>{f(x.soLo, 0)}</td><td>{f(x.dienTich, 1)}</td><td>{f(x.dienTich / 1e4, 4)}</td><td>{f((x.dienTich / kq.kq.dienTich) * 100, 2)}%</td></tr>)}
+                    {n.khong > 0.05 && <tr><td>Không có dữ liệu trên bản đồ này</td><td /><td>{f(n.khong, 1)}</td><td>{f(n.khong / 1e4, 4)}</td><td>{f((n.khong / kq.kq.dienTich) * 100, 2)}%</td></tr>}
+                  </tbody>
+                </table>
+              )}
+              {n.chong > 0.01 && <p className="tt">Các lô của bản đồ này chồng nhau {f(n.chong, 1)} m² trong ranh, nên cộng các dòng lớn hơn diện tích ranh.</p>}
+            </section>
+          ))}
+          <h3>Lưu ý</h3>
+          {luuY(kq.kq, kq.tt).map((s) => <p key={s} className="tt">{s}</p>)}
+        </div>
+      </Hop>
+    );
+  return (
+    <Hop tieuDe="Hiện trạng dự án" rong={760} onDong={() => (dang && huyViecNen(), onDong())}
+      chan={<>{loi && <span className="loi">{loi}</span>}{dang && <span className="tt"><span className="quay" aria-hidden /> {dang}</span>}<button onClick={() => (dang ? huyViecNen() : onDong())}>{dang ? "Dừng" : "Đóng"}</button><button className="chinh" onClick={() => void chay()} disabled={!!dang || goi === null} data-nut="ht-chay">Đối chiếu</button></>}>
+      <div className="luoi-2">
+        <label>Lớp ranh dự án<select value={ranhId} onChange={(e) => datRanhId(e.target.value)} data-truong="ht-ranh">{dsRanh.map((l) => <option key={l.id} value={l.id}>{l.ten} ({l.doiTuong.length})</option>)}</select></label>
+        <label>Tên dự án ghi trong báo cáo<input value={ten} onChange={(e) => datTen(e.target.value)} placeholder={ranh?.ten} data-truong="ht-ten" /></label>
+      </div>
+      {chon?.lopId === ranhId && <label className="chk"><input type="checkbox" checked={chiChon} onChange={(e) => datChiChon(e.target.checked)} data-truong="ht-chi-chon" /> Chỉ lấy đối tượng đang chọn trên bản đồ</label>}
+      {!dungChon && (ranh?.doiTuong.length ?? 0) > 1 && <p className="tt">Lớp ranh có {ranh!.doiTuong.length} đối tượng: tất cả được gộp thành một khu vực.</p>}
+      <fieldset>
+        <legend>Bản đồ để đối chiếu</legend>
+        {goi === null && <span className="tt">Đang đọc các gói trong máy…</span>}
+        {goi?.length === 0 && <p className="tt">Chưa nạp gói bản đồ theo xã nào trong máy. Mở "Bản đồ theo xã" để nạp gói 3 loại rừng, hiện trạng rừng, quy hoạch tỉnh.</p>}
+        {nguonGoi.map((n) => <label key={n.khoa} className="chk"><input type="checkbox" checked={bat(n.khoa, !n.l.macDinhTat)} onChange={(e) => datTat({ ...tat, [n.khoa]: !e.target.checked })} data-nguon={n.khoa} /> {n.l.ten} <small className="tt">— gói lập {n.g.ngayTao.slice(0, 10).split("-").reverse().join("/")}</small></label>)}
+        {lopKhac.map((l) => {
+          const cot = [...new Set(l.doiTuong.slice(0, 2000).flatMap((d) => Object.keys(d.thuocTinh)))];
+          return (
+            <div key={l.id} className="hang-nut">
+              <label className="chk"><input type="checkbox" checked={bat(`lop:${l.id}`, false)} onChange={(e) => datTat({ ...tat, [`lop:${l.id}`]: !e.target.checked })} data-nguon={`lop:${l.ten}`} /> Lớp {l.ten}</label>
+              {bat(`lop:${l.id}`, false) && <label className="ngang">phân loại theo <select value={truong[l.id] ?? l.kieu.mauTheo?.truong ?? ""} onChange={(e) => datTruong({ ...truong, [l.id]: e.target.value })} data-truong="ht-truong"><option value="">(không phân loại)</option>{cot.map((c) => <option key={c}>{c}</option>)}</select></label>}
+            </div>
+          );
+        })}
+      </fieldset>
+      <p className="tt">Tính trên {tenHe(he)}. Kết quả chỉ nêu số liệu đo trên bản đồ và nguồn dữ liệu, không kết luận pháp lý.</p>
+    </Hop>
+  );
+}
