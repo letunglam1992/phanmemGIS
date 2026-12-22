@@ -4,7 +4,7 @@
  * Thành phần của phần tử phức đã được bộ đọc gộp vào phần tử đầu → bỏ qua thành phần để không đếm hai lần.
  * Tọa độ lấy nguyên giá trị đơn vị chính (master unit) của bản vẽ; hệ tọa độ do người dùng khai báo sau khi nhập.
  */
-import { docDgn, giaiMaTcvn3, type KetQuaDocDgn, type PhanTu } from "@gpmb/gis";
+import { docDgn, giaiMaTcvn3, laDxf, type KetQuaDocDgn, type PhanTu } from "@gpmb/gis";
 import { khungBao, taoId, type DoiTuong, type ToaDo } from "../kieu";
 
 export interface KetQuaNhapCad {
@@ -75,7 +75,13 @@ export function phanTuSangDoiTuong(ban: KetQuaDocDgn, tenTep: string): KetQuaNha
 }
 
 export function nhapCad(u8: Uint8Array, tenTep: string): KetQuaNhapCad {
-  return phanTuSangDoiTuong(docDgn(u8), tenTep);
+  const ban = docDgn(u8);
+  // DXF chữ luôn kết thúc bằng "EOF": thiếu → tệp bị cắt cụt (chép/tải dở). Phần tử cuối có thể mang tọa độ đứt → bỏ và báo rõ.
+  if (laDxf(u8) && !/\bEOF\s*$/.test(new TextDecoder("latin1").decode(u8.subarray(Math.max(0, u8.length - 64))))) {
+    ban.phanTu.splice(-1, 1);
+    ban.canhBao.unshift(`TỆP DXF BỊ CẮT CỤT (không có dấu kết thúc EOF): chỉ đọc được ${ban.phanTu.length} phần tử đầu, phần còn lại đã mất — sao chép/tải lại tệp gốc trước khi dùng số liệu.`);
+  }
+  return phanTuSangDoiTuong(ban, tenTep);
 }
 
 /** Tách đối tượng theo lớp (Level DGN / Layer DXF) — để mỗi lớp bản vẽ thành một lớp dữ liệu riêng khi người dùng chọn. */
@@ -117,8 +123,10 @@ export function ganNhanTuChu(ds: DoiTuong[]): number {
   for (const v of vung) {
     const b = khungBao(v.toaDo)!;
     const thay: DoiTuong[] = [];
-    for (let i = Math.floor(b[0] / oLuoi); i <= Math.floor(b[2] / oLuoi); i++)
-      for (let j = Math.floor(b[1] / oLuoi); j <= Math.floor(b[3] / oLuoi); j++)
+    // Chỉ duyệt phần khung vùng có chữ: một vùng rất lớn hoặc tọa độ hỏng từng làm vòng lặp này chạy hàng tỷ ô (treo).
+    const [a0, b0, a1, b1] = [Math.max(b[0], kb[0]), Math.max(b[1], kb[1]), Math.min(b[2], kb[2]), Math.min(b[3], kb[3])];
+    for (let i = Math.floor(a0 / oLuoi); i <= Math.floor(a1 / oLuoi); i++)
+      for (let j = Math.floor(b0 / oLuoi); j <= Math.floor(b1 / oLuoi); j++)
         for (const c of luoi.get(`${i},${j}`) ?? []) if (c.thuocTinh.lop === v.thuocTinh.lop && trongVanh(c.toaDo[0]!, v.toaDo) && !(v.lo ?? []).some((l) => trongVanh(c.toaDo[0]!, l))) thay.push(c);
     if (thay.length === 1) {
       v.nhan = thay[0]!.nhan!.trim();

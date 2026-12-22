@@ -4,6 +4,7 @@
  * Cách làm: GDAL chuyển nguồn sang MIF/MID trong bộ nhớ (ogr2ogr, không đổi hệ, không làm tròn), rồi bộ đọc MIF của
  * phần mềm đọc hình học + thuộc tính; hệ tọa độ đọc từ mệnh đề CoordSys GDAL ghi ra (lấy từ .MAP hoặc .PRJ).
  */
+import { docWkt, type KetQuaWkt } from "../wkt";
 import { docMif, giaiMa, goiYMaHoa, type KetQuaMif, type MaHoaMapInfo } from "./mapinfo";
 
 /** Phần API gdal3.js được dùng (cùng giao diện trên trình duyệt và Node). */
@@ -12,17 +13,37 @@ export interface GdalJs {
   ogr2ogr(ds: unknown, args: string[], ten?: string): Promise<{ local: string; all: { local: string }[] }>;
   getFileBytes(p: string | { local: string }): Promise<Uint8Array>;
   close(ds: unknown): Promise<void> | void;
+  ogrinfo?(ds: unknown, args: string[]): Promise<unknown>;
 }
 
 export interface LopGdal {
   tenLop: string;
   mif: Uint8Array;
   mid: Uint8Array | null;
+  /** Hệ đọc từ WKT gốc khi MIF của GDAL không giữ được datum (xem loi/wkt.ts); có thì thay cho CoordSys trong MIF. */
+  heGoc?: KetQuaWkt;
 }
 
 export const DUOI_GDAL = ["tab", "map", "dat", "id", "ind", "shp", "shx", "dbf", "prj", "cpg", "qix", "gpkg", "geojson", "json"];
 /** Tệp "chính" của một bộ dữ liệu GDAL (các tệp còn lại đi kèm). */
 export const DUOI_CHINH_GDAL = ["tab", "shp", "gpkg", "geojson"];
+
+/** Thay tên cột tạm F_n trong phần đầu MIF bằng tên gốc (UTF-8, trong ngoặc kép). */
+function traTenCot(mif: Uint8Array, cot: string[]): Uint8Array {
+  const vb = new TextDecoder("latin1").decode(mif.subarray(0, Math.min(mif.length, 2000 + cot.length * 200)));
+  const het = vb.search(/^\s*data\s*$/im);
+  if (het < 0) return mif;
+  const dau = new TextEncoder().encode(vb.slice(0, het).replace(/^(\s*)F_(\d+)(\s+)/gm, (_, a: string, n: string, b: string) => `${a}"${(cot[Number(n) - 1] ?? `F_${n}`).replace(/"/g, "'")}"${b}`));
+  const kq = new Uint8Array(dau.length + mif.length - het);
+  kq.set(dau);
+  kq.set(mif.subarray(het), dau.length);
+  return kq;
+}
+
+const heGoc = (w: string): Pick<LopGdal, "heGoc"> => {
+  const h = w ? docWkt(w) : null;
+  return h ? { heGoc: h } : {};
+};
 
 export async function chuyenSangMif(gdal: GdalJs, nguon: unknown[]): Promise<LopGdal[]> {
   const r = await gdal.open(nguon);
@@ -30,19 +51,39 @@ export async function chuyenSangMif(gdal: GdalJs, nguon: unknown[]): Promise<Lop
   if (!r.datasets.length) throw new Error(`GDAL không mở được bộ tệp${loi.length ? `: ${loi.join("; ")}` : ""} — kiểm tra đã chọn đủ các tệp đi kèm (.TAB cần .MAP, .DAT, .ID; .SHP cần .SHX, .DBF).`);
   const kq: LopGdal[] = [];
   for (const ds of r.datasets) {
-    const out = await gdal.ogr2ogr(ds, ["-f", "MapInfo File", "-dsco", "FORMAT=MIF"]);
-    const ds2 = out.all?.length ? out.all : [out];
-    const theoTen = new Map<string, { mif?: string; mid?: string }>();
-    for (const f of ds2) {
-      const m = /([^/]+)\.(mif|mid)$/i.exec(f.local);
-      if (!m) continue;
-      const o = theoTen.get(m[1]!) ?? {};
-      o[m[2]!.toLowerCase() as "mif" | "mid"] = f.local;
-      theoTen.set(m[1]!, o);
+    const wkt = new Map<string, string>();
+    const truong = new Map<string, string[]>();
+    try {
+      const inf = (await gdal.ogrinfo?.(ds, ["-json", "-so", "-al"])) as { layers?: { name: string; geometryFields?: { coordinateSystem?: { wkt?: string } }[]; fields?: { name: string }[] }[] } | undefined;
+      for (const l of inf?.layers ?? []) {
+        wkt.set(l.name, l.geometryFields?.[0]?.coordinateSystem?.wkt ?? "");
+        truong.set(l.name, (l.fields ?? []).map((f) => f.name));
+      }
+    } catch {
+      /* không đọc được WKT: dùng CoordSys của MIF như trước */
     }
-    for (const [tenLop, f] of theoTen) {
-      if (!f.mif) continue;
-      kq.push({ tenLop, mif: await gdal.getFileBytes(f.mif), mid: f.mid ? await gdal.getFileBytes(f.mid) : null });
+    // MIF không nhận tên trường có dấu, dấu cách hoặc dài quá 31 ký tự (GDAL báo lỗi, không đọc được tệp): xuất bằng tên tạm F_1… rồi
+    // ghi lại tên gốc vào đầu MIF. Chỉ dùng khi cần — tệp có tên trường thường đi đường cũ.
+    const canDoi = [...truong.values()].some((c) => c.some((t) => !/^[A-Za-z_][A-Za-z0-9_]{0,30}$/.test(t)));
+    const lan: { args: string[]; ten?: string; lop?: string }[] = canDoi
+      ? [...truong].map(([lop, cot], i) => ({ lop, ten: `doi-ten-${i}`, args: ["-dialect", "OGRSQL", "-sql", `SELECT ${cot.length ? cot.map((c, k) => `"${c.replace(/"/g, '\\"')}" AS F_${k + 1}`).join(", ") : "*"} FROM "${lop.replace(/"/g, '\\"')}"`, "-nln", `lop_${i}`] }))
+      : [{ args: [] }];
+    for (const l of lan) {
+      const out = await gdal.ogr2ogr(ds, ["-f", "MapInfo File", "-dsco", "FORMAT=MIF", ...l.args], l.ten);
+      const theoTen = new Map<string, { mif?: string; mid?: string }>();
+      for (const f of out.all?.length ? out.all : [out]) {
+        const m = /([^/]+)\.(mif|mid)$/i.exec(f.local);
+        if (!m) continue;
+        const o = theoTen.get(m[1]!) ?? {};
+        o[m[2]!.toLowerCase() as "mif" | "mid"] = f.local;
+        theoTen.set(m[1]!, o);
+      }
+      for (const [tenRa, f] of theoTen) {
+        if (!f.mif) continue;
+        const tenLop = l.lop ?? tenRa;
+        const mif = await gdal.getFileBytes(f.mif);
+        kq.push({ tenLop, mif: l.lop ? traTenCot(mif, truong.get(l.lop)!) : mif, mid: f.mid ? await gdal.getFileBytes(f.mid) : null, ...heGoc(wkt.get(tenLop) ?? (wkt.size === 1 ? [...wkt.values()][0]! : "")) });
+      }
     }
     await gdal.close(ds);
   }

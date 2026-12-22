@@ -33,6 +33,7 @@ const GIOI_HAN_3D = 15_000;
 export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
   const khung = useRef<HTMLDivElement>(null);
   const viewer = useRef<Cesium.Viewer | null>(null);
+  const daToi = useRef(false);
   const props = useRef(p);
   props.current = p;
 
@@ -76,6 +77,7 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
       h.destroy();
       v.destroy();
       viewer.current = null;
+      daToi.current = false;
     };
   }, []);
 
@@ -144,6 +146,11 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
       }
     }
     v.entities.resumeEvents();
+    // Lần đầu mở địa cầu: đưa máy ảnh tới dữ liệu thay vì để ở độ cao 250 km (bản vẽ vài trăm mét chỉ thấy một chấm)
+    if (!daToi.current && v.entities.values.length) {
+      daToi.current = true;
+      void v.zoomTo(v.entities);
+    }
   }, [p.duAn.lop, p.ketQua, p.heKetQua]);
 
   useImperativeHandle(ref, () => ({

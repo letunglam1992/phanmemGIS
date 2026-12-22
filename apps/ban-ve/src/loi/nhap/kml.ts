@@ -31,13 +31,15 @@ function hauDue(e: El, ten: string): El[] {
   return kq;
 }
 
-export function docChuoiToaDo(s: string): ToaDo[] {
+/** `hong.n` đếm các bộ tọa độ thiếu số/không phải số/ngoài phạm vi kinh vĩ độ — đỉnh bị bỏ làm sai hình nên phải báo. */
+export function docChuoiToaDo(s: string, hong = { n: 0 }): ToaDo[] {
   const kq: ToaDo[] = [];
   for (const bo of s.trim().split(/\s+/)) {
     if (!bo) continue;
     const [a, b] = bo.split(",");
-    const lon = Number(a), lat = Number(b);
-    if (Number.isFinite(lon) && Number.isFinite(lat)) kq.push([lon, lat]);
+    const lon = a ? Number(a) : NaN, lat = b ? Number(b) : NaN; // Number("") = 0: ô trống không phải tọa độ 0
+    if (Math.abs(lon) <= 180 && Math.abs(lat) <= 90) kq.push([lon, lat]);
+    else hong.n++;
   }
   return kq;
 }
@@ -56,20 +58,33 @@ export interface KetQuaKml {
   canhBao: string[];
 }
 
+function docXml(xml: string, loi: string[]): Document {
+  return new DOMParser({
+    onError: (muc: string, msg: string) => {
+      if (muc !== "warning") loi.push(msg);
+    },
+    // @xmldom/xmldom 0.8 dùng errorHandler (0.9 dùng onError)
+    errorHandler: { warning: () => undefined, error: (m: string) => void loi.push(m), fatalError: (m: string) => { throw new Error(m); } },
+  } as never).parseFromString(xml, "text/xml") as unknown as Document;
+}
+
 export function docKml(xml: string): KetQuaKml {
   const loiXml: string[] = [];
-  const doc = new DOMParser({
-    onError: (muc: string, msg: string) => {
-      if (muc !== "warning") loiXml.push(msg);
-    },
-  } as never).parseFromString(xml, "text/xml") as unknown as Document;
+  let doc: Document;
+  try {
+    doc = docXml(xml, loiXml);
+  } catch (e) {
+    throw new Error(`Tệp KML bị hỏng hoặc bị cắt cụt, không đọc được (${(e as Error).message.slice(0, 120)}) — sao chép/tải lại tệp gốc.`);
+  }
   const goc = doc.documentElement as El | null;
   if (!goc || tenNut(goc) !== "kml") throw new Error(`Không phải tệp KML hợp lệ${loiXml.length ? `: ${loiXml[0]}` : ""}`);
   const canhBao: string[] = [];
+  if (loiXml.length || !/<\/(\w+:)?kml>\s*$/.test(xml.slice(-200))) canhBao.push(`TỆP KML CÓ LỖI CẤU TRÚC (có thể bị cắt cụt): có thể THIẾU đối tượng — đối chiếu với tệp gốc trước khi dùng.${loiXml[0] ? ` Chi tiết: ${loiXml[0].replace(/\s+/g, " ").slice(0, 160)}` : ""}`);
   const doiTuong: DoiTuong[] = [];
   const docEl = hauDue(goc, "Document")[0];
   const ten = docEl ? chuCon(docEl, "name") : "";
   let boQua = 0;
+  const hong = { n: 0 };
   for (const pm of hauDue(goc, "Placemark")) {
     const tt: Record<string, string | number> = {};
     const name = chuCon(pm, "name");
@@ -88,18 +103,19 @@ export function docKml(xml: string): KetQuaKml {
     const hinh = (e: El) => {
       switch (tenNut(e)) {
         case "Point": {
-          const td = docChuoiToaDo(chuCon(e, "coordinates"));
+          const td = docChuoiToaDo(chuCon(e, "coordinates"), hong);
           if (td.length) them({ loai: "diem", toaDo: [td[0]!] });
+          else boQua++;
           break;
         }
         case "LineString": {
-          const td = docChuoiToaDo(chuCon(e, "coordinates"));
+          const td = docChuoiToaDo(chuCon(e, "coordinates"), hong);
           if (td.length >= 2) them({ loai: "duong", toaDo: td });
           else boQua++;
           break;
         }
         case "LinearRing": {
-          const td = kinVanh(docChuoiToaDo(chuCon(e, "coordinates")));
+          const td = kinVanh(docChuoiToaDo(chuCon(e, "coordinates"), hong));
           if (td.length >= 3) them({ loai: "vung", toaDo: td });
           else boQua++;
           break;
@@ -107,13 +123,13 @@ export function docKml(xml: string): KetQuaKml {
         case "Polygon": {
           const ngoai = conDau(e, "outerBoundaryIs");
           const vanh = ngoai ? hauDue(ngoai, "coordinates")[0] : undefined;
-          const td = kinVanh(docChuoiToaDo(vanh?.textContent ?? ""));
+          const td = kinVanh(docChuoiToaDo(vanh?.textContent ?? "", hong));
           if (td.length < 3) {
             boQua++;
             break;
           }
           const lo = con(e, "innerBoundaryIs")
-            .map((ib) => kinVanh(docChuoiToaDo(hauDue(ib, "coordinates")[0]?.textContent ?? "")))
+            .map((ib) => kinVanh(docChuoiToaDo(hauDue(ib, "coordinates")[0]?.textContent ?? "", hong)))
             .filter((v) => v.length >= 3);
           them({ loai: "vung", toaDo: td, ...(lo.length ? { lo } : {}) });
           break;
@@ -127,6 +143,7 @@ export function docKml(xml: string): KetQuaKml {
     };
     for (let n = pm.firstChild; n; n = n.nextSibling) if (n.nodeType === 1) hinh(n as El);
   }
+  if (hong.n) canhBao.push(`${hong.n} đỉnh có tọa độ hỏng (thiếu số, không phải số hoặc ngoài phạm vi kinh/vĩ độ) đã bị bỏ: HÌNH CỦA ĐỐI TƯỢNG CÓ THỂ SAI — đối chiếu tệp gốc.`);
   if (boQua) canhBao.push(`Bỏ qua ${boQua} hình không đủ điểm`);
   const soAnh = hauDue(goc, "GroundOverlay").length;
   if (soAnh) canhBao.push(`Tệp có ${soAnh} ảnh phủ (GroundOverlay) — chưa nhập ảnh phủ KML`);

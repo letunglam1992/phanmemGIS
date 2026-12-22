@@ -9,6 +9,7 @@ chồng ghép lên ảnh vệ tinh 2D/địa cầu 3D, so sánh – kiểm tra c
 | [01-cai-dat.md](01-cai-dat.md) | Cài đặt, DWG, chạy từ mã nguồn |
 | [02-huong-dan-su-dung.md](02-huong-dan-su-dung.md) | Hướng dẫn theo từng chức năng |
 | [03-kiem-thu.md](03-kiem-thu.md) | Đã kiểm thử gì, bằng cách nào; dữ liệu mẫu |
+| [05-bao-cao-kiem-toan.md](05-bao-cao-kiem-toan.md) | Báo cáo kiểm toán, lỗi đã sửa, chức năng bổ sung, hạn chế |
 | [04-bao-tri.md](04-bao-tri.md) | Cấu trúc mã, thêm định dạng, nâng phiên bản, lưu ý Tauri |
 | [giay-phep.md](giay-phep.md) | Giấy phép thư viện, dịch vụ nền bản đồ |
 

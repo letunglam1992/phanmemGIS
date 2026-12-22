@@ -7,11 +7,15 @@ import { docSo } from "../loi/nhap/bang";
 import { laHeDiaLy, tenHe } from "../loi/he-toa-do";
 import { MUC_DO, TEN_KET_QUA, type KetQuaChongLan, type LoaiKetQua } from "../loi/phan-tich/chong-lan";
 import { xuatBangToaDo, xuatBaoCaoExcel, xuatBaoCaoPdf } from "../loi/xuat/bao-cao";
-import { chieuDai, dienTichVanh, taoId, type DoiTuong, type DuAn, type LopDuLieu } from "../loi/kieu";
+import { taoId, type DoiTuong, type DuAn, type LopDuLieu } from "../loi/kieu";
+import { TabBang } from "./TabBang";
+import { TabLoiHinh } from "./TabLoiHinh";
+import type { PhienKiemTra } from "./HopPhanTich";
+import { doDoiTuong, heDo } from "../loi/bang-thuoc-tinh";
 import type { DongNhatKy } from "../loi/du-an";
 import { taiXuong } from "../tai-xuong";
 
-type Tab = "toa-do" | "thuoc-tinh" | "ket-qua" | "nhat-ky";
+export type Tab = "toa-do" | "du-lieu" | "thuoc-tinh" | "ket-qua" | "loi-hinh" | "nhat-ky";
 
 interface Props {
   duAn: DuAn;
@@ -19,6 +23,10 @@ interface Props {
   chon: DoiTuongChon | null;
   phien: PhienPhanTich | null;
   kqChon: string | null;
+  kiemTra: PhienKiemTra | null;
+  onChonLoi(i: number): void;
+  loiChon: number | null;
+  onThemLop(ds: LopDuLieu[], moTa: string): void;
   tab: Tab;
   onTab(t: Tab): void;
   an: boolean;
@@ -40,8 +48,10 @@ const tenTep = (s: string) => s.replace(/[\\/:*?"<>|]+/g, "_");
 export function BangDuoi(p: Props) {
   const tabs: [Tab, string][] = [
     ["toa-do", `Bảng tọa độ${p.lop ? ` — ${p.lop.ten}` : ""}`],
-    ["thuoc-tinh", "Thuộc tính"],
-    ["ket-qua", `Kết quả kiểm tra${p.phien ? ` (${p.phien.ketQua.length})` : ""}`],
+    ["du-lieu", "Bảng dữ liệu"],
+    ["thuoc-tinh", "Đối tượng đang chọn"],
+    ["ket-qua", `Chồng lấn${p.phien ? ` (${p.phien.ketQua.length})` : ""}`],
+    ["loi-hinh", `Lỗi hình học${p.kiemTra ? ` (${p.kiemTra.loi.length})` : ""}`],
     ["nhat-ky", `Nhật ký (${p.nhatKy.length})`],
   ];
   return (
@@ -56,6 +66,8 @@ export function BangDuoi(p: Props) {
       {!p.an && (
         <div className="noi-dung-tab">
           {p.tab === "toa-do" && <TabToaDo {...p} />}
+          {p.tab === "du-lieu" && <TabBang {...p} />}
+          {p.tab === "loi-hinh" && <TabLoiHinh {...p} />}
           {p.tab === "thuoc-tinh" && <TabThuocTinh {...p} />}
           {p.tab === "ket-qua" && <TabKetQua {...p} />}
           {p.tab === "nhat-ky" && (
@@ -71,7 +83,7 @@ export function BangDuoi(p: Props) {
 }
 
 function TabToaDo({ lop, chon, suaLop, onChonDoiTuong, bao }: Props) {
-  const [trang, datTrang] = useState(0);
+  const [trangChon, datTrang] = useState(0);
   const [moi, datMoi] = useState({ ten: "", x: "", y: "" });
   const dong = useMemo(() => {
     const ds: { d: DoiTuong; iDt: number; vanh: number; dinh: number; x: number; y: number }[] = [];
@@ -86,6 +98,17 @@ function TabToaDo({ lop, chon, suaLop, onChonDoiTuong, bao }: Props) {
   const dia = lop.he ? laHeDiaLy(lop.he) : false;
   const tp = dia ? 9 : 3;
   const soTrang = Math.max(1, Math.ceil(dong.length / TRANG));
+  const trang = Math.min(trangChon, soTrang - 1); // đổi sang lớp ít đỉnh hơn: không đứng ở trang không còn
+  /** Chỉ ghi khi người dùng thật sự gõ khác: ô hiện số đã làm tròn, rời ô mà ghi lại sẽ làm tròn mất tọa độ gốc. */
+  const roi = (o: HTMLInputElement, iDt: number, vanh: number, dinh: number, truc: 0 | 1, cu: number) => {
+    if (o.value.trim() === o.defaultValue) return;
+    if (docSo(o.value) === null) {
+      bao("canh-bao", `"${o.value}" không phải số — giữ nguyên ${cu}.`);
+      o.value = o.defaultValue;
+      return;
+    }
+    sua(iDt, vanh, dinh, truc, o.value, cu);
+  };
   const sua = (iDt: number, vanh: number, dinh: number, truc: 0 | 1, s: string, cu: number) => {
     const v = docSo(s);
     if (v === null) return bao("canh-bao", `"${s}" không phải số — giữ nguyên ${cu}.`);
@@ -139,8 +162,8 @@ function TabToaDo({ lop, chon, suaLop, onChonDoiTuong, bao }: Props) {
                 <td>{r.d.nhan ?? r.d.thuocTinh.ten ?? r.iDt + 1}</td>
                 <td>{TEN_LOAI[r.d.loai]}{r.vanh ? ` (lỗ ${r.vanh})` : ""}</td>
                 <td>{r.dinh + 1}</td>
-                <td><input defaultValue={r.y.toFixed(tp)} onBlur={(e) => sua(r.iDt, r.vanh, r.dinh, 1, e.target.value, r.y)} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} /></td>
-                <td><input defaultValue={r.x.toFixed(tp)} onBlur={(e) => sua(r.iDt, r.vanh, r.dinh, 0, e.target.value, r.x)} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} /></td>
+                <td><input defaultValue={r.y.toFixed(tp)} title={String(r.y)} onBlur={(e) => roi(e.target, r.iDt, r.vanh, r.dinh, 1, r.y)} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} /></td>
+                <td><input defaultValue={r.x.toFixed(tp)} title={String(r.x)} onBlur={(e) => roi(e.target, r.iDt, r.vanh, r.dinh, 0, r.x)} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} /></td>
                 <td>{r.dinh === 0 && r.vanh === 0 && <button className="nho" onClick={(e) => (e.stopPropagation(), xoaDt(r.d))} title="Xóa đối tượng" aria-label="Xóa đối tượng">×</button>}</td>
               </tr>
             );
@@ -162,17 +185,18 @@ function TabThuocTinh({ duAn, chon }: Props) {
   const lop = duAn.lop.find((l) => l.id === chon?.lopId);
   const d = lop?.doiTuong.find((x) => x.id === chon?.dtId);
   if (!lop || !d) return <div className="trong tt">Bấm vào một đối tượng trên bản đồ hoặc trong bảng tọa độ để xem thuộc tính.</div>;
-  const dia = lop.he ? laHeDiaLy(lop.he) : true;
-  const dt = d.loai === "vung" ? dienTichVanh(d.toaDo) - (d.lo ?? []).reduce((s, l) => s + dienTichVanh(l), 0) : null;
-  const cd = d.loai === "duong" ? chieuDai(d.toaDo) : d.loai === "vung" ? chieuDai(d.toaDo, true) : null;
+  // Lớp ở hệ địa lý (độ): đo trên hệ làm việc phẳng của dự án nếu có.
+  const he = heDo(lop.he, duAn.heLamViec);
+  const { dienTich: dt, dai: cd } = doDoiTuong(d, lop.he, he);
   return (
     <table className="bang hai-cot">
       <tbody>
         <tr><th>Lớp</th><td>{lop.ten}{lop.tenTep ? ` (${lop.tenTep})` : ""}</td></tr>
         <tr><th>Loại</th><td>{TEN_LOAI[d.loai]} · {d.toaDo.length} đỉnh{d.lo?.length ? ` · ${d.lo.length} lỗ` : ""}</td></tr>
         {d.nhan && <tr><th>Nhãn</th><td>{d.nhan}</td></tr>}
-        {!dia && dt !== null && <tr><th>Diện tích (phẳng)</th><td>{so(dt)} m² ({so(dt / 10000, 4)} ha)</td></tr>}
-        {!dia && cd !== null && <tr><th>{d.loai === "vung" ? "Chu vi" : "Chiều dài"} (phẳng)</th><td>{so(cd, 3)} m</td></tr>}
+        {dt !== null && <tr><th>Diện tích (phẳng)</th><td>{so(dt)} m² ({so(dt / 10000, 4)} ha){he !== lop.he ? ` — trên ${tenHe(he)}` : ""}</td></tr>}
+        {cd !== null && <tr><th>{d.loai === "vung" ? "Chu vi" : "Chiều dài"} (phẳng)</th><td>{so(cd, 3)} m</td></tr>}
+        {!he && (d.loai === "vung" || d.loai === "duong") && <tr><th>Diện tích, chiều dài</th><td>Chưa tính được: {lop.he ? "chọn Hệ làm việc phẳng (VN-2000/UTM) cho dự án" : "khai báo hệ tọa độ cho lớp"}.</td></tr>}
         {Object.entries(d.thuocTinh).map(([k, v]) => <tr key={k}><th>{k}</th><td>{String(v)}</td></tr>)}
       </tbody>
     </table>
@@ -182,7 +206,7 @@ function TabThuocTinh({ duAn, chon }: Props) {
 function TabKetQua({ duAn, phien, kqChon, onChonKetQua, onXoaKetQua, chupBanDo, bao }: Props) {
   const [loc, datLoc] = useState<LoaiKetQua | "">("");
   const [dang, datDang] = useState(false);
-  if (!phien) return <div className="trong tt">Chưa chạy kiểm tra. Bấm "Kiểm tra chồng lấn" hoặc "So sánh bản vẽ" trên thanh công cụ.</div>;
+  if (!phien) return <div className="trong tt">Chưa chạy kiểm tra. Bấm "Chồng lấn" hoặc "So sánh" trên thanh công cụ.</div>;
   const ds = loc ? phien.ketQua.filter((k) => k.loai === loc) : phien.ketQua;
   const tk = phien.thongKe;
   const tt = { tenDuAn: duAn.ten, he: phien.he, nguong: phien.tuyChon.nguong, nguongDienTich: phien.tuyChon.nguongDienTich, phamVi: phien.moTaPhamVi, dsLop: phien.dsLop, ngay: new Date(phien.luc).toLocaleString("vi-VN") };
@@ -208,7 +232,7 @@ function TabKetQua({ duAn, phien, kqChon, onChonKetQua, onXoaKetQua, chupBanDo, 
     <>
       <div className="thanh-nho">
         <span className="tt">
-          {tk.soCap} cặp kết quả · {tk.soDoiTuongLienQuan} đối tượng liên quan · tổng diện tích chồng lấn {so(tk.tongDienTichChongLan)} m² · tổng chiều dài trùng {so(tk.tongChieuDaiTrung)} m · {tk.thoiGianMs} ms · hệ {tenHe(phien.he)} · ngưỡng {phien.tuyChon.nguong} m
+          {phien.ketQua.length} kết quả (đã xét {tk.soCap} cặp gần nhau) · {tk.soDoiTuongLienQuan} đối tượng liên quan · diện tích bị chồng lấn <b>{tk.dienTichKhongTrung === null ? "chưa tính" : `${so(tk.dienTichKhongTrung)} m²`}</b> (mỗi chỗ tính một lần; cộng theo từng cặp: {so(tk.tongDienTichChongLan)} m²) · tổng chiều dài trùng {so(tk.tongChieuDaiTrung)} m · {tk.thoiGianMs} ms · hệ {tenHe(phien.he)} · ngưỡng {phien.tuyChon.nguong} m
         </span>
         <span className="gian" />
         <select value={loc} onChange={(e) => datLoc(e.target.value as LoaiKetQua | "")} aria-label="Lọc loại">

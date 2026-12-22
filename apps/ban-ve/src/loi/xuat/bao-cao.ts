@@ -7,6 +7,8 @@ import { PDFDocument, rgb as mauPdf, type PDFFont, type PDFPage } from "pdf-lib"
 import fontkit from "@pdf-lib/fontkit";
 import { MUC_DO, TEN_KET_QUA, type KetQuaChongLan, type ThongKe } from "../phan-tich/chong-lan";
 import { dienTichVanh, chieuDai, type LopDuLieu } from "../kieu";
+import { TEN_LOI, type KetQuaKiemTra } from "../phan-tich/kiem-tra-hinh";
+import { giaTri, type DongBang, type NhomThongKe } from "../bang-thuoc-tinh";
 import { laHeDiaLy, tenHe, type HeToaDo } from "../he-toa-do";
 
 const VIEN: Partial<ExcelJS.Borders> = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
@@ -63,6 +65,48 @@ export async function xuatBangToaDo(dsLop: LopDuLieu[], soThapPhan = 3): Promise
   return new Uint8Array(await wb.xlsx.writeBuffer());
 }
 
+/** Bảng thuộc tính của lớp (các dòng đang lọc, đúng thứ tự đang xem). */
+export async function xuatBangThuocTinh(tenLop: string, he: string, dieuKien: string, cot: [string, string][], dong: DongBang[], ghiChu = ""): Promise<Uint8Array> {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet("Du lieu");
+  ws.getCell("A1").value = `DỮ LIỆU LỚP — ${tenLop}`;
+  ws.getCell("A1").font = { bold: true, size: 13 };
+  ws.getCell("A2").value = `Hệ tọa độ: ${he}${dieuKien ? ` · Điều kiện: ${dieuKien}` : ""} · ${dong.length} đối tượng`;
+  if (ghiChu) (ws.getCell("A3").value = ghiChu), (ws.getCell("A3").font = { bold: true, color: { argb: "FFC62828" } });
+  tieuDeBang(ws, 4, ["STT", ...cot.map((c) => c[1])]);
+  dong.forEach((r, i) => (ws.getRow(5 + i).values = [i + 1, ...cot.map(([k]) => { const v = giaTri(r, k); return v === "" ? null : v; })]));
+  cot.forEach(([k], i) => {
+    const c = ws.getColumn(i + 2);
+    c.width = k === "@nhan" ? 22 : 18;
+    if (k === "@dien-tich" || k === "@dai") c.numFmt = "#,##0.00";
+  });
+  ws.views = [{ state: "frozen", ySplit: 4 }];
+  return new Uint8Array(await wb.xlsx.writeBuffer());
+}
+
+/** Thống kê theo trường, dòng tổng dùng công thức SUM. */
+export async function xuatThongKe(tenLop: string, he: string, dieuKien: string, cot: string, cotTong: string | null, nhom: NhomThongKe[], ghiChu = ""): Promise<Uint8Array> {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet("Thong ke");
+  ws.getCell("A1").value = `THỐNG KÊ LỚP ${tenLop} THEO "${cot}"`;
+  ws.getCell("A1").font = { bold: true, size: 13 };
+  ws.getCell("A2").value = `Diện tích đo trên: ${he}${dieuKien ? ` · Điều kiện: ${dieuKien}` : ""}`;
+  if (ghiChu) (ws.getCell("A3").value = ghiChu), (ws.getCell("A3").font = { bold: true, color: { argb: "FFC62828" } });
+  tieuDeBang(ws, 4, ["STT", cot, "Số đối tượng", "Diện tích (m²)", "Diện tích (ha)", "Chu vi / dài (m)", ...(cotTong ? [`Tổng "${cotTong}"`] : [])]);
+  nhom.forEach((n, i) => {
+    const h = 5 + i;
+    ws.getRow(h).values = [i + 1, n.gt || "(trống)", n.so, n.dienTich, { formula: `D${h}/10000`, result: n.dienTich / 10000 }, n.dai, ...(cotTong ? [n.tong] : [])];
+  });
+  const cuoi = 4 + nhom.length, t = ws.getRow(cuoi + 1);
+  const cong = (c: string, v: number) => ({ formula: `SUM(${c}5:${c}${cuoi})`, result: v });
+  const s = (f: (n: NhomThongKe) => number) => nhom.reduce((a, n) => a + f(n), 0);
+  t.values = ["", "Tổng", cong("C", s((n) => n.so)), cong("D", s((n) => n.dienTich)), cong("E", s((n) => n.dienTich) / 10000), cong("F", s((n) => n.dai)), ...(cotTong ? [cong("G", s((n) => n.tong))] : [])];
+  t.font = { bold: true };
+  ["", "", "#,##0", "#,##0.00", "#,##0.0000", "#,##0.00", "#,##0.0000"].forEach((f, i) => { const c = ws.getColumn(i + 1); c.width = [6, 34, 14, 18, 16, 18, 20][i]; if (f) c.numFmt = f; });
+  for (let h = 5; h <= cuoi + 1; h++) ws.getRow(h).eachCell({ includeEmpty: true }, (c) => (c.border = VIEN));
+  return new Uint8Array(await wb.xlsx.writeBuffer());
+}
+
 export interface ThongTinBaoCao {
   tenDuAn: string;
   he: HeToaDo;
@@ -92,7 +136,8 @@ export async function xuatBaoCaoExcel(kq: KetQuaChongLan[], tk: ThongKe, tt: Tho
     ["Số cặp đối tượng đã xét", tk.soCap],
     ["Số kết quả", kq.length],
     ["Số đối tượng liên quan", tk.soDoiTuongLienQuan],
-    ["Tổng diện tích giao theo cặp (m²)", Number(tk.tongDienTichChongLan.toFixed(4))],
+    ["Diện tích bị chồng lấn, mỗi chỗ tính một lần (m²)", tk.dienTichKhongTrung === null ? "Chưa tính (quá nhiều cặp)" : Number(tk.dienTichKhongTrung.toFixed(4))],
+    ["Cộng diện tích giao theo từng cặp (m²) — chỗ nhiều vùng cùng chồng được cộng nhiều lần", Number(tk.tongDienTichChongLan.toFixed(4))],
     ["Tổng chiều dài trùng ranh / trùng đường (m)", Number(tk.tongChieuDaiTrung.toFixed(3))],
   ];
   dong.forEach(([k, v], i) => {
@@ -207,7 +252,7 @@ export async function xuatBaoCaoPdf(kq: KetQuaChongLan[], tk: ThongKe, tt: Thong
     ["Ngưỡng sai số", `${tt.nguong} m; diện tích ≤ ${tt.nguongDienTich} m² coi là sai số`],
     ["Phạm vi", tt.phamVi],
     ["Lớp tham gia", tt.dsLop.map((l) => `${l.ten} (${l.soDoiTuong})`).join("; ")],
-    ["Kết quả", `${kq.length} trường hợp / ${tk.soCap} cặp đã xét; ${tk.soDoiTuongLienQuan} đối tượng liên quan; tổng diện tích giao ${so(tk.tongDienTichChongLan)} m²; tổng chiều dài trùng ${so(tk.tongChieuDaiTrung)} m`],
+    ["Kết quả", `${kq.length} trường hợp / ${tk.soCap} cặp đã xét; ${tk.soDoiTuongLienQuan} đối tượng liên quan; diện tích bị chồng lấn ${tk.dienTichKhongTrung === null ? "chưa tính" : `${so(tk.dienTichKhongTrung)} m²`} (mỗi chỗ tính một lần; cộng theo cặp ${so(tk.tongDienTichChongLan)} m²); tổng chiều dài trùng ${so(tk.tongChieuDaiTrung)} m`],
   ] as const) {
     viet(`${k}:`, L, 10, fb);
     for (const d of ngat(v, f, 10, W - L * 2 - 130)) {
@@ -293,4 +338,22 @@ export function thongKeLop(lop: LopDuLieu): { diem: number; duong: number; vung:
     }
   }
   return { diem, duong, vung, dienTich: dt, chieuDai: cd };
+}
+
+/** Danh sách lỗi hình học của một lớp. */
+export async function xuatLoiHinh(tenLop: string, he: string, kq: KetQuaKiemTra): Promise<Uint8Array> {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet("Loi hinh hoc");
+  ws.getCell("A1").value = `KIỂM TRA LỖI HÌNH HỌC — ${tenLop}`;
+  ws.getCell("A1").font = { bold: true, size: 13 };
+  ws.getCell("A2").value = `Hệ tọa độ: ${he} · ${kq.soDoiTuong} đối tượng · ${kq.loi.length} lỗi${kq.ghiChu.length ? ` · ${kq.ghiChu.join(" ")}` : ""}`;
+  tieuDeBang(ws, 4, ["STT", "Loại lỗi", "Đối tượng", "Mô tả", "X (m) — Bắc", "Y (m) — Đông"]);
+  kq.loi.forEach((l, i) => {
+    const r = ws.getRow(5 + i);
+    r.values = [i + 1, TEN_LOI[l.loai], l.nhan, l.moTa, l.taiDiem?.[1] ?? null, l.taiDiem?.[0] ?? null];
+    r.getCell(5).numFmt = r.getCell(6).numFmt = "0.000";
+    r.eachCell({ includeEmpty: true }, (c) => (c.border = VIEN));
+  });
+  ws.columns.forEach((c, i) => (c.width = [6, 30, 24, 70, 16, 16][i]));
+  return new Uint8Array(await wb.xlsx.writeBuffer());
 }

@@ -104,7 +104,11 @@ export function hamDoi(tu: HeToaDo, den: HeToaDo): HamDoi {
   const khoa = `${a}|${b}`;
   let f = boNho.get(khoa);
   if (!f) {
-    const p = proj4(a, b);
+    // Hai hệ cùng bộ tham số datum (vd. VN-2000 đổi kinh tuyến trục): chỉ đổi phép chiếu, không vòng qua WGS-84 — tránh sai số lặp ~1 mm của proj4js.
+    const datum = (s: string) => /\+towgs84=\S+/.exec(s)?.[0] ?? "";
+    const chung = datum(a) !== "" && datum(a) === datum(b);
+    const boDatum = (s: string) => (chung ? s.replace(/\+towgs84=\S+ ?/, "") : s);
+    const p = proj4(boDatum(a), boDatum(b));
     f = (d) => {
       const r = p.forward([d[0], d[1]]);
       return [r[0]!, r[1]!];

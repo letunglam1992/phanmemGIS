@@ -23,6 +23,8 @@ npm -w @gpmb/ban-ve run mau
 - Không thêm giá trị mặc định cho hệ tọa độ/kinh tuyến trục; chỉ thêm tỉnh vào `KTT_THAM_KHAO` (`src/loi/he-toa-do.ts`) khi đã đối chiếu văn bản (Thông tư 973/2001/TT-TCĐC) và ghi căn cứ.
 - Bảng màu, biểu tượng theo phần mềm GPMB: biến CSS ở `:root` của `src/giao-dien/giao-dien.css` (theo `apps/desktop/src/giao-dien.css` của kho phanmemGPMB), biểu tượng nét `src/giao-dien/BieuTuong.tsx`.
 
+- Hình học: mọi phép vùng đi qua `src/loi/phan-tich/hinh-hoc.ts` (`lamHopLe`); không dùng `buffer(0)` để sửa vùng (làm mất phần). Không cộng diện tích theo đỉnh khi vùng có thể tự cắt.
+
 ## Thêm định dạng nhập
 1. Viết bộ đọc trả `LopDuLieu` trong `src/loi/nhap/` (giữ thuộc tính, ghi `canhBao`), kiểm thử với tệp mẫu tổng hợp trong `test/mau/`.
 2. Đăng ký đuôi tệp ở `nhap/tep.ts` hoặc `nhap/nhom.ts` (tệp đi kèm), thêm vào `accept` của ô chọn tệp trong `UngDung.tsx`.

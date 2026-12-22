@@ -143,3 +143,19 @@ export function chieuDai(ds: ToaDo[], kin = false): number {
   if (kin && ds.length > 2) s += Math.hypot(ds[0]![0] - ds[ds.length - 1]![0], ds[0]![1] - ds[ds.length - 1]![1]);
   return s;
 }
+
+/**
+ * Điểm vẽ bắt vào đỉnh có sẵn đi vòng qua WGS-84/Web Mercator nên lệch cỡ 1 mm; lấy lại đúng tọa độ gốc của đỉnh trong phạm vi
+ * `saiSo` để hai thửa kề dùng chung đỉnh tuyệt đối (không sinh khe/chồng vụn). Các lớp phải cùng hệ với điểm vẽ.
+ */
+export function veDinhGoc(td: ToaDo[], lop: LopDuLieu[], saiSo: number): ToaDo[] {
+  const kq = [...td], tot = td.map(() => saiSo);
+  for (const l of lop)
+    for (const d of l.doiTuong)
+      for (const p of moiToaDo(d))
+        for (let i = 0; i < td.length; i++) {
+          const k = Math.hypot(p[0] - td[i]![0], p[1] - td[i]![1]);
+          if (k <= tot[i]!) (tot[i] = k), (kq[i] = [p[0], p[1]]);
+        }
+  return kq;
+}

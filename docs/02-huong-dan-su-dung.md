@@ -39,8 +39,8 @@ Công cụ: chọn (xem thuộc tính), đo dài, đo diện tích, vẽ điểm
 
 ## 4a. Thanh công cụ
 Nhóm **Dự án**: Mới (Ctrl+N), Mở (Ctrl+O), Nhập tọa độ, Tọa độ từ ảnh (AI), Lưu (Ctrl+S — lần sau ghi lại đúng tệp đã chọn), Lưu thành (Ctrl+Shift+S), Đóng (hỏi lại).
-Nhóm **Xuất**: Xuất CAD, KML/KMZ, Google Earth, Tọa độ (Excel các lớp đang hiện), Chuyển hệ. Nhóm **Kiểm tra**: So sánh, Chồng lấn. Nhóm **Chuyên đề**: Rừng theo xã, Xử lý MapInfo.
-Các nhóm ngăn bằng vạch dọc (không ghi tên nhóm); màn hình hẹp thì nút thu gọn, không xuống dòng. Hoàn tác/Làm lại ở thanh công cụ bản đồ (cạnh các nút vẽ) và góc trái thanh trạng thái dưới cùng (Ctrl+Z / Ctrl+Y).
+Nhóm **Xuất**: Xuất CAD, KML/KMZ, Google Earth, Tọa độ (Excel các lớp đang hiện), Chuyển hệ, Xuất GIS. Nhóm **Kiểm tra**: So sánh, Chồng lấn, Kiểm tra lỗi, Xử lý lớp. Nhóm **Chuyên đề**: Bản đồ theo xã, Xử lý MapInfo.
+Các nhóm ngăn bằng vạch dọc (không ghi tên nhóm); màn hình hẹp thì tên nút xuống hai dòng. Hoàn tác/Làm lại ở thanh công cụ bản đồ (cạnh các nút vẽ) và góc trái thanh trạng thái dưới cùng (Ctrl+Z / Ctrl+Y).
 
 ## 4b. Tọa độ từ ảnh (AI)
 Chụp màn hình bảng tọa độ (STT | X | Y), bấm "Tọa độ từ ảnh", thêm **nhiều ảnh** theo thứ tự trang: Ctrl+V nhiều lần, nút "Dán ảnh từ bộ nhớ tạm", "Chọn ảnh (nhiều tệp)…" hoặc kéo thả; đổi thứ tự bằng ↑/↓, bỏ từng ảnh hoặc "Bỏ hết ảnh" → "Bóc tách".
@@ -61,8 +61,14 @@ Kết quả (phép toán hình học JSTS trên hệ làm việc): chồng lấn
 Lớp "Ranh giới xã" (Bản đồ theo xã) mặc định không được chọn vào phân tích (ranh xã chứa mọi lô của xã → hàng nghìn kết quả "nằm trọn"); tích chọn nếu cần.
 Bấm dòng kết quả để tô sáng và phóng tới; lọc theo loại; xuất Excel/PDF (kèm ảnh bản đồ).
 
+## 6c. Bảng dữ liệu, Kiểm tra lỗi, Xử lý lớp
+- **Bảng dữ liệu** (thẻ dưới bản đồ): tìm, lọc theo trường, bấm tiêu đề để sắp xếp, bấm đúp ô để sửa (hoàn tác được). "Thống kê theo trường" cho số đối tượng, diện tích, tỷ lệ; "Tô màu bản đồ theo trường này"; tách kết quả lọc thành lớp mới; xuất Excel. Dòng cảnh báo vàng = có vùng tự cắt, diện tích chưa đúng.
+- **Kiểm tra lỗi**: tìm vùng tự cắt, đối tượng trùng, chồng nhau trong lớp, khe hở, đỉnh thừa. Bấm dòng để phóng tới. "Tạo lớp đã sửa" tạo bản sao, lớp gốc giữ nguyên; xem lại lớp mới trước khi dùng.
+- **Xử lý lớp**: Cắt theo ranh, Giao hai lớp, Trừ, Gộp vùng (theo trường), Vùng đệm, Đường khép kín thành vùng. Kết quả là lớp mới có cột diện tích; vùng nhiều phần tách thành nhiều đối tượng (cột `phan`).
+- **Bắt điểm** (nút nam châm): khi vẽ, điểm gần đỉnh có sẵn lấy đúng tọa độ của đỉnh đó.
+
 ## 6a. Bản đồ theo xã (nút "Bản đồ theo xã")
-Bật theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng, **hiện trạng rừng 2025**, **quy hoạch tỉnh**, ranh giới xã/phường — không cần xử lý MapInfo. Mỗi chủ đề là một gói `.gpmbrung` riêng; nạp được nhiều gói (chọn nhiều tệp một lần), nạp lại gói cùng chủ đề thì thay gói cũ. Bật nhiều lớp tô màu cùng lúc thì chỉ lớp đầu hiện, các lớp sau thêm ở trạng thái ẩn (bật ở Bảng lớp).
+Bật theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng, **hiện trạng rừng 2025**, **quy hoạch tỉnh**, ranh giới xã/phường — không cần xử lý MapInfo. Mỗi chủ đề là một gói `.gpmbrung` riêng; nạp được nhiều gói (chọn nhiều tệp một lần), nạp lại gói cùng chủ đề thì thay gói cũ. Lớp đã tích đều hiện.
 - Hiện trạng rừng 2025: hệ VN-2000 UTM múi 48 (KTT 105°, k 0,9996) theo tệp .prj; màu theo mã loại đất loại rừng (Maldlr) như lớp hiện trạng.
 - Quy hoạch tỉnh: vùng kín của bản vẽ DGN quy hoạch tỉnh, giữ nguyên màu bản vẽ, nhãn là chữ nằm trong vùng (mã đất HNK, RSX…); phần mềm không tự diễn giải màu — đối chiếu chú dẫn. Vùng nằm qua nhiều xã có mặt ở mọi xã đó (nguyên hình), cột `ty_le_trong_xa`. Hai lớp: vùng sử dụng đất (level 48) và vùng khác (mặc định không chọn).
 1. Lần đầu: bấm "Nạp gói dữ liệu rừng (.gpmbrung)" và chọn gói do người quản lý dữ liệu gửi (gói không nằm trong bộ cài; lưu trong máy, lần sau không phải nạp lại).
@@ -116,8 +122,9 @@ Tệp chỉ được đọc, không sửa; bảng thuộc tính đọc ở luồ
 ## 8. Xuất
 - **Xuất CAD**: DGN (MicroStation V7), DXF (R12), DWG (ghi trực tiếp, định dạng AutoCAD 2000 — mọi bản AutoCAD từ 2000 trở lên mở được, chữ tiếng Việt ghi dạng \\U+XXXX; khi mở, bản vẽ hiện ngay vùng có dữ liệu). Chọn lớp, Level DGN, giữ hệ gốc hoặc chuyển sang hệ chọn, chiều cao chữ, cỡ ký hiệu, bỏ dấu tiếng Việt, một tệp hay mỗi lớp một tệp.
 - **Xuất KML/KMZ**: kiểu nét, màu, độ đục theo lớp; tùy chọn mở bằng Google Earth Pro.
+- **Xuất GIS**: Shapefile, GeoPackage, MapInfo TAB (giữ hệ tọa độ của lớp), GeoJSON (WGS-84). Tên trường Shapefile rút còn 10 ký tự, bảng đối chiếu ở `ten-truong.txt`.
 - **Tọa độ**: Excel tọa độ các lớp đang hiện.
-- **Lưu dự án** (Ctrl+S) `.bvtd`, Lưu thành (Ctrl+Shift+S); hoàn tác Ctrl+Z, làm lại Ctrl+Y.
+- **Lưu dự án** (Ctrl+S) `.bvtd`, Lưu thành (Ctrl+Shift+S); hoàn tác Ctrl+Z, làm lại Ctrl+Y. Dấu "● chưa lưu" = có thay đổi chưa ghi ra tệp. Phần mềm giữ hai bản tự lưu gần nhất, mở lại sẽ hỏi khôi phục.
 
 Bản cài: mọi lệnh xuất mở hộp thoại chọn nơi lưu — không ghi đè tệp gốc nếu không xác nhận.
 

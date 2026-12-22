@@ -22,6 +22,7 @@ import { Style, Stroke, Fill, Circle as CircleStyle, Text } from "ol/style";
 import { fromLonLat, toLonLat, transformExtent } from "ol/proj";
 import { getLength, getArea } from "ol/sphere";
 import Draw from "ol/interaction/Draw";
+import Snap from "ol/interaction/Snap";
 import ScaleLine from "ol/control/ScaleLine";
 import { boundingExtent, isEmpty as extentRong, type Extent } from "ol/extent";
 import type { DuAn, LopDuLieu, ToaDo } from "../loi/kieu";
@@ -77,7 +78,10 @@ interface Props {
   ketQua: KetQuaChongLan[];
   heKetQua: HeToaDo | null;
   ketQuaChon: string | null;
+  /** Phạm vi khoanh, WGS-84 [kinh, vĩ]. */
   phamVi: ToaDo[] | null;
+  /** Bắt vào đỉnh, cạnh có sẵn khi vẽ/đo. */
+  batDiem?: boolean;
   diemKhongChe: { id: string; lonLat: [number, number]; ten: string }[];
   onChon(c: DoiTuongChon | null): void;
   onChonKetQua(id: string | null): void;
@@ -230,7 +234,7 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
     };
     p.duAn.lop.forEach((lop, i) => {
       let v = hien.get(lop.id);
-      const doiHinh = !v || v.lop.doiTuong !== lop.doiTuong || v.lop.he !== lop.he || v.lop.anh !== lop.anh;
+      const doiHinh = !v || v.lop.doiTuong !== lop.doiTuong || v.lop.he !== lop.he || v.lop.anh !== lop.anh || v.lop.kieu.mauTheo?.truong !== lop.kieu.mauTheo?.truong;
       if (!v || doiHinh) {
         if (v?.layer) map.removeLayer(v.layer);
         if (v?.anh) map.removeLayer(v.anh);
@@ -313,9 +317,8 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
   useEffect(() => {
     const src = lopTam.current!.getSource()!;
     src.clear();
-    if (p.phamVi && p.phamVi.length >= 3 && p.duAn.heLamViec) {
-      const f = hamDoi(p.duAn.heLamViec, WGS84);
-      const pv = new Feature(new Polygon([[...p.phamVi, p.phamVi[0]!].map((d) => fromLonLat(f(d)))]));
+    if (p.phamVi && p.phamVi.length >= 3) {
+      const pv = new Feature(new Polygon([[...p.phamVi, p.phamVi[0]!].map((d) => fromLonLat(d))]));
       pv.setStyle(new Style({ stroke: new Stroke({ color: "#00e5ff", width: 2, lineDash: [8, 6] }), fill: new Fill({ color: "rgba(0,229,255,0.06)" }) }));
       src.addFeature(pv);
     }
@@ -324,7 +327,7 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
       ft.setStyle(new Style({ image: new CircleStyle({ radius: 6, stroke: new Stroke({ color: "#fff", width: 2 }), fill: new Fill({ color: "#e91e63" }) }), text: new Text({ text: d.ten, offsetY: -14, font: "600 12px 'Be Vietnam Pro', sans-serif", fill: new Fill({ color: "#fff" }), stroke: new Stroke({ color: "#000", width: 3 }) }) }));
       src.addFeature(ft);
     }
-  }, [p.phamVi, p.diemKhongChe, p.duAn.heLamViec]);
+  }, [p.phamVi, p.diemKhongChe]);
 
   // Công cụ vẽ / đo
   useEffect(() => {
@@ -336,6 +339,9 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
     map.addLayer(lop);
     const draw = new Draw({ source: src, type: loai });
     map.addInteraction(draw);
+    // Snap phải thêm SAU Draw. Lớp quá lớn không bắt (lập chỉ mục từng cạnh sẽ đứng hình).
+    const bat = p.batDiem ? [...lopDuLieu.current.values()].filter((v) => v.lop.hien && v.layer && v.lop.doiTuong.length < LOP_LON).map((v) => new Snap({ source: v.layer!.getSource()!, pixelTolerance: 12 })) : [];
+    bat.forEach((x) => map.addInteraction(x));
     const tinhDo = (g: Geometry): KetQuaDo | null => {
       const he = props.current.duAn.heLamViec;
       const lonlat = (g instanceof Polygon ? g.getCoordinates()[0]! : g instanceof LineString ? g.getCoordinates() : []).map((c) => toLonLat(c) as ToaDo);
@@ -371,10 +377,11 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
       props.current.onVeXong(cd === "ve-diem" ? "diem" : cd === "ve-duong" ? "duong" : cd === "ve-vung" ? "vung" : cd === "khoanh" ? "khoanh" : "diem-khong-che", td);
     });
     return () => {
+      bat.forEach((x) => map.removeInteraction(x));
       map.removeInteraction(draw);
       map.removeLayer(lop);
     };
-  }, [p.cheDo]);
+  }, [p.cheDo, p.batDiem]);
 
   useImperativeHandle(ref, () => ({
     phongToi(lopId) {

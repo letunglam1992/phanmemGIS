@@ -38,6 +38,10 @@ const P: Record<string, ReactNode> = {
   traCuu: <><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.3-4.3" /></>,
   rung: <><path d="M12 3l5 6.5h-2.6L18 14h-3l3.5 4.5H5.5L9 14H6l3.6-4.5H7z" /><path d="M12 18.5V21" /></>,
   banDo: <><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" /><path d="M9 4v14M15 6v14" /></>,
+  kiemTraHinh: <><path d="M5 4h9l5 6-4 9H6z" /><path d="M8.5 12l2.2 2.3L15 9.5" /></>,
+  xuLyLop: <><circle cx="9" cy="9.5" r="5.5" /><circle cx="15" cy="14.5" r="5.5" /><path d="M9.6 15a5.5 5.5 0 0 1 4.8-6 5.5 5.5 0 0 1-4.8 6z" fill="currentColor" fillOpacity=".35" /></>,
+  xuatGis: <><path d="M12 3l8 4.5-8 4.5-8-4.5z" /><path d="M4 12l8 4.5 3-1.7" /><path d="M18.5 13v7M15.8 17.3l2.7 2.7 2.7-2.7" /></>,
+  batDiem: <><path d="M6 4v7a6 6 0 0 0 12 0V4h-4v7a2 2 0 0 1-4 0V4z" /><path d="M6 7.5h4M14 7.5h4" /></>,
   xuong: <path d="M6 9l6 6 6-6" />,
   len: <path d="M6 15l6-6 6 6" />,
 };

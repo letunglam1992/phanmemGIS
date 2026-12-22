@@ -288,8 +288,13 @@ export function docDxf(duLieu: ArrayBuffer | Uint8Array): KetQuaDocDxf {
       }
       case "VERTEX":
       case "SEQEND":
-      case "POINT":
         break;
+      case "POINT": {
+        // Điểm = đoạn dài 0 (cùng quy ước với DGN); bộ gọi nhận ra và dựng đối tượng điểm. Lớp DEFPOINTS là điểm phụ của ghi kích thước, không in.
+        const d = { x: so(pt, 10), y: so(pt, 20) };
+        if (lopTen.toUpperCase() !== "DEFPOINTS") hinh("DUONG", [d, d]);
+        break;
+      }
       default:
         boQua.set(loai, (boQua.get(loai) ?? 0) + 1);
     }

@@ -1,0 +1,55 @@
+# Báo cáo kiểm toán và nâng cấp (22/12/2026)
+
+Cách làm: dùng phần mềm trên trình duyệt (Chromium/Playwright), đối chiếu số liệu với công cụ độc lập (shapely/GEOS, pyproj/PROJ, GDAL qua pyogrio). Dữ liệu thử là **dữ liệu tổng hợp** tạo riêng để kiểm, cộng gói rừng thật đã có trên máy xây dựng (không đưa vào kho).
+
+## 1. Điểm mạnh
+- Tọa độ gốc không bị sửa; chuyển hệ luôn tạo lớp mới. Không tự đoán hệ tọa độ, kinh tuyến trục, tham số.
+- Phép chồng lấn tính bằng hình học thật (JSTS), không so ảnh. 1 264 cặp trùng khớp shapely, lệch diện tích lớn nhất 4,4·10⁻¹¹ m².
+- Đọc trực tiếp DGN V7/V8, DWG, DXF, MapInfo, SHP, GPKG, KML; việc nặng chạy ở luồng nền.
+
+## 2. Lỗi phát hiện và đã sửa
+| Mức | Lỗi | Nguyên nhân | Cách sửa |
+|---|---|---|---|
+| Sai số liệu | Vùng tự cắt làm sai/thiếu diện tích chồng lấn | Sửa hình bằng buffer(0) bỏ mất thùy | Dựng lại bằng nút – đa giác hóa – quy tắc chẵn lẻ; nêu tên đối tượng. 300 đa giác ngẫu nhiên so `make_valid`: lệch ≤ 1,4·10⁻¹² m² |
+| Sai số liệu | Nhiều vùng cùng chồng một chỗ bị cộng nhiều lần mà không nói rõ | Chỉ cộng theo cặp | Hiện cả "mỗi chỗ tính một lần" và "cộng theo cặp" ở màn hình, Excel, PDF |
+| Sai số liệu | Tổng diện tích của vùng tự cắt (hình nơ) bằng 0 | Công thức theo đỉnh triệt tiêu | Bảng dữ liệu, tệp Excel cảnh báo; có công cụ tạo lớp đã sửa |
+| Sai tọa độ | Bấm vào rồi rời ô tọa độ làm tròn số còn 3 chữ số | Ô ghi lại giá trị hiển thị | Chỉ ghi khi người dùng thật sự sửa |
+| Sai tọa độ | Đổi múi/kinh tuyến trục cùng VN-2000 lệch tới 1,13 mm | Đi vòng qua WGS-84 | Đổi trực tiếp; so pyproj ≤ 4,1·10⁻⁹ m |
+| Mất dữ liệu | Tệp DXF, KML, DWG cắt cụt mở ra không báo thiếu | Bộ đọc bỏ qua lỗi | Báo "có thể THIẾU đối tượng" hoặc từ chối, bằng tiếng Việt |
+| Mất dữ liệu | Điểm (POINT) trong DXF/DWG bị bỏ âm thầm | Chưa hỗ trợ và không đếm | Đọc thành đối tượng điểm (trừ lớp DEFPOINTS) |
+| Sai tọa độ | KML thiếu vĩ độ bị hiểu thành vĩ độ 0; điểm hỏng bị bỏ âm thầm | Chuỗi rỗng đổi thành 0 | Bỏ đỉnh hỏng và báo số đỉnh |
+| Mất dữ liệu | Mở dự án mới ghi đè bản tự lưu cũ; đầy bộ nhớ không báo | Một bản tự lưu duy nhất | Hai bản tự lưu, dấu "● chưa lưu", báo khi không tự lưu được |
+| Hỏng chức năng | GeoPackage có tên trường tiếng Việt không mở được | GDAL ghi MIF từ chối tên trường | Đặt tên tạm rồi trả lại tên gốc |
+| Nhầm hệ | Tệp EPSG:3405 bị nhận thành hệ khác | Hệ bị đổi khi qua MIF | Đọc WKT của tệp gốc |
+| Hiển thị | Phạm vi khoanh vẽ sai chỗ; thanh công cụ tràn ở 1 440 px; 3D mở ra chỉ thấy một chấm | | Đã sửa; thanh công cụ không tràn từ 1 280 đến 1 920 px |
+
+## 3. Chức năng bổ sung
+| Chức năng | Kiểm chứng |
+|---|---|
+| **Kiểm tra lỗi** hình học: tự cắt, trùng, chồng trong lớp, khe hở, đỉnh thừa…; tạo lớp đã sửa | Cặp chồng trong lớp 601 = 601 (shapely) |
+| **Xử lý lớp**: cắt, giao, trừ, gộp theo trường, vùng đệm, khép đường thành vùng | So shapely: lệch ≤ 7,7·10⁻⁸ m²; trên giao diện cắt 120 239,09, giao 133 311,71, trừ 243 860,91 m² đều khớp |
+| **Bảng dữ liệu**: tìm, lọc, sắp xếp, sửa ô, thống kê, tô màu theo trường, tách lớp, Excel | Số đếm, tổng khớp dữ liệu tạo thử |
+| **Xuất GIS**: SHP, GPKG, TAB, GeoJSON | GDAL đọc lại đúng số đối tượng, diện tích, chữ Việt, mã có số 0 đầu, hệ VN-2000 |
+| **Bắt điểm** khi vẽ | Trả đúng tọa độ gốc của đỉnh (480030,123456) |
+
+## 4. Tốc độ (Chromium trong máy ảo, lớp 60 025 thửa)
+Đọc GPKG 3,9 s; mở bảng 0,2 s; lọc 0,2 s; kiểm tra lỗi 8,1 s; cắt theo 40 ranh 2,1 s. Giao diện đứng lâu nhất 0,43 s.
+
+## 5. Còn hạn chế
+**Chưa kiểm thử được ở môi trường này:** AutoCAD, MicroStation, MapInfo, Google Earth thật; bản cài Windows chạy thật với các chức năng mới; ảnh nền Esri (mạng chặn).
+
+**Giới hạn đã biết**
+- Trên 30 000 vùng: bỏ qua tìm khe hở. Trên 30 000 phần chồng: không tính "mỗi chỗ một lần".
+- Lớp trên 20 000 đối tượng: không bắt điểm, bảng dữ liệu không tự dò vùng tự cắt (có báo).
+- 3D tối đa 15 000 đối tượng.
+- Mỗi đối tượng chỉ có một phần: vùng nhiều phần tách thành nhiều đối tượng, có cột `phan`.
+- DWG 2004 trở lên bị cắt cụt không nhận ra trước; việc đọc có thể lâu, bấm Hủy.
+- Shapefile giới hạn tên trường 10 ký tự; bảng đổi tên ở `ten-truong.txt`.
+- Tệp dự án là một chuỗi JSON: dự án trên khoảng 512 MB không lưu được.
+- Đóng cửa sổ bản cài chưa hỏi lưu; khôi phục từ bản tự lưu, có thể mất vài giây cuối.
+- DXF/DWG: HATCH, DIMENSION, SPLINE chưa đọc (có liệt kê khi mở).
+
+## 6. Tự đánh giá
+Đủ dùng cho việc nghiệp vụ: đối chiếu ranh dự án với rừng, quy hoạch, thửa đất; kiểm tra và làm sạch bản vẽ; tính, thống kê diện tích; trao đổi dữ liệu CAD–GIS. **Chưa thay thế được QGIS/ArcGIS** ở: biên tập topology dùng chung ranh, trang in bản đồ có khung – lưới – chú giải, phân tích raster/địa hình, cơ sở dữ liệu nhiều người dùng, bình sai trắc địa. Diện tích dùng cho hồ sơ pháp lý vẫn phải đối chiếu với tài liệu đo đạc đã được thẩm định.
+
+Việc nên làm tiếp: (1) hỏi lưu khi đóng cửa sổ bản cài; (2) trang in bản đồ có khung, tỷ lệ, chú giải; (3) đối tượng nhiều phần; (4) sửa đỉnh trực tiếp trên bản đồ, giữ ranh chung.

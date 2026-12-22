@@ -22,6 +22,8 @@ const MO_TA: Record<string, string> = {
   csv: "Bảng CSV",
   gpkg: "GeoPackage",
   txt: "Văn bản",
+  geojson: "GeoJSON",
+  zip: "Tệp nén ZIP",
 };
 
 type TayCamTep = { name: string; createWritable(): Promise<{ write(b: Blob): Promise<void>; close(): Promise<void> }> };

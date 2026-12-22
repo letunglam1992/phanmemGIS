@@ -16,12 +16,11 @@
  */
 import GeometryFactory from "jsts/org/locationtech/jts/geom/GeometryFactory.js";
 import Coordinate from "jsts/org/locationtech/jts/geom/Coordinate.js";
-import OverlayOp from "jsts/org/locationtech/jts/operation/overlay/OverlayOp.js";
-import SnapIfNeededOverlayOp from "jsts/org/locationtech/jts/operation/overlay/snap/SnapIfNeededOverlayOp.js";
 import BufferOp from "jsts/org/locationtech/jts/operation/buffer/BufferOp.js";
 import DistanceOp from "jsts/org/locationtech/jts/operation/distance/DistanceOp.js";
 import IsValidOp from "jsts/org/locationtech/jts/operation/valid/IsValidOp.js";
 import STRtree from "jsts/org/locationtech/jts/index/strtree/STRtree.js";
+import { giaoHinh, hopHinh, lamHopLe, type Hinh } from "./hinh-hoc";
 import type { DoiTuong, ToaDo } from "../kieu";
 
 /** Kiểu tối thiểu của hình JSTS dùng trong mô-đun (khai báo kiểu của jsts không đủ phương thức). */
@@ -37,11 +36,7 @@ interface Geometry {
   getCoordinate(): { x: number; y: number } | null;
   getEnvelopeInternal(): { copy(): { expandBy(d: number): void }; intersects(e: unknown): boolean };
 }
-type HamHai = (a: Geometry, b: Geometry, op: number) => Geometry;
 const J = {
-  overlay: OverlayOp.overlayOp as unknown as HamHai,
-  overlaySnap: SnapIfNeededOverlayOp.overlayOp as unknown as HamHai,
-  INTERSECTION: OverlayOp.INTERSECTION as number,
   buffer: BufferOp.bufferOp as unknown as (g: Geometry, d: number) => Geometry,
   distance: DistanceOp.distance as unknown as (a: Geometry, b: Geometry) => number,
   nearest: (a: Geometry, b: Geometry) => (new DistanceOp(a as never, b as never).nearestPoints() as unknown as { x: number; y: number }[]),
@@ -162,11 +157,17 @@ export interface ThongKe {
   soCap: number;
   theoLoai: Partial<Record<LoaiKetQua, number>>;
   soDoiTuongLienQuan: number;
+  /** Cộng theo từng cặp — chỗ nhiều vùng cùng chồng lên nhau được cộng nhiều lần. */
   tongDienTichChongLan: number;
+  /** Diện tích mặt bằng bị chồng lấn, mỗi chỗ chỉ tính một lần; null = quá nhiều cặp nên không tính. */
+  dienTichKhongTrung: number | null;
   tongChieuDaiTrung: number;
   canhBao: string[];
   thoiGianMs: number;
 }
+
+/** Quá số phần này thì không hợp để tính diện tích không trùng (thời gian tăng nhanh). */
+const GIOI_HAN_HOP = 30_000;
 
 interface MucChiMuc {
   g: Geometry;
@@ -207,14 +208,7 @@ function sangHinhJsts(dt: DoiTuong) {
   }
 }
 
-/** Giao an toàn: thử phép giao chuẩn, lỗi topo thì dùng phiên bản có bắt điểm (snap) của JTS. */
-function giao(a: Geometry, b: Geometry): Geometry {
-  try {
-    return J.overlay(a, b, J.INTERSECTION);
-  } catch {
-    return J.overlaySnap(a, b, J.INTERSECTION);
-  }
-}
+const giao = (a: Geometry, b: Geometry) => giaoHinh(a as unknown as Hinh, b as unknown as Hinh) as unknown as Geometry;
 const dem = (g: Geometry, d: number) => J.buffer(g, d);
 const loaiHinh = (g: Geometry) => g.getGeometryType();
 
@@ -285,6 +279,7 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
   const ds: MucChiMuc[] = [];
   const cay = new STRtree();
   let soSua = 0;
+  const tenSua: string[] = [];
   let soKin = 0;
   const duongHo: { lop: string; nhan: string; ho: number }[] = [];
   for (const lop of dsLop) {
@@ -301,9 +296,11 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
       let g = sangHinh(dt);
       if (!g) continue;
       if (dt.loai === "vung" && !J.hopLe(g)) {
-        g = dem(g, 0);
+        const sach = lamHopLe(dt) as unknown as Geometry | null;
         soSua++;
-        if (g.isEmpty()) continue;
+        if (tenSua.length < 5) tenSua.push(`"${dt.nhan || (dt.thuocTinh.ten ?? dt.thuocTinh.so_thua ?? (dt.thuocTinh.ban_ghi !== undefined ? `bản ghi ${dt.thuocTinh.ban_ghi}` : dt.id))}" (lớp ${lop.ten})`);
+        if (!sach) continue;
+        g = sach;
       }
       if (phamVi) {
         if (!phamVi.getEnvelopeInternal().intersects(g.getEnvelopeInternal())) continue;
@@ -321,7 +318,7 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
   if (soKin) canhBao.push(`${soKin} đường khép kín (điểm cuối trùng điểm đầu, sai lệch ≤ ${tol} m) được coi là vùng để tính diện tích chồng lấn`);
   for (const h of duongHo.filter((x) => x.ho < 1000).slice(0, 5))
     canhBao.push(`Đường "${h.nhan}" (lớp ${h.lop}) không khép kín — điểm cuối cách điểm đầu ${so(h.ho, 2)} m — nên chỉ tính chiều dài đi qua vùng, không tính diện tích. Muốn tính diện tích: khép kín đường (hoặc vẽ thành vùng/polygon), hoặc tăng ngưỡng khoảng cách ≥ ${so(h.ho, 2)} m`);
-  if (soSua) canhBao.push(`${soSua} vùng tự cắt / không hợp lệ đã được làm sạch tạm (buffer 0) để phân tích — nên kiểm tra lại bản vẽ gốc`);
+  if (soSua) canhBao.push(`${soSua} vùng tự cắt / không hợp lệ — đã dựng lại phần kín để phân tích (dữ liệu gốc giữ nguyên): ${tenSua.join(", ")}${soSua > tenSua.length ? "…" : ""}. Nên chạy "Kiểm tra lỗi" và sửa bản vẽ gốc vì diện tích của vùng tự cắt không chắc chắn`);
 
   const ketQua: KetQuaChongLan[] = [];
   const daXet = new Set<string>();
@@ -483,8 +480,17 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
     if (k.loai === "CHONG_LAN_HOAN_TOAN" || k.loai === "NAM_TRONG" || k.loai === "CHONG_LAN_MOT_PHAN") tongDT += k.dienTich ?? 0;
     if (k.loai === "TRUNG_RANH" || k.loai === "TRUNG_DUONG") tongDai += k.chieuDai ?? 0;
   }
+  const vungChong = ketQua.filter((k) => k.dienTich && k.hinh?.loai === "vung").flatMap((k) => k.hinh!.phan);
+  let khongTrung: number | null = vungChong.length ? null : 0;
+  if (vungChong.length && vungChong.length <= GIOI_HAN_HOP) {
+    try {
+      khongTrung = hopHinh(vungChong.map((v) => gf.createPolygon(gf.createLinearRing(vanhKin(v.ngoai)), v.lo.map((l) => gf.createLinearRing(vanhKin(l)))) as unknown as Hinh)).getArea();
+    } catch {
+      khongTrung = null;
+    }
+  }
   const muc = { cao: 0, "trung-binh": 1, thap: 2 };
   ketQua.sort((x, y) => muc[MUC_DO[x.loai]] - muc[MUC_DO[y.loai]] || (y.dienTich ?? 0) - (x.dienTich ?? 0));
   const t1 = typeof performance !== "undefined" ? performance.now() : Date.now();
-  return { ketQua, thongKe: { soCap, theoLoai, soDoiTuongLienQuan: lienQuan.size, tongDienTichChongLan: tongDT, tongChieuDaiTrung: tongDai, canhBao, thoiGianMs: Math.round(t1 - t0) } };
+  return { ketQua, thongKe: { soCap, theoLoai, soDoiTuongLienQuan: lienQuan.size, tongDienTichChongLan: tongDT, dienTichKhongTrung: khongTrung, tongChieuDaiTrung: tongDai, canhBao, thoiGianMs: Math.round(t1 - t0) } };
 }

@@ -1,0 +1,168 @@
+/**
+ * Phép hình học phẳng dùng chung (JSTS — cùng thuật toán với GEOS/Shapely): dựng hình, làm hợp lệ, hợp, giao, trừ, đệm.
+ * Mọi tọa độ vào phải ở cùng một hệ phẳng tính bằng mét; hàm không sửa đối tượng đầu vào.
+ *
+ * Làm hợp lệ (lamHopLe): KHÔNG dùng buffer(0) — với vùng hình nơ (cạnh cắt nhau) buffer(0) chỉ giữ một thùy, với vùng có
+ * "gai" có thể mất cả vùng. Cách làm: chia nút toàn bộ cạnh → dựng lại mọi ô kín (polygonize) → giữ ô nằm trong vành
+ * ngoài theo quy tắc chẵn–lẻ và không nằm trong lỗ nào. Vùng bị cạnh quấn hai lần (số lần bao chẵn) coi là ngoài vùng,
+ * như cách tô của MapInfo/QGIS.
+ */
+import GeometryFactory from "jsts/org/locationtech/jts/geom/GeometryFactory.js";
+import Coordinate from "jsts/org/locationtech/jts/geom/Coordinate.js";
+import OverlayOp from "jsts/org/locationtech/jts/operation/overlay/OverlayOp.js";
+import SnapIfNeededOverlayOp from "jsts/org/locationtech/jts/operation/overlay/snap/SnapIfNeededOverlayOp.js";
+import BufferOp from "jsts/org/locationtech/jts/operation/buffer/BufferOp.js";
+import UnaryUnionOp from "jsts/org/locationtech/jts/operation/union/UnaryUnionOp.js";
+import Polygonizer from "jsts/org/locationtech/jts/operation/polygonize/Polygonizer.js";
+import InteriorPointArea from "jsts/org/locationtech/jts/algorithm/InteriorPointArea.js";
+import IsValidOp from "jsts/org/locationtech/jts/operation/valid/IsValidOp.js";
+import type { DoiTuong, ToaDo } from "../kieu";
+
+/** Kiểu tối thiểu của hình JSTS (khai báo kiểu của jsts không đủ phương thức). */
+export interface Hinh {
+  isEmpty(): boolean;
+  getArea(): number;
+  getLength(): number;
+  getGeometryType(): string;
+  getNumGeometries(): number;
+  getGeometryN(i: number): Hinh;
+  getCoordinates(): { x: number; y: number }[];
+  getCoordinate(): { x: number; y: number } | null;
+  getEnvelopeInternal(): { copy(): { expandBy(d: number): void }; intersects(e: unknown): boolean };
+}
+type HamHai = (a: Hinh, b: Hinh, op: number) => Hinh;
+const chuan = OverlayOp.overlayOp as unknown as HamHai;
+const bat = SnapIfNeededOverlayOp.overlayOp as unknown as HamHai;
+const gf = new GeometryFactory();
+const rong = () => gf.createGeometryCollection([]) as unknown as Hinh;
+
+/** Các phần của một hình theo loại ("Polygon" | "LineString" | "Point"). */
+export function cacPhan(g: Hinh, loai: "Polygon" | "LineString" | "Point"): Hinh[] {
+  const kq: Hinh[] = [];
+  const duyet = (x: Hinh) => {
+    const t = x.getGeometryType();
+    if (t === loai || (loai === "LineString" && t === "LinearRing")) kq.push(x);
+    else if (t !== "Polygon" && t !== "LineString" && t !== "LinearRing" && t !== "Point") for (let i = 0; i < x.getNumGeometries(); i++) duyet(x.getGeometryN(i));
+  };
+  duyet(g);
+  return kq;
+}
+/** Bỏ các phần không cùng loại (vd. giao hai vùng còn sót cạnh/điểm chung) để làm phép tính tiếp theo. */
+export function chiLay(g: Hinh, loai: "Polygon" | "LineString" | "Point"): Hinh {
+  const ds = cacPhan(g, loai);
+  if (ds.length === 1) return ds[0]!;
+  if (!ds.length) return rong();
+  const f = gf as unknown as { createMultiPolygon(a: Hinh[]): Hinh; createMultiLineString(a: Hinh[]): Hinh; createMultiPoint(a: Hinh[]): Hinh };
+  return loai === "Polygon" ? f.createMultiPolygon(ds) : loai === "LineString" ? f.createMultiLineString(ds) : f.createMultiPoint(ds);
+}
+
+function phep(a: Hinh, b: Hinh, op: number): Hinh {
+  try {
+    return chuan(a, b, op);
+  } catch {
+    return bat(a, b, op); // lỗi topo do số thực: thử lại có bắt điểm (snap)
+  }
+}
+export const giaoHinh = (a: Hinh, b: Hinh) => phep(a, b, OverlayOp.INTERSECTION as number);
+export const truHinh = (a: Hinh, b: Hinh) => phep(a, b, OverlayOp.DIFFERENCE as number);
+export const demHinh = (g: Hinh, d: number) => (BufferOp.bufferOp as unknown as (g: Hinh, d: number) => Hinh)(g, d);
+
+/** Hợp nhiều hình cùng loại (gộp ranh chung). */
+export function hopHinh(ds: Hinh[]): Hinh {
+  if (!ds.length) return rong();
+  if (ds.length === 1) return ds[0]!;
+  const gom = gf.createGeometryCollection(ds as never) as unknown as Hinh;
+  try {
+    return (UnaryUnionOp.union as unknown as (g: Hinh) => Hinh)(gom) ?? rong();
+  } catch {
+    return ds.reduce((a, b) => phep(a, b, OverlayOp.UNION as number));
+  }
+}
+
+const c2 = ([x, y]: ToaDo) => new Coordinate(x, y);
+/** Vành khép kín, bỏ đỉnh trùng liên tiếp. */
+function vanh(v: ToaDo[]) {
+  const c: ToaDo[] = [];
+  for (const p of v) if (!c.length || c[c.length - 1]![0] !== p[0] || c[c.length - 1]![1] !== p[1]) c.push(p);
+  if (c.length && (c[0]![0] !== c[c.length - 1]![0] || c[0]![1] !== c[c.length - 1]![1])) c.push(c[0]!);
+  return c.map(c2);
+}
+const huuHan = (d: DoiTuong) => [d.toaDo, ...(d.lo ?? [])].every((v) => v.every((p) => Number.isFinite(p[0]) && Number.isFinite(p[1])));
+
+/** Đối tượng → hình JSTS (chưa kiểm hợp lệ); null khi thiếu đỉnh, tọa độ không phải số. */
+export function dungHinh(d: DoiTuong): Hinh | null {
+  if (!huuHan(d)) return null;
+  try {
+    if (d.loai === "diem" || d.loai === "chu") return d.toaDo[0] ? (gf.createPoint(c2(d.toaDo[0])) as unknown as Hinh) : null;
+    if (d.loai === "duong") return d.toaDo.length >= 2 ? (gf.createLineString(d.toaDo.map(c2)) as unknown as Hinh) : null;
+    const ngoai = vanh(d.toaDo);
+    if (ngoai.length < 4) return null;
+    const lo = (d.lo ?? []).map(vanh).filter((v) => v.length >= 4);
+    return gf.createPolygon(gf.createLinearRing(ngoai as never), lo.map((v) => gf.createLinearRing(v as never)) as never) as unknown as Hinh;
+  } catch {
+    return null;
+  }
+}
+
+/** Lý do vùng không hợp lệ + vị trí; null = hợp lệ. */
+export function loiHinh(g: Hinh): { loai: string; taiDiem: ToaDo | null } | null {
+  const op = new IsValidOp(g as never) as unknown as { getValidationError(): { getMessage(): string; getCoordinate(): { x: number; y: number } | null } | null };
+  const e = op.getValidationError();
+  if (!e) return null;
+  const c = e.getCoordinate();
+  return { loai: e.getMessage(), taiDiem: c ? [c.x, c.y] : null };
+}
+
+export function trongVanhKin(p: ToaDo, v: ToaDo[]): boolean {
+  let tr = false;
+  for (let i = 0, j = v.length - 1; i < v.length; j = i++) {
+    const [xi, yi] = v[i]!, [xj, yj] = v[j]!;
+    if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) tr = !tr;
+  }
+  return tr;
+}
+
+/** Vùng không hợp lệ → vùng hợp lệ (có thể nhiều phần); xem ghi chú đầu tệp. null = không còn phần diện tích nào. */
+export function lamHopLe(d: DoiTuong): Hinh | null {
+  if (d.loai !== "vung" || !huuHan(d)) return null;
+  // Tính quanh gốc cục bộ: giữ thêm chữ số có nghĩa khi chia nút trên tọa độ cỡ 10⁶ m.
+  const [ox, oy] = d.toaDo[0]!;
+  const dich = (v: ToaDo[]): ToaDo[] => v.map(([x, y]) => [x - ox, y - oy]);
+  const ngoai = dich(d.toaDo), lo = (d.lo ?? []).map(dich).filter((v) => v.length >= 3);
+  const canh = [ngoai, ...lo].map(vanh).filter((v) => v.length >= 3).map((v) => gf.createLineString(v as never) as unknown as Hinh);
+  if (!canh.length) return null;
+  const nut = hopHinh(canh.length === 1 ? [canh[0]!, canh[0]!] : canh);
+  const p = new Polygonizer() as unknown as { add(g: Hinh): void; getPolygons(): { toArray(): Hinh[] } };
+  p.add(nut);
+  const giu = p.getPolygons().toArray().filter((o) => {
+    const c = (InteriorPointArea.getInteriorPoint as unknown as (g: Hinh) => { x: number; y: number } | null)(o);
+    if (!c) return false;
+    const t: ToaDo = [c.x, c.y];
+    return trongVanhKin(t, ngoai) && !lo.some((v) => trongVanhKin(t, v));
+  });
+  if (!giu.length) return null;
+  const h = chiLay(hopHinh(giu), "Polygon");
+  if (h.isEmpty()) return null;
+  const ve = (o: Hinh): Hinh => {
+    const v = tachVung(o)!;
+    const r = (q: ToaDo[]) => gf.createLinearRing([...q, q[0]!].map(([x, y]) => new Coordinate(x + ox, y + oy)) as never);
+    return gf.createPolygon(r(v.ngoai), v.lo.map(r) as never) as unknown as Hinh;
+  };
+  const ds = cacPhan(h, "Polygon").map(ve);
+  return ds.length === 1 ? ds[0]! : (gf.createMultiPolygon(ds as never) as unknown as Hinh);
+}
+
+/** Dựng vùng hợp lệ để phân tích: hợp lệ sẵn → giữ nguyên; không → lamHopLe. */
+export function vungHopLe(d: DoiTuong): { g: Hinh | null; daSua: boolean } {
+  const g = dungHinh(d);
+  if (g && !loiHinh(g)) return { g, daSua: false };
+  return { g: lamHopLe(d), daSua: true };
+}
+
+/** Polygon JSTS → vành ngoài + lỗ, không lặp điểm đầu ở cuối. */
+export function tachVung(p: Hinh): { ngoai: ToaDo[]; lo: ToaDo[][] } | null {
+  if (p.isEmpty() || p.getGeometryType() !== "Polygon") return null;
+  const q = p as unknown as { getExteriorRing(): Hinh; getNumInteriorRing(): number; getInteriorRingN(i: number): Hinh };
+  const td = (r: Hinh) => r.getCoordinates().slice(0, -1).map((c) => [c.x, c.y] as ToaDo);
+  return { ngoai: td(q.getExteriorRing()), lo: Array.from({ length: q.getNumInteriorRing() }, (_, i) => td(q.getInteriorRingN(i))) };
+}

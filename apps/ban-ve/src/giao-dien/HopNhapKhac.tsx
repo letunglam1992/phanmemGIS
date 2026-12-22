@@ -75,7 +75,7 @@ export function HopNhapMapInfo(p: { tenTep: string; lop: LopGdal[]; quaGdal: boo
         if (huy) return;
         datDoc(d);
         if (!nguoiChonHe.current) {
-          datHe(d[0]?.r.coordSys?.he ?? null);
+          datHe(d[0]?.l.heGoc ? d[0].l.heGoc.he : (d[0]?.r.coordSys?.he ?? null));
           datKhoaHe((k) => k + 1);
         }
       })
@@ -96,7 +96,7 @@ export function HopNhapMapInfo(p: { tenTep: string; lop: LopGdal[]; quaGdal: boo
         lop.canhBao = [
           `${p.quaGdal ? "Đọc qua GDAL (chuyển sang MIF trong bộ nhớ)" : "Đọc MIF/MID trực tiếp"}; ${r.soBanGhi} bản ghi; bảng mã ${TEN_MA_HOA[r.maHoa]}.`,
           ...(r.coordSys?.goc ? [`CoordSys trong tệp: ${r.coordSys.goc}`] : []),
-          ...(r.coordSys?.ghiChu ?? []),
+          ...(l.heGoc?.ghiChu ?? r.coordSys?.ghiChu ?? []),
           ...r.canhBao,
         ];
         return lop;
