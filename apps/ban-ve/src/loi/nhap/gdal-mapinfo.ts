@@ -64,9 +64,10 @@ export async function chuyenSangMif(gdal: GdalJs, nguon: unknown[]): Promise<Lop
     }
     // MIF không nhận tên trường có dấu, dấu cách hoặc dài quá 31 ký tự (GDAL báo lỗi, không đọc được tệp): xuất bằng tên tạm F_1… rồi
     // ghi lại tên gốc vào đầu MIF. Chỉ dùng khi cần — tệp có tên trường thường đi đường cũ.
-    const canDoi = [...truong.values()].some((c) => c.some((t) => !/^[A-Za-z_][A-Za-z0-9_]{0,30}$/.test(t)));
+    // Lớp không có cột nào (ranh vẽ tay, GeoJSON "properties": {}): MIF không cột thì GDAL không mở lại được, nên thêm cột số thứ tự "fid".
+    const canDoi = [...truong.values()].some((c) => !c.length || c.some((t) => !/^[A-Za-z_][A-Za-z0-9_]{0,30}$/.test(t)));
     const lan: { args: string[]; ten?: string; lop?: string }[] = canDoi
-      ? [...truong].map(([lop, cot], i) => ({ lop, ten: `doi-ten-${i}`, args: ["-dialect", "OGRSQL", "-sql", `SELECT ${cot.length ? cot.map((c, k) => `"${c.replace(/"/g, '\\"')}" AS F_${k + 1}`).join(", ") : "*"} FROM "${lop.replace(/"/g, '\\"')}"`, "-nln", `lop_${i}`] }))
+      ? [...truong].map(([lop, cot], i) => ({ lop, ten: `doi-ten-${i}`, args: ["-dialect", "OGRSQL", "-sql", `SELECT ${cot.length ? cot.map((c, k) => `"${c.replace(/"/g, '\\"')}" AS F_${k + 1}`).join(", ") : "FID AS F_1"} FROM "${lop.replace(/"/g, '\\"')}"`, "-nln", `lop_${i}`] }))
       : [{ args: [] }];
     for (const l of lan) {
       const out = await gdal.ogr2ogr(ds, ["-f", "MapInfo File", "-dsco", "FORMAT=MIF", ...l.args], l.ten);
@@ -82,7 +83,7 @@ export async function chuyenSangMif(gdal: GdalJs, nguon: unknown[]): Promise<Lop
         if (!f.mif) continue;
         const tenLop = l.lop ?? tenRa;
         const mif = await gdal.getFileBytes(f.mif);
-        kq.push({ tenLop, mif: l.lop ? traTenCot(mif, truong.get(l.lop)!) : mif, mid: f.mid ? await gdal.getFileBytes(f.mid) : null, ...heGoc(wkt.get(tenLop) ?? (wkt.size === 1 ? [...wkt.values()][0]! : "")) });
+        kq.push({ tenLop, mif: l.lop ? traTenCot(mif, truong.get(l.lop)!.length ? truong.get(l.lop)! : ["fid"]) : mif, mid: f.mid ? await gdal.getFileBytes(f.mid) : null, ...heGoc(wkt.get(tenLop) ?? (wkt.size === 1 ? [...wkt.values()][0]! : "")) });
       }
     }
     await gdal.close(ds);

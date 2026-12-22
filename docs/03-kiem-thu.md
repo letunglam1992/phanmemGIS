@@ -1,6 +1,6 @@
 # Kiểm thử
 
-## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 230 kiểm thử (+5 tệp mẫu AutoCAD khi đặt `BVTD_DWG_MAU`)
+## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 244 kiểm thử (+5 tệp mẫu AutoCAD khi đặt `BVTD_DWG_MAU`)
 | Tệp | Nội dung |
 |---|---|
 | he-toa-do.test.ts | VN-2000 ↔ WGS-84 (7 tham số QĐ 05/2007), UTM, khứ hồi, chuỗi PROJ |
@@ -96,6 +96,11 @@ Tệp xuất ghi `TILEMODE = 0` nên VinaCAD, MicroStation mở vào trang Layou
 
 ## Cột và nhãn, nối Excel, ô tìm, GPX, hướng dẫn F1 (22/12/2026)
 11 kiểm thử tự động (`dot-6.test.ts`) và một lượt trên giao diện (Chromium): tính cột xã, phép tính, nối Excel khóa đơn và khóa ghép, đặt nhãn, xóa cột rồi hoàn tác, tìm tọa độ/xã/đối tượng, mở GPX, tìm trong hướng dẫn. Thanh công cụ không tràn ngang ở 1280–2080 px. GPX thử bằng tệp tự tạo, **chưa thử tệp từ máy định vị thật**.
+
+## Lập hồ sơ, ảnh hiện trường, dự án gần đây, mẫu (22/12/2026)
+14 kiểm thử tự động (`dot-7.test.ts`), 1 kiểm thử Rust (chỉ đọc tệp `.bvtd`), hai lượt trên giao diện (Chromium, 1440 và 1280 px). Diện tích thửa và phần nằm trong ranh trùng shapely; công thức Excel tính lại bằng LibreOffice ra cùng số. PDF, Word đã dựng thành ảnh để xem.
+Sửa hai lỗi cũ: đọc GPS trong ảnh luôn báo "không có vị trí"; GeoJSON không có thuộc tính nào thì không mở được.
+**Chưa thử**: Microsoft Word, ảnh từ điện thoại thật, bản đồ địa chính thật, hộp thoại mở dự án trên Windows thật, nhập tệp vào phần mềm GPMB đang chạy (mới đối chiếu tên trang, tên cột).
 
 ## Chưa kiểm thử được
 MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong môi trường xây dựng); nền ảnh vệ tinh, Esri Wayback, Gemini, Cloudflare, Apps Script (môi trường chặn — đã giả lập); bản cài Windows chạy thật (CSP với Cesium/gdal3.js) — kiểm khi cài bộ cài từ CI.

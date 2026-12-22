@@ -500,3 +500,28 @@ table.bang-phieu td:first-child { min-width: 130px; }
 @media (max-width: 720px) { .huong-dan { grid-template-columns: 1fr; height: auto; } }
 /* Màn hình thường dùng: thu hẹp năm nút phụ để thanh công cụ không tràn ngang */
 @media (max-width: 2140px) { .nhom-phu { gap: 0; padding-left: 0; } .nut-phu { width: 26px; } }
+
+/* Lập hồ sơ: sơ đồ khu đất, thống kê thu hồi, ảnh hiện trường, mẫu đã lưu, dự án gần đây */
+.hang-tra-cuu.bon { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.hang-tra-cuu + .nhan-muc { margin-top: 10px; }
+.sd-xem { width: 100%; border: 1px solid var(--vien-dam); background: #fff; }
+.sd-ds { display: flex; flex-direction: column; gap: 6px; }
+.ds-cuon { max-height: 220px; overflow: auto; display: flex; flex-direction: column; gap: 3px; }
+.ds-cuon.thap { max-height: 130px; }
+.ds-cuon .chk span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xem-truoc td.so { text-align: right; }
+.chon-mau { display: flex; flex-direction: column; gap: 5px; }
+.chon-mau .nut-nho input { flex: 1; min-width: 90px; }
+.aht-ds { max-height: 46vh; overflow: auto; display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.aht { display: grid; grid-template-columns: 108px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.aht-anh { padding: 0; width: 108px; height: 76px; overflow: hidden; }
+.aht-anh img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tt-co-anh { display: flex; gap: 12px; align-items: flex-start; }
+.tt-co-anh table { flex: 1; min-width: 0; }
+.anh-chup img { height: 210px; max-width: 420px; object-fit: contain; display: block; border-radius: var(--bo); cursor: zoom-in; }
+.anh-chup.lon { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / 0.82); display: grid; place-items: center; }
+.anh-chup.lon img { height: auto; max-width: 96vw; max-height: 94vh; cursor: zoom-out; }
+.bd-gan-day { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; max-height: 210px; overflow: auto; }
+.bd-gan-day > div { display: flex; gap: 6px; }
+.bd-gan-day > div > button:first-child { flex: 1; min-width: 0; text-align: left; }
+.bd-gan-day small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

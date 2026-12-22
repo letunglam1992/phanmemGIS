@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
@@ -119,5 +120,11 @@ describe("Mở nhóm tệp", () => {
     expect(r2.loi[0]!.loi).toMatch(/thiếu tệp \.dat, \.id/);
     const r3 = await nhapNhomTep([tep("tcvn3.mid")], async () => gdal);
     expect(r3.loi[0]!.loi).toMatch(/không thấy tệp chính/);
+    // ranh vẽ tay, xuất GeoJSON không có thuộc tính nào
+    const gj = join(mkdtempSync(join(tmpdir(), "gis-")), "ranh.geojson");
+    writeFileSync(gj, JSON.stringify({ type: "FeatureCollection", crs: { type: "name", properties: { name: "EPSG:9206" } }, features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[490000, 2350000], [490100, 2350000], [490100, 2350050], [490000, 2350000]]] } }] }));
+    const lop = await chuyenSangMif(gdal, [gj]), d = docLopMif(lop[0]!.mif, lop[0]!.mid, "ranh.geojson").doiTuong;
+    expect(d).toHaveLength(1);
+    expect(dienTichDoiTuong(d[0]!)).toBeCloseTo(2500, 3);
   }, 60000);
 });

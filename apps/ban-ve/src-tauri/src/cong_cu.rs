@@ -117,6 +117,15 @@ pub fn liet_ke_goi_trong(thu_muc: &Path) -> Result<Vec<TepGoi>, String> {
 /// Mỗi lần đọc tối đa 64 MB.
 pub const DOAN_TOI_DA: u64 = 64 * 1024 * 1024;
 
+/// Đọc tệp dự án: chỉ nhận đường dẫn đầy đủ, đuôi .bvtd.
+pub fn doc_du_an_tai(p: &Path) -> Result<Vec<u8>, String> {
+    let dung_loai = p.extension().is_some_and(|d| d.eq_ignore_ascii_case("bvtd"));
+    if !p.is_absolute() || !dung_loai {
+        return Err(format!("Không phải tệp dự án .bvtd: {}", p.display()));
+    }
+    std::fs::read(p).map_err(|e| format!("Không mở được {}: {e}", p.display()))
+}
+
 pub fn doc_doan_goi_trong(thu_muc: &Path, ten: &str, tu: u64, dai: u64) -> Result<Vec<u8>, String> {
     use std::io::{Read, Seek, SeekFrom};
     if !thu_muc.is_absolute() || !la_tep_goi(ten) {
@@ -178,6 +187,19 @@ mod kiem_thu {
         assert!(p.to_string_lossy().contains("26.1.0"));
         assert!(tim_oda(None, &[goc.join("khong-co")]).is_none());
         std::fs::remove_dir_all(goc).unwrap();
+    }
+
+    #[test]
+    fn doc_du_an_chi_nhan_bvtd() {
+        let d = std::env::temp_dir().join(format!("du-an-thu-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("Khu tái định cư.BVTD"), b"BVTD1").unwrap();
+        std::fs::write(d.join("khac.txt"), b"x").unwrap();
+        assert_eq!(doc_du_an_tai(&d.join("Khu tái định cư.BVTD")).unwrap(), b"BVTD1");
+        assert!(doc_du_an_tai(&d.join("khac.txt")).is_err());
+        assert!(doc_du_an_tai(&d.join("khong-co.bvtd")).is_err());
+        assert!(doc_du_an_tai(Path::new("tuong-doi.bvtd")).is_err());
+        std::fs::remove_dir_all(d).unwrap();
     }
 
     #[test]

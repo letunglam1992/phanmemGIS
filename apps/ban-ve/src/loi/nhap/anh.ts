@@ -198,12 +198,13 @@ export async function docGeoTiff(u8: Uint8Array): Promise<ThongTinGeoTiff> {
 }
 
 /** Vị trí GPS trong EXIF (WGS-84). null nếu ảnh không có. */
-export async function docGpsExif(u8: Uint8Array): Promise<{ lon: number; lat: number; doCao?: number; thoiGian?: string } | null> {
+export async function docGpsExif(u8: Uint8Array): Promise<{ lon: number; lat: number; doCao?: number; thoiGian?: string; huong?: number } | null> {
   const exifr = (await import("exifr")).default;
   try {
-    const t = await exifr.parse(u8, { gps: true, tiff: true, exif: true, pick: ["latitude", "longitude", "GPSAltitude", "DateTimeOriginal"] } as never);
+    // latitude/longitude do exifr tính ra, chỉ có khi lấy đủ bốn trường GPS gốc
+    const t = await exifr.parse(u8, { gps: true, tiff: true, exif: true, pick: ["GPSLatitude", "GPSLongitude", "GPSLatitudeRef", "GPSLongitudeRef", "GPSAltitude", "GPSImgDirection", "DateTimeOriginal"] } as never);
     if (!t || typeof t.latitude !== "number" || typeof t.longitude !== "number") return null;
-    return { lon: t.longitude, lat: t.latitude, doCao: typeof t.GPSAltitude === "number" ? t.GPSAltitude : undefined, thoiGian: t.DateTimeOriginal ? new Date(t.DateTimeOriginal).toISOString() : undefined };
+    return { lon: t.longitude, lat: t.latitude, doCao: typeof t.GPSAltitude === "number" ? t.GPSAltitude : undefined, thoiGian: t.DateTimeOriginal ? new Date(t.DateTimeOriginal).toISOString() : undefined, ...(typeof t.GPSImgDirection === "number" ? { huong: t.GPSImgDirection } : {}) };
   } catch {
     return null;
   }

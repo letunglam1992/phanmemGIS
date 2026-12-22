@@ -55,6 +55,9 @@ Mọi xử lý chạy trên máy; chỉ nền bản đồ (Esri/OSM) cần Inter
 | Kiểm tra chồng lấn, so sánh bản vẽ, báo cáo Excel/PDF | Đã chạy, đã kiểm thử (18 tình huống mẫu) |
 | In bản đồ PDF (A4–A0), hiện trạng dự án (Word, Excel) | Đã chạy, đã kiểm thử; diện tích đối chiếu shapely. Word có bản theo mẫu báo cáo của Sở (đã xem bằng LibreOffice, chưa mở bằng Microsoft Word); chưa in ra giấy thật |
 | Phiếu vị trí, danh mục dự án, tìm mỏ, sao lưu chuyển máy | Đã chạy, đã kiểm thử tự động và trên giao diện (Chromium) với gói thật; số đo đối chiếu shapely |
+| Sơ đồ khu đất (PDF, Word, in hàng loạt), thống kê thu hồi, so hai ranh | Đã chạy, đã kiểm thử tự động và trên giao diện; diện tích đối chiếu shapely. Chưa mở bằng Microsoft Word, chưa thử với bản đồ địa chính thật |
+| Ảnh hiện trường có GPS, phụ lục ảnh | Đã chạy, đã kiểm thử bằng ảnh tự tạo. Chưa thử với ảnh từ điện thoại thật |
+| Dự án mở gần đây; mẫu kiểu hiển thị, mẫu khung in | Đã kiểm thử trên giao diện; dự án gần đây mới thử với vỏ Tauri giả lập, lệnh Rust có kiểm thử đơn vị |
 | Cột và nhãn, nối Excel, ô tìm theo xã/thửa/tên, mở GPX, hướng dẫn F1 | Đã chạy, đã kiểm thử tự động và trên giao diện (Chromium). GPX chưa thử với tệp từ máy định vị thật |
 | Tự nạp gói từ thư mục (Google Drive trên máy) | Đã kiểm với vỏ Tauri giả lập và kiểm thử Rust. **Chưa chạy với ổ Google Drive thật trên Windows** |
 | Mở tệp nặng (luồng nền, vẽ theo gói, tự lưu theo gói) | Đã chạy (Playwright, DGN tổng hợp 72 MB / 400 nghìn đối tượng: treo dài nhất ~0,4 s khi mở). Địa cầu 3D bỏ qua lớp > 15 000 đối tượng |

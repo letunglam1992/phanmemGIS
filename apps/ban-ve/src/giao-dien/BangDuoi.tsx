@@ -196,7 +196,10 @@ function TabThuocTinh({ duAn, chon }: Props) {
   // Lớp ở hệ địa lý (độ): đo trên hệ làm việc phẳng của dự án nếu có.
   const he = heDo(lop.he, duAn.heLamViec);
   const { dienTich: dt, dai: cd } = doDoiTuong(d, lop.he, he);
+  const anh = lop.anhChup?.[String(d.thuocTinh.anh)];
   return (
+    <div className={anh ? "tt-co-anh" : undefined}>
+    {anh && <a href={anh} download={String(d.thuocTinh.anh)} onClick={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).classList.toggle("lon"); }} title="Bấm để phóng to, bấm lần nữa để thu nhỏ" className="anh-chup" data-anh-chup><img src={anh} alt={d.nhan ?? "Ảnh hiện trường"} /></a>}
     <table className="bang hai-cot">
       <tbody>
         <tr><th>Lớp</th><td>{lop.ten}{lop.tenTep ? ` (${lop.tenTep})` : ""}</td></tr>
@@ -208,6 +211,7 @@ function TabThuocTinh({ duAn, chon }: Props) {
         {Object.entries(d.thuocTinh).map(([k, v]) => { const m = lop.kieu.mauTheo; return <tr key={k}><th title={tenCot(k) !== k ? `Tên trường gốc: ${k}` : undefined}>{tenCot(k)}</th><td>{(m?.truong === k && m.nhan?.[String(v)]) || String(v)}</td></tr>; })}
       </tbody>
     </table>
+    </div>
   );
 }
 

@@ -65,6 +65,8 @@ export interface LopDuLieu {
   canhBao: string[];
   /** Lớp ảnh nền đã nắn (ảnh quét, GeoTIFF). */
   anh?: LopAnh;
+  /** Lớp ảnh hiện trường: ảnh thu nhỏ (data URL JPEG) theo tên ở trường "anh" của từng điểm. */
+  anhChup?: Record<string, string>;
 }
 
 /** Ảnh đã nắn: biến đổi affine pixel → tọa độ của lớp: E = a·c + b·r + c0, N = d·c + e·r + f0 (c: cột, r: hàng). */

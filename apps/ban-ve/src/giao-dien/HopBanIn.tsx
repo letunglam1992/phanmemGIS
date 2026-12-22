@@ -10,8 +10,10 @@ import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { taiXuong } from "../tai-xuong";
 import { canvasSangTep, dungAnhNen } from "./anh-nen-in";
 import { NGUON_NEN, type NenBanDo } from "./BanDo2D";
+import { ChonMau } from "./ChonMau";
 import { Hop } from "./Hop";
 
+type MauIn = { kho: KhoGiay; ngang: boolean; luoi: string; nhan: boolean; chuGiai: boolean; coNen: boolean; dpi: number; khungTen: Pick<KhungTen, "donVi" | "nguoiLap" | "nguoiKiem" | "ghiChu"> };
 export const docPhongPdf = async () => {
   const lay = async (f: string) => new Uint8Array(await (await fetch(new URL(`./phong/${f}`, document.baseURI))).arrayBuffer());
   return { thuong: await lay("LiberationSerif-Regular.ttf"), dam: await lay("LiberationSerif-Bold.ttf") };
@@ -148,6 +150,8 @@ export function HopBanIn({ duAn, nen, anhLichSu, khungNhin, bao, onDong }: {
       <div className="ban-in">
         <div className="cot">
           <label>Tên bản đồ<input value={tieuDe} onChange={(e) => datTieuDe(e.target.value)} data-truong="in-tieu-de" /></label>
+          <ChonMau<MauIn> loai="banIn" nhan="Mẫu khung in" giaTri={() => ({ kho, ngang, luoi, nhan, chuGiai, coNen, dpi, khungTen: { donVi: kt.donVi, nguoiLap: kt.nguoiLap, nguoiKiem: kt.nguoiKiem, ghiChu: kt.ghiChu } })}
+            onAp={(g) => { if (g.kho in KHO_GIAY) datKho(g.kho); datNgang(!!g.ngang); datLuoi(g.luoi ?? ""); datNhan(!!g.nhan); datChuGiai(!!g.chuGiai); datCoNen(!!g.coNen); datDpi(g.dpi || 150); datKt((k) => ({ ...k, ...g.khungTen })); }} />
           <div className="luoi-2">
             <label>Khổ giấy<select value={kho} onChange={(e) => datKho(e.target.value as KhoGiay)} data-truong="in-kho">{Object.keys(KHO_GIAY).map((k) => <option key={k}>{k}</option>)}</select></label>
             <label>Hướng giấy<select value={ngang ? "n" : "d"} onChange={(e) => datNgang(e.target.value === "n")} data-truong="in-huong"><option value="n">Ngang</option><option value="d">Dọc</option></select></label>

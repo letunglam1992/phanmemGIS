@@ -19,6 +19,9 @@ import type { DuAnDanhMuc } from "../loi/danh-muc";
 import type { ChonNguon, RanhVao, RanhXa } from "./hien-trang-nen";
 import type { KetQuaBienDong, KetQuaHienTrang, KetQuaNguon } from "../loi/phan-tich/hien-trang";
 import type { ThongTinHT } from "../loi/xuat/bao-cao-hien-trang";
+import type { DongThuHoi, KetQuaSoRanh, KetQuaThuHoi, TuyChonThuHoi } from "../loi/phan-tich/thu-hoi";
+import type { ThongTinThu } from "../loi/xuat/thu-hoi-excel";
+import type { Khu, TuyChonSoDo } from "../loi/xuat/so-do";
 import type { AnhNenIn, TuyChonIn } from "../loi/xuat/ban-in";
 import { rungCsvDonVi, rungDoiChieu, rungDungLop, rungGanSoBo, rungLietKeDonVi, rungTongHopRanh, rungPhanLoai, rungPhanTich, rungTim } from "../loi/rung/nen-rung";
 import type { CauHinhRung, KetQuaRung } from "../loi/rung/phan-tich";
@@ -119,6 +122,27 @@ export const HAM = {
   async banIn(lop: LopDuLieu[], tc: TuyChonIn, phong: { thuong: Uint8Array; dam: Uint8Array }, nen: AnhNenIn | null) {
     const { xuatBanIn } = await import("../loi/xuat/ban-in");
     return xuatBanIn(lop, tc, phong, nen);
+  },
+  /** Thống kê thu hồi: thửa × ranh dự án. */
+  async thuHoi(thua: LopDuLieu, ranh: LopDuLieu, heDuAn: HeToaDo | null, tc: TuyChonThuHoi) {
+    const he = heTinh([thua, ranh], heDuAn);
+    return { he, ...(await import("../loi/phan-tich/thu-hoi")).thongKeThuHoi(theoHe(thua, he), theoHe(ranh, he), tc) };
+  },
+  async soRanh(cu: LopDuLieu, moi: LopDuLieu, thua: LopDuLieu | null, heDuAn: HeToaDo | null, tc: TuyChonThuHoi) {
+    const he = heTinh(thua ? [cu, moi, thua] : [cu, moi], heDuAn);
+    return { he, ...(await import("../loi/phan-tich/thu-hoi")).soHaiRanh(theoHe(cu, he), theoHe(moi, he), thua ? theoHe(thua, he) : null, tc) };
+  },
+  async thuHoiExcel(kq: KetQuaThuHoi, tt: ThongTinThu) {
+    return (await import("../loi/xuat/thu-hoi-excel")).xuatThuHoiExcel(kq, tt);
+  },
+  async soRanhExcel(kq: KetQuaSoRanh, tt: ThongTinThu & { lopCu: string }) {
+    return (await import("../loi/xuat/thu-hoi-excel")).xuatSoRanhExcel(kq, tt);
+  },
+  async nhapGpmb(dong: DongThuHoi[]) {
+    return (await import("../loi/xuat/thu-hoi-excel")).xuatNhapGpmb(dong);
+  },
+  async soDoPdf(ds: Khu[], tc: TuyChonSoDo, phong: { thuong: Uint8Array; dam: Uint8Array }) {
+    return (await import("../loi/xuat/so-do")).xuatSoDoPdf(ds, tc, phong);
   },
   /** Hình các lớp đã đưa về giấy, để vẽ xem trước / ảnh báo cáo. */
   async chuanBiIn(lop: LopDuLieu[], tc: TuyChonIn) {

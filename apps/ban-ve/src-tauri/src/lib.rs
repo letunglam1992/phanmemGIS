@@ -170,6 +170,28 @@ async fn chon_thu_muc_goi(app: tauri::AppHandle) -> Result<Option<String>, Strin
     .map_err(|e| e.to_string())
 }
 
+/// Hộp thoại chọn tệp dự án .bvtd; chỉ trả đường dẫn (để ghi vào danh sách mở gần đây).
+#[tauri::command]
+async fn chon_tep_du_an(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    let cua_so = app.get_webview_window("main");
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut hop = rfd::FileDialog::new().set_title("Mở dự án").add_filter("Dự án GIS Sơn La", &["bvtd"]);
+        if let Some(w) = cua_so.as_ref() {
+            hop = hop.set_parent(w);
+        }
+        hop.pick_file().map(|d| d.display().to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// Đọc tệp dự án theo đường dẫn; từ chối mọi loại tệp khác .bvtd.
+#[tauri::command]
+async fn doc_tep_du_an(duong_dan: String) -> Result<Response, String> {
+    let b = tauri::async_runtime::spawn_blocking(move || cong_cu::doc_du_an_tai(&PathBuf::from(duong_dan))).await.map_err(|e| e.to_string())??;
+    Ok(Response::new(b))
+}
+
 /// Các gói .gpmbrung trong thư mục: (tên, cỡ, thời điểm sửa). Ổ Drive có thể chậm nên chạy ở luồng riêng.
 #[tauri::command]
 async fn liet_ke_goi(thu_muc: String) -> Result<Vec<(String, u64, u64)>, String> {
@@ -337,7 +359,7 @@ pub fn run() {
         .manage(TepGhiDan::default())
         .manage(dong_cua_so::TrangThaiDong::default())
         .on_window_event(dong_cua_so::su_kien)
-        .invoke_handler(tauri::generate_handler![luu_tep_chon_noi, ghi_lai_tep, goi_cloudflare_ai, mo_bang_ung_dung_mac_dinh, mo_tep_da_luu, chuyen_dwg, chon_thu_muc_ghi, ghi_vao_thu_muc, chon_thu_muc_goi, liet_ke_goi, doc_doan_goi, mo_tep_ghi_dan, ghi_tiep, dong_tep_ghi_dan, cap_nhat::cap_nhat_kiem_tra, cap_nhat::cap_nhat_cai_dat, dong_cua_so::dat_chua_luu, dong_cua_so::da_nhan_hoi_dong, dong_cua_so::dong_phan_mem])
+        .invoke_handler(tauri::generate_handler![luu_tep_chon_noi, ghi_lai_tep, goi_cloudflare_ai, mo_bang_ung_dung_mac_dinh, mo_tep_da_luu, chuyen_dwg, chon_thu_muc_ghi, ghi_vao_thu_muc, chon_thu_muc_goi, chon_tep_du_an, doc_tep_du_an, liet_ke_goi, doc_doan_goi, mo_tep_ghi_dan, ghi_tiep, dong_tep_ghi_dan, cap_nhat::cap_nhat_kiem_tra, cap_nhat::cap_nhat_cai_dat, dong_cua_so::dat_chua_luu, dong_cua_so::da_nhan_hoi_dong, dong_cua_so::dong_phan_mem])
         .run(tauri::generate_context!())
         .expect("Không khởi động được ứng dụng");
 }

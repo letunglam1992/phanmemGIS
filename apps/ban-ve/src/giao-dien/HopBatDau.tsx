@@ -5,6 +5,7 @@ import { ChonHe } from "./ChonHe";
 import { taiRanh, type Ranh } from "./ranh-xa";
 import type { BanTuLuu } from "./kho-du-an";
 import type { HeToaDo } from "../loi/he-toa-do";
+import type { DuAnGanDay } from "../loi/mau-luu";
 import type { TaiKhoan } from "../loi/tai-khoan";
 
 export interface DuAnTao {
@@ -14,8 +15,8 @@ export interface DuAnTao {
   xa: Ranh | null;
   luuMacDinh: boolean;
 }
-export function HopBatDau({ tk, heMacDinh, tuLuu, onTao, onMo, onKhoiPhuc, onDong }: {
-  tk: TaiKhoan; heMacDinh: HeToaDo | null; tuLuu: BanTuLuu[]; onTao(d: DuAnTao): void; onMo(): void; onKhoiPhuc(t: BanTuLuu): void; onDong(): void;
+export function HopBatDau({ tk, heMacDinh, tuLuu, ganDay, onMoGanDay, onBoGanDay, onTao, onMo, onKhoiPhuc, onDong }: {
+  tk: TaiKhoan; heMacDinh: HeToaDo | null; tuLuu: BanTuLuu[]; ganDay: DuAnGanDay[]; /** trả lỗi, "" khi hủy, null khi đã mở */ onMoGanDay(noi: string): Promise<string | null>; onBoGanDay(noi: string): DuAnGanDay[]; onTao(d: DuAnTao): void; onMo(): void; onKhoiPhuc(t: BanTuLuu): void; onDong(): void;
 }) {
   const [ten, datTen] = useState("");
   const [donVi, datDonVi] = useState(tk.donVi);
@@ -24,6 +25,8 @@ export function HopBatDau({ tk, heMacDinh, tuLuu, onTao, onMo, onKhoiPhuc, onDon
   const [xa, datXa] = useState("");
   const [ds, datDs] = useState<Ranh[]>([]);
   useEffect(() => void taiRanh().then((r) => datDs([...r].sort((a, b) => a.ten.localeCompare(b.ten, "vi"))), () => {}), []);
+  const [gan, datGan] = useState(ganDay);
+  const [loiGan, datLoiGan] = useState("");
   const doiHe = JSON.stringify(he) !== JSON.stringify(heMacDinh);
   return (
     <Hop tieuDe="Tạo dự án mới" rong={720} onDong={onDong}
@@ -37,6 +40,13 @@ export function HopBatDau({ tk, heMacDinh, tuLuu, onTao, onMo, onKhoiPhuc, onDon
         <div className="bd-tu-luu">
           <b>Làm tiếp dự án tự lưu gần nhất</b>
           {tuLuu.map((t) => <button key={t.luc} onClick={() => onKhoiPhuc(t)} data-nut="bd-khoi-phuc"><b>{t.duAn.ten}</b> · {t.duAn.lop.length} lớp · {new Date(t.luc).toLocaleString("vi-VN")}</button>)}
+        </div>
+      )}
+      {gan.length > 0 && (
+        <div className="bd-gan-day">
+          <b>Dự án mở gần đây</b>
+          {gan.map((d) => <div key={d.noi}><button onClick={() => void onMoGanDay(d.noi).then((l) => l !== null && datLoiGan(l))} title={d.noi} data-nut="bd-gan-day"><b>{d.ten}</b> · {new Date(d.luc).toLocaleString("vi-VN")}<small>{d.noi}</small></button><button className="nho" onClick={() => datGan(onBoGanDay(d.noi))} title="Bỏ khỏi danh sách (không xóa tệp)" aria-label={`Bỏ ${d.ten} khỏi danh sách`}>×</button></div>)}
+          {loiGan && <small className="loi">{loiGan}</small>}
         </div>
       )}
       <label>Tên dự án<input value={ten} onChange={(e) => datTen(e.target.value)} placeholder="Ví dụ: Khu tái định cư bản…" data-truong="bd-ten" /></label>

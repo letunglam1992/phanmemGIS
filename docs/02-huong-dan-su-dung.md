@@ -19,7 +19,7 @@ Nút hình người > **Sao lưu hoặc khôi phục**. Một tệp `.gisluu` g�
 - Tệp không mã hóa: cất như cất hồ sơ.
 
 ## 0b. Tạo dự án mới
-Đăng nhập xong (hoặc bấm **Mới**, Ctrl+N) hiện màn hình tạo dự án: tên, xã thực hiện (bản đồ phóng tới xã đó), đơn vị, hệ tọa độ. Cũng từ đây mở dự án đã có hoặc làm tiếp bản tự lưu.
+Đăng nhập xong (hoặc bấm **Mới**, Ctrl+N) hiện màn hình tạo dự án: tên, xã thực hiện (bản đồ phóng tới xã đó), đơn vị, hệ tọa độ. Cũng từ đây mở dự án đã có hoặc làm tiếp bản tự lưu. Bản cài trên Windows có thêm danh sách **Dự án mở gần đây** (8 dự án đã lưu hoặc mở), bấm để mở ngay.
 
 ## 0. Cài đặt mặc định (nút bánh răng)
 - **Hệ tọa độ mặc định**: điền sẵn khi tạo dự án, nhập tọa độ, mở bản vẽ; vẫn đổi được từng lần, không đổi lớp hay dự án đã có. Chưa đặt thì phần mềm hỏi như trước.
@@ -51,6 +51,7 @@ Nhập tay: "Nhập tọa độ" → gõ hoặc dán các dòng `tên X Y`.
 
 ## 3. Bảng lớp
 Mỗi lớp: hiện/ẩn, màu, độ đục nét/nền, độ dày, kiểu nét, nhãn, phóng tới, hệ tọa độ, dịch chuyển (tạo lớp mới, phải xác nhận), xóa (hỏi lại).
+**Mẫu kiểu hiển thị**: chỉnh màu, nét, nhãn cho một lớp rồi **Lưu thành mẫu**; lớp khác chỉ cần chọn mẫu. Hộp In bản đồ cũng có **Mẫu khung in** (khổ giấy, lưới, chú giải, khung tên).
 **Đổi thứ tự:** giữ chuột trái trên một lớp (hoặc đầu nhóm) và kéo lên/xuống; vạch xanh cho biết chỗ sẽ thả. Lớp trên cùng vẽ đè lên lớp dưới.
 **Chuột phải** vào lớp hoặc nhóm: Phóng tới, Hiện/Ẩn, Thuộc tính – kiểu hiển thị, Đưa lên trên cùng, Đưa xuống dưới cùng, Xóa lớp (xóa cả nhóm thì hỏi lại một lần).
 Trong bảng "Bản đồ theo xã", tích/bỏ tích một loại lớp (Quy hoạch, Hiện trạng, Ranh giới xã…) thì mọi xã đang bật tự thêm/gỡ lớp đó ngay (hoàn tác được); lớp đã tích đều hiện.
@@ -114,6 +115,12 @@ Báo cáo chỉ nêu số liệu và nguồn, không kết luận về sự phù
 **Kiểm tra vị trí**: dán tọa độ (một điểm hoặc cả ranh) hay lấy từ lớp trên bản đồ. Kết quả một trang: diện tích, xã, loại rừng, quy hoạch, từng khu mỏ, dự án trong danh mục và khoảng cách gần nhất trong bán kính 1–20 km. Ô "Khoảng cách cần xét" do người dùng nhập kèm căn cứ, để trống được; phần mềm không tự đặt mức. Xuất được ra Word. Bản vẽ quy hoạch tỉnh chỉ xét chỗ nằm trong, không tính khoảng cách.
 **Danh mục dự án**: bấm "Thêm từ lớp ranh", cả lớp là một dự án hoặc mỗi đối tượng một dự án (lấy tên, chủ đầu tư, tình trạng, diện tích hồ sơ theo cột). Sửa thông tin, hiện lên bản đồ, kiểm tra chồng lấn giữa các dự án, xuất Excel. Sau đó, mỗi ranh mới đưa vào dự án được đối chiếu ngay với danh mục; có chồng lấn thì hiện dòng báo ở trên bản đồ. Danh mục lưu riêng cho từng tài khoản trên máy.
 **Tìm mỏ**: tìm toàn tỉnh theo tên, mã, loại, xã (gõ không dấu được); bấm một dòng để phóng tới; xuất Excel.
+
+## 6f. Lập hồ sơ: sơ đồ, thu hồi, so ranh, ảnh hiện trường (đầu bảng bên trái)
+**Sơ đồ khu đất**: chọn lớp thửa, ranh rồi tích các thửa cần in (tìm theo số thửa, tên chủ). Mỗi thửa một trang A4: hình đúng tỷ lệ, số hiệu góc, chiều dài cạnh, thửa kề, diện tích, chu vi, bảng tọa độ góc. Để trống ô tỷ lệ thì phần mềm chọn tỷ lệ chuẩn vừa khung. Xuất PDF hoặc Word, mỗi lần tối đa 500 thửa. In PDF ở "Kích thước thực" (100 %) để giữ tỷ lệ. Lưu khung tên hay dùng bằng **Lưu thành mẫu**. Sơ đồ không thay thế trích lục, trích đo địa chính.
+**Thống kê thu hồi**: chọn lớp thửa đất và ranh dự án, kiểm tra lại các cột tờ, thửa, chủ, loại đất phần mềm đoán sẵn, bấm **Tính**. Kết quả: diện tích thu hồi và còn lại từng thửa, cộng theo chủ và loại đất. Diện tích là diện tích đo trên bản vẽ, không quy đổi theo giấy chứng nhận; diện tích hồ sơ (nếu có cột) chỉ đặt bên cạnh để đối chiếu. "Bỏ qua mảnh không quá" dùng để loại sai số ranh, là giá trị khởi đầu chứ không phải quy định. Phần mềm báo nếu ranh có chỗ chưa có thửa hoặc thửa chồng nhau. Xuất Excel (tổng bằng công thức), đưa phần thu hồi, phần còn lại lên bản đồ, hoặc xuất tệp để nhập hồ sơ vào phần mềm GPMB (mã hộ đặt theo tên chủ: hai người trùng tên phải tách lại bằng tay).
+**So hai ranh**: chọn ranh cũ, ranh mới, thêm lớp thửa nếu có. Kết quả: phần thêm vào, đưa ra ngoài, giữ nguyên và các thửa có diện tích trong ranh thay đổi.
+**Ảnh hiện trường**: chọn nhiều ảnh có GPS, phần mềm đặt từng ảnh lên bản đồ theo giờ chụp; bấm vào điểm để xem ảnh ở thẻ "Đối tượng đang chọn". Ghi chú từng ảnh rồi **Xuất phụ lục Word** (hai ảnh một trang, kèm tọa độ, xã, giờ chụp). Dùng ảnh gốc: ảnh gửi qua Zalo thường mất vị trí. Ảnh thu nhỏ lưu trong tệp dự án, nên dự án nhiều ảnh sẽ nặng thêm (khoảng 0,2–0,4 MB mỗi ảnh). Ảnh HEIC của iPhone: đổi sang JPEG trước.
 
 ## 6a. Bản đồ theo xã (nút "Bản đồ theo xã")
 Bật theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng, **hiện trạng rừng 2025**, **quy hoạch tỉnh**, ranh giới xã/phường — không cần xử lý MapInfo. Mỗi chủ đề là một gói `.gpmbrung` riêng; nạp được nhiều gói (chọn nhiều tệp một lần), nạp lại gói cùng chủ đề thì thay gói cũ. Lớp đã tích đều hiện.
