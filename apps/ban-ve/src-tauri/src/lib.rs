@@ -175,6 +175,35 @@ async fn mo_bang_ung_dung_mac_dinh(request: Request<'_>) -> Result<String, Strin
     Ok(p.display().to_string())
 }
 
+/// Danh sách "Tải xuống gần đây": mở tệp đã xuất bằng phần mềm mặc định, hoặc mở thư mục chứa và chọn sẵn tệp.
+/// Chỉ mở tệp còn tồn tại, đúng loại cho phép (không mở tệp chạy được); mở thư mục thì tệp loại nào cũng được.
+#[tauri::command]
+async fn mo_tep_da_luu(duong_dan: String, thu_muc: bool) -> Result<(), String> {
+    let p = PathBuf::from(&duong_dan);
+    if !p.is_absolute() || duong_dan.contains('"') {
+        return Err(format!("Đường dẫn không hợp lệ: {duong_dan}"));
+    }
+    if !p.exists() {
+        return Err(format!("Không còn tệp ở {duong_dan} (đã xóa, đổi tên hoặc chuyển chỗ)."));
+    }
+    let la_thu_muc = p.is_dir();
+    if !thu_muc && !la_thu_muc && !duoc_mo(&duong_dan) {
+        return Err(format!("Không mở loại tệp này bằng phần mềm khác: {duong_dan}"));
+    }
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        let ts = if thu_muc && !la_thu_muc { format!("/select,\"{duong_dan}\"") } else { format!("\"{duong_dan}\"") };
+        std::process::Command::new("explorer").raw_arg(ts).spawn().map_err(|e| format!("Không mở được: {e}"))?;
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let dich = if thu_muc && !la_thu_muc { p.parent().map(PathBuf::from).unwrap_or(p) } else { p };
+        std::process::Command::new("xdg-open").arg(dich).spawn().map_err(|e| format!("Không mở được: {e}"))?;
+    }
+    Ok(())
+}
+
 /// DWG ↔ DXF bằng ODA File Converter đã cài trên máy (không gửi tệp ra ngoài). Trả nội dung tệp kết quả.
 #[tauri::command]
 async fn chuyen_dwg(request: Request<'_>) -> Result<Response, String> {
@@ -226,7 +255,7 @@ pub fn run() {
         .manage(TepDaLuu::default())
         .manage(dong_cua_so::TrangThaiDong::default())
         .on_window_event(dong_cua_so::su_kien)
-        .invoke_handler(tauri::generate_handler![luu_tep_chon_noi, ghi_lai_tep, goi_cloudflare_ai, mo_bang_ung_dung_mac_dinh, chuyen_dwg, chon_thu_muc_ghi, ghi_vao_thu_muc, cap_nhat::cap_nhat_kiem_tra, cap_nhat::cap_nhat_cai_dat, dong_cua_so::dat_chua_luu, dong_cua_so::da_nhan_hoi_dong, dong_cua_so::dong_phan_mem])
+        .invoke_handler(tauri::generate_handler![luu_tep_chon_noi, ghi_lai_tep, goi_cloudflare_ai, mo_bang_ung_dung_mac_dinh, mo_tep_da_luu, chuyen_dwg, chon_thu_muc_ghi, ghi_vao_thu_muc, cap_nhat::cap_nhat_kiem_tra, cap_nhat::cap_nhat_cai_dat, dong_cua_so::dat_chua_luu, dong_cua_so::da_nhan_hoi_dong, dong_cua_so::dong_phan_mem])
         .run(tauri::generate_context!())
         .expect("Không khởi động được ứng dụng");
 }

@@ -8,6 +8,7 @@
  * Tọa độ gốc không bao giờ bị sửa khi đổi hệ hiển thị: lớp giữ nguyên hệ tọa độ và số liệu nhập; phép chiếu chỉ tạo
  * bản sao để vẽ hoặc phân tích.
  */
+import { docCaiDat } from "./cai-dat";
 import type { HeToaDo } from "./he-toa-do";
 
 export type LoaiDoiTuong = "diem" | "duong" | "vung" | "chu";
@@ -100,6 +101,12 @@ export const BANG_MAU_LOP = ["#e53935", "#1e88e5", "#fdd835", "#43a047", "#8e24a
 let dem = 0;
 export const taoId = (tienTo = "dt") => `${tienTo}-${Date.now().toString(36)}-${(dem++).toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
+/** Kiểu lớp mới người dùng đặt ở Cài đặt; ở luồng nền và kiểm thử không có localStorage → giá trị gốc. */
+const kieuMacDinhCaiDat = (): Partial<KieuHienThi> => {
+  const { netDay, doDucNen, hienNhan } = docCaiDat();
+  return { netDay, doDucNen, hienNhan };
+};
+
 export function taoLop(ten: string, nguon: NguonLop, he: HeToaDo | null, doiTuong: DoiTuong[], thuTu = 0): LopDuLieu {
   return {
     id: taoId("lop"),
@@ -108,7 +115,7 @@ export function taoLop(ten: string, nguon: NguonLop, he: HeToaDo | null, doiTuon
     he,
     doiTuong,
     hien: true,
-    kieu: { ...KIEU_MAC_DINH, mau: BANG_MAU_LOP[thuTu % BANG_MAU_LOP.length]! },
+    kieu: { ...KIEU_MAC_DINH, ...kieuMacDinhCaiDat(), mau: BANG_MAU_LOP[thuTu % BANG_MAU_LOP.length]! },
     canhBao: [],
   };
 }

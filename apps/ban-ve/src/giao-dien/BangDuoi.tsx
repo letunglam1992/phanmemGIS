@@ -13,6 +13,7 @@ import { TabLoiHinh } from "./TabLoiHinh";
 import type { PhienKiemTra } from "./HopPhanTich";
 import { doDoiTuong, heDo } from "../loi/bang-thuoc-tinh";
 import type { DongNhatKy } from "../loi/du-an";
+import { chuDienTich } from "../loi/cai-dat";
 import { taiXuong } from "../tai-xuong";
 
 export type Tab = "toa-do" | "du-lieu" | "thuoc-tinh" | "ket-qua" | "loi-hinh" | "nhat-ky";
@@ -200,7 +201,7 @@ function TabThuocTinh({ duAn, chon }: Props) {
         <tr><th>Lớp</th><td>{lop.ten}{lop.tenTep ? ` (${lop.tenTep})` : ""}</td></tr>
         <tr><th>Loại</th><td>{TEN_LOAI[d.loai]} · {vanhCua(d).reduce((s, v) => s + v.length, 0)} đỉnh{d.phanThem?.length ? ` · ${d.phanThem.length + 1} phần` : ""}{cacPhanVung(d).some((x) => x.lo?.length) ? ` · ${cacPhanVung(d).reduce((s, x) => s + (x.lo?.length ?? 0), 0)} lỗ` : ""}</td></tr>
         {d.nhan && <tr><th>Nhãn</th><td>{d.nhan}</td></tr>}
-        {dt !== null && <tr><th>Diện tích (phẳng)</th><td>{so(dt)} m² ({so(dt / 10000, 4)} ha){he !== lop.he ? ` — trên ${tenHe(he)}` : ""}</td></tr>}
+        {dt !== null && <tr><th>Diện tích (phẳng)</th><td>{chuDienTich(dt)}{he !== lop.he ? ` — trên ${tenHe(he)}` : ""}</td></tr>}
         {cd !== null && <tr><th>{d.loai === "vung" ? "Chu vi" : "Chiều dài"} (phẳng)</th><td>{so(cd, 3)} m</td></tr>}
         {!he && (d.loai === "vung" || d.loai === "duong") && <tr><th>Diện tích, chiều dài</th><td>Chưa tính được: {lop.he ? "chọn Hệ làm việc phẳng (VN-2000/UTM) cho dự án" : "khai báo hệ tọa độ cho lớp"}.</td></tr>}
         {Object.entries(d.thuocTinh).map(([k, v]) => <tr key={k}><th>{k}</th><td>{String(v)}</td></tr>)}
@@ -238,7 +239,7 @@ function TabKetQua({ duAn, phien, kqChon, onChonKetQua, onXoaKetQua, chupBanDo, 
     <>
       <div className="thanh-nho">
         <span className="tt">
-          {phien.ketQua.length} kết quả (đã xét {tk.soCap} cặp gần nhau) · {tk.soDoiTuongLienQuan} đối tượng liên quan · diện tích bị chồng lấn <b>{tk.dienTichKhongTrung === null ? "chưa tính" : `${so(tk.dienTichKhongTrung)} m²`}</b> (mỗi chỗ tính một lần; cộng theo từng cặp: {so(tk.tongDienTichChongLan)} m²) · tổng chiều dài trùng {so(tk.tongChieuDaiTrung)} m · {tk.thoiGianMs} ms · hệ {tenHe(phien.he)} · ngưỡng {phien.tuyChon.nguong} m
+          {phien.ketQua.length} kết quả (đã xét {tk.soCap} cặp gần nhau) · {tk.soDoiTuongLienQuan} đối tượng liên quan · diện tích bị chồng lấn <b>{tk.dienTichKhongTrung === null ? "chưa tính" : chuDienTich(tk.dienTichKhongTrung)}</b> (mỗi chỗ tính một lần; cộng theo từng cặp: {chuDienTich(tk.tongDienTichChongLan)}) · tổng chiều dài trùng {so(tk.tongChieuDaiTrung)} m · {tk.thoiGianMs} ms · hệ {tenHe(phien.he)} · ngưỡng {phien.tuyChon.nguong} m
         </span>
         <span className="gian" />
         <select value={loc} onChange={(e) => datLoc(e.target.value as LoaiKetQua | "")} aria-label="Lọc loại">

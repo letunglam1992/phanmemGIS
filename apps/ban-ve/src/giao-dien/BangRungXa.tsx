@@ -10,6 +10,8 @@ import { taoLop, type DoiTuong, type LopDuLieu, type ToaDo } from "../loi/kieu";
 import { WGS84 } from "../loi/he-toa-do";
 import { chuDeCua, CHU_DE_MAC_DINH, lopCuaGoi, locLo, loSangDoiTuong, type ChiMucGoiRung, type LoRung, type MoTaLopGoi } from "../loi/rung/goi-du-lieu";
 import { docCacGoiRung, docXaRung, napGoiRung, xoaGoiRung } from "./kho-rung";
+import { taiRanh } from "./ranh-xa";
+import type { ChonToanTinh, TienDoToanTinh } from "./toan-tinh-ban-do";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
 
 interface Props {
@@ -21,6 +23,17 @@ interface Props {
   onGoLop(ids: string[], moTa: string): void;
   onBao(kieu: "loi" | "thong-tin", noiDung: string): void;
   onDong(): void;
+  /** Xã có dữ liệu của người dùng (mã → tên các lớp): đưa lên đầu danh sách. */
+  xaCoDuLieu?: Map<string, string[]>;
+  /** Yêu cầu bật một xã từ nơi khác (nút ở danh sách lớp): lớp của xã chèn DƯỚI lớp `duoiLop`, không dời khung nhìn. */
+  yeuCau?: { ma: string; ten: string; duoiLop: string; lan: number } | null;
+  onChenDuoi(ds: LopDuLieu[], moTa: string, duoiLop: string): void;
+  onXongYeuCau(): void;
+  /** Bản đồ của cả 75 xã (chỉ để xem). */
+  toanTinh: ChonToanTinh | null;
+  tienDo: TienDoToanTinh | null;
+  la3d: boolean;
+  onToanTinh(c: ChonToanTinh | null): void;
 }
 
 /** Khóa chọn lớp: "<chủ đề>:<mã lớp>" hoặc "ranh". */
@@ -43,29 +56,6 @@ interface XaHop {
 }
 const tenGon = (ten: string) => ten.replace(/^(Xã|Phường)\s+/i, "");
 const KHOA_CHON = "bvtd-rung-xa-lop";
-const URL_RANH = "./du-lieu/ranh-75-xa-phuong-son-la.geojson";
-
-export type Ranh = { ten: string; stt: number; vung: ToaDo[][][] };
-let ranhNho: Promise<Ranh[]> | null = null;
-export function taiRanh(): Promise<Ranh[]> {
-  ranhNho ??= fetch(new URL(URL_RANH, document.baseURI))
-    .then((r) => {
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return r.json();
-    })
-    .then((g: { features: { properties: { ten: string; stt: number }; geometry: { type: string; coordinates: number[][][] | number[][][][] } }[] }) =>
-      g.features.map((f) => ({
-        ten: f.properties.ten,
-        stt: Number(f.properties.stt),
-        vung: (f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates) as ToaDo[][][],
-      })),
-    )
-    .catch((e) => {
-      ranhNho = null;
-      throw e;
-    });
-  return ranhNho;
-}
 const chuanTen = (s: string) => s.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
 const boLap = (r: ToaDo[]) => (r.length > 1 && r[0]![0] === r[r.length - 1]![0] && r[0]![1] === r[r.length - 1]![1] ? r.slice(0, -1) : r);
 
@@ -176,6 +166,39 @@ export function BangRungXa(p: Props) {
       datDang(null);
     }
   };
+  // Bật xã theo yêu cầu từ danh sách lớp
+  useEffect(() => {
+    const y = p.yeuCau;
+    if (!y || goi === undefined || dang) return;
+    p.onXongYeuCau();
+    if (dangBat(y.ma)) return p.onBao("thong-tin", `Bản đồ ${y.ten} đang bật sẵn.`);
+    const x = dsXa.find((v) => v.ma === y.ma) ?? { ma: y.ma, ten: y.ten, so: {} };
+    void (async () => {
+      datDang(`Đang mở ${y.ten}…`);
+      try {
+        const lopChon = lopDangChon(x, chon);
+        const moi = await dungLop(x, lopChon, dangChon("ranh") || !lopChon.length, p.thuTuLop);
+        p.onChenDuoi(moi, `Bản đồ theo xã: bật ${y.ten} (${moi.length} lớp)`, y.duoiLop);
+        p.onBao("thong-tin", lopChon.length ? `Đã bật ${moi.length} lớp bản đồ của ${y.ten}, đặt dưới lớp của bạn.` : `Mới bật được ranh ${y.ten}: ${goi.length ? "các gói trong máy không có xã này hoặc chưa tích lớp nào" : "máy chưa nạp gói bản đồ nào"}.`);
+      } catch (e) {
+        p.onBao("loi", `Không mở được dữ liệu ${y.ten}: ${thongDiepLoi(e)}`);
+      } finally {
+        datDang(null);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.yeuCau, goi, dang]);
+
+  // Toàn bộ 75 xã: theo đúng các lớp đang tích; nạp/xóa gói thì vẽ lại.
+  const chonToanTinh = (c: Record<string, boolean>): ChonToanTinh => ({
+    lop: (goi ?? []).flatMap((g) => lopCuaGoi(g).filter((l) => c[khoaLop(g, l)] ?? !l.macDinhTat).map((l) => ({ g, l }))),
+    ranh: c.ranh ?? true,
+  });
+  useEffect(() => {
+    if (p.toanTinh && goi) p.onToanTinh(chonToanTinh(chon));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [goi, chon]);
+
   const tat = (x: XaHop) => {
     const ids = lopCuaXa(x.ma).map((l) => l.id);
     if (ids.length) p.onGoLop(ids, `Bản đồ theo xã: tắt ${x.ten}`);
@@ -220,8 +243,9 @@ export function BangRungXa(p: Props) {
   }, [goi]);
   const ds = useMemo(() => {
     const q = chuanTen(loc);
-    return dsXa.filter((x) => !q || chuanTen(x.ten).includes(q));
-  }, [dsXa, loc]);
+    const co = (x: XaHop) => (p.xaCoDuLieu?.has(x.ma) ? 0 : 1);
+    return dsXa.filter((x) => !q || chuanTen(x.ten).includes(q)).sort((a, b) => co(a) - co(b));
+  }, [dsXa, loc, p.xaCoDuLieu]);
   const soBat = dsXa.filter((x) => dangBat(x.ma)).length;
 
   const oNap = (nhan: string) => (
@@ -262,16 +286,28 @@ export function BangRungXa(p: Props) {
             ))}
             <label className="chk"><input type="checkbox" checked={dangChon("ranh")} disabled={!!dang} onChange={(e) => void doiChon("ranh", e.target.checked, "Ranh giới xã")} data-truong="rung-xa-ranh" /> Ranh giới xã</label>
           </div>
+          <label className="chk toan-tinh" title="Hiện cùng lúc bản đồ của mọi xã, theo các lớp đang tích ở trên">
+            <input type="checkbox" checked={!!p.toanTinh} onChange={(e) => p.onToanTinh(e.target.checked ? chonToanTinh(chon) : null)} data-truong="toan-tinh" /> <b>Toàn bộ 75 xã, phường</b>
+          </label>
+          {p.toanTinh && (
+            <div className="tt" data-tien-do-toan-tinh>
+              {p.tienDo?.loi ? <span className="loi">{p.tienDo.loi}</span>
+                : p.tienDo && p.tienDo.xong < p.tienDo.tong ? <><span className="quay" aria-hidden /> Đang vẽ {Math.floor((p.tienDo.xong / p.tienDo.tong) * 100)}% (chỉ lâu ở lần đầu)…</>
+                : p.la3d ? "Chỉ hiện ở bản đồ 2D."
+                : "Chỉ để xem. Muốn bấm xem từng lô, tính diện tích, xuất tệp: tích riêng xã đó bên dưới."}
+            </div>
+          )}
           <input value={loc} onChange={(e) => datLoc(e.target.value)} placeholder="Tìm xã, phường…" aria-label="Tìm xã" data-truong="rung-xa-tim" />
           <ul className="ds-xa">
             {ds.map((x) => {
               const b = dangBat(x.ma);
               const tong = Object.values(x.so).reduce((a, v) => a + v, 0);
               return (
-                <li key={x.ma}>
+                <li key={x.ma} className={p.xaCoDuLieu?.has(x.ma) ? "co-du-lieu" : undefined}>
                   <label className="chk" title={Object.entries(x.so).map(([k, v]) => `${k}: ${v.toLocaleString("vi-VN")}`).join("\n")}>
                     <input type="checkbox" checked={b} disabled={!!dang} onChange={() => (b ? tat(x) : void bat(x))} data-xa={x.ma} />
                     <span className="ten">{x.ten}</span>
+                    {p.xaCoDuLieu?.has(x.ma) && <span className="nhan-o-day" title={`Dữ liệu của bạn nằm ở xã này: ${p.xaCoDuLieu.get(x.ma)!.join(", ")}`}>có dữ liệu</span>}
                     <small>{tong.toLocaleString("vi-VN")}</small>
                   </label>
                 </li>

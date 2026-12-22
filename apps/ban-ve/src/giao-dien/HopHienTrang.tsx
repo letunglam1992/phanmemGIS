@@ -13,7 +13,7 @@ import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { taiXuong } from "../tai-xuong";
 import { canvasSangTep } from "./anh-nen-in";
 import type { DoiTuongChon } from "./BanDo2D";
-import { taiRanh } from "./BangRungXa";
+import { taiRanh } from "./ranh-xa";
 import { docCacGoiRung } from "./kho-rung";
 import { BienDong } from "./BienDong";
 import { Hop } from "./Hop";

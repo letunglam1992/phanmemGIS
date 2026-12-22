@@ -1,4 +1,5 @@
 /** Bảng dữ liệu của lớp: tìm, lọc, sắp xếp, sửa giá trị, thống kê theo trường, tô màu theo trường, tách lớp, xuất Excel. */
+import { chuDienTich } from "../loi/cai-dat";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { COT_TINH, giaTri, heDo, lapBang, loc, mauTheoTruong, sangSo, sapXep, TEN_PHEP, thongKe, type DieuKien, type DongBang, type PhepLoc } from "../loi/bang-thuoc-tinh";
 import { tenHe } from "../loi/he-toa-do";
@@ -112,7 +113,7 @@ function Bang({ duAn, lop, chon, suaLop, onThemLop, onChonDoiTuong, bao }: Props
         )}
         {coLoc && <button className="nho" onClick={() => (datTim(""), datDk({ cot: "", phep: "=", gt: "" }))}>Bỏ lọc</button>}
         <span className="tt" data-dem-bang>
-          {coLoc ? `${daLoc.length.toLocaleString("vi-VN")}/` : ""}{dong.length.toLocaleString("vi-VN")} đối tượng{tongDt > 0 ? ` · tổng ${so(tongDt)} m² (${so(tongDt / 10000, 4)} ha)` : ""}{he ? ` · đo trên ${tenHe(he)}` : " · chưa đo được diện tích: lớp cần có hệ tọa độ, dự án cần Hệ làm việc phẳng"}
+          {coLoc ? `${daLoc.length.toLocaleString("vi-VN")}/` : ""}{dong.length.toLocaleString("vi-VN")} đối tượng{tongDt > 0 ? ` · tổng ${chuDienTich(tongDt)}` : ""}{he ? ` · đo trên ${tenHe(he)}` : " · chưa đo được diện tích: lớp cần có hệ tọa độ, dự án cần Hệ làm việc phẳng"}
         </span>
         <span className="gian" />
         <button className="nho" onClick={tachLop} disabled={!coLoc || !daLoc.length} title={coLoc ? "Tạo lớp mới từ các đối tượng đang lọc" : "Cần lọc hoặc tìm trước"} data-nut="tach-lop-loc">Tách thành lớp mới</button>

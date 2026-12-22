@@ -32,6 +32,8 @@ import type { KetQuaChongLan } from "../loi/phan-tich/chong-lan";
 import { apDung } from "../loi/nhap/anh";
 import { chieuPhang, lamPhang, type HinhPhang } from "../nen/chieu";
 import { goiNen } from "../nen/may-nen";
+import { BanDoToanTinh, type ChonToanTinh, type TienDoToanTinh } from "./toan-tinh-ban-do";
+import { taiRanh } from "./ranh-xa";
 import { ganSuaDinh, type ThaoTacDinh } from "./sua-dinh-ban-do";
 
 export type NenBanDo = "ve-tinh" | "ban-do" | "dia-hinh" | "khong";
@@ -75,6 +77,9 @@ interface Props {
   /** Mốc ảnh vệ tinh lịch sử (Esri Wayback) thay cho ảnh hiện hành — chỉ khi nền là "ve-tinh". */
   anhLichSu?: { url: string; ngay: string } | null;
   cheDo: CheDo;
+  /** Hiện bản đồ của cả 75 xã (chỉ để xem); null = tắt. */
+  toanTinh?: ChonToanTinh | null;
+  onToanTinh?(t: TienDoToanTinh | null): void;
   chon: DoiTuongChon | null;
   ketQua: KetQuaChongLan[];
   heKetQua: HeToaDo | null;
@@ -216,6 +221,15 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
     n.setSource(new XYZ({ url: c.url, crossOrigin: "anonymous", maxZoom: c.toiDa, attributions: c.ghiNguon, tileLoadFunction: taiOCoDuPhong(c.url) }));
     n.setVisible(true);
   }, [p.nen, p.anhLichSu]);
+
+  // Bản đồ toàn tỉnh
+  const toanTinh = useRef<BanDoToanTinh | null>(null);
+  useEffect(() => {
+    if (!p.toanTinh && !toanTinh.current) return;
+    toanTinh.current ??= new BanDoToanTinh(banDo.current!, (t) => props.current.onToanTinh?.(t), taiRanh);
+    toanTinh.current.dat(p.toanTinh ?? null);
+  }, [p.toanTinh]);
+  useEffect(() => () => toanTinh.current?.dat(null), []);
 
   // Lớp dữ liệu: dựng lại chỉ lớp có đối tượng thay đổi
   useEffect(() => {

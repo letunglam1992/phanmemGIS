@@ -73,7 +73,7 @@ const PHIEN_BAN = process.env.BVTD_PHIEN_BAN || (JSON.parse(readFileSync(new URL
 
 export default defineConfig({
   plugins: [react(), taiNguyenMay()],
-  define: { __PHIEN_BAN__: JSON.stringify(PHIEN_BAN) },
+  define: { __PHIEN_BAN__: JSON.stringify(PHIEN_BAN), __NGAY_DUNG__: JSON.stringify(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10).split("-").reverse().join("/")) },
   base: "./",
   // Luồng nền (src/nen) dùng import động (exceljs, gdal3.js) → cần định dạng ES cho worker.
   worker: { format: "es" },

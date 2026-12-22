@@ -21,6 +21,8 @@ interface Props {
   onPhongToi(id: string): void;
   nhanHe(l: LopDuLieu): ReactNode;
   chiTiet(l: LopDuLieu): ReactNode;
+  /** dòng phụ dưới tên lớp (vị trí xã) */
+  dongPhu?(l: LopDuLieu): ReactNode;
 }
 
 type Muc = { kieu: "lop"; l: LopDuLieu } | { kieu: "nhom"; khoa: string; ten: string; ds: LopDuLieu[] };
@@ -159,6 +161,7 @@ export function DanhSachLop(p: Props) {
         <span className="ten-lop" title={`${l.ten}${l.tenTep ? ` — ${l.tenTep}` : ""}`}>{con ? l.ten.split(" · ")[0] : l.ten}</span>
         {p.nhanHe(l)}
       </div>
+      {p.dongPhu?.(l)}
       {l.id === p.lopChon && p.chiTiet(l)}
     </li>
   );

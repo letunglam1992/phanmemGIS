@@ -46,6 +46,9 @@ const P: Record<string, ReactNode> = {
   batDiem: <><path d="M6 4v7a6 6 0 0 0 12 0V4h-4v7a2 2 0 0 1-4 0V4z" /><path d="M6 7.5h4M14 7.5h4" /></>,
   mayIn: <><path d="M7 9V3.5h10V9" /><rect x="3.5" y="9" width="17" height="8" rx="1.5" /><path d="M7 14h10v6.5H7z" /></>,
   baoCao: <><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 17v-3M12 17v-6M15 17v-4" /></>,
+  taiVe: <><path d="M12 3.5v11M7.5 10.5l4.5 4.5 4.5-4.5" /><path d="M4.5 16.5v3a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-3" /></>,
+  banhRang: <><circle cx="12" cy="12" r="3.1" /><path d="M19.4 14.6l1.3 1-1.9 3.3-1.6-.6a7.6 7.6 0 0 1-2.2 1.3l-.3 1.7h-3.8l-.3-1.7a7.6 7.6 0 0 1-2.2-1.3l-1.6.6-1.9-3.3 1.3-1a7.7 7.7 0 0 1 0-2.6l-1.3-1 1.9-3.3 1.6.6a7.6 7.6 0 0 1 2.2-1.3l.3-1.7h3.8l.3 1.7a7.6 7.6 0 0 1 2.2 1.3l1.6-.6 1.9 3.3-1.3 1a7.7 7.7 0 0 1 0 2.6z" /></>,
+  thongTin: <><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5M12 7.6v.3" /></>,
   xuong: <path d="M6 9l6 6 6-6" />,
   len: <path d="M6 15l6-6 6 6" />,
 };

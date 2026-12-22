@@ -243,6 +243,56 @@ export function giaiMaXa(khoi: Uint8Array): LoRung[] {
   return ra;
 }
 
+/** Hình của một xã ở dạng mảng phẳng (để vẽ nhanh, không tạo mảng con cho từng đỉnh). Cùng dữ liệu với `giaiMaXa`. */
+export interface XaPhang {
+  soLo: number;
+  /** x, y xen kẽ, theo hệ của gói */
+  toaDo: Float64Array;
+  /** vành j chiếm toaDo[(j ? ketThuc[j-1] : 0) .. ketThuc[j]) */
+  ketThuc: Uint32Array;
+  /** lô i có các vành loDau[i] .. loDau[i+1]-1 (mọi phần, vành ngoài lẫn lỗ: tô theo luật chẵn lẻ) */
+  loDau: Uint32Array;
+  cot: Record<string, (string | number | null)[]>;
+}
+export function giaiMaPhang(khoi: Uint8Array): XaPhang {
+  const b = inflateSync(khoi);
+  if (CHU_KY.some((c, i) => b[i] !== c)) throw new Error("Khối dữ liệu xã không đúng định dạng (thiếu chữ ký GRX1).");
+  const dai = new DataView(b.buffer, b.byteOffset, b.byteLength).getUint32(4, true);
+  const { soLo, cot, luoi = 100 } = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + dai))) as { soLo: number; cot: XaPhang["cot"]; luoi?: number };
+  let p = 8 + dai, n = 0, px = 0, py = 0;
+  // mỗi đỉnh ít nhất 2 byte → số byte còn lại là cận trên của số tọa độ
+  const toaDo = new Float64Array(b.length - p), ketThuc: number[] = [], loDau = new Uint32Array(soLo + 1);
+  const uv = () => {
+    let v = 0, nhan = 1, c: number;
+    do {
+      c = b[p++]!;
+      v += (c & 0x7f) * nhan;
+      nhan *= 0x80;
+    } while (c & 0x80);
+    return v;
+  };
+  const sv = () => {
+    const u = uv();
+    return u % 2 ? -(u + 1) / 2 : u / 2;
+  };
+  for (let i = 0; i < soLo; i++) {
+    loDau[i] = ketThuc.length;
+    for (let np = uv(); np > 0; np--)
+      for (let nv = uv(); nv > 0; nv--) {
+        for (let k = uv(); k > 0; k--) {
+          px += sv();
+          py += sv();
+          toaDo[n++] = px / luoi;
+          toaDo[n++] = py / luoi;
+        }
+        ketThuc.push(n);
+      }
+  }
+  loDau[soLo] = ketThuc.length;
+  if (p !== b.length) throw new Error("Khối dữ liệu xã thừa/thiếu byte — gói có thể bị hỏng.");
+  return { soLo, toaDo: toaDo.slice(0, n), ketThuc: Uint32Array.from(ketThuc), loDau, cot };
+}
+
 /** Bỏ điểm cuối lặp điểm đầu (quy ước DoiTuong vùng). */
 const boLap = (r: ToaDo[]): ToaDo[] => (r.length > 1 && r[0]![0] === r[r.length - 1]![0] && r[0]![1] === r[r.length - 1]![1] ? r.slice(0, -1) : r);
 

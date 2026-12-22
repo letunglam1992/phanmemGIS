@@ -34,7 +34,7 @@ pub fn duoi(ten: &str) -> String {
 }
 
 /// Loại tệp được phép mở bằng phần mềm mặc định (không mở tệp chạy được như .exe, .bat, .lnk).
-pub const DUOI_MO_DUOC: &[&str] = &["kmz", "kml", "dgn", "dxf", "dwg", "pdf", "xlsx", "png", "csv"];
+pub const DUOI_MO_DUOC: &[&str] = &["kmz", "kml", "dgn", "dxf", "dwg", "pdf", "xlsx", "docx", "png", "csv", "txt"];
 
 pub fn duoc_mo(ten: &str) -> bool {
     DUOI_MO_DUOC.contains(&duoi(ten).as_str())

@@ -5,6 +5,8 @@
  * - Trình duyệt: `showSaveFilePicker` nếu có, không thì tải xuống thư mục Downloads.
  * Trả về đường dẫn/tên đã lưu; null khi người dùng Hủy.
  */
+import { ghiNhatKyTai } from "./loi/nhat-ky-tai";
+
 export const laBanCai = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 const MO_TA: Record<string, string> = {
@@ -37,17 +39,29 @@ const tayCamDaLuu = new Map<string, TayCamTep>();
 export async function ghiLaiTep(bytes: Uint8Array, noi: string): Promise<string | null> {
   if (laBanCai()) {
     const { invoke } = await import("@tauri-apps/api/core");
-    return invoke<string>("ghi_lai_tep", bytes as never, { headers: { "duong-dan": encodeURIComponent(noi) } });
+    const r = await invoke<string>("ghi_lai_tep", bytes as never, { headers: { "duong-dan": encodeURIComponent(noi) } });
+    ghiVaoNhatKy(r, bytes.length);
+    return r;
   }
   const t = tayCamDaLuu.get(noi);
   if (!t) return null;
   const ghi = await t.createWritable();
   await ghi.write(new Blob([bytes as Uint8Array<ArrayBuffer>]));
   await ghi.close();
+  ghiVaoNhatKy(t.name, bytes.length);
   return t.name;
 }
 
+/** Ghi vào danh sách "Tải xuống gần đây". Bản cài biết đường dẫn đầy đủ; trình duyệt chỉ biết tên tệp. */
+const ghiVaoNhatKy = (r: string, co: number) => ghiNhatKyTai({ ten: r.split(/[\\/]/).pop() || r, noi: laBanCai() ? r : null, co });
+
 export async function taiXuong(bytes: Uint8Array, ten: string, mime = "application/octet-stream"): Promise<string | null> {
+  const r = await chonNoiVaGhi(bytes, ten, mime);
+  if (r) ghiVaoNhatKy(r, bytes.length);
+  return r;
+}
+
+async function chonNoiVaGhi(bytes: Uint8Array, ten: string, mime: string): Promise<string | null> {
   const duoi = (/\.([a-z0-9]+)$/i.exec(ten)?.[1] ?? "").toLowerCase();
   if (laBanCai()) {
     const { invoke } = await import("@tauri-apps/api/core");
@@ -93,6 +107,14 @@ export async function moBangUngDung(bytes: Uint8Array, ten: string): Promise<str
   return `Đã tải ${ten} — mở tệp bằng Google Earth Pro (bản trình duyệt không mở được phần mềm khác)`;
 }
 
+/** Mở tệp đã xuất bằng phần mềm mặc định, hoặc mở thư mục chứa và chọn sẵn tệp (chỉ bản cài; tệp phải còn ở chỗ cũ). */
+export async function moTepDaLuu(duongDan: string, cach: "tep" | "thu-muc"): Promise<void> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  await invoke("mo_tep_da_luu", { duongDan, thuMuc: cach === "thu-muc" });
+}
+/** Loại tệp nút "Mở" nhận — khớp DUOI_MO_DUOC ở cong_cu.rs. */
+export const moDuoc = (ten: string) => /\.(kmz|kml|dgn|dxf|dwg|pdf|xlsx|docx|png|csv|txt)$/i.test(ten);
+
 /** Chuyển DWG ↔ DXF bằng ODA File Converter (miễn phí, người dùng tự cài) — chỉ bản cài. */
 export async function chuyenDwg(bytes: Uint8Array, ten: string, chieu: "dwg-sang-dxf" | "dxf-sang-dwg", phienBan = "ACAD2018"): Promise<Uint8Array> {
   if (!laBanCai()) throw new Error("Chuyển đổi DWG cần bản cài Windows và ODA File Converter.");
@@ -109,6 +131,12 @@ export interface ThuMucGhi {
   ghi(bytes: Uint8Array, ten: string, ghiDe: boolean): Promise<void>;
 }
 
+/** Ghi nhiều tệp vào một thư mục: một dòng trong danh sách tải xuống, cộng dồn số tệp và cỡ. */
+const demThuMuc = (ten: string, noi: string | null) => {
+  let soTep = 0, co = 0;
+  return (n: number) => ghiNhatKyTai({ ten: ten.split(/[\\/]/).filter(Boolean).pop() || ten, noi, co: (co += n), soTep: ++soTep });
+};
+
 /**
  * Chọn thư mục rồi ghi lần lượt từng tệp (không gom thành một tệp lớn trong bộ nhớ).
  * Bản cài: hộp thoại chọn thư mục của Windows (lệnh Rust `chon_thu_muc_ghi`/`ghi_vao_thu_muc`, chỉ ghi vào đúng thư mục đã chọn).
@@ -119,11 +147,13 @@ export async function chonThuMucGhi(tieuDe: string): Promise<ThuMucGhi | null | 
     const { invoke } = await import("@tauri-apps/api/core");
     const r = await invoke<[string, string[]] | null>("chon_thu_muc_ghi", { tieuDeHop: tieuDe });
     if (!r) return null;
+    const congThuMuc = demThuMuc(r[0], r[0]);
     return {
       ten: r[0],
       daCo: r[1],
       ghi: async (bytes, ten, ghiDe) => {
         await invoke<string>("ghi_vao_thu_muc", bytes as never, { headers: { "ten-tep": encodeURIComponent(ten), "ghi-de": ghiDe ? "1" : "0" } });
+        congThuMuc(bytes.length);
       },
     };
   }
@@ -140,6 +170,7 @@ export async function chonThuMucGhi(tieuDe: string): Promise<ThuMucGhi | null | 
   }
   const daCo: string[] = [];
   for await (const f of d.values()) daCo.push(f.name);
+  const congThuMuc = demThuMuc(d.name, null);
   return {
     ten: d.name,
     daCo,
@@ -149,6 +180,7 @@ export async function chonThuMucGhi(tieuDe: string): Promise<ThuMucGhi | null | 
       const g = await t.createWritable();
       await g.write(new Blob([bytes as Uint8Array<ArrayBuffer>]));
       await g.close();
+      congThuMuc(bytes.length);
     },
   };
 }

@@ -5,7 +5,11 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { dongNhatKy, duAnMoi, LichSu, type DongNhatKy } from "../loi/du-an";
+import { docCaiDat } from "../loi/cai-dat";
 import type { DuAn } from "../loi/kieu";
+
+/** Dự án mới với hệ làm việc mặc định đã đặt ở Cài đặt (chưa đặt thì để trống như trước). */
+export const duAnMoiTheoCaiDat = (): DuAn => ({ ...duAnMoi(), heLamViec: docCaiDat().heMacDinh });
 
 const CSDL = "ban-ve-tu-luu";
 const KHOA = "du-an";
@@ -147,7 +151,7 @@ async function ghiTuLuu(duAn: DuAn): Promise<string | null> {
 }
 
 export function useDuAn() {
-  const [duAn, datDuAn] = useState<DuAn>(() => duAnMoi());
+  const [duAn, datDuAn] = useState<DuAn>(duAnMoiTheoCaiDat);
   const [nhatKy, datNhatKy] = useState<DongNhatKy[]>([]);
   const lichSu = useRef(new LichSu<DuAn>());
   const [, lamMoi] = useState(0);

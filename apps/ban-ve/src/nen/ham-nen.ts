@@ -1,6 +1,7 @@
 /**
  * Các hàm chạy ở luồng nền (nen.worker.ts) — cũng gọi trực tiếp được khi không có Worker (kiểm thử Node).
  */
+import type { RanhMa } from "../loi/phan-tich/vi-tri-xa";
 import { nhapTep } from "../loi/nhap/tep";
 import { docLopMif } from "../loi/nhap/gdal-mapinfo";
 import { chuanBiPhanTich } from "../loi/phan-tich/chuan-bi";
@@ -83,6 +84,10 @@ export const HAM = {
   },
   async bienDongExcel(ten: string, kq: KetQuaBienDong, moTa: [string, string], dienTich: number, tt: ThongTinHT) {
     return (await import("../loi/xuat/bao-cao-hien-trang")).xuatBienDongExcel(ten, kq, moTa, dienTich, tt);
+  },
+  /** Lớp nằm ở xã nào (`ranh`: các xã có thể chạm). */
+  async viTriXa(ds: DoiTuong[], he: HeToaDo, ranh: RanhMa[]) {
+    return (await import("../loi/phan-tich/vi-tri-xa")).viTriXa(ds, he, ranh);
   },
   /** Trang in bản đồ: PDF đúng tỷ lệ. */
   async banIn(lop: LopDuLieu[], tc: TuyChonIn, phong: { thuong: Uint8Array; dam: Uint8Array }, nen: AnhNenIn | null) {

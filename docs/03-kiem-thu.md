@@ -72,6 +72,11 @@ Bộ "Ban do 3 loai rung" (SONLA_RUNG: 304 811 bản ghi, 300 347 hợp lệ; .M
 Thanh công cụ theo nhóm (một hàng từ 1280 px), hoàn tác ở thanh dưới; hộp Kiểm tra chồng lấn với tên lớp dài không đè chữ; tên tệp tiếng Việt có ký tự đặc biệt mở bình thường; phóng tới mức 20 không còn ô xám; thanh thời gian dò 3 mốc thay đổi, kéo về mốc cũ đổi ảnh, hiện ngày chụp; AI: gửi ảnh kèm khóa, đọc 5 điểm, ghi chú hệ trên ảnh sang bước nhập, tạo 1 lớp vùng; xuất DWG trong trình duyệt (đầu AC1032); AI trả 503 hai lần rồi thành công ở lần 3 (đếm ngược hiển thị), 503 liên tục → 4 lần gọi rồi báo lỗi, nút OCR đọc 10 dòng từ 2 ảnh; không lỗi trang.
 DWG xuất ra đọc bằng LibreDWG 0.13.3 (`dwgread -v3`, dựng tại máy xây dựng): bản 2000 không lỗi; bản 2004–2018 do acad-ts ghi có 5 lỗi cấu trúc (CRC sai, AppInfo hỏng, số class 499, mục lục vượt biên) — người dùng mở trong AutoCAD thấy trống, nên giao diện chỉ còn bản 2000. (Ghi nhận trước đây "0 lỗi" chỉ xét kết quả đọc, chưa xét cảnh báo cấu trúc.)
 
+## Vị trí xã, toàn bộ 75 xã, cài đặt, tải xuống
+`test/dot-4.test.ts` (11 kiểm thử): nhận xã từ ranh, vùng vắt hai xã, sai kinh tuyến trục; giải mã phẳng khớp `giaiMaXa`; nội suy lưới chiếu lệch dưới 5 cm; đơn vị diện tích; danh sách tải xuống.
+Giao diện (Playwright, bản dựng thật): một ranh DWG thật báo đúng xã; 4 gói thật, 245 lượt xã vẽ lần đầu 37 s, bật lại 8,6 s; vị trí lô ở chế độ 75 xã trùng lớp xã dạng đối tượng; xóa gói khi đang bật, bật/tắt nhanh không lỗi trang; thanh công cụ không tràn từ 1280 px.
+Mở tệp, mở thư mục, cập nhật trong hộp Giới thiệu: mới thử bằng giả lập lệnh Tauri, **chưa chạy trên Windows thật**.
+
 ## Chưa kiểm thử được
 MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong môi trường xây dựng); nền ảnh vệ tinh, Esri Wayback, Gemini, Cloudflare, Apps Script (môi trường chặn — đã giả lập); bản cài Windows chạy thật (CSP với Cesium/gdal3.js) — kiểm khi cài bộ cài từ CI.
 

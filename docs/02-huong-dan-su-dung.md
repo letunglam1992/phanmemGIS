@@ -2,6 +2,13 @@
 
 Màn hình: **thanh công cụ** (trên) · **bảng lớp** (trái) · **bản đồ** (giữa) · **bảng tọa độ / thuộc tính / kết quả / nhật ký** (dưới) · **thanh trạng thái** (tọa độ con trỏ, tỷ lệ, số lớp).
 
+Góc phải thanh công cụ có ba nút: **Tải xuống gần đây**, **Cài đặt mặc định**, **Giới thiệu** (tác giả, bản quyền, phiên bản, cập nhật).
+
+## 0. Cài đặt mặc định (nút bánh răng)
+- **Hệ tọa độ mặc định**: điền sẵn khi tạo dự án, nhập tọa độ, mở bản vẽ; vẫn đổi được từng lần, không đổi lớp hay dự án đã có. Chưa đặt thì phần mềm hỏi như trước.
+- **Diện tích**: hiện m², ha hoặc cả hai, số chữ số lẻ. Áp dụng cho số đo trên màn hình; bảng thống kê và báo cáo Word, Excel giữ đơn vị ghi ở từng cột.
+- Bản đồ nền khi mở, độ dày nét, độ đục nền, nhãn của lớp mới; báo xã khi nhập; mở sẵn bảng "Bản đồ theo xã"; hiện danh sách tải xuống sau khi xuất.
+
 ## 1. Chọn hệ làm việc của dự án
 Bảng trái → "Hệ làm việc của dự án". Dùng để phân tích các lớp khác hệ, hiện X/Y con trỏ, tìm theo X/Y, đo trên mặt phẳng.
 VN-2000: chọn múi 3°/6° và **kinh tuyến trục của tỉnh** — phần mềm không tự chọn. Nút tham khảo "Sơn La" (104°) điền sẵn theo Thông tư 973/2001/TT-TCĐC (người dùng vẫn bấm chọn).
@@ -30,6 +37,8 @@ Mỗi lớp: hiện/ẩn, màu, độ đục nét/nền, độ dày, kiểu nét
 **Chuột phải** vào lớp hoặc nhóm: Phóng tới, Hiện/Ẩn, Thuộc tính – kiểu hiển thị, Đưa lên trên cùng, Đưa xuống dưới cùng, Xóa lớp (xóa cả nhóm thì hỏi lại một lần).
 Trong bảng "Bản đồ theo xã", tích/bỏ tích một loại lớp (Quy hoạch, Hiện trạng, Ranh giới xã…) thì mọi xã đang bật tự thêm/gỡ lớp đó ngay (hoàn tác được); lớp đã tích đều hiện.
 Các lớp của cùng một xã (bật từ "Bản đồ theo xã") được gom thành một nhóm thu gọn: bấm ▸ để mở, ô chọn ở đầu nhóm hiện/ẩn cả nhóm, "2/4 lớp" là số lớp đang hiện. Nhãn đỏ "chưa hệ" = lớp chưa khai báo hệ, chưa hiển thị trên bản đồ.
+
+**Dữ liệu ở xã nào**: dưới tên lớp có dòng ghi xã, phường chứa dữ liệu (và tỷ lệ diện tích nếu nằm ở nhiều xã), không cần bật lớp ranh. Bấm **Bật bản đồ xã** để thêm các lớp bản đồ của xã đó xuống dưới lớp của bạn. Ở bảng "Bản đồ theo xã", xã có dữ liệu được đưa lên đầu. Lớp trên 1.500 đối tượng chỉ lấy mẫu, có dấu "≈". Báo "Ngoài ranh 75 xã" thường do sai kinh tuyến trục.
 
 ## 4. Bản đồ
 Công cụ: chọn (xem thuộc tính), đo dài, đo diện tích, vẽ điểm/đường/vùng, khoanh vùng phân tích. Nền: ảnh vệ tinh / địa hình / OSM / không nền. 2D ↔ 3D, phóng toàn bộ, lưu ảnh PNG, ô tìm (vĩ độ, kinh độ hoặc X Y theo hệ làm việc).
@@ -82,6 +91,8 @@ Bật theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng, **hi�
 - Hiện trạng rừng 2025: hệ VN-2000 UTM múi 48 (KTT 105°, k 0,9996) theo tệp .prj; màu theo mã loại đất loại rừng (Maldlr) như lớp hiện trạng.
 - Quy hoạch tỉnh: vùng kín của bản vẽ DGN quy hoạch tỉnh, giữ nguyên màu bản vẽ, nhãn là chữ nằm trong vùng (mã đất HNK, RSX…); phần mềm không tự diễn giải màu — đối chiếu chú dẫn. Vùng nằm qua nhiều xã có mặt ở mọi xã đó (nguyên hình), cột `ty_le_trong_xa`. Hai lớp: vùng sử dụng đất (level 48) và vùng khác (mặc định không chọn).
 - Quy hoạch sử dụng đất Khu du lịch quốc gia Mộc Châu: theo bản vẽ QH 05A, loại đất và giai đoạn (hiện trạng, quy hoạch, dài hạn) lấy từ tên lớp và chú giải của bản vẽ. Khung tên bản vẽ để trống số, ngày quyết định: đối chiếu hồ sơ được duyệt trước khi dùng. Còn thiếu khoảng 2.500 ha (1,2%) không có trong tệp đường bao, nên "Không có dữ liệu" không có nghĩa là đất không có quy hoạch.
+**Toàn bộ 75 xã, phường**: tích ô này để hiện cùng lúc bản đồ cả tỉnh theo các lớp đang tích. Lần đầu mất khoảng nửa phút đến vài phút tùy máy, lần sau nhanh hơn. Chế độ này chỉ để xem ở bản đồ 2D; muốn bấm xem từng lô, tính diện tích, xuất tệp thì tích riêng xã đó.
+
 1. Lần đầu: bấm "Nạp gói dữ liệu rừng (.gpmbrung)" và chọn gói do người quản lý dữ liệu gửi (gói không nằm trong bộ cài; lưu trong máy, lần sau không phải nạp lại).
 2. Chọn lớp cần hiện (Quy hoạch 3 loại rừng / Hiện trạng rừng / Ranh giới xã), gõ tên xã để lọc, tích vào xã → các lớp được thêm vào Bảng lớp và bản đồ phóng tới xã. Bỏ tích thì gỡ lớp của xã đó.
 3. Màu: QH — đặc dụng xanh đậm, phòng hộ xanh lam, sản xuất xanh nhạt, ngoài quy hoạch chỉ viền; HT — rừng tự nhiên, rừng trồng, chưa có rừng chỉ viền; cam = chờ kiểm tra mã. Chú giải và nguồn dữ liệu ở mục "Chú giải màu, nguồn dữ liệu".
@@ -140,5 +151,7 @@ Tệp chỉ được đọc, không sửa; bảng thuộc tính đọc ở luồ
 
 Bản cài: mọi lệnh xuất mở hộp thoại chọn nơi lưu — không ghi đè tệp gốc nếu không xác nhận.
 
+**Tải xuống gần đây** (nút mũi tên xuống): sau mỗi lần xuất, khung này tự hiện tên tệp, nơi lưu, dung lượng. Bản cài: bấm tên tệp để mở, bấm nút thư mục để mở đúng thư mục chứa tệp. "Xóa danh sách" không xóa tệp. Bản chạy bằng trình duyệt không biết đường dẫn nên chỉ ghi tên tệp.
+
 ## Cập nhật phần mềm
-Khi có bản mới, góc phải thanh trạng thái hiện nút cam **"Cập nhật phần mềm (x.y.z)"**. Bấm → xem nội dung thay đổi → **Cập nhật ngay**: phần mềm tải bộ cài, kiểm tra chữ ký số, cài đè rồi tự mở lại; dữ liệu, gói bản đồ theo xã, thiết lập giữ nguyên. Nên Lưu dự án trước. Bấm số phiên bản ở góc phải để kiểm tra thủ công. Máy không ra được Internet thì cài tay bộ cài như cũ.
+Khi có bản mới, góc phải thanh trạng thái hiện nút cam **"Cập nhật phần mềm (x.y.z)"**. Bấm → xem nội dung thay đổi → **Cập nhật ngay**: phần mềm tải bộ cài, kiểm tra chữ ký số, cài đè rồi tự mở lại; dữ liệu, gói bản đồ theo xã, thiết lập giữ nguyên. Nên Lưu dự án trước. Bấm số phiên bản ở góc phải, hoặc nút Giới thiệu, để kiểm tra thủ công. Máy không ra được Internet thì cài tay bộ cài như cũ.

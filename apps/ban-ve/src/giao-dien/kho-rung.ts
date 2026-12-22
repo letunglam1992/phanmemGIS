@@ -71,15 +71,22 @@ export async function napGoiRung(u8: Uint8Array): Promise<ChiMucGoiRung> {
   return chiMuc;
 }
 
-export async function docXaRung(chuDe: string, ma: string): Promise<LoRung[]> {
+export async function docKhoiXa(chuDe: string, ma: string): Promise<Uint8Array> {
   const b = await giaoDich<Uint8Array>("readonly", (k) => k.get(`${chuDe}:xa:${ma}`) as IDBRequest<Uint8Array>);
   if (!b) throw new Error(`Không có dữ liệu xã mã ${ma} (${chuDe}) trong máy — nạp lại gói.`);
-  return giaiMaXa(b);
+  return b;
 }
+export const docXaRung = async (chuDe: string, ma: string): Promise<LoRung[]> => giaiMaXa(await docKhoiXa(chuDe, ma));
+
+/** Ảnh thu nhỏ của từng xã (chế độ "Toàn bộ 75 xã"), vẽ một lần rồi giữ lại; xóa cùng gói. `tep` null: xã không có gì để vẽ. */
+export interface AnhXaLuu { tep: Blob | null; x: number; y: number }
+export const docAnhXa = (chuDe: string, khoa: string) => giaoDich<AnhXaLuu>("readonly", (k) => k.get(`anh:${chuDe}:${khoa}`) as IDBRequest<AnhXaLuu>);
+export const ghiAnhXa = (chuDe: string, khoa: string, a: AnhXaLuu) => giaoDich("readwrite", (k) => void k.put(a, `anh:${chuDe}:${khoa}`));
 
 /** Xóa một gói (theo chủ đề) khỏi máy. */
 export const xoaGoiRung = (chuDe: string) =>
   giaoDich("readwrite", (k) => {
     k.delete(`chi-muc:${chuDe}`);
     k.delete(IDBKeyRange.bound(`${chuDe}:xa:`, `${chuDe}:xa:\uffff`));
+    k.delete(IDBKeyRange.bound(`anh:${chuDe}:`, `anh:${chuDe}:\uffff`));
   });

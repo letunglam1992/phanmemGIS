@@ -1,4 +1,5 @@
 /** Hộp "Kiểm tra lỗi hình học" và "Xử lý lớp" (cắt, giao, trừ, gộp, vùng đệm, đường khép kín → vùng). Tính ở luồng nền; kết quả luôn là lớp mới. */
+import { chuDienTich } from "../loi/cai-dat";
 import { useState } from "react";
 import { goiNen, huyViecNen } from "../nen/may-nen";
 import { TUY_CHON_KIEM_TRA, type KetQuaKiemTra } from "../loi/phan-tich/kiem-tra-hinh";
@@ -103,8 +104,7 @@ export function HopXuLy({ duAn, lopChon, onXong, onDong }: { duAn: DuAn; lopChon
       }
       const ten = { cat: `${la.ten} — cắt theo ${lb?.ten}`, giao: `${la.ten} ∩ ${lb?.ten}`, tru: `${la.ten} — trừ ${lb?.ten}`, gop: `${la.ten} — gộp${truong ? ` theo ${truong}` : ""}`, dem: `${la.ten} — đệm ${r} m`, khep: `${la.ten} — vùng`, "tach-phan": `${la.ten} — tách phần` }[phep];
       const l = taoLop(ten, "ket-qua", k.he, k.doiTuong, duAn.lop.length);
-      const f = (v: number) => v.toLocaleString("vi-VN", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
-      const tom = `${PHEP[phep].ten}: ${k.doiTuong.length} đối tượng, tổng diện tích ${f(k.dienTichRa)} m² (lớp A: ${f(k.dienTichVao)} m²), tính trên ${tenHe(k.he)}`;
+      const tom = `${PHEP[phep].ten}: ${k.doiTuong.length} đối tượng, tổng diện tích ${chuDienTich(k.dienTichRa)} (lớp A: ${chuDienTich(k.dienTichVao)}), tính trên ${tenHe(k.he)}`;
       l.canhBao = [tom, ...k.ghiChu];
       onXong(l, tom);
     } catch (e) {
