@@ -16,7 +16,7 @@ import UnaryUnionOp from "jsts/org/locationtech/jts/operation/union/UnaryUnionOp
 import Polygonizer from "jsts/org/locationtech/jts/operation/polygonize/Polygonizer.js";
 import InteriorPointArea from "jsts/org/locationtech/jts/algorithm/InteriorPointArea.js";
 import IsValidOp from "jsts/org/locationtech/jts/operation/valid/IsValidOp.js";
-import type { DoiTuong, ToaDo } from "../kieu";
+import { cacPhanVung, vanhCua, type DoiTuong, type ToaDo } from "../kieu";
 
 /** Kiểu tối thiểu của hình JSTS (khai báo kiểu của jsts không đủ phương thức). */
 export interface Hinh {
@@ -87,7 +87,7 @@ function vanh(v: ToaDo[]) {
   if (c.length && (c[0]![0] !== c[c.length - 1]![0] || c[0]![1] !== c[c.length - 1]![1])) c.push(c[0]!);
   return c.map(c2);
 }
-const huuHan = (d: DoiTuong) => [d.toaDo, ...(d.lo ?? [])].every((v) => v.every((p) => Number.isFinite(p[0]) && Number.isFinite(p[1])));
+const huuHan = (d: DoiTuong) => vanhCua(d).every((v) => v.every((p) => Number.isFinite(p[0]) && Number.isFinite(p[1])));
 
 /** Đối tượng → hình JSTS (chưa kiểm hợp lệ); null khi thiếu đỉnh, tọa độ không phải số. */
 export function dungHinh(d: DoiTuong): Hinh | null {
@@ -95,10 +95,13 @@ export function dungHinh(d: DoiTuong): Hinh | null {
   try {
     if (d.loai === "diem" || d.loai === "chu") return d.toaDo[0] ? (gf.createPoint(c2(d.toaDo[0])) as unknown as Hinh) : null;
     if (d.loai === "duong") return d.toaDo.length >= 2 ? (gf.createLineString(d.toaDo.map(c2)) as unknown as Hinh) : null;
-    const ngoai = vanh(d.toaDo);
-    if (ngoai.length < 4) return null;
-    const lo = (d.lo ?? []).map(vanh).filter((v) => v.length >= 4);
-    return gf.createPolygon(gf.createLinearRing(ngoai as never), lo.map((v) => gf.createLinearRing(v as never)) as never) as unknown as Hinh;
+    const phan = cacPhanVung(d).flatMap((p) => {
+      const ngoai = vanh(p.toaDo);
+      if (ngoai.length < 4) return [];
+      const lo = (p.lo ?? []).map(vanh).filter((v) => v.length >= 4);
+      return [gf.createPolygon(gf.createLinearRing(ngoai as never), lo.map((v) => gf.createLinearRing(v as never)) as never) as unknown as Hinh];
+    });
+    return phan.length > 1 ? (gf.createMultiPolygon(phan as never) as unknown as Hinh) : (phan[0] ?? null);
   } catch {
     return null;
   }
@@ -125,6 +128,11 @@ export function trongVanhKin(p: ToaDo, v: ToaDo[]): boolean {
 /** Vùng không hợp lệ → vùng hợp lệ (có thể nhiều phần); xem ghi chú đầu tệp. null = không còn phần diện tích nào. */
 export function lamHopLe(d: DoiTuong): Hinh | null {
   if (d.loai !== "vung" || !huuHan(d)) return null;
+  if (d.phanThem?.length) {
+    // nhiều phần: dựng lại từng phần rồi hợp (phần chồng nhau chỉ tính một lần)
+    const ds = cacPhanVung(d).map((p) => lamHopLe({ ...d, toaDo: p.toaDo, lo: p.lo, phanThem: undefined })).filter((g): g is Hinh => !!g);
+    return ds.length ? chiLay(hopHinh(ds), "Polygon") : null;
+  }
   // Tính quanh gốc cục bộ: giữ thêm chữ số có nghĩa khi chia nút trên tọa độ cỡ 10⁶ m.
   const [ox, oy] = d.toaDo[0]!;
   const dich = (v: ToaDo[]): ToaDo[] => v.map(([x, y]) => [x - ox, y - oy]);

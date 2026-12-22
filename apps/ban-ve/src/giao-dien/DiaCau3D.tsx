@@ -8,7 +8,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import * as Cesium from "cesium";
 import "cesium/Build/Cesium/Widgets/widgets.css";
-import type { DuAn, ToaDo } from "../loi/kieu";
+import { cacPhanVung, type DuAn, type ToaDo } from "../loi/kieu";
 import { hamDoi, sangWgs84, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import type { KetQuaChongLan } from "../loi/phan-tich/chong-lan";
 import { NGUON_NEN, type ApiBanDo, type DoiTuongChon, type NenBanDo } from "./BanDo2D";
@@ -117,14 +117,16 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
         } else if (d.loai === "duong") {
           v.entities.add({ id, polyline: { positions: vt(d.toaDo), width: k.netDay, material: mau(k.mau, k.doDuc) } });
         } else {
-          const ngoai = vt(d.toaDo);
+          cacPhanVung(d).forEach((ph, i) => {
+          const ngoai = vt(ph.toaDo);
           const tam = Cesium.BoundingSphere.fromPoints(ngoai).center;
           v.entities.add({
-            id,
+            id: i ? `${id}::${i}` : id,
             position: tam,
-            polygon: { hierarchy: new Cesium.PolygonHierarchy(ngoai, (d.lo ?? []).map((l) => new Cesium.PolygonHierarchy(vt(l)))), material: mau(k.mau, k.doDucNen), outline: false, height: 0 },
-            polyline: { positions: vt([...d.toaDo, d.toaDo[0]!]), width: k.netDay, material: mau(k.mau, k.doDuc) },
-            label: nhan,
+            polygon: { hierarchy: new Cesium.PolygonHierarchy(ngoai, (ph.lo ?? []).map((l) => new Cesium.PolygonHierarchy(vt(l)))), material: mau(k.mau, k.doDucNen), outline: false, height: 0 },
+            polyline: { positions: vt([...ph.toaDo, ph.toaDo[0]!]), width: k.netDay, material: mau(k.mau, k.doDuc) },
+            label: i ? undefined : nhan,
+          });
           });
         }
       }

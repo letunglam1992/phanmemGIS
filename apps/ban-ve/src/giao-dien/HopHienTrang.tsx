@@ -6,7 +6,7 @@ import type { KetQuaHienTrang, KetQuaNguon } from "../loi/phan-tich/hien-trang";
 import { chuDeCua, lopCuaGoi, type ChiMucGoiRung } from "../loi/rung/goi-du-lieu";
 import { luuY, xuatHienTrangWord, type ThongTinHT } from "../loi/xuat/bao-cao-hien-trang";
 import { chuoiProj, laHeDiaLy, tenHe, type HeToaDo } from "../loi/he-toa-do";
-import { khungBao, taoLop, type DoiTuong, type DuAn, type LopDuLieu, type ToaDo } from "../loi/kieu";
+import { khungBao, moiToaDo, taoLop, type DoiTuong, type DuAn, type LopDuLieu, type ToaDo } from "../loi/kieu";
 import { duongThanhVung } from "../loi/phan-tich/xu-ly";
 import { boCuc, tyLeVua, soTron, veCanvas, type TuyChonIn } from "../loi/xuat/ban-in";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
@@ -29,7 +29,7 @@ export function lopManh(n: KetQuaNguon, ten: string, he: HeToaDo, thuTu: number)
 
 /** Bản đồ một nguồn trong ranh (PNG): cùng cách vẽ với trang in, thêm thước tỷ lệ và mũi tên Bắc. */
 async function anhNguon(n: KetQuaNguon, ranh: DoiTuong[], he: HeToaDo): Promise<{ ma: string; png: Uint8Array; tyLeCao: number }> {
-  const pv = khungBao(ranh.flatMap((d) => d.toaDo))!, ngang = pv[2] - pv[0] >= pv[3] - pv[1];
+  const pv = khungBao(ranh.flatMap((d) => [...moiToaDo(d)]))!, ngang = pv[2] - pv[0] >= pv[3] - pv[1];
   const vien = taoLop("Ranh khu vực", "ket-qua", he, ranh.map((d) => ({ ...d, nhan: undefined })));
   vien.kieu = { ...vien.kieu, mau: "#d50000", doDucNen: 0, netDay: 4, hienNhan: false };
   const tc: TuyChonIn = { kho: "A4", ngang, tyLe: tyLeVua(pv, "A4", ngang), tam: [(pv[0] + pv[2]) / 2, (pv[1] + pv[3]) / 2] as ToaDo, he, tieuDe: "", luoi: 0, nhan: false, chuGiai: false, khungTen: { donVi: "", duAn: "", nguoiLap: "", nguoiKiem: "", ngay: "", ghiChu: "" } };

@@ -17,7 +17,7 @@ import { taiOCoDuPhong } from "./tai-o-nen";
 import VectorSource from "ol/source/Vector";
 import ImageCanvasSource from "ol/source/ImageCanvas";
 import Feature, { type FeatureLike } from "ol/Feature";
-import { Point, LineString, Polygon, type Geometry } from "ol/geom";
+import { Point, LineString, MultiPolygon, Polygon, type Geometry } from "ol/geom";
 import { Style, Stroke, Fill, Circle as CircleStyle, Text } from "ol/style";
 import { fromLonLat, toLonLat, transformExtent } from "ol/proj";
 import { getLength, getArea } from "ol/sphere";
@@ -26,15 +26,16 @@ import Snap from "ol/interaction/Snap";
 import ScaleLine from "ol/control/ScaleLine";
 import { boundingExtent, isEmpty as extentRong, type Extent } from "ol/extent";
 import type { DuAn, LopDuLieu, ToaDo } from "../loi/kieu";
-import { chieuDai, dienTichVanh } from "../loi/kieu";
+import { cacPhanVung, chieuDai, dienTichVanh } from "../loi/kieu";
 import { hamDoi, laHeDiaLy, sangWgs84, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import type { KetQuaChongLan } from "../loi/phan-tich/chong-lan";
 import { apDung } from "../loi/nhap/anh";
 import { chieuPhang, lamPhang, type HinhPhang } from "../nen/chieu";
 import { goiNen } from "../nen/may-nen";
+import { ganSuaDinh, type ThaoTacDinh } from "./sua-dinh-ban-do";
 
 export type NenBanDo = "ve-tinh" | "ban-do" | "dia-hinh" | "khong";
-export type CheDo = "chon" | "do-dai" | "do-dien-tich" | "khoanh" | "ve-diem" | "ve-duong" | "ve-vung" | "diem-khong-che";
+export type CheDo = "chon" | "do-dai" | "do-dien-tich" | "khoanh" | "ve-diem" | "ve-duong" | "ve-vung" | "diem-khong-che" | "sua-dinh" | "tach-duong";
 
 export const NGUON_NEN: Record<Exclude<NenBanDo, "khong">, { ten: string; url: string; ghiNguon: string; toiDa: number }> = {
   "ve-tinh": { ten: "Ảnh vệ tinh (Esri World Imagery)", url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", ghiNguon: "Ảnh: Esri, Maxar, Earthstar Geographics", toiDa: 20 },
@@ -82,6 +83,10 @@ interface Props {
   phamVi: ToaDo[] | null;
   /** Bắt vào đỉnh, cạnh có sẵn khi vẽ/đo. */
   batDiem?: boolean;
+  /** Lớp đang sửa đỉnh (chế độ "sua-dinh"). */
+  lopSua?: string | null;
+  giuRanh?: boolean;
+  onSuaDinh?(t: ThaoTacDinh): void;
   diemKhongChe: { id: string; lonLat: [number, number]; ten: string }[];
   onChon(c: DoiTuongChon | null): void;
   onChonKetQua(id: string | null): void;
@@ -89,7 +94,7 @@ interface Props {
   onTyLe(tyLe: number): void;
   onDo(kq: KetQuaDo | null): void;
   /** Hình vẽ xong — tọa độ WGS-84 [kinh, vĩ]. */
-  onVeXong(loai: "diem" | "duong" | "vung" | "khoanh" | "diem-khong-che", lonLat: ToaDo[]): void;
+  onVeXong(loai: "diem" | "duong" | "vung" | "khoanh" | "diem-khong-che" | "tach-duong", lonLat: ToaDo[]): void;
 }
 
 const mauRgba = (hex: string, a: number) => {
@@ -119,7 +124,12 @@ function dungDoiTuong(lopId: string, ds: LopDuLieu["doiTuong"], h: HinhPhang, tu
     else {
       const ends: number[] = [];
       for (let j = v0; j < v1; j++) ends.push(h.ketThuc[j]! - dau);
-      g = new Polygon(flat, "XY", ends);
+      if (d.phanThem?.length) {
+        const cac: number[][] = [];
+        let j = 0;
+        for (const ph of cacPhanVung(d)) cac.push(ends.slice(j, (j += 1 + (ph.lo?.length ?? 0))));
+        g = new MultiPolygon(flat, "XY", cac);
+      } else g = new Polygon(flat, "XY", ends);
     }
     const ft = new Feature(g);
     ft.setId(d.id);
@@ -333,7 +343,17 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
   useEffect(() => {
     const map = banDo.current!;
     if (p.cheDo === "chon") return;
-    const loai = p.cheDo === "do-dai" || p.cheDo === "ve-duong" ? "LineString" : p.cheDo === "ve-diem" || p.cheDo === "diem-khong-che" ? "Point" : "Polygon";
+    if (p.cheDo === "sua-dinh") {
+      const lay = (v: MucLop | undefined) => (v?.layer && v.lop.hien ? { lop: v.lop, source: v.layer.getSource()! } : null);
+      return ganSuaDinh(map, {
+        lopSua: () => lay(lopDuLieu.current.get(props.current.lopSua ?? "")),
+        lopBat: () => (props.current.batDiem ? [...lopDuLieu.current.values()].filter((v) => v.lop.doiTuong.length < LOP_LON).map(lay).filter((x) => !!x) : []),
+        giuRanh: () => props.current.giuRanh !== false,
+        uuTien: () => chonRef.current?.dtId ?? null,
+        onSua: (t) => props.current.onSuaDinh?.(t),
+      });
+    }
+    const loai = p.cheDo === "do-dai" || p.cheDo === "tach-duong" || p.cheDo === "ve-duong" ? "LineString" : p.cheDo === "ve-diem" || p.cheDo === "diem-khong-che" ? "Point" : "Polygon";
     const src = new VectorSource();
     const lop = new VectorLayer({ source: src, zIndex: 980, style: new Style({ stroke: new Stroke({ color: "#00e5ff", width: 2 }), fill: new Fill({ color: "rgba(0,229,255,0.15)" }), image: new CircleStyle({ radius: 5, fill: new Fill({ color: "#00e5ff" }) }) }) });
     map.addLayer(lop);
@@ -374,7 +394,7 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
       const td: ToaDo[] =
         g instanceof Point ? [toLonLat(g.getCoordinates()) as ToaDo] : g instanceof LineString ? g.getCoordinates().map((c) => toLonLat(c) as ToaDo) : (g as Polygon).getCoordinates()[0]!.slice(0, -1).map((c) => toLonLat(c) as ToaDo);
       setTimeout(() => src.clear(), 0);
-      props.current.onVeXong(cd === "ve-diem" ? "diem" : cd === "ve-duong" ? "duong" : cd === "ve-vung" ? "vung" : cd === "khoanh" ? "khoanh" : "diem-khong-che", td);
+      props.current.onVeXong(cd === "ve-diem" ? "diem" : cd === "ve-duong" ? "duong" : cd === "ve-vung" ? "vung" : cd === "khoanh" ? "khoanh" : cd === "tach-duong" ? "tach-duong" : "diem-khong-che", td);
     });
     return () => {
       bat.forEach((x) => map.removeInteraction(x));

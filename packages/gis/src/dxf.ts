@@ -4,8 +4,9 @@
  *
  * - Lớp (layer) DXF là tên: tên là số ("10", "Level 10", "LV10" — thường gặp khi xuất từ MicroStation/Famis) giữ đúng số
  *   đó; tên khác được đánh số từ 1000 theo thứ tự tên (A→Z) — tên gốc trả trong `tenLop` để hiển thị ở cấu hình lớp.
- * - Phần tử: LINE, LWPOLYLINE/POLYLINE (có cung — bulge), CIRCLE, ARC, ELLIPSE, TEXT, MTEXT, ATTRIB; INSERT được bung từ
- *   định nghĩa khối (BLOCKS) theo điểm chèn, tỷ lệ, góc xoay. Bỏ qua HATCH, SPLINE, DIMENSION, 3DFACE… (có cảnh báo số lượng).
+ * - Phần tử: LINE, LWPOLYLINE/POLYLINE (có cung — bulge), CIRCLE, ARC, ELLIPSE, SPLINE, HATCH (vành ranh của nền tô), TEXT, MTEXT, ATTRIB;
+ *   INSERT được bung từ định nghĩa khối (BLOCKS) theo điểm chèn, tỷ lệ, góc xoay; DIMENSION lấy từ khối hình vẽ sẵn của nó.
+ *   Bỏ qua SOLID, 3DFACE, LEADER… (có cảnh báo số lượng). Phần tử vẽ trên mặt lật (hướng Z âm) được đổi về tọa độ bản vẽ.
  * - Chữ: tệp R2007 trở lên lưu UTF-8; bản cũ lưu theo bảng mã của máy vẽ — chữ Việt TCVN3 (.VnTime) giữ nguyên byte
  *   để giải mã như DGN; chữ Unicode (có \U+xxxx hoặc ký tự tiếng Việt dựng sẵn) dùng trực tiếp.
  * - Tọa độ: lấy nguyên giá trị trong tệp (bản đồ địa chính VN-2000 vẽ theo mét); $INSUNITS khác mét thì cảnh báo.
@@ -182,20 +183,24 @@ export function docDxf(duLieu: ArrayBuffer | Uint8Array): KetQuaDocDxf {
   const phanTu: PhanTu[] = [];
   const boQua = new Map<string, number>();
   let nut = 0;
+  let nguonDxf: "HATCH" | "DIMENSION" | undefined;
   type BienDoi = (d: Diem) => Diem;
   const dongNhat: BienDoi = (d) => d;
 
-  const doc = (pt: Nhom[], bien: BienDoi, xoayThem: number, tyLe: number, lopCha: string | null, mauCha: number | null, sau: Nhom[][], vt: { i: number }) => {
+  const doc = (pt: Nhom[], bien0: BienDoi, xoayThem: number, tyLe: number, lopCha: string | null, mauCha: number | null, sau: Nhom[][], vt: { i: number }) => {
     const loai = pt[0]![1];
+    // Mặt vẽ lật (vector pháp tuyến 0,0,-1): tọa độ trong tệp theo trục X ngược
+    const lat = HE_DOI_TUONG.has(loai) && Number([...pt].reverse().find((x) => x[0] === 230)?.[1] ?? 1) < -0.999999;
+    const bien: BienDoi = lat ? (d) => bien0({ x: -d.x, y: d.y }) : bien0;
     let lopTen = pt.find((x) => x[0] === 8)?.[1] ?? "0";
     if (lopTen === "0" && lopCha) lopTen = lopCha; // phần tử khối trên lớp 0 lấy lớp của INSERT
     const mau0 = Number(pt.find((x) => x[0] === 62)?.[1] ?? 256);
     const mau = mau0 === 256 ? mauLop.get(lopTen) ?? 7 : mau0 === 0 ? mauCha ?? 7 : Math.abs(mau0);
-    const co = { stt: phanTu.length, kieu: 0, lop: soLop.get(lopTen) ?? 0, mau, netDay: 0, kieuNet: 0, laThanhPhan: false };
+    const co = { stt: phanTu.length, kieu: 0, lop: soLop.get(lopTen) ?? 0, mau, netDay: 0, kieuNet: 0, laThanhPhan: false, ...(nguonDxf ? { tuDxf: nguonDxf } : {}) };
     const hinh = (l: PhanTuHinh["loai"], diem: Diem[]) => diem.length >= 2 && phanTu.push({ ...co, loai: l, diem: diem.map(bien) });
     const chuPt = (s: string, goc: Diem, cao: number, xoay: number, n?: number) => {
       if (!s.trim()) return;
-      phanTu.push({ ...co, loai: "CHU", goc: bien(goc), ...maChu(s, utf8), chieuCao: cao * tyLe, gocXoay: xoay + xoayThem, font: 0, ...(n !== undefined ? { nut: n } : {}) });
+      phanTu.push({ ...co, loai: "CHU", goc: bien(goc), ...maChu(s, utf8), chieuCao: cao * tyLe, gocXoay: (lat && loai !== "MTEXT" ? 180 - xoay : xoay) + xoayThem, font: 0, ...(n !== undefined ? { nut: n } : {}) });
     };
     switch (loai) {
       case "LINE":
@@ -286,6 +291,51 @@ export function docDxf(duLieu: ArrayBuffer | Uint8Array): KetQuaDocDxf {
         }
         break;
       }
+      case "SPLINE": {
+        const kin = (Number(gt(pt, 70) ?? 0) & 1) === 1;
+        const lay = (mx: number) => capDiem(pt, mx);
+        const dk = lay(10), qua = lay(11);
+        const d = dk.length >= 2 ? diemNurbs(so(pt, 71) || 3, pt.filter((x) => x[0] === 40).map((x) => Number(x[1])), dk, pt.filter((x) => x[0] === 41).map((x) => Number(x[1]))) : quaDiem(qua);
+        if (!d || d.length < 2) {
+          boQua.set("SPLINE hỏng", (boQua.get("SPLINE hỏng") ?? 0) + 1);
+          break;
+        }
+        if (dk.length < 2) soQuaDiem++;
+        const [a, b] = [d[0]!, d[d.length - 1]!];
+        const kinThat = kin && Math.hypot(a.x - b.x, a.y - b.y) <= 1e-6 * Math.max(1, Math.hypot(d[Math.floor(d.length / 2)]!.x - a.x, d[Math.floor(d.length / 2)]!.y - a.y));
+        hinh(kinThat ? "VUNG" : "DUONG_GAP", d);
+        break;
+      }
+      case "HATCH": {
+        const vanh = vanhHatch(pt);
+        if (!vanh.length) {
+          boQua.set("HATCH không có ranh", (boQua.get("HATCH không có ranh") ?? 0) + 1);
+          break;
+        }
+        soHatch++;
+        const [v0, ...them] = vanh.map((v) => v.map(bien));
+        phanTu.push({ ...co, loai: "VUNG", diem: v0!, ...(them.length ? { vanhThem: them } : {}), tuDxf: "HATCH" });
+        break;
+      }
+      case "DIMENSION": {
+        // Khối ẩn danh *D… chứa sẵn nét gióng, nét kích thước, chữ số đã ở tọa độ bản vẽ
+        const k = khoi.get(gt(pt, 2) ?? "");
+        if (!k?.nhom.length) {
+          boQua.set("DIMENSION không có hình vẽ sẵn", (boQua.get("DIMENSION không có hình vẽ sẵn") ?? 0) + 1);
+          break;
+        }
+        soKichThuoc++;
+        const truoc = nguonDxf;
+        nguonDxf = "DIMENSION";
+        const vk = { i: 0 };
+        while (vk.i < k.nhom.length) {
+          const con = k.nhom[vk.i++]!;
+          if (con[0]![1] === "SOLID" || con[0]![1] === "INSERT" || con[0]![1] === "POINT") continue; // mũi tên, điểm phụ
+          doc(con, bien0, xoayThem, tyLe, lopTen, mau, k.nhom, vk);
+        }
+        nguonDxf = truoc;
+        break;
+      }
       case "VERTEX":
       case "SEQEND":
         break;
@@ -299,8 +349,12 @@ export function docDxf(duLieu: ArrayBuffer | Uint8Array): KetQuaDocDxf {
         boQua.set(loai, (boQua.get(loai) ?? 0) + 1);
     }
   };
+  let soHatch = 0, soKichThuoc = 0, soQuaDiem = 0;
   const vt = { i: 0 };
   while (vt.i < thucThe.length) doc(thucThe[vt.i++]!, dongNhat, 0, 1, null, null, thucThe, vt);
+  if (soHatch) canhBao.push(`${soHatch} nền tô (HATCH) đọc thành vùng, để ở lớp riêng "… (nền tô)" — thường trùng với đường ranh đã vẽ, đừng cộng diện tích hai lần.`);
+  if (soKichThuoc) canhBao.push(`${soKichThuoc} ghi kích thước (DIMENSION) đọc thành nét và chữ, để ở lớp riêng "… (kích thước)".`);
+  if (soQuaDiem) canhBao.push(`${soQuaDiem} đường cong SPLINE chỉ có điểm đi qua: dựng lại xấp xỉ, đoạn giữa các điểm có thể lệch so với bản vẽ gốc.`);
   if (boQua.size) canhBao.push(`Bỏ qua phần tử chưa hỗ trợ: ${[...boQua].map(([k, n]) => `${k} (${n})`).join(", ")}.`);
   if (!phanTu.length) canhBao.push("Không đọc được phần tử hình học, chữ nào trong tệp DXF.");
   return {
@@ -318,6 +372,158 @@ function gt(pt: Nhom[], ma: number): string | undefined {
 function so(pt: Nhom[], ma: number): number {
   const v = Number(gt(pt, ma) ?? 0);
   return Number.isFinite(v) ? v : 0;
+}
+
+/** Phần tử lưu tọa độ theo mặt vẽ riêng (OCS); LINE, POINT, ELLIPSE, SPLINE, MTEXT lưu thẳng tọa độ bản vẽ. */
+const HE_DOI_TUONG = new Set(["LWPOLYLINE", "POLYLINE", "CIRCLE", "ARC", "TEXT", "ATTRIB", "INSERT", "HATCH"]);
+
+/** Các cặp x (mã mx) – y (mã mx + 10) liên tiếp. */
+function capDiem(pt: Nhom[], mx: number): Diem[] {
+  const ra: Diem[] = [];
+  for (const [m, v] of pt) {
+    if (m === mx) ra.push({ x: Number(v), y: 0 });
+    else if (m === mx + 10 && ra.length) ra[ra.length - 1]!.y = Number(v);
+  }
+  return ra;
+}
+
+/** Đường cong NURBS → dãy điểm (de Boor, ít nhất 24 đoạn mỗi khoảng nút, 200 đoạn cả đường; bậc 1: đúng các đỉnh). Dữ liệu sai cỡ → null. */
+function diemNurbs(bac: number, nut: number[], dk: Diem[], trong: number[]): Diem[] | null {
+  const n = dk.length;
+  if (bac < 1 || n <= bac || nut.length !== n + bac + 1 || nut.some((v, i) => !Number.isFinite(v) || (i > 0 && v < nut[i - 1]!))) return null;
+  const w = trong.length === n && trong.every((x) => x > 0) ? trong : null;
+  // tính tương đối theo điểm đầu để không mất số lẻ ở tọa độ hàng triệu mét
+  const g = dk[0]!;
+  const tai = (u: number, k: number): Diem => {
+    const d = Array.from({ length: bac + 1 }, (_, j) => {
+      const i = j + k - bac, ww = w?.[i] ?? 1;
+      return [(dk[i]!.x - g.x) * ww, (dk[i]!.y - g.y) * ww, ww] as [number, number, number];
+    });
+    for (let r = 1; r <= bac; r++)
+      for (let j = bac; j >= r; j--) {
+        const i = j + k - bac, mau = nut[i + bac - r + 1]! - nut[i]!, a = mau ? (u - nut[i]!) / mau : 0;
+        for (let c = 0; c < 3; c++) d[j]![c] = (1 - a) * d[j - 1]![c]! + a * d[j]![c]!;
+      }
+    const [x, y, z] = d[bac]!;
+    return { x: g.x + x / z, y: g.y + y / z };
+  };
+  const ra: Diem[] = [], khoang = nut.slice(bac, n).filter((a, i) => nut[bac + i + 1]! > a).length;
+  const buoc = bac === 1 ? 1 : Math.min(200, Math.max(24, Math.ceil(200 / Math.max(1, khoang))));
+  for (let k = bac; k < n; k++) {
+    const [a, b] = [nut[k]!, nut[k + 1]!];
+    if (b <= a) continue;
+    for (let i = ra.length ? 1 : 0; i <= buoc; i++) ra.push(tai(a + ((b - a) * i) / buoc, k));
+  }
+  return ra;
+}
+
+/** SPLINE chỉ có điểm đi qua: đường bậc ba tự nhiên qua các điểm, tham số theo độ dài dây. */
+function quaDiem(p: Diem[]): Diem[] {
+  const d = p.filter((x, i) => !i || x.x !== p[i - 1]!.x || x.y !== p[i - 1]!.y), n = d.length;
+  if (n < 3) return d;
+  const t = [0];
+  for (let i = 1; i < n; i++) t.push(t[i - 1]! + Math.hypot(d[i]!.x - d[i - 1]!.x, d[i]!.y - d[i - 1]!.y));
+  const h = t.slice(1).map((x, i) => x - t[i]!);
+  const hai = (f: number[]): number[] => {
+    // hệ ba đường chéo cho đạo hàm bậc hai, hai đầu bằng 0
+    const c = new Array<number>(n).fill(0), e = new Array<number>(n).fill(0), m = new Array<number>(n).fill(0);
+    for (let i = 1; i < n - 1; i++) {
+      const b = 2 * (h[i - 1]! + h[i]!) - h[i - 1]! * c[i - 1]!;
+      c[i] = h[i]! / b;
+      e[i] = (6 * ((f[i + 1]! - f[i]!) / h[i]! - (f[i]! - f[i - 1]!) / h[i - 1]!) - h[i - 1]! * e[i - 1]!) / b;
+    }
+    for (let i = n - 2; i > 0; i--) m[i] = e[i]! - c[i]! * m[i + 1]!;
+    return m;
+  };
+  const x = d.map((q) => q.x), y = d.map((q) => q.y), mx = hai(x), my = hai(y), ra: Diem[] = [d[0]!];
+  for (let i = 0; i < n - 1; i++)
+    for (let k = 1; k <= 24; k++) {
+      if (k === 24) { ra.push(d[i + 1]!); break; }
+      const b = k / 24, a = 1 - b, s = (h[i]! * h[i]!) / 6;
+      const v = (f: number[], m: number[]) => a * f[i]! + b * f[i + 1]! + ((a * a * a - a) * m[i]! + (b * b * b - b) * m[i + 1]!) * s;
+      ra.push({ x: v(x, mx), y: v(y, my) });
+    }
+  return ra;
+}
+
+/** Các vành ranh của HATCH: vành polyline (có cung) hoặc chuỗi cạnh (đoạn, cung tròn, cung elip, spline). */
+function vanhHatch(pt: Nhom[]): Diem[][] {
+  let i = pt.findIndex((x) => x[0] === 91);
+  if (i < 0) return [];
+  const soVanh = Number(pt[i++]![1]);
+  const ra: Diem[][] = [];
+  /** đọc nhóm kế tiếp nếu đúng mã; không đúng thì giữ nguyên vị trí */
+  const nhan = (ma: number, md = 0): number => (pt[i]?.[0] === ma ? Number(pt[i++]![1]) : md);
+  const diem = (mx: number): Diem => ({ x: nhan(mx), y: nhan(mx + 10) });
+  for (let v = 0; v < soVanh && i < pt.length; v++) {
+    if (pt[i]![0] !== 92) break;
+    const co = nhan(92);
+    let vanh: Diem[] = [];
+    if (co & 2) {
+      nhan(72);
+      nhan(73);
+      const n = nhan(93), dinh: { d: Diem; bulge: number }[] = [];
+      for (let k = 0; k < n && pt[i]?.[0] === 10; k++) {
+        const d = diem(10);
+        dinh.push({ d, bulge: nhan(42) });
+      }
+      vanh = moRongBulge(dinh, true);
+    } else {
+      const n = nhan(93);
+      for (let k = 0; k < n && pt[i]?.[0] === 72; k++) {
+        let c: Diem[] = [];
+        const kieu = nhan(72);
+        if (kieu === 1) c = [diem(10), diem(11)];
+        else if (kieu === 2 || kieu === 3) {
+          const tam = diem(10), truc = kieu === 3 ? diem(11) : null, r = nhan(40), a0 = nhan(50), a1 = nhan(51), nguoc = nhan(73, 1) === 1;
+          let quet = a1 - a0;
+          if (Math.abs(quet) > 360) quet %= 360;
+          if (quet <= 0) quet += 360;
+          // cạnh cùng chiều kim đồng hồ lưu góc đổi dấu
+          const dau = nguoc ? 1 : -1;
+          if (truc) {
+            const a = Math.hypot(truc.x, truc.y);
+            // góc lưu là góc nhìn từ tâm; đổi sang tham số của elip
+            const ts = (g: number) => {
+              const q = (g * Math.PI) / 180, t = Math.atan2(Math.sin(q) / r, Math.cos(q));
+              return ((t + Math.round((q - t) / (2 * Math.PI)) * 2 * Math.PI) * 180) / Math.PI;
+            };
+            const t0 = ts(a0), t1 = quet >= 360 - 1e-9 ? t0 + 360 : ts(a0 + quet);
+            if (a > 0 && r > 0) c = xapXiCung(tam, a, a * r, (Math.atan2(truc.y, truc.x) * 180) / Math.PI, dau * t0, dau * (t1 - t0));
+          } else if (r > 0) c = xapXiCung(tam, r, r, 0, dau * a0, dau * quet);
+        } else if (kieu === 4) {
+          const bac = nhan(94), huuTy = nhan(73);
+          nhan(74);
+          const soNut = nhan(95), soDk = nhan(96), nut: number[] = [], dk: Diem[] = [], w: number[] = [];
+          for (let q = 0; q < soNut; q++) nut.push(nhan(40));
+          for (let q = 0; q < soDk; q++) {
+            dk.push(diem(10));
+            if (pt[i]?.[0] === 42) w.push(nhan(42));
+          }
+          // R2010 trở lên: số điểm đi qua + tiếp tuyến (chỉ có khi còn cạnh sau hoặc theo sau là 11/12/13)
+          if (pt[i]?.[0] === 97 && pt[i + 1]?.[0] !== 330) {
+            i++;
+            while (pt[i] && [11, 21, 12, 22, 13, 23].includes(pt[i]![0])) i++;
+          }
+          c = diemNurbs(bac, nut, dk, huuTy ? w : []) ?? dk;
+        } else return []; // kiểu cạnh lạ: không đoán
+        if (!c.length) continue;
+        const cuoi = vanh[vanh.length - 1];
+        if (cuoi) {
+          const kc = (a: Diem) => Math.hypot(a.x - cuoi.x, a.y - cuoi.y);
+          if (kc(c[c.length - 1]!) < kc(c[0]!) - 1e-9) c.reverse();
+          if (kc(c[0]!) < 1e-6) c = c.slice(1);
+        }
+        vanh.push(...c);
+      }
+    }
+    if (pt[i]?.[0] === 97) {
+      const n = nhan(97);
+      for (let k = 0; k < n && pt[i]?.[0] === 330; k++) i++;
+    }
+    if (vanh.length >= 3 && vanh.every((d) => Number.isFinite(d.x) && Number.isFinite(d.y))) ra.push(vanh);
+  }
+  return ra;
 }
 
 /** Đỉnh polyline kèm độ phồng (bulge = tan(góc ở tâm / 4)) → dãy điểm, cung xấp xỉ bằng đoạn thẳng. */

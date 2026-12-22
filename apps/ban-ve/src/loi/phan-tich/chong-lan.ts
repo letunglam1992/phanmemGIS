@@ -20,7 +20,7 @@ import BufferOp from "jsts/org/locationtech/jts/operation/buffer/BufferOp.js";
 import DistanceOp from "jsts/org/locationtech/jts/operation/distance/DistanceOp.js";
 import IsValidOp from "jsts/org/locationtech/jts/operation/valid/IsValidOp.js";
 import STRtree from "jsts/org/locationtech/jts/index/strtree/STRtree.js";
-import { giaoHinh, hopHinh, lamHopLe, type Hinh } from "./hinh-hoc";
+import { dungHinh, giaoHinh, hopHinh, lamHopLe, type Hinh } from "./hinh-hoc";
 import type { DoiTuong, ToaDo } from "../kieu";
 
 /** Kiểu tối thiểu của hình JSTS dùng trong mô-đun (khai báo kiểu của jsts không đủ phương thức). */
@@ -195,11 +195,7 @@ function sangHinhJsts(dt: DoiTuong) {
       case "duong":
         return dt.toaDo.length >= 2 ? gf.createLineString(dt.toaDo.map(coord)) : null;
       case "vung":
-        if (dt.toaDo.length < 3) return null;
-        return gf.createPolygon(
-          gf.createLinearRing(vanhKin(dt.toaDo)),
-          (dt.lo ?? []).filter((v) => v.length >= 3).map((v) => gf.createLinearRing(vanhKin(v))),
-        );
+        return dungHinh(dt) as unknown as ReturnType<typeof gf.createPolygon> | null;
       default:
         return null;
     }

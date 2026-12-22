@@ -5,7 +5,9 @@
  * Tọa độ lấy nguyên giá trị đơn vị chính (master unit) của bản vẽ; hệ tọa độ do người dùng khai báo sau khi nhập.
  */
 import { docDgn, giaiMaTcvn3, laDxf, type KetQuaDocDgn, type PhanTu } from "@gpmb/gis";
-import { khungBao, taoId, type DoiTuong, type ToaDo } from "../kieu";
+import { cacPhanVung, hinhTuPhan, khungBao, taoId, type DoiTuong, type ToaDo } from "../kieu";
+
+import { vungTuRegion } from "./mapinfo";
 
 export interface KetQuaNhapCad {
   doiTuong: DoiTuong[];
@@ -35,13 +37,18 @@ export function phanTuSangDoiTuong(ban: KetQuaDocDgn, tenTep: string): KetQuaNha
   let boQua = 0;
   for (const pt of ban.phanTu) {
     if (pt.laThanhPhan || pt.oDungChung !== undefined) continue;
-    const tenLop = ban.tenLop?.[pt.lop] ?? String(pt.lop);
+    const tenLop = (ban.tenLop?.[pt.lop] ?? String(pt.lop)) + (pt.tuDxf === "HATCH" ? " (nền tô)" : pt.tuDxf === "DIMENSION" ? " (kích thước)" : "");
     const tt: Record<string, string | number> = { tep: tenTep, lop: tenLop, mau: pt.mau, kieuPhanTu: pt.kieu, stt: pt.stt };
     let dt: DoiTuong | null = null;
     switch (pt.loai) {
       case "VUNG":
       case "VUNG_PHUC":
       case "ELIP": {
+        if (pt.loai === "VUNG" && pt.vanhThem?.length) {
+          const phan = vungTuRegion([pt.diem, ...pt.vanhThem].map((r) => r.map((d) => [d.x, d.y] as ToaDo)));
+          if (phan.length) dt = { id: taoId(), loai: "vung", ...hinhTuPhan(phan), thuocTinh: tt };
+          break;
+        }
         const v = kinVanh(pt.diem.map((d) => [d.x, d.y] as ToaDo));
         if (v.length >= 3) dt = { id: taoId(), loai: "vung", toaDo: v, thuocTinh: tt };
         break;
@@ -121,13 +128,13 @@ export function ganNhanTuChu(ds: DoiTuong[]): number {
   }
   let n = 0;
   for (const v of vung) {
-    const b = khungBao(v.toaDo)!;
+    const phan = cacPhanVung(v), b = khungBao(v.phanThem ? phan.flatMap((p) => p.toaDo) : v.toaDo)!;
     const thay: DoiTuong[] = [];
     // Chỉ duyệt phần khung vùng có chữ: một vùng rất lớn hoặc tọa độ hỏng từng làm vòng lặp này chạy hàng tỷ ô (treo).
     const [a0, b0, a1, b1] = [Math.max(b[0], kb[0]), Math.max(b[1], kb[1]), Math.min(b[2], kb[2]), Math.min(b[3], kb[3])];
     for (let i = Math.floor(a0 / oLuoi); i <= Math.floor(a1 / oLuoi); i++)
       for (let j = Math.floor(b0 / oLuoi); j <= Math.floor(b1 / oLuoi); j++)
-        for (const c of luoi.get(`${i},${j}`) ?? []) if (c.thuocTinh.lop === v.thuocTinh.lop && trongVanh(c.toaDo[0]!, v.toaDo) && !(v.lo ?? []).some((l) => trongVanh(c.toaDo[0]!, l))) thay.push(c);
+        for (const c of luoi.get(`${i},${j}`) ?? []) if (c.thuocTinh.lop === v.thuocTinh.lop && phan.some((p) => trongVanh(c.toaDo[0]!, p.toaDo) && !(p.lo ?? []).some((l) => trongVanh(c.toaDo[0]!, l)))) thay.push(c);
     if (thay.length === 1) {
       v.nhan = thay[0]!.nhan!.trim();
       v.thuocTinh.nhan_tu_chu = v.nhan;

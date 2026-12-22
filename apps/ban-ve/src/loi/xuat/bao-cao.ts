@@ -6,7 +6,7 @@ import ExcelJS from "exceljs";
 import { PDFDocument, rgb as mauPdf, type PDFFont, type PDFPage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { MUC_DO, TEN_KET_QUA, type KetQuaChongLan, type ThongKe } from "../phan-tich/chong-lan";
-import { dienTichVanh, chieuDai, type LopDuLieu } from "../kieu";
+import { cacPhanVung, chieuDai, dienTichDoiTuong, vanhCua, type LopDuLieu } from "../kieu";
 import { TEN_LOI, type KetQuaKiemTra } from "../phan-tich/kiem-tra-hinh";
 import { giaTri, type DongBang, type NhomThongKe } from "../bang-thuoc-tinh";
 import { laHeDiaLy, tenHe, type HeToaDo } from "../he-toa-do";
@@ -41,14 +41,15 @@ export async function xuatBangToaDo(dsLop: LopDuLieu[], soThapPhan = 3): Promise
     let h = 5, stt = 0;
     const dinhDang = diaLy ? "0.00000000" : `0.${"0".repeat(soThapPhan)}`;
     for (const d of lop.doiTuong) {
-      const vanh = [d.toaDo, ...(d.lo ?? [])];
+      const vanh = vanhCua(d), phan = cacPhanVung(d);
+      const tenVanh = d.loai === "vung" ? phan.flatMap((p, i) => [`Vùng${phan.length > 1 ? ` (phần ${i + 1})` : ""}`, ...(p.lo ?? []).map(() => "Lỗ thủng")]) : [];
       vanh.forEach((v, iv) =>
         v.forEach(([e, n], i) => {
           const r = ws.getRow(h++);
           r.values = [
             ++stt,
             d.nhan ?? d.id,
-            { diem: "Điểm", duong: "Đường", vung: iv ? "Lỗ thủng" : "Vùng", chu: "Chữ" }[d.loai],
+            { diem: "Điểm", duong: "Đường", vung: tenVanh[iv]!, chu: "Chữ" }[d.loai],
             d.loai === "diem" || d.loai === "chu" ? (d.nhan ?? "") : `${d.loai === "vung" ? "Đỉnh" : "Điểm"} ${i + 1}`,
             n,
             e,
@@ -334,7 +335,7 @@ export function thongKeLop(lop: LopDuLieu): { diem: number; duong: number; vung:
       cd += chieuDai(d.toaDo);
     } else if (d.loai === "vung") {
       vung++;
-      dt += dienTichVanh(d.toaDo) - (d.lo ?? []).reduce((a, v) => a + dienTichVanh(v), 0);
+      dt += dienTichDoiTuong(d);
     }
   }
   return { diem, duong, vung, dienTich: dt, chieuDai: cd };

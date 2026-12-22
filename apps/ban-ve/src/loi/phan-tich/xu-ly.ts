@@ -5,7 +5,7 @@
  */
 import STRtree from "jsts/org/locationtech/jts/index/strtree/STRtree.js";
 import { cacPhan, chiLay, demHinh, dungHinh, giaoHinh, hopHinh, tachVung, truHinh, vungHopLe, type Hinh } from "./hinh-hoc";
-import { chieuDai, dienTichVanh, taoId, type DoiTuong, type ToaDo } from "../kieu";
+import { cacPhanVung, chieuDai, dienTichDoiTuong, hinhTuPhan, taoId, vanhCua, type DoiTuong, type ToaDo } from "../kieu";
 
 export type PhepXuLy = "cat" | "giao" | "tru" | "gop" | "dem";
 
@@ -69,22 +69,36 @@ function chiMuc(ds: Muc[]) {
   };
 }
 
-/** Hình JSTS → đối tượng của phần mềm, mỗi phần một đối tượng; ghi diện tích/chu vi/chiều dài tính lại. */
+/** Ghi diện tích, chu vi tính lại của vùng vào thuộc tính. */
+export const voiKichThuoc = (d: DoiTuong): DoiTuong => ({ ...d, thuocTinh: { ...d.thuocTinh, [TRUONG_DIEN_TICH]: tron(dienTichDoiTuong(d), 4), chu_vi_m: tron(vanhCua(d).reduce((s, v) => s + chieuDai(v, true), 0), 3) } });
+
+/** Vùng nhiều phần → mỗi phần một đối tượng (cột `phan`); đối tượng khác giữ nguyên. */
+export function tachPhan(ds: DoiTuong[]): { doiTuong: DoiTuong[]; soDoi: number } {
+  let soDoi = 0;
+  const doiTuong = ds.flatMap((d): DoiTuong[] => {
+    if (!d.phanThem?.length) return [{ ...d, id: taoId() }];
+    soDoi++;
+    return cacPhanVung(d).map((p, i) => ({ id: taoId(), loai: "vung", ...p, ...(d.nhan ? { nhan: d.nhan } : {}), thuocTinh: { ...d.thuocTinh, phan: i + 1 } }));
+  });
+  return { doiTuong, soDoi };
+}
+
+/** Hình JSTS → đối tượng của phần mềm: vùng nhiều phần là MỘT đối tượng, đường nhiều phần mỗi phần một đối tượng (cột `phan`); ghi diện tích/chu vi/chiều dài tính lại. */
 function ra(g: Hinh, loai: "vung" | "duong" | "diem" | "chu", tt: Record<string, string | number>, nhan: string | undefined, boManh: number): DoiTuong[] {
   const phan = cacPhan(g, LOAI_JTS[loai]).filter((p) => loai !== "vung" || p.getArea() > Math.max(boManh, 1e-9)).filter((p) => loai !== "duong" || p.getLength() > 1e-9);
+  if (loai === "vung") {
+    if (!phan.length) return [];
+    const h = hinhTuPhan(phan.map((p) => tachVung(p)!));
+    return [voiKichThuoc({ id: taoId(), loai, ...h, ...(nhan ? { nhan } : {}), thuocTinh: tt })];
+  }
   return phan.map((p, i) => {
     const them: Record<string, string | number> = phan.length > 1 ? { phan: i + 1 } : {};
-    if (loai === "vung") {
-      const v = tachVung(p)!;
-      const chuVi = [v.ngoai, ...v.lo].reduce((s, x) => s + chieuDai(x, true), 0);
-      return { id: taoId(), loai, toaDo: v.ngoai, ...(v.lo.length ? { lo: v.lo } : {}), ...(nhan ? { nhan } : {}), thuocTinh: { ...tt, ...them, [TRUONG_DIEN_TICH]: tron(p.getArea(), 4), chu_vi_m: tron(chuVi, 3) } };
-    }
     const td = p.getCoordinates().map((c) => [c.x, c.y] as ToaDo);
     return { id: taoId(), loai, toaDo: td, ...(nhan ? { nhan } : {}), thuocTinh: { ...tt, ...them, ...(loai === "duong" ? { chieu_dai_m: tron(p.getLength(), 3) } : {}) } };
   });
 }
 
-const dtVung = (ds: DoiTuong[]) => ds.reduce((s, d) => s + (d.loai === "vung" ? dienTichVanh(d.toaDo) - (d.lo ?? []).reduce((a, v) => a + dienTichVanh(v), 0) : 0), 0);
+const dtVung = (ds: DoiTuong[]) => ds.reduce((s, d) => s + dienTichDoiTuong(d), 0);
 
 /** Thuộc tính lớp B trùng tên với lớp A: thêm hậu tố _2 để không ghi đè. */
 function ghepThuocTinh(a: Record<string, string | number>, b: Record<string, string | number>): Record<string, string | number> {

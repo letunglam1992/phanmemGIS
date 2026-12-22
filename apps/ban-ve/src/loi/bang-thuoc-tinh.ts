@@ -1,6 +1,6 @@
 /** Bảng thuộc tính của lớp: cột, lọc, sắp xếp, thống kê theo trường, tô màu theo trường. Hàm thuần — không sửa dữ liệu vào. */
 import { hamDoi, laHeDiaLy, type HeToaDo } from "./he-toa-do";
-import { chieuDai, dienTichVanh, type DoiTuong, type KieuHienThi } from "./kieu";
+import { chieuDai, dienTichDoiTuong, doiToaDo, vanhCua, type DoiTuong, type KieuHienThi } from "./kieu";
 
 export interface DongBang {
   d: DoiTuong;
@@ -20,11 +20,9 @@ export function heDo(heLop: HeToaDo | null, heDuAn: HeToaDo | null): HeToaDo | n
 export function doDoiTuong(d: DoiTuong, heLop: HeToaDo | null, he: HeToaDo | null): { dienTich: number | null; dai: number | null } {
   if (!he || !heLop || d.loai === "diem" || d.loai === "chu") return { dienTich: null, dai: null };
   const f = he === heLop ? null : hamDoi(heLop, he);
-  const c = (v: DoiTuong["toaDo"]) => (f ? v.map(f) : v);
-  const ngoai = c(d.toaDo);
-  if (d.loai === "duong") return { dienTich: null, dai: chieuDai(ngoai) };
-  const lo = (d.lo ?? []).map(c);
-  return { dienTich: dienTichVanh(ngoai) - lo.reduce((s, v) => s + dienTichVanh(v), 0), dai: chieuDai(ngoai, true) + lo.reduce((s, v) => s + chieuDai(v, true), 0) };
+  const m = f ? doiToaDo(d, f) : d;
+  if (d.loai === "duong") return { dienTich: null, dai: chieuDai(m.toaDo) };
+  return { dienTich: dienTichDoiTuong(m), dai: vanhCua(m).reduce((s, v) => s + chieuDai(v, true), 0) };
 }
 
 export function lapBang(ds: DoiTuong[], heLop: HeToaDo | null, heDuAn: HeToaDo | null): { dong: DongBang[]; cot: string[] } {

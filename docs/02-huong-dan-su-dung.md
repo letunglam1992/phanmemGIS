@@ -11,7 +11,7 @@ Tham số chuyển VN-2000 ↔ WGS-84: mặc định 7 tham số theo Quyết đ
 | Loại | Cách mở | Ghi chú |
 |---|---|---|
 | DGN (V7/V8), DXF | Mở tệp → khai báo hệ tọa độ của bản vẽ | Bản vẽ CAD không lưu hệ; phải khai báo mới đưa lên ảnh vệ tinh được. Có thể tách lớp theo Level/Layer, bỏ chữ |
-| DWG | Mở tệp AutoCAD 2000–2018 (không cần ODA) | Đọc trực tiếp bằng acad-ts, chuyển sang DXF trong bộ nhớ rồi đọc như DXF; phần tử chưa hỗ trợ (HATCH, DIMENSION, SPLINE…) được liệt kê trong ghi chú |
+| DWG | Mở tệp AutoCAD 2000–2018 (không cần ODA) | Đọc trực tiếp bằng acad-ts, chuyển sang DXF trong bộ nhớ rồi đọc như DXF; HATCH thành vùng ở lớp "… (nền tô)", DIMENSION thành nét và chữ ở lớp "… (kích thước)", SPLINE thành đường; phần tử chưa hỗ trợ (SOLID, LEADER, 3DFACE…) được liệt kê trong ghi chú |
 | KML/KMZ | Mở tệp | Luôn là WGS-84 |
 | MapInfo TAB (bản đồ rừng…) | **Chọn cùng lúc** `.tab`, `.map`, `.dat`, `.id` (và `.ind` nếu có) | Hệ tọa độ đọc từ CoordSys, có thể sửa; chọn bảng mã chữ (UTF-8, TCVN3, Windows-1258) và xem trước tên thuộc tính; chọn cột làm nhãn |
 | MapInfo MIF/MID | Chọn cùng lúc `.mif` và `.mid` | Như trên |
@@ -64,8 +64,10 @@ Bấm dòng kết quả để tô sáng và phóng tới; lọc theo loại; xu�
 ## 6c. Bảng dữ liệu, Kiểm tra lỗi, Xử lý lớp
 - **Bảng dữ liệu** (thẻ dưới bản đồ): tìm, lọc theo trường, bấm tiêu đề để sắp xếp, bấm đúp ô để sửa (hoàn tác được). "Thống kê theo trường" cho số đối tượng, diện tích, tỷ lệ; "Tô màu bản đồ theo trường này"; tách kết quả lọc thành lớp mới; xuất Excel. Dòng cảnh báo vàng = có vùng tự cắt, diện tích chưa đúng.
 - **Kiểm tra lỗi**: tìm vùng tự cắt, đối tượng trùng, chồng nhau trong lớp, khe hở, đỉnh thừa. Bấm dòng để phóng tới. "Tạo lớp đã sửa" tạo bản sao, lớp gốc giữ nguyên; xem lại lớp mới trước khi dùng.
-- **Xử lý lớp**: Cắt theo ranh, Giao hai lớp, Trừ, Gộp vùng (theo trường), Vùng đệm, Đường khép kín thành vùng. Kết quả là lớp mới có cột diện tích; vùng nhiều phần tách thành nhiều đối tượng (cột `phan`).
+- **Xử lý lớp**: Cắt theo ranh, Giao hai lớp, Trừ, Gộp vùng (theo trường), Vùng đệm, Đường khép kín thành vùng. Kết quả là lớp mới có cột diện tích; vùng nhiều phần là một đối tượng (muốn tách từng mảnh: phép **Tách vùng nhiều phần**).
 - **Bắt điểm** (nút nam châm): khi vẽ, điểm gần đỉnh có sẵn lấy đúng tọa độ của đỉnh đó.
+- **Sửa đỉnh** (thanh trên bản đồ; chọn lớp trước): kéo đỉnh để dời, kéo cạnh để thêm đỉnh, bấm chuột phải (hoặc Alt + bấm) vào đỉnh để xóa. "Giữ ranh chung" bật sẵn: đỉnh trùng nhau (≤ 1 mm) của các thửa trong lớp cùng đổi, thửa bên có cạnh thẳng đi qua được chèn đỉnh, nên không sinh khe hở hay chồng lấn. Không sửa được lớp lấy từ gói bản đồ của tỉnh và lớp từ 20.000 đối tượng.
+- **Tách thửa** (bấm chọn thửa trước): vẽ đường cắt trên bản đồ, hoặc nhập diện tích (m², %) kèm cạnh làm chuẩn và hướng; xem trước ngay trong hộp. Thửa con chép thuộc tính, thêm `dien_tich_m2`, `tach_tu`; số thửa, chủ sử dụng phải sửa lại theo hồ sơ. Lớp phải ở hệ phẳng (VN-2000/UTM).
 
 ## 6d. Hiện trạng dự án
 Nút **Hiện trạng dự án**: chọn lớp ranh (hoặc chỉ đối tượng đang chọn; đường khép kín được coi là vùng), đặt tên dự án, tích các bản đồ cần đối chiếu. Nguồn gồm các gói đã nạp ở "Bản đồ theo xã" (không cần bật từng xã; phần mềm tự đọc các xã mà ranh đi qua) và các lớp vùng khác của dự án, chọn trường để phân loại.

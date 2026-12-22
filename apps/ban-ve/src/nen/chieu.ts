@@ -8,7 +8,7 @@
  */
 import { fromLonLat } from "ol/proj";
 import { sangWgs84, type HeToaDo } from "../loi/he-toa-do";
-import type { DoiTuong, ToaDo } from "../loi/kieu";
+import { vanhCua, type DoiTuong, type ToaDo } from "../loi/kieu";
 
 export interface HinhPhang {
   toaDo: Float64Array;
@@ -16,7 +16,7 @@ export interface HinhPhang {
   vanhDau: Uint32Array;
 }
 
-const cacVanh = (d: DoiTuong): ToaDo[][] => (d.loai === "vung" ? [d.toaDo, ...(d.lo ?? [])] : [d.loai === "duong" ? d.toaDo : d.toaDo.slice(0, 1)]);
+const cacVanh = (d: DoiTuong): ToaDo[][] => (d.loai === "vung" ? vanhCua(d) : [d.loai === "duong" ? d.toaDo : d.toaDo.slice(0, 1)]);
 
 /** Làm phẳng tọa độ gốc của các đối tượng (chưa chiếu). */
 export function lamPhang(doiTuong: DoiTuong[]): HinhPhang {

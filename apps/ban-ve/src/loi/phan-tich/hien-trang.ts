@@ -3,7 +3,7 @@
  * hoặc lớp bất kỳ của dự án) → diện tích theo loại, theo xã, danh sách lô. Chỉ đo hình học; KHÔNG kết luận pháp lý.
  * Mọi hình vào phải ở cùng một hệ phẳng (mét). Hàm không sửa dữ liệu vào.
  */
-import { taoId, type DoiTuong } from "../kieu";
+import { hinhTuPhan, taoId, vanhCua, type DoiTuong } from "../kieu";
 import { cacPhan, chiLay, giaoHinh, hopHinh, tachVung, vungHopLe, type Hinh } from "./hinh-hoc";
 import { boChiMuc } from "./chi-muc";
 
@@ -79,7 +79,7 @@ export function vungCuaRanh(ds: DoiTuong[]): { g: Hinh | null; so: number; sua: 
 export function dungNguon(nguon: NguonVao[], xa: XaVao[]) {
   const dungLo = nguon.map((n) => {
     const lo = n.lo.map((l) => ({ l, g: undefined as Hinh | null | undefined, sua: false }));
-    return { n, lo, tim: boChiMuc(n.lo.map((l) => l.d.toaDo)) };
+    return { n, lo, tim: boChiMuc(n.lo.map((l) => vanhCua(l.d).flat())) };
   });
   const vungXa = xa.map((x) => ({ ten: x.ten, g: vungCuaRanh(x.doiTuong).g })).filter((x): x is { ten: string; g: Hinh } => !!x.g);
   return (ten: string, ranh: DoiTuong[]): KetQuaHienTrang => {
@@ -120,10 +120,8 @@ export function dungNguon(nguon: NguonVao[], xa: XaVao[]) {
         b.trong += a;
         const chia = motXa ? [{ ten: phanXa[0]!.ten, s: a }] : phanXa.map((q) => ({ ten: q.ten, s: q.g.getEnvelopeInternal().intersects(g.getEnvelopeInternal()) ? dt(chiLay(giaoHinh(q.g, g), "Polygon")) : 0 }));
         for (const c of chia) if (c.s > VUN) (h.theoXa[c.ten] = (h.theoXa[c.ten] ?? 0) + c.s), (b.xaDt[c.ten] = (b.xaDt[c.ten] ?? 0) + c.s);
-        for (const p of cacPhan(g, "Polygon")) {
-          const v = tachVung(p)!;
-          if (dt(p) > VUN) manh.push({ id: taoId(), loai: "vung", toaDo: v.ngoai, ...(v.lo.length ? { lo: v.lo } : {}), ...(l.d.nhan ? { nhan: l.d.nhan } : {}), thuocTinh: { loai: l.nhan, ...b.thuocTinh, dien_tich_m2: Math.round(dt(p) * 100) / 100 } });
-        }
+        const mieng = cacPhan(g, "Polygon").filter((p) => dt(p) > VUN).map((p) => tachVung(p)!);
+        if (mieng.length) manh.push({ id: taoId(), loai: "vung", ...hinhTuPhan(mieng), ...(l.d.nhan ? { nhan: l.d.nhan } : {}), thuocTinh: { loai: l.nhan, ...b.thuocTinh, dien_tich_m2: Math.round(a * 100) / 100 } });
       }
       // diện tích cả lô: cộng mọi phần của lô (kể cả phần không chạm ranh)
       if (bangLo.size) for (const x of lo) {

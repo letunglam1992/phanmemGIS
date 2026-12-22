@@ -1,6 +1,6 @@
 /** Nạp dữ liệu nguồn (gói theo xã trong máy, lớp của dự án) cho báo cáo hiện trạng — chạy ở luồng nền. */
 import { hamDoi, laHeDiaLy, WGS84, type HeToaDo } from "../loi/he-toa-do";
-import { khungBao, type DoiTuong, type LopDuLieu, type ToaDo } from "../loi/kieu";
+import { doiToaDo, khungBao, moiToaDo, type DoiTuong, type LopDuLieu, type ToaDo } from "../loi/kieu";
 import { chuDeCua, locLo, loSangDoiTuong, lopCuaGoi, type ChiMucGoiRung, type LoRung, type MoTaLopGoi } from "../loi/rung/goi-du-lieu";
 import { doiHeDoiTuong } from "../loi/phan-tich/chuan-bi";
 import { dungNguon, type KetQuaHienTrang, type LoVao, type NguonVao } from "../loi/phan-tich/hien-trang";
@@ -27,7 +27,7 @@ export interface KhoGoi { cacGoi(): Promise<ChiMucGoiRung[]>; xa(chuDe: string, 
 export async function tinhHienTrang(ranh: RanhVao[], heRanh: HeToaDo, he: HeToaDo, chon: ChonNguon[], ranhXa: RanhXa[], kho: KhoGoi): Promise<KetQuaHienTrang[]> {
   if (laHeDiaLy(he)) throw new Error("Cần hệ phẳng (mét) để tính diện tích — chọn Hệ làm việc là VN-2000 hoặc UTM.");
   const R = ranh.map((r) => ({ ten: r.ten, doiTuong: doiHeDoiTuong(r.doiTuong.filter((d) => d.loai === "vung"), heRanh, he) }));
-  const pv = khungBao(R.flatMap((r) => r.doiTuong.flatMap((d) => d.toaDo)));
+  const pv = khungBao(R.flatMap((r) => r.doiTuong.flatMap((d) => [...moiToaDo(d)])));
   if (!pv) throw new Error("Ranh dự án không có vùng nào.");
   /** Khung của ranh trong hệ khác, nới 50 m vì khung chữ nhật không giữ nguyên khi đổi hệ. */
   const pvTrong = (h: HeToaDo): [number, number, number, number] => {
@@ -67,7 +67,7 @@ export async function tinhHienTrang(ranh: RanhVao[], heRanh: HeToaDo, he: HeToaD
       for (const l of ls)
         for (const [i, o] of locLo(lo, l).entries()) {
           const n = nhomLo(l, o.thuocTinh), maLo = `${cd}:${o.thuocTinh.nguon_stt ?? `${x.ma}-${i}`}`;
-          for (const d of loSangDoiTuong([o], maLo, l.truongNhan)) daCo.get(`${cd}:${l.ma}`)!.push({ ...n, maLo, d: { ...d, toaDo: d.toaDo.map(f), ...(d.lo ? { lo: d.lo.map((v) => v.map(f)) } : {}) } });
+          for (const d of loSangDoiTuong([o], maLo, l.truongNhan)) daCo.get(`${cd}:${l.ma}`)!.push({ ...n, maLo, d: doiToaDo(d, f) });
         }
     }
   }

@@ -7,7 +7,7 @@ import { docSo } from "../loi/nhap/bang";
 import { laHeDiaLy, tenHe } from "../loi/he-toa-do";
 import { MUC_DO, TEN_KET_QUA, type KetQuaChongLan, type LoaiKetQua } from "../loi/phan-tich/chong-lan";
 import { xuatBangToaDo, xuatBaoCaoExcel, xuatBaoCaoPdf } from "../loi/xuat/bao-cao";
-import { taoId, type DoiTuong, type DuAn, type LopDuLieu } from "../loi/kieu";
+import { cacPhanVung, doiVanh, taoId, vanhCua, type DoiTuong, type DuAn, type LopDuLieu } from "../loi/kieu";
 import { TabBang } from "./TabBang";
 import { TabLoiHinh } from "./TabLoiHinh";
 import type { PhienKiemTra } from "./HopPhanTich";
@@ -82,14 +82,20 @@ export function BangDuoi(p: Props) {
   );
 }
 
+/** Ghi chú vành theo thứ tự `vanhCua`: "" (vành ngoài duy nhất), " (phần 2)", " (lỗ 1)", " (phần 2, lỗ 1)". */
+const tenVanh = (d: DoiTuong): string[] => {
+  const phan = cacPhanVung(d), nhieu = phan.length > 1;
+  return phan.flatMap((p, i) => [nhieu ? ` (phần ${i + 1})` : "", ...(p.lo ?? []).map((_, j) => (nhieu ? ` (phần ${i + 1}, lỗ ${j + 1})` : ` (lỗ ${j + 1})`))]);
+};
+
 function TabToaDo({ lop, chon, suaLop, onChonDoiTuong, bao }: Props) {
   const [trangChon, datTrang] = useState(0);
   const [moi, datMoi] = useState({ ten: "", x: "", y: "" });
   const dong = useMemo(() => {
-    const ds: { d: DoiTuong; iDt: number; vanh: number; dinh: number; x: number; y: number }[] = [];
+    const ds: { d: DoiTuong; iDt: number; vanh: number; ten: string; dinh: number; x: number; y: number }[] = [];
     lop?.doiTuong.forEach((d, iDt) => {
-      d.toaDo.forEach(([x, y], dinh) => ds.push({ d, iDt, vanh: 0, dinh, x, y }));
-      d.lo?.forEach((v, k) => v.forEach(([x, y], dinh) => ds.push({ d, iDt, vanh: k + 1, dinh, x, y })));
+      const ten = tenVanh(d);
+      vanhCua(d).forEach((v, k) => v.forEach(([x, y], dinh) => ds.push({ d, iDt, vanh: k, ten: ten[k]!, dinh, x, y })));
     });
     return ds;
   }, [lop]);
@@ -118,7 +124,7 @@ function TabToaDo({ lop, chon, suaLop, onChonDoiTuong, bao }: Props) {
       doiTuong: l.doiTuong.map((d, i) => {
         if (i !== iDt) return d;
         const doi = (ds: [number, number][]) => ds.map((t, j): [number, number] => (j === dinh ? (truc === 0 ? [v, t[1]] : [t[0], v]) : t));
-        return vanh === 0 ? { ...d, toaDo: doi(d.toaDo) } : { ...d, lo: d.lo!.map((r, k) => (k === vanh - 1 ? doi(r) : r)) };
+        return doiVanh(d, (r, k) => (k === vanh ? doi(r) : r));
       }),
     }));
   };
@@ -160,7 +166,7 @@ function TabToaDo({ lop, chon, suaLop, onChonDoiTuong, bao }: Props) {
               <tr key={`${r.d.id}-${r.vanh}-${r.dinh}-${r.x}-${r.y}`} className={laChon ? "chon" : ""} onClick={() => onChonDoiTuong({ lopId: lop.id, dtId: r.d.id })}>
                 <td>{trang * TRANG + i + 1}</td>
                 <td>{r.d.nhan ?? r.d.thuocTinh.ten ?? r.iDt + 1}</td>
-                <td>{TEN_LOAI[r.d.loai]}{r.vanh ? ` (lỗ ${r.vanh})` : ""}</td>
+                <td>{TEN_LOAI[r.d.loai]}{r.ten}</td>
                 <td>{r.dinh + 1}</td>
                 <td><input defaultValue={r.y.toFixed(tp)} title={String(r.y)} onBlur={(e) => roi(e.target, r.iDt, r.vanh, r.dinh, 1, r.y)} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} /></td>
                 <td><input defaultValue={r.x.toFixed(tp)} title={String(r.x)} onBlur={(e) => roi(e.target, r.iDt, r.vanh, r.dinh, 0, r.x)} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} /></td>
@@ -192,7 +198,7 @@ function TabThuocTinh({ duAn, chon }: Props) {
     <table className="bang hai-cot">
       <tbody>
         <tr><th>Lớp</th><td>{lop.ten}{lop.tenTep ? ` (${lop.tenTep})` : ""}</td></tr>
-        <tr><th>Loại</th><td>{TEN_LOAI[d.loai]} · {d.toaDo.length} đỉnh{d.lo?.length ? ` · ${d.lo.length} lỗ` : ""}</td></tr>
+        <tr><th>Loại</th><td>{TEN_LOAI[d.loai]} · {vanhCua(d).reduce((s, v) => s + v.length, 0)} đỉnh{d.phanThem?.length ? ` · ${d.phanThem.length + 1} phần` : ""}{cacPhanVung(d).some((x) => x.lo?.length) ? ` · ${cacPhanVung(d).reduce((s, x) => s + (x.lo?.length ?? 0), 0)} lỗ` : ""}</td></tr>
         {d.nhan && <tr><th>Nhãn</th><td>{d.nhan}</td></tr>}
         {dt !== null && <tr><th>Diện tích (phẳng)</th><td>{so(dt)} m² ({so(dt / 10000, 4)} ha){he !== lop.he ? ` — trên ${tenHe(he)}` : ""}</td></tr>}
         {cd !== null && <tr><th>{d.loai === "vung" ? "Chu vi" : "Chiều dài"} (phẳng)</th><td>{so(cd, 3)} m</td></tr>}

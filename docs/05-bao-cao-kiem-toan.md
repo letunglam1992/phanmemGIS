@@ -42,13 +42,13 @@ Cách làm: dùng phần mềm trên trình duyệt (Chromium/Playwright), đố
 - Trên 30 000 vùng: bỏ qua tìm khe hở. Trên 30 000 phần chồng: không tính "mỗi chỗ một lần".
 - Lớp trên 20 000 đối tượng: không bắt điểm, bảng dữ liệu không tự dò vùng tự cắt (có báo).
 - 3D tối đa 15 000 đối tượng.
-- Mỗi đối tượng chỉ có một phần: vùng nhiều phần tách thành nhiều đối tượng, có cột `phan`.
+- Vùng nhiều phần nay là một đối tượng; dự án lưu từ bản cũ vẫn giữ cách tách cũ (cột `phan`). DXF/DWG/DGN xuất mỗi vành một đường khép kín vì định dạng ghi ra không có vùng nhiều phần.
 - DWG 2004 trở lên bị cắt cụt không nhận ra trước; việc đọc có thể lâu, bấm Hủy.
 - Shapefile giới hạn tên trường 10 ký tự; bảng đổi tên ở `ten-truong.txt`.
 - Tệp dự án là một chuỗi JSON: dự án trên khoảng 512 MB không lưu được.
-- DXF/DWG: HATCH, DIMENSION, SPLINE chưa đọc (có liệt kê khi mở).
+- DXF/DWG: SOLID, LEADER, 3DFACE, REGION chưa đọc (có liệt kê khi mở). SPLINE chỉ có điểm đi qua được dựng xấp xỉ (có cảnh báo).
 
 ## 6. Tự đánh giá
 Đủ dùng cho việc nghiệp vụ: đối chiếu ranh dự án với rừng, quy hoạch, thửa đất; kiểm tra và làm sạch bản vẽ; tính, thống kê diện tích; trao đổi dữ liệu CAD–GIS. **Chưa thay thế được QGIS/ArcGIS** ở: biên tập topology dùng chung ranh, phân tích raster/địa hình, cơ sở dữ liệu nhiều người dùng, bình sai trắc địa. Diện tích dùng cho hồ sơ pháp lý vẫn phải đối chiếu với tài liệu đo đạc đã được thẩm định.
 
-Đã làm sau đợt kiểm toán: hỏi lưu khi đóng cửa sổ, trang in bản đồ, báo cáo hiện trạng dự án. Việc nên làm tiếp: (1) đối tượng nhiều phần; (2) sửa đỉnh trực tiếp trên bản đồ, giữ ranh chung.
+Đã làm sau đợt kiểm toán: hỏi lưu khi đóng cửa sổ, trang in bản đồ, báo cáo hiện trạng dự án, vùng nhiều phần, sửa đỉnh trên bản đồ, tách thửa, đọc HATCH/SPLINE/DIMENSION. Đang làm tiếp: đối chiếu hàng loạt, biến động hai thời điểm, dự án rất lớn.

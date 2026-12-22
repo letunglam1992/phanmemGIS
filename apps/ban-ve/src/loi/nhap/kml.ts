@@ -6,7 +6,7 @@
  */
 import { DOMParser } from "@xmldom/xmldom";
 import { unzipSync, strFromU8 } from "fflate";
-import { taoId, type DoiTuong, type ToaDo } from "../kieu";
+import { cacPhanVung, hinhTuPhan, taoId, type DoiTuong, type ToaDo } from "../kieu";
 
 type El = Element;
 
@@ -135,7 +135,14 @@ export function docKml(xml: string): KetQuaKml {
           break;
         }
         case "MultiGeometry":
-          for (let n = e.firstChild; n; n = n.nextSibling) if (n.nodeType === 1) hinh(n as El);
+          {
+            const tu = doiTuong.length;
+            for (let n = e.firstChild; n; n = n.nextSibling) if (n.nodeType === 1) hinh(n as El);
+            // các Polygon trong một MultiGeometry là một thửa nhiều mảnh → một đối tượng
+            const moi = doiTuong.splice(tu), vung = moi.filter((d) => d.loai === "vung");
+            if (vung.length > 1) doiTuong.push(...moi.filter((d) => d.loai !== "vung"), { ...vung[0]!, ...hinhTuPhan(vung.flatMap((d) => cacPhanVung(d).map((p) => ({ ngoai: p.toaDo, lo: p.lo ?? [] })))) });
+            else doiTuong.push(...moi);
+          }
           break;
         default:
           break;

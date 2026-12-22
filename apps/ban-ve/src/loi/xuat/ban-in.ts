@@ -6,7 +6,7 @@
  */
 import { PDFDocument, rgb, drawObject, popGraphicsState, pushGraphicsState, setLineWidth, setStrokingRgbColor, setTextRenderingMode, type PDFFont, type PDFPage, type PDFRef } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
-import type { DoiTuong, LopDuLieu, ToaDo } from "../kieu";
+import { vanhCua, type DoiTuong, type LopDuLieu, type ToaDo } from "../kieu";
 import { hamDoi, laHeDiaLy, tenHe, type HeToaDo } from "../he-toa-do";
 import { diemTrongVung } from "../phan-tich/hinh-hoc";
 
@@ -121,9 +121,9 @@ export function chuanBiIn(dsLop: LopDuLieu[], tc: TuyChonIn): { lop: LopIn[]; ca
     };
     for (const d of l.doiTuong) {
       soDoiTuong++;
-      const goc = d.toaDo.map(f);
+      const vg = vanhCua(d).map((v) => v.map(f)), goc = vg[0]!;
       let a = Infinity, b = Infinity, c = -Infinity, e = -Infinity;
-      for (const [x, y] of goc) (a = Math.min(a, x)), (b = Math.min(b, y)), (c = Math.max(c, x)), (e = Math.max(e, y));
+      for (const v of vg) for (const [x, y] of v) (a = Math.min(a, x)), (b = Math.min(b, y)), (c = Math.max(c, x)), (e = Math.max(e, y));
       if (!(c >= pv[0] && a <= pv[2] && e >= pv[1] && b <= pv[3])) {
         soNgoai++;
         continue;
@@ -138,7 +138,7 @@ export function chuanBiIn(dsLop: LopDuLieu[], tc: TuyChonIn): { lop: LopIn[]; ca
         return r;
       };
       const vung = d.loai === "vung";
-      const v = d.loai === "diem" || d.loai === "chu" ? [[giay(goc[0]!)]] : [gon(goc), ...(vung ? (d.lo ?? []).map((x) => gon(x.map(f))) : [])];
+      const v = d.loai === "diem" || d.loai === "chu" ? [[giay(goc[0]!)]] : vung ? vg.map(gon) : [gon(goc)];
       const h: HinhIn = { loai: d.loai, v, nhom: layNhom(d) };
       if (d.nhan && (d.loai === "chu" || (tc.nhan && k.hienNhan))) {
         const p = vung ? diemTrongVung(v[0]!, v.slice(1), [khung.x, khung.y, khung.x + khung.w, khung.y + khung.h]) : d.loai === "duong" ? giuaDuong(v[0]!) : v[0]![0]!;

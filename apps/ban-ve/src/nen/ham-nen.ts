@@ -9,9 +9,9 @@ import { hamDoi, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import { dungHinh, loiHinh } from "../loi/phan-tich/hinh-hoc";
 import { chonHePhanTich, doiHeDoiTuong } from "../loi/phan-tich/chuan-bi";
 import { kiemTraHinh, suaHinh, type TuyChonKiemTra } from "../loi/phan-tich/kiem-tra-hinh";
-import { duongThanhVung, xuLyKhongGian, type TuyChonXuLy } from "../loi/phan-tich/xu-ly";
+import { duongThanhVung, tachPhan, xuLyKhongGian, type TuyChonXuLy } from "../loi/phan-tich/xu-ly";
 import { chuoiProj, laHeDiaLy } from "../loi/he-toa-do";
-import { dienTichVanh, type DoiTuong, type LopDuLieu } from "../loi/kieu";
+import { dienTichDoiTuong, type DoiTuong, type LopDuLieu } from "../loi/kieu";
 import { chieuPhang } from "./chieu";
 import type { ChonNguon, RanhVao, RanhXa } from "./hien-trang-nen";
 import type { KetQuaHienTrang } from "../loi/phan-tich/hien-trang";
@@ -41,7 +41,7 @@ export const HAM = {
   suaLopHinh(doiTuong: DoiTuong[], he: HeToaDo | null, saiSo: number) {
     return suaHinh(doiTuong, saiSo, !!he && laHeDiaLy(he));
   },
-  xuLyLop(a: LopDuLieu, b: LopDuLieu | null, heDuAn: HeToaDo | null, tc: Omit<TuyChonXuLy, "phep"> & { phep: TuyChonXuLy["phep"] | "khep"; khepDuong: number | null }) {
+  xuLyLop(a: LopDuLieu, b: LopDuLieu | null, heDuAn: HeToaDo | null, tc: Omit<TuyChonXuLy, "phep"> & { phep: TuyChonXuLy["phep"] | "khep" | "tach-phan"; khepDuong: number | null }) {
     const he = heTinh(b ? [a, b] : [a], heDuAn);
     const ghiChu: string[] = [];
     const lay = (l: LopDuLieu, ten: string) => {
@@ -53,8 +53,12 @@ export const HAM = {
     };
     const A = lay(a, a.ten);
     if (tc.phep === "khep") {
-      const dt = A.ds.filter((d) => d.loai === "vung").reduce((s, d) => s + dienTichVanh(d.toaDo) - (d.lo ?? []).reduce((x, v) => x + dienTichVanh(v), 0), 0);
+      const dt = A.ds.reduce((s, d) => s + dienTichDoiTuong(d), 0);
       return { he, doiTuong: A.soDoi ? A.ds : [], dienTichVao: 0, dienTichRa: dt, ghiChu };
+    }
+    if (tc.phep === "tach-phan") {
+      const r = tachPhan(A.ds), dt = A.ds.reduce((s, d) => s + dienTichDoiTuong(d), 0);
+      return { he, doiTuong: r.soDoi ? r.doiTuong : [], dienTichVao: dt, dienTichRa: r.doiTuong.reduce((s, d) => s + dienTichDoiTuong(d), 0), ghiChu: [`Tách ${r.soDoi} vùng nhiều phần.`] };
     }
     const B = b ? lay(b, b.ten) : null;
     const r = xuLyKhongGian({ ten: a.ten, doiTuong: A.ds }, B ? { ten: b!.ten, doiTuong: B.ds } : null, { ...tc, phep: tc.phep });

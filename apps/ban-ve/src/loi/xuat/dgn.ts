@@ -15,7 +15,7 @@
  */
 import { SEED_2D_BASE64 } from "./seed-dgn";
 import { nhanDiem, rgb, TUY_CHON_BAN_VE, type LopXuat, type TuyChonBanVe } from "./chung";
-import { khungBao, moiToaDo, type ToaDo } from "../kieu";
+import { khungBao, moiToaDo, vanhCua, type ToaDo } from "../kieu";
 
 export class LoiGhiDgn extends Error {}
 
@@ -261,8 +261,7 @@ export function ghiDgn(dsLop: LopXuat[], tuyChon: Partial<TuyChonDgn> = {}): Uin
           break;
         case "vung":
           if (d.toaDo.length >= 3) {
-            ghiDuongHoacVung(lop, d.toaDo, true, mau, nd, kn);
-            for (const v of d.lo ?? []) if (v.length >= 3) ghiDuongHoacVung(lop, v, true, mau, nd, kn);
+            for (const v of vanhCua(d)) if (v.length >= 3) ghiDuongHoacVung(lop, v, true, mau, nd, kn);
             if (tc.hienNhan && d.nhan) {
               const k = khungBao(d.toaDo)!;
               ghiChu(lop, (k[0] + k[2]) / 2, (k[1] + k[3]) / 2, d.nhan, tc.chieuCaoChu, 0, mau);

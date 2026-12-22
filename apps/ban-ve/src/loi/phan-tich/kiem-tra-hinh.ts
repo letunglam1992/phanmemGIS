@@ -5,7 +5,7 @@
  */
 import STRtree from "jsts/org/locationtech/jts/index/strtree/STRtree.js";
 import { cacPhan, dungHinh, giaoHinh, hopHinh, lamHopLe, loiHinh, tachVung, type Hinh } from "./hinh-hoc";
-import { dienTichVanh, taoId, type DoiTuong, type ToaDo } from "../kieu";
+import { cacPhanVung, dienTichDoiTuong, dienTichVanh, hinhTuPhan, taoId, vanhCua, type DoiTuong, type ToaDo } from "../kieu";
 
 export type LoaiLoi = "TOA_DO_HONG" | "TU_CAT" | "THIEU_DINH" | "TRUNG_DOI_TUONG" | "DINH_TRUNG" | "GAI" | "VUNG_NHO" | "DUONG_HO" | "CHONG_TRONG_LOP" | "KHE_HO";
 
@@ -58,7 +58,7 @@ export interface KetQuaKiemTra {
 const f = (v: number, d = 2) => v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
 const ten = (d: DoiTuong) => String(d.nhan || d.thuocTinh.ten || (d.thuocTinh.ban_ghi !== undefined ? `bản ghi ${d.thuocTinh.ban_ghi}` : d.id));
 const kc = (a: ToaDo, b: ToaDo) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const hong = (d: DoiTuong) => !d.toaDo.length || [d.toaDo, ...(d.lo ?? [])].some((v) => v.some((p) => !Number.isFinite(p[0]) || !Number.isFinite(p[1])));
+const hong = (d: DoiTuong) => !d.toaDo.length || vanhCua(d).some((v) => v.some((p) => !Number.isFinite(p[0]) || !Number.isFinite(p[1])));
 
 /** Khóa hình không phụ thuộc đỉnh bắt đầu, chiều vẽ. tp: số chữ số thập phân khi so (mét: 4 = 0,1 mm; độ: 9 ≈ 0,1 mm). */
 function khoaHinh(d: DoiTuong, tp = 4): string {
@@ -71,7 +71,7 @@ function khoaHinh(d: DoiTuong, tp = 4): string {
   };
   if (d.loai === "vung") {
     const vanh = (a: string[]) => [xoay(a), xoay([...a].reverse())].sort()[0]!;
-    return `V${vanh(v)}|${(d.lo ?? []).map((l) => vanh(chu(l))).sort().join(";")}`;
+    return `V${cacPhanVung(d).map((p) => `${vanh(chu(p.toaDo))}|${(p.lo ?? []).map((l) => vanh(chu(l))).sort().join(";")}`).sort().join("#")}`;
   }
   return `${d.loai}${[v.join(","), [...v].reverse().join(",")].sort()[0]!}|${d.loai === "chu" ? d.nhan : ""}`;
 }
@@ -116,11 +116,11 @@ export function kiemTraHinh(ds: DoiTuong[], tuyChon: Partial<TuyChonKiemTra> = {
       continue;
     }
     let trung = 0, taiTrung: ToaDo | null = null;
-    for (const v of [d.toaDo, ...(d.lo ?? [])])
+    for (const v of vanhCua(d))
       for (let i = kin ? 0 : 1; i < v.length; i++) if (kc(v[i]!, v[(i - 1 + v.length) % v.length]!) <= tc.saiSo) trung++, (taiTrung ??= v[i]!);
     if (trung) them("DINH_TRUNG", d, taiTrung, `${trung} đỉnh cách đỉnh trước không quá ${f(tc.saiSo, 3)} m`, trung);
-    const gai = dinhGai(d.toaDo, kin);
-    if (gai.length) them("GAI", d, d.toaDo[gai[0]!]!, `${gai.length} đỉnh có hai cạnh gấp ngược lên nhau (đỉnh ${gai.slice(0, 5).map((i) => i + 1).join(", ")})`, gai.length);
+    const vGai = vanhCua(d).find((v) => dinhGai(v, kin).length) ?? d.toaDo, gai = dinhGai(vGai, kin);
+    if (gai.length) them("GAI", d, vGai[gai[0]!]!, `${gai.length} đỉnh có hai cạnh gấp ngược lên nhau (đỉnh ${gai.slice(0, 5).map((i) => i + 1).join(", ")})`, gai.length);
     if (!kin) {
       const ho = kc(d.toaDo[0]!, d.toaDo[d.toaDo.length - 1]!);
       if (d.toaDo.length >= 4 && ho > 0 && ho <= tc.saiSo * 100) them("DUONG_HO", d, d.toaDo[0]!, `Điểm cuối cách điểm đầu ${f(ho, 3)} m`, ho);
@@ -131,7 +131,7 @@ export function kiemTraHinh(ds: DoiTuong[], tuyChon: Partial<TuyChonKiemTra> = {
     let g = g0;
     if (l) {
       g = lamHopLe(d);
-      const cu2 = dienTichVanh(d.toaDo) - (d.lo ?? []).reduce((s, v) => s + dienTichVanh(v), 0);
+      const cu2 = dienTichDoiTuong(d);
       them("TU_CAT", d, l.taiDiem, `${VIET[l.loai] ?? l.loai}. Diện tích theo đỉnh ${f(cu2)} m²; phần kín sau khi dựng lại ${f(g?.getArea() ?? 0)} m²`, g?.getArea() ?? 0);
     }
     if (!g) continue;
@@ -192,10 +192,10 @@ export interface KetQuaSua {
   dienTichSau: number;
 }
 
-const dtDt = (d: DoiTuong) => (d.loai === "vung" ? dienTichVanh(d.toaDo) - (d.lo ?? []).reduce((s, v) => s + dienTichVanh(v), 0) : 0);
+const dtDt = (d: DoiTuong) => dienTichDoiTuong(d);
 
 /**
- * Bản sao đã sửa: bỏ đỉnh trùng, gai; dựng lại vùng tự cắt (có thể tách nhiều phần, thêm thuộc tính "phan"); bỏ đối tượng trùng lặp,
+ * Bản sao đã sửa: bỏ đỉnh trùng, gai; dựng lại vùng tự cắt (có thể thành vùng nhiều phần); bỏ đối tượng trùng lặp,
  * tọa độ hỏng, thiếu đỉnh. `laDo`: tọa độ là kinh/vĩ độ (sai số vẫn cho bằng mét). Không đụng tới chồng lấn, khe hở, đường hở.
  */
 export function suaHinh(ds: DoiTuong[], saiSo = TUY_CHON_KIEM_TRA.saiSo, laDo = false): KetQuaSua {
@@ -224,8 +224,12 @@ export function suaHinh(ds: DoiTuong[], saiSo = TUY_CHON_KIEM_TRA.saiSo, laDo = 
     if (daGap.has(k)) { dem.trung++; continue; }
     daGap.add(k);
     if (d.loai === "diem" || d.loai === "chu") { kq.push({ ...d, id: taoId() }); continue; }
-    const m: DoiTuong = { ...d, id: taoId(), toaDo: gon(d.toaDo, d.loai === "vung") };
-    if (d.loai === "vung" && d.lo) m.lo = d.lo.map((v) => gon(v, true)).filter((v) => v.length >= 3);
+    let m: DoiTuong = { ...d, id: taoId(), toaDo: gon(d.toaDo, d.loai === "vung") };
+    if (d.loai === "vung") {
+      const phan = cacPhanVung(d).map((p) => ({ toaDo: gon(p.toaDo, true), lo: (p.lo ?? []).map((v) => gon(v, true)).filter((v) => v.length >= 3) })).filter((p) => p.toaDo.length >= 3);
+      if (!phan.length) { dem.mat++; continue; }
+      m = { ...m, toaDo: phan[0]!.toaDo, lo: phan[0]!.lo.length ? phan[0]!.lo : undefined, phanThem: phan.length > 1 ? phan.slice(1).map((p) => ({ toaDo: p.toaDo, ...(p.lo.length ? { lo: p.lo } : {}) })) : undefined };
+    }
     if (m.toaDo.length < (d.loai === "vung" ? 3 : 2)) { dem.mat++; continue; }
     if (d.loai === "vung") {
       const g = dungHinh(m);
@@ -233,8 +237,7 @@ export function suaHinh(ds: DoiTuong[], saiSo = TUY_CHON_KIEM_TRA.saiSo, laDo = 
         const h = lamHopLe(m);
         if (!h) { dem.mat++; continue; }
         dem.dungLai++;
-        const phan = cacPhan(h, "Polygon").map((p) => tachVung(p)!);
-        phan.forEach((p, i) => kq.push({ ...m, id: taoId(), toaDo: p.ngoai, lo: p.lo.length ? p.lo : undefined, thuocTinh: phan.length > 1 ? { ...m.thuocTinh, phan: i + 1 } : m.thuocTinh }));
+        kq.push({ ...m, lo: undefined, phanThem: undefined, ...hinhTuPhan(cacPhan(h, "Polygon").map((p) => tachVung(p)!)) });
         continue;
       }
     }

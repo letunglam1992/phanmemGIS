@@ -31,6 +31,8 @@ const P: Record<string, ReactNode> = {
   dienTich: <><path d="M4 18l2.5-11L15 4l5 8-6 8z" fill="currentColor" fillOpacity=".14" /><circle cx="4" cy="18" r="1.3" /><circle cx="15" cy="4" r="1.3" /><circle cx="20" cy="12" r="1.3" /></>,
   diem: <><circle cx="12" cy="12" r="3.2" fill="currentColor" /><path d="M12 3v4M12 17v4M3 12h4M17 12h4" /></>,
   duong: <><path d="M3.5 18.5l5-7 5 3.5 7-10" /><circle cx="3.5" cy="18.5" r="1.3" /><circle cx="8.5" cy="11.5" r="1.3" /><circle cx="13.5" cy="15" r="1.3" /><circle cx="20.5" cy="5" r="1.3" /></>,
+  suaDinh: <><path d="M4 17L9 6l11 4" /><circle cx="4" cy="17" r="1.6" /><circle cx="9" cy="6" r="1.6" fill="currentColor" /><path d="M13 13l7 3-3 1.2L15.8 20z" /></>,
+  tachThua: <><path d="M4 6l15-2 1.5 14L5 20z" /><path d="M13.5 2.5L10 21.5" strokeDasharray="3 2.4" /></>,
   vung: <><path d="M12 3.5l8.5 6-3.2 10H6.7l-3.2-10z" /></>,
   khoanh: <><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" /><path d="M8.5 12h7M12 8.5v7" /></>,
   phongToan: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,

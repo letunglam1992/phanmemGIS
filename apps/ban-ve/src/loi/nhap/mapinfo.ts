@@ -12,7 +12,7 @@
  */
 import { giaiMaTcvn3 } from "@gpmb/gis";
 import type { HeToaDo } from "../he-toa-do";
-import { dienTichVanh as dienTich, taoId, type DoiTuong, type ToaDo } from "../kieu";
+import { dienTichVanh as dienTich, hinhTuPhan, taoId, type DoiTuong, type ToaDo } from "../kieu";
 import type { DiemKhongChe } from "./anh";
 
 export class LoiMapInfo extends Error {}
@@ -269,7 +269,7 @@ export function docMif(mif: string, mid: string | null, tenTep = "mapinfo.mif"):
         const k = so();
         const vanh = Array.from({ length: k }, () => nDiem(so()));
         const vung = vungTuRegion(vanh);
-        vung.forEach((v, i) => them({ loai: "vung", toaDo: v.ngoai, ...(v.lo.length ? { lo: v.lo } : {}), thuocTinh: vung.length > 1 ? { ...tt, phan: i + 1 } : tt }));
+        if (vung.length) them({ loai: "vung", ...hinhTuPhan(vung) });
         return;
       }
       case "multipoint": {

@@ -60,7 +60,7 @@ export function HopKiemTra({ duAn, lopChon, onXong, onDong }: { duAn: DuAn; lopC
   );
 }
 
-type PhepUi = PhepXuLy | "khep";
+type PhepUi = PhepXuLy | "khep" | "tach-phan";
 const PHEP: Record<PhepUi, { ten: string; moTa: string }> = {
   cat: { ten: "Cắt theo ranh", moTa: "Giữ phần của lớp A nằm trong các vùng của lớp B. Thuộc tính lấy theo lớp A." },
   giao: { ten: "Giao hai lớp", moTa: "Phần chung của từng cặp đối tượng A – B, mang thuộc tính của cả hai lớp. Dùng để lập bảng: thửa nào nằm trên loại rừng, loại quy hoạch nào, bao nhiêu m²." },
@@ -68,6 +68,7 @@ const PHEP: Record<PhepUi, { ten: string; moTa: string }> = {
   gop: { ten: "Gộp vùng", moTa: "Gộp các vùng của lớp A có cùng giá trị một trường; bỏ ranh chung." },
   dem: { ten: "Vùng đệm", moTa: "Vùng cách đối tượng của lớp A một khoảng cho trước (hành lang đường, suối…). Bán kính do bạn nhập theo căn cứ áp dụng." },
   khep: { ten: "Đường khép kín thành vùng", moTa: "Đường có điểm cuối trùng điểm đầu được đổi thành vùng để tính diện tích; đường hở giữ nguyên." },
+  "tach-phan": { ten: "Tách vùng nhiều phần", moTa: "Thửa/lô gồm nhiều mảnh rời đang là một đối tượng được tách thành từng đối tượng, thêm cột \"phan\"; thuộc tính chép cho mọi mảnh." },
 };
 
 export function HopXuLy({ duAn, lopChon, onXong, onDong }: { duAn: DuAn; lopChon: string | null; onXong(l: LopDuLieu, moTa: string): void; onDong(): void }) {
@@ -95,12 +96,12 @@ export function HopXuLy({ duAn, lopChon, onXong, onDong }: { duAn: DuAn; lopChon
     datLoi(null);
     datDang(true);
     try {
-      const k = await goiNen("xuLyLop", [la, canB ? lb! : null, duAn.heLamViec, { phep, truongGop: truong, banKinh: bk ?? 0, gopDem, boManh: bm, khepDuong: phep === "khep" || khep ? ss : null }]);
+      const k = await goiNen("xuLyLop", [la, canB ? lb! : null, duAn.heLamViec, { phep, truongGop: truong, banKinh: bk ?? 0, gopDem, boManh: bm, khepDuong: phep === "khep" || (khep && phep !== "tach-phan") ? ss : null }]);
       if (!k.doiTuong.length) {
         datDang(false);
-        return datLoi(phep === "khep" ? "Lớp không có đường nào khép kín trong sai số đã nhập." : "Kết quả rỗng: các đối tượng không giao nhau, hoặc mọi mảnh đều nhỏ hơn ngưỡng.");
+        return datLoi(phep === "tach-phan" ? "Lớp không có vùng nào gồm nhiều phần." : phep === "khep" ? "Lớp không có đường nào khép kín trong sai số đã nhập." : "Kết quả rỗng: các đối tượng không giao nhau, hoặc mọi mảnh đều nhỏ hơn ngưỡng.");
       }
-      const ten = { cat: `${la.ten} — cắt theo ${lb?.ten}`, giao: `${la.ten} ∩ ${lb?.ten}`, tru: `${la.ten} — trừ ${lb?.ten}`, gop: `${la.ten} — gộp${truong ? ` theo ${truong}` : ""}`, dem: `${la.ten} — đệm ${r} m`, khep: `${la.ten} — vùng` }[phep];
+      const ten = { cat: `${la.ten} — cắt theo ${lb?.ten}`, giao: `${la.ten} ∩ ${lb?.ten}`, tru: `${la.ten} — trừ ${lb?.ten}`, gop: `${la.ten} — gộp${truong ? ` theo ${truong}` : ""}`, dem: `${la.ten} — đệm ${r} m`, khep: `${la.ten} — vùng`, "tach-phan": `${la.ten} — tách phần` }[phep];
       const l = taoLop(ten, "ket-qua", k.he, k.doiTuong, duAn.lop.length);
       const f = (v: number) => v.toLocaleString("vi-VN", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
       const tom = `${PHEP[phep].ten}: ${k.doiTuong.length} đối tượng, tổng diện tích ${f(k.dienTichRa)} m² (lớp A: ${f(k.dienTichVao)} m²), tính trên ${tenHe(k.he)}`;
@@ -130,9 +131,9 @@ export function HopXuLy({ duAn, lopChon, onXong, onDong }: { duAn: DuAn; lopChon
               <label className="chk"><input type="checkbox" checked={gopDem} onChange={(e) => datGopDem(e.target.checked)} /> Gộp các vùng đệm chồng nhau</label>
             </>
           )}
-          {phep !== "khep" && <label>Bỏ mảnh vụn không quá (m²)<input value={boManh} onChange={(e) => datBoManh(e.target.value)} inputMode="decimal" data-truong="xl-bo-manh" /></label>}
-          {phep !== "khep" && phep !== "dem" && <label className="chk"><input type="checkbox" checked={khep} onChange={(e) => datKhep(e.target.checked)} /> Coi đường khép kín là vùng</label>}
-          {(phep === "khep" || (khep && phep !== "dem")) && <label>Khép kín khi điểm đầu, cuối cách nhau không quá (m)<input value={saiSoKhep} onChange={(e) => datSaiSoKhep(e.target.value)} inputMode="decimal" /></label>}
+          {phep !== "khep" && phep !== "tach-phan" && <label>Bỏ mảnh vụn không quá (m²)<input value={boManh} onChange={(e) => datBoManh(e.target.value)} inputMode="decimal" data-truong="xl-bo-manh" /></label>}
+          {phep !== "khep" && phep !== "dem" && phep !== "tach-phan" && <label className="chk"><input type="checkbox" checked={khep} onChange={(e) => datKhep(e.target.checked)} /> Coi đường khép kín là vùng</label>}
+          {(phep === "khep" || (khep && phep !== "dem" && phep !== "tach-phan")) && <label>Khép kín khi điểm đầu, cuối cách nhau không quá (m)<input value={saiSoKhep} onChange={(e) => datSaiSoKhep(e.target.value)} inputMode="decimal" /></label>}
         </div>
       </div>
       <p className="tt">Lớp gốc giữ nguyên. Hai lớp cùng một hệ phẳng thì tính ngay trên hệ đó; khác hệ thì tính trên Hệ làm việc của dự án{duAn.heLamViec ? ` (${tenHe(duAn.heLamViec)})` : " (chưa chọn)"}.</p>

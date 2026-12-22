@@ -115,7 +115,7 @@ describe("kiểm tra và sửa hình", () => {
     const v = ds(), goc = JSON.stringify(v), r = suaHinh(v);
     expect(JSON.stringify(v)).toBe(goc);
     expect(Object.keys(kiemTraHinh(r.doiTuong, {}).theoLoai)).toEqual(["CHONG_TRONG_LOP"]);
-    expect(r.doiTuong.filter((d) => d.thuocTinh.phan)).toHaveLength(2);
+    expect(r.doiTuong.filter((d) => d.phanThem?.length === 1)).toHaveLength(1); // hình nơ → một vùng hai phần
   });
   it("lớp kinh/vĩ độ: thửa cách nhau vài mét không bị coi là trùng", () => {
     const o = (x: number): DoiTuong => ({ id: `g${x}`, loai: "vung", toaDo: [[104 + x, 21], [104.00002 + x, 21], [104.00002 + x, 21.00002], [104 + x, 21.00002]], thuocTinh: {} });

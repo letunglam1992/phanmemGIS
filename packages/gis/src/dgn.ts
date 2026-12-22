@@ -46,11 +46,15 @@ interface PhanTuCoSo {
   kichThuoc?: number;
   /** Số tờ cán bộ nhập cho tệp chứa phần tử (bản đồ không ghi số tờ) — gắn khi đọc nhiều tệp ở phần mềm. */
   soToTep?: string;
+  /** DXF: phần tử sinh từ nền tô (HATCH) hoặc ghi kích thước (DIMENSION) — không phải nét ranh. */
+  tuDxf?: "HATCH" | "DIMENSION";
 }
 
 export interface PhanTuHinh extends PhanTuCoSo {
   loai: "DUONG" | "DUONG_GAP" | "VUNG" | "ELIP" | "CUNG";
   diem: Diem[];
+  /** HATCH của DXF: các vành còn lại (đảo, vùng rời) ngoài `diem`; bộ gọi ghép vùng – lỗ theo lồng nhau. */
+  vanhThem?: Diem[][];
 }
 
 export interface PhanTuPhuc extends PhanTuCoSo {
@@ -155,8 +159,9 @@ const LOAI: Record<number, LoaiPhanTu> = {
   17: "CHU",
 };
 
-/** Số điểm dùng để xấp xỉ elip/cung khi vẽ và tính toán. */
-const SO_DOAN_CUNG = 36;
+/** Số đoạn tối thiểu, tối đa cho một vòng tròn khi xấp xỉ elip/cung; ở giữa: đủ để dây cung lệch cung thật không quá 1 mm. */
+const SO_DOAN_CUNG = 36, SO_DOAN_TOI_DA = 720;
+const soDoanVong = (r: number) => (r > 0.001 ? Math.min(SO_DOAN_TOI_DA, Math.max(SO_DOAN_CUNG, Math.ceil(Math.PI / Math.acos(1 - 0.001 / r)))) : SO_DOAN_CUNG);
 
 export function xapXiCung(
   tam: Diem,
@@ -167,7 +172,7 @@ export function xapXiCung(
   quetDo: number,
 ): Diem[] {
   const r = (xoayDo * Math.PI) / 180;
-  const n = Math.max(4, Math.ceil((SO_DOAN_CUNG * Math.abs(quetDo)) / 360));
+  const n = Math.max(4, Math.ceil((soDoanVong(Math.max(Math.abs(a), Math.abs(b))) * Math.abs(quetDo)) / 360));
   const out: Diem[] = [];
   for (let i = 0; i <= n; i++) {
     const t = ((batDauDo + (quetDo * i) / n) * Math.PI) / 180;

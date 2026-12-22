@@ -4,7 +4,7 @@
  * Kiểm tra toàn vẹn khi mở: mã băm SHA-256 phần dữ liệu ghi trong tệp; lệch → báo tệp hỏng.
  */
 import { gzipSync, gunzipSync, strToU8, strFromU8 } from "fflate";
-import type { DuAn, LopDuLieu } from "./kieu";
+import { moiToaDo, type DuAn, type LopDuLieu } from "./kieu";
 
 export const DUOI_DU_AN = "bvtd";
 const CHU_KY = "BVTD1";
@@ -104,9 +104,10 @@ export function soSanhToanVen(goc: LopDuLieu, moi: { doiTuong: LopDuLieu["doiTuo
   goc.doiTuong.forEach((d, i) => {
     const m = moi.doiTuong[i];
     if (!m) return;
-    if (d.toaDo.length !== m.toaDo.length) loi.push(`Đối tượng ${d.nhan ?? i + 1}: số đỉnh ${d.toaDo.length} → ${m.toaDo.length}`);
+    const [soD, soM] = [[...moiToaDo(d)].length, [...moiToaDo(m)].length];
+    if (soD !== soM) loi.push(`Đối tượng ${d.nhan ?? i + 1}: số đỉnh ${soD} → ${soM}`);
     if (Object.keys(d.thuocTinh).length !== Object.keys(m.thuocTinh).length) loi.push(`Đối tượng ${d.nhan ?? i + 1}: số thuộc tính thay đổi`);
-    if (m.toaDo.some(([x, y]) => !Number.isFinite(x) || !Number.isFinite(y))) loi.push(`Đối tượng ${d.nhan ?? i + 1}: tọa độ không hợp lệ sau chuyển đổi`);
+    if ([...moiToaDo(m)].some(([x, y]) => !Number.isFinite(x) || !Number.isFinite(y))) loi.push(`Đối tượng ${d.nhan ?? i + 1}: tọa độ không hợp lệ sau chuyển đổi`);
   });
   return loi;
 }

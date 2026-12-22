@@ -10,7 +10,7 @@
  * không có tên chủ rừng, người nhận khoán, ngày sinh hay thông tin cá nhân nào khác.
  */
 import { deflateSync, inflateSync, unzipSync, zipSync } from "fflate";
-import type { DoiTuong, ToaDo } from "../kieu";
+import { hinhTuPhan, type DoiTuong, type ToaDo } from "../kieu";
 import type { HeToaDo } from "../he-toa-do";
 
 /** Trường được giữ trong gói (danh sách cho phép; trường nào không có ở đây thì không vào gói). */
@@ -251,17 +251,8 @@ export function loSangDoiTuong(dsLo: LoRung[], tienTo: string, truongNhan: strin
   const ra: DoiTuong[] = [];
   dsLo.forEach((l, i) => {
     const nhan = truongNhan.map((t) => l.thuocTinh[t]).filter((v) => v !== undefined && v !== "").join("/");
-    l.phan.forEach((vanh, j) => {
-      if (!vanh[0] || vanh[0].length < 3) return;
-      ra.push({
-        id: `${tienTo}-${i}${l.phan.length > 1 ? `-${j}` : ""}`,
-        loai: "vung",
-        toaDo: boLap(vanh[0]),
-        ...(vanh.length > 1 ? { lo: vanh.slice(1).map(boLap) } : {}),
-        thuocTinh: { ...l.thuocTinh },
-        ...(nhan ? { nhan } : {}),
-      });
-    });
+    const phan = l.phan.filter((v) => v[0] && v[0].length >= 3).map((v) => ({ ngoai: boLap(v[0]!), lo: v.slice(1).map(boLap) }));
+    if (phan.length) ra.push({ id: `${tienTo}-${i}`, loai: "vung", ...hinhTuPhan(phan), thuocTinh: { ...l.thuocTinh }, ...(nhan ? { nhan } : {}) });
   });
   return ra;
 }

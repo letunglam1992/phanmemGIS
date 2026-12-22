@@ -24,6 +24,7 @@ npm -w @gpmb/ban-ve run mau
 - Bảng màu, biểu tượng theo phần mềm GPMB: biến CSS ở `:root` của `src/giao-dien/giao-dien.css` (theo `apps/desktop/src/giao-dien.css` của kho phanmemGPMB), biểu tượng nét `src/giao-dien/BieuTuong.tsx`.
 
 - Hình học: mọi phép vùng đi qua `src/loi/phan-tich/hinh-hoc.ts` (`lamHopLe`); không dùng `buffer(0)` để sửa vùng (làm mất phần). Không cộng diện tích theo đỉnh khi vùng có thể tự cắt.
+- Vùng nhiều phần: phần đầu ở `toaDo`/`lo`, phần sau ở `phanThem`. Mã mới không đọc thẳng `toaDo` của vùng mà dùng `vanhCua`, `cacPhanVung`, `doiToaDo`, `dienTichDoiTuong`, `moiToaDo` (`src/loi/kieu.ts`). Sửa đỉnh: `src/loi/sua-dinh.ts` (thuần) + `src/giao-dien/sua-dinh-ban-do.ts`; không dùng ol Modify vì làm lệch số lẻ của đỉnh không sửa.
 
 ## Thêm định dạng nhập
 1. Viết bộ đọc trả `LopDuLieu` trong `src/loi/nhap/` (giữ thuộc tính, ghi `canhBao`), kiểm thử với tệp mẫu tổng hợp trong `test/mau/`.

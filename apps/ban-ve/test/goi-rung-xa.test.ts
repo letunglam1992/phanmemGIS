@@ -1,3 +1,4 @@
+import { cacPhanVung } from "../src/loi/kieu";
 import { describe, expect, it } from "vitest";
 import { dongGoi, giaiMaXa, locLo, lopCuaGoi, loSangDoiTuong, maHoaXa, moGoi, sangCm, TRUONG_GIU, type ChiMucGoiRung, type LoRung } from "../src/loi/rung/goi-du-lieu";
 
@@ -43,13 +44,14 @@ describe("gói dữ liệu rừng theo xã (.gpmbrung)", () => {
     expect(() => moGoi(dongGoi(cm, {}))).toThrow(/thiếu dữ liệu của 1 xã/);
     expect(() => moGoi(new Uint8Array([1, 2, 3]))).toThrow(/không phải gói/);
   });
-  it("lô → đối tượng vùng: bỏ điểm lặp cuối, mỗi phần một đối tượng, giữ lỗ, nhãn tiểu khu/khoảnh/lô", () => {
+  it("lô → đối tượng vùng: bỏ điểm lặp cuối, lô nhiều phần là một đối tượng, giữ lỗ, nhãn tiểu khu/khoảnh/lô", () => {
     const dt = loSangDoiTuong(lo, "t");
-    expect(dt).toHaveLength(3);
+    expect(dt).toHaveLength(2);
+    expect(dt[1]!.phanThem).toHaveLength(1);
     expect(dt[0]!.toaDo).toHaveLength(3);
     expect(dt[0]!.nhan).toBe("123/4/a");
-    expect(dt[1]!.lo).toHaveLength(1);
-    expect(new Set(dt.map((d) => d.id)).size).toBe(3);
+    expect(cacPhanVung(dt[1]!).flatMap((p) => p.lo ?? [])).toHaveLength(1);
+    expect(new Set(dt.map((d) => d.id)).size).toBe(2);
   });
 });
 

@@ -13,6 +13,11 @@ import type { HeToaDo } from "./he-toa-do";
 export type LoaiDoiTuong = "diem" | "duong" | "vung" | "chu";
 export type ToaDo = [number, number];
 
+export interface PhanVung {
+  toaDo: ToaDo[];
+  lo?: ToaDo[][];
+}
+
 export interface DoiTuong {
   id: string;
   loai: LoaiDoiTuong;
@@ -20,6 +25,8 @@ export interface DoiTuong {
   toaDo: ToaDo[];
   /** Lỗ thủng của vùng (nếu có), mỗi vành không lặp điểm đầu. */
   lo?: ToaDo[][];
+  /** Vùng nhiều phần (thửa/lô gồm nhiều mảnh rời): các phần sau phần đầu (`toaDo`, `lo`). Chỉ có với loai = "vung". */
+  phanThem?: PhanVung[];
   /** Thuộc tính giữ nguyên từ nguồn (tên điểm, STT, lớp DGN, layer DXF, ExtendedData KML…). */
   thuocTinh: Record<string, string | number>;
   /** Nhãn hiển thị (tên điểm, nội dung chữ). */
@@ -119,9 +126,28 @@ export function khungBao(ds: Iterable<ToaDo>): [number, number, number, number] 
 }
 
 export function* moiToaDo(dt: DoiTuong): Generator<ToaDo> {
-  yield* dt.toaDo;
-  for (const v of dt.lo ?? []) yield* v;
+  for (const v of vanhCua(dt)) yield* v;
 }
+
+/** Các phần của vùng (một phần với vùng thường), đường và điểm: một phần. */
+export const cacPhanVung = (d: DoiTuong): PhanVung[] => [{ toaDo: d.toaDo, ...(d.lo?.length ? { lo: d.lo } : {}) }, ...(d.phanThem ?? [])];
+/** Mọi vành theo thứ tự: phần 1 (ngoài, lỗ…), phần 2 (ngoài, lỗ…)… */
+export const vanhCua = (d: DoiTuong): ToaDo[][] => (d.lo || d.phanThem ? [d.toaDo, ...(d.lo ?? []), ...(d.phanThem ?? []).flatMap((p) => [p.toaDo, ...(p.lo ?? [])])] : [d.toaDo]);
+/** Bản sao với từng vành đổi qua `f(vành, thứ tự vành)` — thứ tự như `vanhCua`. */
+export function doiVanh(d: DoiTuong, f: (v: ToaDo[], k: number) => ToaDo[]): DoiTuong {
+  let k = 0;
+  const phan = (p: PhanVung): PhanVung => ({ toaDo: f(p.toaDo, k++), ...(p.lo ? { lo: p.lo.map((v) => f(v, k++)) } : {}) });
+  return { ...d, ...phan(d), ...(d.phanThem ? { phanThem: d.phanThem.map(phan) } : {}) };
+}
+export const doiToaDo = (d: DoiTuong, f: (p: ToaDo) => ToaDo): DoiTuong => doiVanh(d, (v) => v.map((p) => f(p)));
+/** Hình của một đối tượng vùng từ danh sách phần (vành ngoài + lỗ); phần lớn nhất đứng đầu. */
+export function hinhTuPhan(phan: { ngoai: ToaDo[]; lo: ToaDo[][] }[]): Pick<DoiTuong, "toaDo" | "lo" | "phanThem"> {
+  const p = phan.length > 1 ? [...phan].sort((a, b) => dienTichVanh(b.ngoai) - dienTichVanh(a.ngoai)) : phan;
+  const g = p.map((x): PhanVung => ({ toaDo: x.ngoai, ...(x.lo.length ? { lo: x.lo } : {}) }));
+  return { ...g[0]!, ...(g.length > 1 ? { phanThem: g.slice(1) } : {}) };
+}
+/** Diện tích vùng (mọi phần, trừ lỗ) trên mặt phẳng tọa độ của đối tượng; loại khác: 0. */
+export const dienTichDoiTuong = (d: DoiTuong): number => (d.loai === "vung" ? cacPhanVung(d).reduce((s, p) => s + dienTichVanh(p.toaDo) - (p.lo ?? []).reduce((a, v) => a + dienTichVanh(v), 0), 0) : 0);
 
 /** Diện tích (công thức Shoelace, giá trị tuyệt đối) của vành [E, N] phẳng. */
 export function dienTichVanh(v: ToaDo[]): number {

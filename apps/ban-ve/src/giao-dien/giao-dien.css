@@ -145,16 +145,18 @@ details summary { cursor: pointer; font-size: 12px; color: var(--chu-phu); }
 .nhom-nho { display: flex; gap: 2px; align-items: center; }
 .nut-vuong { width: 34px; height: 32px; padding: 0; display: grid; place-items: center; font-size: 13px; font-weight: 600; color: var(--chu-phu); border-color: var(--vien); }
 .nut-vuong.chon { background: var(--chinh-nhat); border-color: #b9d6c6; color: var(--chinh); }
-.tim { display: flex; gap: 4px; margin-left: auto; }
-.tim input { width: 230px; }
+.tim { display: flex; gap: 4px; margin-left: auto; flex: 1 1 150px; max-width: 290px; }
+.tim input { flex: 1; width: 100%; min-width: 0; }
+@media (max-width: 1500px) { .nhom-nho select { width: 160px; } .thanh-ban-do { gap: 6px; } }
 .khung-ban-do { position: relative; flex: 1; min-height: 0; background: #22302a; }
 .ban-do-2d, .dia-cau-3d { position: absolute; inset: 0; }
 .goi-y-che-do, .ket-qua-do, .nhac-he {
   position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); background: rgba(13, 51, 39, 0.92); color: #fff; border-radius: var(--r-md); padding: 6px 12px; font-size: 12.5px;
   box-shadow: var(--bong); display: flex; gap: 8px; align-items: center;
 }
-.goi-y-che-do { top: 44px; }
-.ket-qua-do { top: 80px; font-weight: 600; }
+.goi-y-che-do { top: 10px; width: max-content; max-width: calc(100% - 24px); }
+.goi-y-che-do label { color: #fff; white-space: nowrap; margin: 0; }
+.ket-qua-do { top: 46px; font-weight: 600; }
 .ket-qua-do small { color: rgba(255, 255, 255, .72); font-weight: 400; }
 .ket-qua-do button, .nhac-he button { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .3); }
 .nhac-he { bottom: 14px; background: rgba(127, 82, 12, 0.94); }
@@ -364,3 +366,9 @@ table.bang-ht th:not(:first-child), table.bang-ht td:not(:first-child) { text-al
 [data-ket-qua-ht] h3 { margin: 14px 0 6px; font-size: 14px; }
 .ngang { display: flex; flex-direction: row; align-items: center; gap: 6px; }
 .ban-in .hang-nut { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ---------- tách thửa ---------- */
+.hinh-tach { width: 100%; height: 260px; border: 1px solid var(--vien); border-radius: var(--r-md); background: var(--mat); }
+.cot label > .hang { display: flex; gap: 6px; }
+.cot label > .hang input { flex: 1; min-width: 0; }
+.cot label > .hang select { width: auto; }

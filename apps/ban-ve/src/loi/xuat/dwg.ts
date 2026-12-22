@@ -8,7 +8,7 @@
 import { ACadVersion, CadDocument, Circle, Color, Layer, LineType, LineTypeSegment, LwPolyline, LwPolylineVertex, Point, TextEntity, TextStyle, XY, XYZ, DwgWriter } from "@node-projects/acad-ts";
 import { chuDxf, mauAci, tenLopDxf } from "./dxf";
 import { nhanDiem, TUY_CHON_BAN_VE, type LopXuat, type TuyChonBanVe } from "./chung";
-import { khungBao, type ToaDo } from "../kieu";
+import { khungBao, moiToaDo, vanhCua, type ToaDo } from "../kieu";
 
 export type PhienBanDwg = "2018" | "2013" | "2010" | "2007" | "2004" | "2000";
 const MA_PHIEN_BAN: Record<PhienBanDwg, ACadVersion> = {
@@ -92,8 +92,7 @@ export function ghiDwg(dsLop: LopXuat[], tuyChon: Partial<TuyChonBanVe> = {}, ph
           poly(lop, d.toaDo, false);
           break;
         case "vung":
-          poly(lop, d.toaDo, true);
-          for (const v of d.lo ?? []) poly(lop, v, true);
+          for (const v of vanhCua(d)) poly(lop, v, true);
           if (tc.hienNhan && d.nhan) {
             const kb = khungBao(d.toaDo)!;
             chu(lop, (kb[0] + kb[2]) / 2, (kb[1] + kb[3]) / 2, d.nhan, tc.chieuCaoChu);
@@ -113,7 +112,7 @@ export function ghiDwg(dsLop: LopXuat[], tuyChon: Partial<TuyChonBanVe> = {}, ph
  */
 function datKhungNhin(doc: CadDocument, dsLop: LopXuat[], le: number) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const l of dsLop) for (const d of l.doiTuong) for (const [x, y] of d.toaDo) {
+  for (const l of dsLop) for (const d of l.doiTuong) for (const [x, y] of moiToaDo(d)) {
     if (x < x0) x0 = x; if (x > x1) x1 = x;
     if (y < y0) y0 = y; if (y > y1) y1 = y;
   }

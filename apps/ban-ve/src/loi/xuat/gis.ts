@@ -7,7 +7,7 @@
 import { strToU8, zipSync } from "fflate";
 import { chuoiProj, type HeToaDo } from "../he-toa-do";
 import { ghiWkt } from "../wkt";
-import type { DoiTuong, ToaDo } from "../kieu";
+import { cacPhanVung, moiToaDo, type DoiTuong, type PhanVung, type ToaDo } from "../kieu";
 
 export type DinhDangGis = "shp" | "gpkg" | "geojson" | "tab";
 /** Phần API GDAL dùng khi ghi. */
@@ -41,6 +41,7 @@ export function tenTruongNgan(cot: string[], dai = 10): Map<string, string> {
 
 const NHOM = { vung: "vung", duong: "duong", diem: "diem", chu: "diem" } as const;
 const kin = (v: ToaDo[]) => [...v, v[0]!];
+const vungGj = (p: PhanVung) => [kin(p.toaDo), ...(p.lo ?? []).map(kin)];
 
 /** GeoJSON (tọa độ giữ nguyên hệ của lớp) làm cầu nối vào GDAL. Cột chỉ là số khi MỌI giá trị là số — tránh mất số 0 đầu ("007"). */
 export function geojsonTam(ds: DoiTuong[], doiTen?: Map<string, string>): string {
@@ -54,7 +55,7 @@ export function geojsonTam(ds: DoiTuong[], doiTen?: Map<string, string>): string
       p[doiTen?.get(k) ?? k] = v === undefined || v === "" ? null : laSo ? v : String(v);
     }
     if (d.nhan) p[doiTen?.get("nhan") ?? "nhan"] = d.nhan;
-    const g = d.loai === "vung" ? { type: "Polygon", coordinates: [kin(d.toaDo), ...(d.lo ?? []).map(kin)] } : d.loai === "duong" ? { type: "LineString", coordinates: d.toaDo } : { type: "Point", coordinates: d.toaDo[0] };
+    const g = d.loai === "vung" ? (d.phanThem?.length ? { type: "MultiPolygon", coordinates: cacPhanVung(d).map(vungGj) } : { type: "Polygon", coordinates: vungGj(d) }) : d.loai === "duong" ? { type: "LineString", coordinates: d.toaDo } : { type: "Point", coordinates: d.toaDo[0] };
     return JSON.stringify({ type: "Feature", properties: p, geometry: g });
   });
   return `{"type":"FeatureCollection","features":[\n${f.join(",\n")}\n]}`;
@@ -63,7 +64,7 @@ export function geojsonTam(ds: DoiTuong[], doiTen?: Map<string, string>): string
 /** TAB lưu tọa độ số nguyên 32 bit trong khung đã khai: khung mặc định của GDAL làm sai tới ~1 cm. Khai khung sát dữ liệu (nới 10% + 100 đơn vị). */
 function khungTab(ds: DoiTuong[]): string {
   const b = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const d of ds) for (const [x, y] of d.toaDo) b[0] = Math.min(b[0]!, x), b[1] = Math.min(b[1]!, y), b[2] = Math.max(b[2]!, x), b[3] = Math.max(b[3]!, y);
+  for (const d of ds) for (const [x, y] of moiToaDo(d)) b[0] = Math.min(b[0]!, x), b[1] = Math.min(b[1]!, y), b[2] = Math.max(b[2]!, x), b[3] = Math.max(b[3]!, y);
   const n = Math.max(b[2]! - b[0]!, b[3]! - b[1]!) * 0.1 + (Math.abs(b[2]!) > 360 ? 100 : 0.001);
   return [Math.floor((b[0]! - n) * 1000) / 1000, Math.floor((b[1]! - n) * 1000) / 1000, Math.ceil((b[2]! + n) * 1000) / 1000, Math.ceil((b[3]! + n) * 1000) / 1000].join(",");
 }
@@ -96,7 +97,7 @@ export async function xuatGis(gdal: GdalGhi, taoTep: (ten: string, u8: Uint8Arra
       doiTen?.forEach((moi, cu) => moi !== cu && doiChieu.push(`${ten}.${dd}\t${moi}\t${cu}`));
       const mo = await gdal.open(taoTep(`xg-${Date.now()}-${++i}.geojson`, strToU8(geojsonTam(ds, doiTen))));
       if (!mo.datasets.length) throw new Error(`GDAL không nhận dữ liệu lớp "${l.ten}": ${mo.errors.map((e) => e.message).join("; ")}`);
-      const chung = ["-a_srs", srs(l.he), "-nln", ten];
+      const chung = ["-a_srs", srs(l.he), "-nln", ten, ...(dd === "gpkg" && ds.some((d) => d.phanThem?.length) ? ["-nlt", "PROMOTE_TO_MULTI"] : [])];
       const args = {
         shp: ["-f", "ESRI Shapefile", "-lco", "ENCODING=UTF-8"],
         gpkg: ["-f", "GPKG", ...(coGpkg ? ["-update"] : []), "-lco", "GEOMETRY_NAME=geom"],

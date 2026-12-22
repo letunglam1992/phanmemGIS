@@ -4,12 +4,11 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { docCoordSys, docMif, docTabRaster, giaiMa, loaiTab, tachDongMid, vungTuRegion } from "../src/loi/nhap/mapinfo";
 import { chuyenSangMif, docLopMif, type GdalJs } from "../src/loi/nhap/gdal-mapinfo";
-import { dienTichVanh } from "../src/loi/kieu";
+import { dienTichDoiTuong } from "../src/loi/kieu";
 import { nanAnh } from "../src/loi/nhap/anh";
 
 const thu = join(__dirname, "mau/mapinfo");
 const doc = (f: string) => new Uint8Array(readFileSync(join(thu, f)));
-const dienTich = (d: { toaDo: [number, number][]; lo?: [number, number][][] }) => dienTichVanh(d.toaDo) - (d.lo ?? []).reduce((s, l) => s + dienTichVanh(l), 0);
 
 describe("CoordSys MapInfo", () => {
   it("VN-2000 KTT 104 múi 3 (Datum 9999 / ellipsoid 28) — đổi dấu góc xoay về quy ước PROJ", () => {
@@ -45,7 +44,7 @@ describe("MIF/MID", () => {
     expect(chu!.thuocTinh.LDLR).toBe("a, b");
     expect(vung!.loai).toBe("vung");
     expect(vung!.lo).toHaveLength(1);
-    expect(dienTich(vung!)).toBeCloseTo(10000 - 100, 6);
+    expect(dienTichDoiTuong(vung!)).toBeCloseTo(10000 - 100, 6);
     expect(con.map((c) => c.loai)).toEqual(["diem", "diem", "duong"]);
     expect(con[0]!.thuocTinh.MALO).toBe(5);
   });
@@ -60,7 +59,8 @@ describe("MIF/MID", () => {
   it("MIF do GDAL ghi: tọa độ, thuộc tính UTF-8 giữ nguyên", () => {
     const r = docLopMif(doc("lo-rung-mif.mif"), doc("lo-rung-mif.mid"), "lo-rung-mif.mif");
     expect(r.maHoa).toBe("utf-8");
-    expect(r.doiTuong.filter((d) => d.loai === "vung")).toHaveLength(4);
+    expect(r.doiTuong.filter((d) => d.loai === "vung")).toHaveLength(3);
+    expect(r.doiTuong.filter((d) => d.phanThem?.length === 1)).toHaveLength(1); // một region hai phần → một đối tượng
     expect(r.doiTuong[0]!.thuocTinh.LDLR).toBe("Rừng tự nhiên");
     expect(r.doiTuong[0]!.thuocTinh.DTICH).toBe(0.76);
     expect(r.doiTuong[0]!.toaDo[0]).toEqual([432000, 2356000]);
@@ -96,7 +96,7 @@ describe("TAB", () => {
     expect(r.coordSys?.he).toMatchObject({ loai: "VN2000", kinhTuyenTruc: 104, mui: 3 });
     const dapAn = JSON.parse(readFileSync(join(thu, "dap-an.json"), "utf8")) as { dienTich: number[] };
     const theoBanGhi = new Map<number, number>();
-    for (const d of r.doiTuong) theoBanGhi.set(Number(d.thuocTinh.ban_ghi), (theoBanGhi.get(Number(d.thuocTinh.ban_ghi)) ?? 0) + dienTich(d));
+    for (const d of r.doiTuong) theoBanGhi.set(Number(d.thuocTinh.ban_ghi), (theoBanGhi.get(Number(d.thuocTinh.ban_ghi)) ?? 0) + dienTichDoiTuong(d));
     dapAn.dienTich.forEach((s, i) => expect(theoBanGhi.get(i + 1)).toBeCloseTo(s, 6));
     expect(r.doiTuong.map((d) => d.thuocTinh.LDLR)).toContain("Rừng trồng");
   }, 60000);

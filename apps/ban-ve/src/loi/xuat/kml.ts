@@ -8,7 +8,7 @@
  */
 import { zipSync, strToU8 } from "fflate";
 import { rgb } from "./chung";
-import type { DoiTuong, ToaDo } from "../kieu";
+import { cacPhanVung, type DoiTuong, type ToaDo } from "../kieu";
 
 export interface LopKml {
   ten: string;
@@ -81,10 +81,15 @@ export function ghiKml(tenTaiLieu: string, dsLop: LopKml[]): string {
           hinh = `<LineString><tessellate>1</tessellate><altitudeMode>clampToGround</altitudeMode><coordinates>${toaDoKml(d.toaDo, false)}</coordinates></LineString>`;
           break;
         case "vung":
-          hinh =
-            `<Polygon><tessellate>1</tessellate><altitudeMode>clampToGround</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${toaDoKml(d.toaDo, true)}</coordinates></LinearRing></outerBoundaryIs>` +
-            (d.lo ?? []).map((v) => `<innerBoundaryIs><LinearRing><coordinates>${toaDoKml(v, true)}</coordinates></LinearRing></innerBoundaryIs>`).join("") +
-            "</Polygon>";
+          hinh = cacPhanVung(d)
+            .map(
+              (p) =>
+                `<Polygon><tessellate>1</tessellate><altitudeMode>clampToGround</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${toaDoKml(p.toaDo, true)}</coordinates></LinearRing></outerBoundaryIs>` +
+                (p.lo ?? []).map((v) => `<innerBoundaryIs><LinearRing><coordinates>${toaDoKml(v, true)}</coordinates></LinearRing></innerBoundaryIs>`).join("") +
+                "</Polygon>",
+            )
+            .join("");
+          if (d.phanThem?.length) hinh = `<MultiGeometry>${hinh}</MultiGeometry>`;
           break;
       }
       o.push(`<Placemark>${ten ? `<name>${xmlThoat(ten)}</name>` : ""}<description>${moTa(d, l.goc?.[j], l.tenHeGoc)}</description><styleUrl>#lop${i}</styleUrl>${ed ? `<ExtendedData>${ed}</ExtendedData>` : ""}${hinh}</Placemark>`);
