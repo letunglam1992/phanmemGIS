@@ -63,7 +63,8 @@ Các lớp của cùng một xã (bật từ "Bản đồ theo xã") được go
 Công cụ: chọn (xem thuộc tính), đo dài, đo diện tích, vẽ điểm/đường/vùng, khoanh vùng phân tích. Nền: ảnh vệ tinh / địa hình / OSM / không nền. 2D ↔ 3D, phóng toàn bộ, lưu ảnh PNG.
 **Ô tìm** (góc phải trên bản đồ) nhận: vĩ độ, kinh độ; X Y theo hệ làm việc; tên xã; hoặc chữ có trong nhãn và bảng dữ liệu của các lớp đang hiện, như số thửa, tên chủ, mã mỏ. Gõ không dấu được. Bấm một dòng để phóng tới.
 **Bắt điểm** khi vẽ, đo dùng được cho lớp từ 20.000 đối tượng: phần mềm bắt vào phần đang nhìn thấy, ở xa quá thì nhắc phóng gần thêm. Sửa đỉnh, tách thửa trên lớp lớn cũng được.
-**Địa hình 3D**: ở chế độ 3D, tích "Địa hình núi, sông" để thấy núi, thung lũng; ranh và lớp trải lên mặt đất. Có thể phóng độ cao 1,5 đến 3 lần cho dễ nhìn. Dữ liệu độ cao mở, lưới khoảng 30 m, tải qua mạng; chỉ để xem, không dùng cho cao độ thiết kế hay tính khối lượng. Mất mạng thì hiện mặt phẳng.
+**Địa hình 3D**: ở chế độ 3D, tích "Địa hình núi, sông" để thấy núi, thung lũng; ranh và lớp trải lên mặt đất. Có thể phóng độ cao 1,5 đến 3 lần cho dễ nhìn. Dữ liệu độ cao mở, lưới khoảng 30 m, tải qua mạng; chỉ để xem, không dùng cho cao độ thiết kế hay tính khối lượng. Mất mạng thì hiện mặt phẳng, trừ khi máy đã có gói ảnh nền ngoại tuyến (dưới đây).
+**Dùng khi không có mạng**: bấm nút mũi tên tải xuống ở thẻ "Bản đồ theo xã", mục "Ảnh nền, độ cao dùng khi không có mạng", bấm **Tải về** (khoảng 82 MB, một lần) hoặc nạp tệp `.gisnen` chép từ máy khác. Sau đó chọn nền "Ảnh vệ tinh ngoại tuyến": xem 2D, 3D có núi và in bản đồ không cần mạng. Ảnh Sentinel-2 mỗi điểm 10 m, đủ nhận ra đường, sông, khu dân cư, không thấy rõ từng nhà. Chỉ phủ tỉnh Sơn La. Đang dùng nền trực tuyến mà mất mạng, phần mềm hiện dòng nhắc có nút chuyển.
 Đo đạc tính trên mặt phẳng của hệ làm việc (nếu đã chọn), nếu không tính trắc địa trên mặt cầu — kết quả ghi rõ cách tính.
 - **Phóng sâu**: ảnh vệ tinh Esri cho phóng tới mức 20; nơi máy chủ chưa có ô ảnh ở mức đó ("Map data not yet available"), phần mềm lấy ô ảnh mức thấp hơn (tới 6 mức) phóng to lên thay vì để ô xám.
 - **Ảnh theo thời gian** (nút đồng hồ trên thanh bản đồ, như ảnh lịch sử của Google Earth): thanh trượt hiện ngay trên thanh bản đồ (bấm lại nút đồng hồ hoặc × để ẩn); kéo (cũ → mới) hoặc bấm ‹ › để đổi mốc ảnh Esri World Imagery Wayback, bấm ô ngày mốc để mở chi tiết; mặc định chỉ liệt kê các mốc có ảnh thay đổi tại tâm bản đồ ("Dò lại tại đây" sau khi di chuyển). Dòng dưới ghi ngày phát hành, ngày chụp, nguồn, độ phân giải theo siêu dữ liệu Esri. "Ảnh hiện hành" để trở lại. Chỉ có ở bản đồ 2D.
@@ -149,6 +150,17 @@ Bật theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng, **hi�
 3. Màu: QH — đặc dụng xanh đậm, phòng hộ xanh lam, sản xuất xanh nhạt, ngoài quy hoạch chỉ viền; HT — rừng tự nhiên, rừng trồng, chưa có rừng chỉ viền; cam = chờ kiểm tra mã. Chú giải và nguồn dữ liệu ở mục "Chú giải màu, nguồn dữ liệu".
 4. Tọa độ giữ nguyên VN-2000 KTT 104°00′ múi 3° như dữ liệu gốc; ranh xã dùng WGS-84. Gói chỉ có số hiệu lô, mã loại đất loại rừng, diện tích, phân loại — không có tên chủ rừng hay thông tin cá nhân.
 5. "Xóa dữ liệu khỏi máy" xóa gói đã nạp (hỏi lại trước khi xóa).
+
+## 6a. Đối chiếu chỉ tiêu sử dụng đất (Lập hồ sơ > Chỉ tiêu sử dụng đất)
+So bảng cơ cấu sử dụng đất trong hồ sơ dự án với diện tích đo trên bản vẽ.
+1. Bôi đen bảng trong Excel hoặc Word, chép, dán vào ô ở mục 1. Kiểm tra vai trò từng cột và đơn vị (m², ha) rồi bấm **Dùng bảng này**. Dấu chấm hiểu là phân nhóm nghìn, dấu phẩy là phần lẻ. Dòng nhóm được bỏ tích khi bỏ xong thì cộng khớp dòng tổng; nếu không khớp, tự bỏ tích ở cột "Cộng".
+2. Chọn lớp bản vẽ, cột ghi loại đất (hoặc nhãn), ranh dự án nếu cần cắt. Đường khép kín được coi là vùng.
+3. Bấm **Đo bản vẽ**. Loại đất tự ghép theo ký hiệu, tên, ký hiệu kèm số lô (ODT-01); loại không chắc để trống, chọn tay.
+4. Kết quả: diện tích và tỷ lệ hai bên, chênh lệch, tổng hồ sơ cộng sai, loại không có trong hồ sơ, chỗ chưa có loại đất, phần ngoài ranh, phần chồng nhau. Mức lệch cần đánh dấu do người dùng nhập. Xuất Excel (có công thức) hoặc Word.
+Bảng chỉ đối chiếu số liệu, không kết luận sự phù hợp với quy chuẩn, quy hoạch.
+
+## 6c. Báo lỗi phần mềm (Giới thiệu, hoặc tab Nhật ký)
+Ghi việc đang làm khi gặp lỗi, dán ảnh màn hình bằng Ctrl+V nếu cần, xem lại phần kỹ thuật rồi bấm **Lưu tệp báo lỗi**. Tệp ZIP không kèm dự án, bản vẽ; tên lớp, tên tệp, đường dẫn, tọa độ trong nhật ký đã được che. Phần mềm không tự gửi: người dùng tự gửi tệp cho người phụ trách.
 
 ## 6b. Quản lý bản đồ rừng MapInfo (nút "Xử lý MapInfo")
 Module xử lý bộ bản đồ rừng MapInfo (TAB native kèm DAT/MAP/ID/IND, WOR) — kể cả bảng toàn tỉnh hàng trăm nghìn lô.

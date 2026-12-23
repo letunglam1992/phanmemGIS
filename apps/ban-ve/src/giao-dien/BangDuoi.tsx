@@ -35,6 +35,7 @@ interface Props {
   an: boolean;
   onAn(): void;
   nhatKy: DongNhatKy[];
+  onBaoLoi(): void;
   /** Thêm, xóa đỉnh từ bảng tọa độ; false = bị từ chối (đã báo lý do). */
   onSuaDinh(t: ThaoTacBang): boolean;
   giuRanh: boolean;
@@ -78,10 +79,12 @@ export function BangDuoi(p: Props) {
           {p.tab === "thuoc-tinh" && <TabThuocTinh {...p} />}
           {p.tab === "ket-qua" && <TabKetQua {...p} />}
           {p.tab === "nhat-ky" && (
+            <><button className="nho" onClick={p.onBaoLoi} data-nut="nk-bao-loi">Báo lỗi phần mềm…</button>
             <table className="bang">
               <thead><tr><th>Thời gian</th><th>Mức</th><th>Nội dung</th></tr></thead>
               <tbody>{p.nhatKy.map((n, i) => <tr key={i} className={n.muc}><td>{new Date(n.thoiGian).toLocaleTimeString("vi-VN")}</td><td>{{ "thong-tin": "Thông tin", "canh-bao": "Cảnh báo", loi: "Lỗi" }[n.muc]}</td><td>{n.noiDung}</td></tr>)}</tbody>
             </table>
+            </>
           )}
         </div>
       )}

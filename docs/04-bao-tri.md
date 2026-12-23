@@ -41,6 +41,7 @@ npm -w @gpmb/ban-ve run mau
 - Quy hoạch Khu du lịch quốc gia Mộc Châu từ DWG: `npx tsx tools/dong-goi-qh-dwg.mts <Xref_SDD_bao00.dwg> <ranh75.geojson> <ra.gpmbrung> 104 3 <Xref_SDD_00.dwg>` (tệp cuối bổ sung các vùng ở lớp `DAT_…` không ghi giai đoạn); CI: ô `kdl_rar` của workflow "Dựng gói dữ liệu theo xã".
 - Mỏ khoáng sản từ shapefile: `npx tsx tools/dong-goi-mo-ks.mts <thư mục VN2000_KTT104_mui3> <ranh75.geojson> <ra.gpmbrung> <ngày dữ liệu>`. Đối tượng điểm lưu thành vành một đỉnh (`diemCuaLo`); `veChamNho` để bản đồ cả tỉnh vẽ hình nhỏ thành chấm. Bộ WGS84 đi kèm dữ liệu dùng dấu góc xoay ngược với định nghĩa EPSG:6960 (lệch đến 0,74 m), nên chỉ dùng bộ VN-2000.
 - Các gói từ bản vẽ, shapefile: `NODE_OPTIONS="--max-old-space-size=12000"`; tọa độ gốc là số thực → lưới 1 mm, sai số ≤ 0,5 mm, kiểm lại từng điểm.
+- Ảnh nền ngoại tuyến: `python3 tools/dong-goi-nen-ngoai-tuyen.py public/du-lieu/ranh-75-xa-phuong-son-la.geojson <ra.gisnen>` (cần numpy, pillow, shapely, rasterio; khoảng 5 phút). Đổi năm ảnh thì sửa danh sách `NGAY`. Trên CI: ô `nen` của workflow "Dựng gói dữ liệu theo xã", gõ `co`. Mã đọc ở `src/loi/nen/goi-nen.ts`, kho `gis-nen` ở `src/giao-dien/kho-nen.ts`.
 - **Không đưa gói hay dữ liệu rừng thật vào kho.**
 
 - Đọc, ghi ZIP theo đoạn: `src/loi/zip-doan.ts` (không ZIP64, dưới 4 GB). Tự nạp gói: `src/giao-dien/tu-nap-goi.ts` + lệnh Rust `liet_ke_goi`, `doc_doan_goi` (chỉ đuôi `.gpmbrung`, chỉ đọc). `ghiGoiTheoXa` ghi khóa tạm `tam:` rồi mới thay gói cũ trong một giao dịch.

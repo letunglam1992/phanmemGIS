@@ -13,7 +13,7 @@ import VectorLayer from "ol/layer/Vector";
 import VectorImageLayer from "ol/layer/VectorImage";
 import ImageLayer from "ol/layer/Image";
 import XYZ from "ol/source/XYZ";
-import { taiOCoDuPhong } from "./tai-o-nen";
+import { taiOCoDuPhong, URL_NGOAI_TUYEN } from "./tai-o-nen";
 import Collection from "ol/Collection";
 import VectorSource from "ol/source/Vector";
 import ImageCanvasSource from "ol/source/ImageCanvas";
@@ -37,12 +37,13 @@ import { BanDoToanTinh, type ChonToanTinh, type LoChon, type TienDoToanTinh } fr
 import { taiRanh } from "./ranh-xa";
 import { ganSuaDinh, type ThaoTacDinh } from "./sua-dinh-ban-do";
 
-export type NenBanDo = "ve-tinh" | "ban-do" | "dia-hinh" | "khong";
+export type NenBanDo = "ngoai-tuyen" | "ve-tinh" | "ban-do" | "dia-hinh" | "khong";
 export type CheDo = "chon" | "do-dai" | "do-dien-tich" | "khoanh" | "ve-diem" | "ve-duong" | "ve-vung" | "diem-khong-che" | "sua-dinh" | "tach-duong";
 
 export const NGUON_NEN: Record<Exclude<NenBanDo, "khong">, { ten: string; url: string; ghiNguon: string; toiDa: number }> = {
   "ve-tinh": { ten: "Ảnh vệ tinh (Esri World Imagery)", url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", ghiNguon: "Ảnh: Esri, Maxar, Earthstar Geographics", toiDa: 20 },
   "ban-do": { ten: "Bản đồ OpenStreetMap", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", ghiNguon: "© Những người đóng góp OpenStreetMap", toiDa: 19 },
+  "ngoai-tuyen": { ten: "Ảnh vệ tinh ngoại tuyến (Sentinel-2, 10 m)", url: URL_NGOAI_TUYEN, ghiNguon: "Có dữ liệu Copernicus Sentinel-2 đã xử lý (2025, 2026)", toiDa: 14 },
   "dia-hinh": { ten: "Bản đồ địa hình (Esri World Topo)", url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", ghiNguon: "Bản đồ: Esri, HERE, Garmin, USGS", toiDa: 19 },
 };
 

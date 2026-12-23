@@ -7,6 +7,7 @@ import { docTuLuu, duAnMoiTheoCaiDat, useDuAn, type BanTuLuu } from "./kho-du-an
 import { ChonHe } from "./ChonHe";
 import { Hop } from "./Hop";
 import { CapNhat, useCapNhat } from "./CapNhat";
+import { HopBaoLoi } from "./HopBaoLoi";
 import { HopGioiThieu } from "./HopGioiThieu";
 import { HopCaiDat } from "./HopCaiDat";
 import { HopTaiKhoan } from "./HopTaiKhoan";
@@ -35,11 +36,13 @@ import { HopTimMo } from "./HopTimMo";
 import { HopSaoLuu } from "./HopSaoLuu";
 import { HopThuMucGoi } from "./HopThuMucGoi";
 import { HopGoiMang } from "./HopGoiMang";
+import { docTtNen, SU_KIEN_NEN } from "./kho-nen";
 import { kiemTraGoiMang } from "./goi-tren-mang";
 import { docThuMucGoi, tuNapGoi } from "./tu-nap-goi";
 import { useDoiChieuDanhMuc } from "./doi-chieu-tu-dong";
 import { HopHienTrang } from "./HopHienTrang";
 import { HopSoDo } from "./HopSoDo";
+import { HopChiTieu } from "./HopChiTieu";
 import { HopThuHoi } from "./HopThuHoi";
 import { HopAnhHienTruong } from "./HopAnhHienTruong";
 import { ChonMau } from "./ChonMau";
@@ -109,7 +112,9 @@ type HopMo =
   | { loai: "goi-mang" }
   | { loai: "thong-ke-xa"; lop: LopToanTinh[] }
   | { loai: "cai-dat" }
+  | { loai: "chi-tieu" }
   | { loai: "gioi-thieu" }
+  | { loai: "bao-loi" }
   | { loai: "huong-dan" }
   | { loai: "tai-khoan" }
   | { loai: "bat-dau" }
@@ -163,6 +168,17 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   const [batLon, datBatLon] = useState<"co" | "xa" | null>(null);
   const [dsLo, datDsLo] = useState<LoChon[]>([]);
   const [goiCoMoi, datGoiCoMoi] = useState<string[]>([]);
+  // ảnh nền ngoại tuyến: có trong máy chưa; mất mạng thì gợi ý chuyển sang
+  const [coNen, datCoNen] = useState(false);
+  const [matMang, datMatMang] = useState(() => !navigator.onLine);
+  useEffect(() => {
+    const xem = () => void docTtNen().then((t) => (datCoNen(!!t), t || datNen((n) => (n === "ngoai-tuyen" ? "ve-tinh" : n)))), mang = () => datMatMang(!navigator.onLine);
+    xem();
+    window.addEventListener(SU_KIEN_NEN, xem);
+    window.addEventListener("online", mang);
+    window.addEventListener("offline", mang);
+    return () => (window.removeEventListener(SU_KIEN_NEN, xem), window.removeEventListener("online", mang), window.removeEventListener("offline", mang));
+  }, []);
   const [tienDoTT, datTienDoTT] = useState<TienDoToanTinh | null>(null);
   const [yeuCauXa, datYeuCauXa] = useState<{ ma: string; ten: string; duoiLop: string; lan: number } | null>(null);
   useEffect(() => localStorage.setItem("bvtd-hien-ban-do-xa", moRungXa ? "1" : "0"), [moRungXa]);
@@ -239,7 +255,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   // Hỏi trang tải xem gói bản đồ trong máy có bản mới không (bản cài); không có mạng thì bỏ qua.
   useEffect(() => {
     if (!laBanCai()) return;
-    const xem = () => kiemTraGoiMang().then((ds) => {
+    const xem = () => kiemTraGoiMang().then(({ ds }) => {
       const moi = ds.filter((d) => d.tt === "moi-hon");
       datGoiCoMoi(moi.map((d) => d.chuDe));
       if (moi.length) bao("thong-tin", `Có bản mới của gói bản đồ: ${moi.map((d) => d.ten).join(", ")}. Bấm "Xem và cập nhật" ở bảng Bản đồ theo xã.`);
@@ -750,6 +766,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
         <NhomCongCu ten="Lập hồ sơ" bieuTuong="hoSo" muc={[
           { ma: "so-do", nhan: "Sơ đồ khu đất", bieuTuong: "vung", tieuDe: "Vẽ sơ đồ từng thửa, khu đất: số hiệu góc, chiều dài cạnh, bảng tọa độ, diện tích; xuất PDF, Word, nhiều thửa một lần", chay: () => datHop({ loai: "so-do" }) },
           { ma: "thu-hoi", nhan: "Thống kê thu hồi", bieuTuong: "bangToaDo", tieuDe: "Cắt thửa đất theo ranh dự án: diện tích thu hồi, còn lại từng thửa, cộng theo chủ và loại đất; xuất Excel", chay: () => datHop({ loai: "thu-hoi", che: "thu-hoi" }) },
+          { ma: "chi-tieu", nhan: "Chỉ tiêu sử dụng đất", bieuTuong: "bangToaDo", tieuDe: "Đối chiếu cơ cấu sử dụng đất trong hồ sơ với diện tích đo trên bản vẽ; xuất Excel, Word", chay: () => datHop({ loai: "chi-tieu" }) },
           { ma: "so-ranh", nhan: "So hai ranh", bieuTuong: "soSanh", tieuDe: "So ranh dự án cũ và mới: phần thêm, phần bớt, thửa bị ảnh hưởng", chay: () => datHop({ loai: "thu-hoi", che: "so-ranh" }) },
           { ma: "anh-hien-truong", nhan: "Ảnh hiện trường", bieuTuong: "chup", tieuDe: "Đặt ảnh chụp có GPS lên bản đồ, ghi chú, xuất phụ lục ảnh Word", chay: () => datHop({ loai: "anh-hien-truong" }) },
         ]} />
@@ -902,11 +919,12 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
               <button className="nut-vuong" onClick={kho.lamLai} disabled={!kho.coLamLai} title={kho.buocLamLai ? `Làm lại: ${kho.buocLamLai} (Ctrl+Y)` : "Làm lại (Ctrl+Y)"} aria-label="Làm lại" data-nut="lam-lai-bd"><BieuTuong ten="lamLai" co={18} /></button>
             </div>
             <div className="nhom-nho">
-              <select value={nen} onChange={(e) => datNen(e.target.value as NenBanDo)} aria-label="Bản đồ nền" data-truong="nen">
+              <select value={nen} onChange={(e) => { const n = e.target.value as NenBanDo; if (n === "ngoai-tuyen" && !coNen) return void (bao("canh-bao", "Máy chưa có ảnh nền ngoại tuyến. Tải về hoặc nạp từ tệp trong bảng vừa mở."), datHop({ loai: "goi-mang" })); datNen(n); }} aria-label="Bản đồ nền" data-truong="nen">
                 <option value="ve-tinh">Ảnh vệ tinh (Esri World Imagery)</option>
                 <option value="dia-hinh">Địa hình (Esri World Topo)</option>
                 <option value="ban-do">Bản đồ đường (OpenStreetMap)</option>
-                <option value="khong">Không nền (ngoại tuyến)</option>
+                <option value="ngoai-tuyen">Ảnh vệ tinh ngoại tuyến (Sentinel-2)</option>
+                <option value="khong">Không nền</option>
               </select>
               <button className={`nut-vuong${moLichSu ? " chon" : ""}`} onClick={() => (moLichSu ? (datMoLichSu(false), datAnhLichSu(null)) : (datMoLichSu(true), datNen("ve-tinh"), datLa3d(false)))} title="Ảnh vệ tinh theo thời gian (mốc ảnh lịch sử, như Google Earth)" aria-label="Ảnh vệ tinh theo thời gian" data-nut="lich-su"><BieuTuong ten="lichSu" co={18} /></button>
               <button className={`nut-vuong${!la3d ? " chon" : ""}`} onClick={() => datLa3d(false)} title="Bản đồ 2D">2D</button>
@@ -927,6 +945,10 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
                 toiDoiTuong(l.id, d.id);
               }} />
           </div>
+          {matMang && coNen && nen !== "ngoai-tuyen" && nen !== "khong" && (
+            <div className="bang-khoi-phuc" data-mat-mang>Máy đang mất mạng, ảnh nền này không tải được.
+              <button onClick={() => (datMoLichSu(false), datAnhLichSu(null), datNen("ngoai-tuyen"))} data-nut="dung-ngoai-tuyen">Dùng ảnh nền ngoại tuyến</button></div>
+          )}
           <div className="khung-ban-do">
           {NHAN_CHE_DO[cheDo] && (
             <div className="goi-y-che-do">
@@ -1001,6 +1023,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
           an={anBang}
           onAn={() => datAnBang(!anBang)}
           nhatKy={kho.nhatKy}
+          onBaoLoi={() => datHop({ loai: "bao-loi" })}
           suaLop={suaLop}
           onSuaDinh={suaDinh}
           giuRanh={giuRanh}
@@ -1110,7 +1133,9 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       {hop?.loai === "thu-muc-goi" && <HopThuMucGoi bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "ban-in" && <HopBanIn duAn={duAn} toanTinh={toanTinh?.lop.length ? toanTinh.lop : null} nen={nen} anhLichSu={moLichSu ? anhLichSu : null} khungNhin={hop.khungNhin} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "xuat-gis" && <HopXuatGis duAn={duAn} bao={bao} onDong={() => datHop(null)} />}
-      {hop?.loai === "gioi-thieu" && <HopGioiThieu cn={cn} onDong={() => datHop(null)} />}
+      {hop?.loai === "gioi-thieu" && <HopGioiThieu cn={cn} onDong={() => datHop(null)} onBaoLoi={() => datHop({ loai: "bao-loi" })} />}
+      {hop?.loai === "chi-tieu" && <HopChiTieu duAn={duAn} lopChon={lopChon} bao={bao} onDong={() => datHop(null)} />}
+      {hop?.loai === "bao-loi" && <HopBaoLoi nhatKy={kho.nhatKy} onDong={() => datHop(null)} trangThai={[`Dự án: ${duAn.lop.length} lớp, ${soDoiTuong.toLocaleString("vi-VN")} đối tượng; ${la3d ? "3D" : "2D"}; nền ${nen}`, `Loại tệp nguồn: ${[...new Set(duAn.lop.map((l) => l.nguon))].join(", ") || "chưa có"}`]} />}
       {hop?.loai === "cai-dat" && (
         <HopCaiDat cd={caiDat} chuaCoHe={!duAn.heLamViec} onDong={() => datHop(null)}
           onLuu={(c, ap) => {

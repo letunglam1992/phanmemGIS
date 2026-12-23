@@ -30,6 +30,10 @@ on:
         description: "Tệp rar bản vẽ QH 05A Khu du lịch quốc gia Mộc Châu, KTT 104 múi 3 (gõ - để bỏ qua)"
         default: "QH05A_BAN.DO.QUY.HOACH.SU.DUNG.DAT.THEO.CAC.GIAI.DOAN.rar"
 
+      nen:
+        description: "Dựng lại ảnh nền ngoại tuyến toàn tỉnh từ Sentinel-2 (gõ co để dựng)"
+        default: "-"
+
 permissions:
   contents: write
 
@@ -97,6 +101,14 @@ jobs:
           DWG="$(find "$RUNNER_TEMP/kdl" -name Xref_SDD_bao00.dwg | head -1)"
           NODE_OPTIONS="--max-old-space-size=12000" npx --yes tsx tools/dong-goi-qh-chuyen-de.mts "$(dirname "$DWG")" public/du-lieu/ranh-75-xa-phuong-son-la.geojson "$RUNNER_TEMP/quy-hoach-kdl-moc-chau-chuyen-de.gpmbrung" 104 3
           gh release upload "$REL" "$RUNNER_TEMP/quy-hoach-kdl-moc-chau-chuyen-de.gpmbrung" --clobber
+      # Ảnh Copernicus Sentinel-2 và độ cao Terrain Tiles trên AWS Open Data, không cần khóa.
+      - name: Ảnh nền, độ cao ngoại tuyến toàn tỉnh
+        if: inputs.nen == 'co'
+        working-directory: apps/ban-ve
+        run: |
+          python3 -m venv "$RUNNER_TEMP/py" && "$RUNNER_TEMP/py/bin/pip" install -q numpy pillow shapely rasterio
+          "$RUNNER_TEMP/py/bin/python" tools/dong-goi-nen-ngoai-tuyen.py public/du-lieu/ranh-75-xa-phuong-son-la.geojson "$RUNNER_TEMP/nen-ngoai-tuyen-son-la.gisnen"
+          gh release upload "$REL" "$RUNNER_TEMP/nen-ngoai-tuyen-son-la.gisnen" --clobber
       # Phần mềm đọc tệp này để báo gói mới. Chỉ liệt kê các gói công khai có tên dưới đây.
       - name: Danh mục gói
         if: ${{ !cancelled() }}
@@ -106,6 +118,7 @@ jobs:
           for G in hien-trang-rung-2025-son-la quy-hoach-tinh-son-la quy-hoach-kdl-moc-chau quy-hoach-kdl-moc-chau-chuyen-de; do
             gh release download "$REL" -R "$GITHUB_REPOSITORY" -p "$G.gpmbrung" || echo "Chưa có $G"
           done
+          gh release download "$REL" -R "$GITHUB_REPOSITORY" -p nen-ngoai-tuyen-son-la.gisnen || echo "Chưa có ảnh nền ngoại tuyến"
           cd "$GITHUB_WORKSPACE/apps/ban-ve"
-          NODE_OPTIONS="--max-old-space-size=6000" npx --yes tsx tools/danh-muc-goi.mts "$RUNNER_TEMP/danh-muc-goi.json" "$RUNNER_TEMP"/dm/*.gpmbrung
+          NODE_OPTIONS="--max-old-space-size=6000" npx --yes tsx tools/danh-muc-goi.mts "$RUNNER_TEMP/danh-muc-goi.json" $(ls "$RUNNER_TEMP"/dm/*)
           gh release upload "$REL" "$RUNNER_TEMP/danh-muc-goi.json" --clobber

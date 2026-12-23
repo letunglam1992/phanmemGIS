@@ -5,11 +5,19 @@
 import type ImageTile from "ol/ImageTile";
 import type Tile from "ol/Tile";
 import TileState from "ol/TileState";
+import { docONen } from "./kho-nen";
 import { laOTrongEsri, oCha, urlKhongOTrong, urlO } from "../loi/nen/o-du-phong";
 
 const CANH = 256;
+/** Ô lấy từ gói nền ngoại tuyến trong máy, không ra mạng. */
+export const URL_NGOAI_TUYEN = "gisnen:{z}/{x}/{y}";
 
 export async function docO(url: string, kiemOTrong: boolean): Promise<ImageBitmap | null> {
+  const nt = /^gisnen:(\d+)\/(\d+)\/(\d+)/.exec(url);
+  if (nt) {
+    const b = await docONen("anh", Number(nt[1]), Number(nt[2]), Number(nt[3]));
+    return b && createImageBitmap(new Blob([b as Uint8Array<ArrayBuffer>], { type: "image/jpeg" })).catch(() => null);
+  }
   const r = await fetch(url, { mode: "cors" }).catch(() => null);
   if (!r || !r.ok) return null;
   const bm = await createImageBitmap(await r.blob()).catch(() => null);
@@ -49,4 +57,19 @@ export function taiOCoDuPhong(mau: string, toiLui = 6, kiemOTrong = /arcgis/i.te
       it.setState(TileState.ERROR);
     })();
   };
+}
+
+/** Ô ảnh ngoại tuyến cho 3D (Cesium nhận canvas); ô không có thì phóng từ ô cha, hết thì để trống. */
+export async function veONgoaiTuyen(z: number, x: number, y: number): Promise<HTMLCanvasElement> {
+  const c = document.createElement("canvas");
+  c.width = c.height = CANH;
+  for (let k = 0; k <= 6; k++) {
+    const o = oCha(z, x, y, k), bm = o && (await docO(urlO(URL_NGOAI_TUYEN, o.z, o.x, o.y), false));
+    if (!o) break;
+    if (!bm) continue;
+    c.getContext("2d")!.drawImage(bm, o.u * bm.width, o.v * bm.height, o.canh * bm.width, o.canh * bm.height, 0, 0, CANH, CANH);
+    bm.close();
+    break;
+  }
+  return c;
 }

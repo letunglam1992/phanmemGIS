@@ -117,6 +117,12 @@ Mỗi lỗi lõi có kiểm thử thất bại trước khi sửa (`test/dot-8.t
 - Độ cao: đọc lại ô gốc bằng Python: Fansipan 3.108 m (thực tế 3.143 m, lưới 30 m làm thấp đỉnh nhọn), TP Sơn La 598 m; phần mềm đọc 896 m tại chỗ ô gốc ghi 902 m.
 - Thay gói trong phần mềm: vỏ Tauri giả lập với hai gói Mộc Châu thật (cũ, mới), gồm trường hợp sai mã kiểm tra. **Chưa chạy trên Windows thật**.
 
+## Ảnh nền ngoại tuyến, báo lỗi, chỉ tiêu sử dụng đất (23/12/2026)
+- `test/dot-11.test.ts` (9 kiểm thử): đọc gói nền, tệp hỏng hoặc tải dở, che thông tin trong tệp báo lỗi, tách bảng dán, đo và ghép loại đất.
+- Gói nền thật toàn tỉnh 82 MB, 5.105 ô: nạp 1,4 giây; chặn hết mạng ngoài, xem được 2D, 3D có núi, in PDF có ảnh nền; tải trong phần mềm với vỏ Tauri giả lập, đúng mã SHA-256; xóa gói sạch kho.
+- Chỉ tiêu: diện tích đối chiếu Shapely; công thức Excel tính lại bằng LibreOffice khớp cả 186 ô; Word xem qua LibreOffice.
+- **Chưa chạy trên Windows thật**, chưa thử với hồ sơ và bản vẽ dự án thật cho bảng chỉ tiêu.
+
 ## Chưa kiểm thử được
 MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong môi trường xây dựng); nền ảnh vệ tinh, Esri Wayback, Gemini, Cloudflare, Apps Script (môi trường chặn — đã giả lập); bản cài Windows chạy thật (CSP với Cesium/gdal3.js) — kiểm khi cài bộ cài từ CI.
 

@@ -128,7 +128,7 @@ pub fn doc_du_an_tai(p: &Path) -> Result<Vec<u8>, String> {
 
 pub fn doc_doan_goi_trong(thu_muc: &Path, ten: &str, tu: u64, dai: u64) -> Result<Vec<u8>, String> {
     use std::io::{Read, Seek, SeekFrom};
-    if !thu_muc.is_absolute() || !la_tep_goi(ten) {
+    if !thu_muc.is_absolute() || !(la_tep_goi(ten) || (duoi(ten) == "gisnen" && ten_tep_an_toan(ten) == ten)) {
         return Err(format!("Không đọc tệp này: {ten}"));
     }
     if dai > DOAN_TOI_DA {
@@ -215,6 +215,10 @@ mod kiem_thu {
         assert_eq!(doc_doan_goi_trong(&d, "mỏ đá.gpmbrung", 8, 40).unwrap(), b"89");
         assert!(doc_doan_goi_trong(&d, "bi-mat.txt", 0, 1).is_err());
         assert!(doc_doan_goi_trong(&d, "../x.gpmbrung", 0, 1).is_err());
+        std::fs::write(d.join("nen.gisnen"), b"abc").unwrap();
+        assert_eq!(doc_doan_goi_trong(&d, "nen.gisnen", 1, 9).unwrap(), b"bc");
+        assert!(doc_doan_goi_trong(&d, "../nen.gisnen", 0, 1).is_err());
+        assert_eq!(liet_ke_goi_trong(&d).unwrap().len(), 1);
         assert!(doc_doan_goi_trong(&d, "mỏ đá.gpmbrung", 0, DOAN_TOI_DA + 1).is_err());
         assert!(liet_ke_goi_trong(Path::new("tuong-doi")).is_err());
         assert!(liet_ke_goi_trong(&d.join("khong-co")).is_err());

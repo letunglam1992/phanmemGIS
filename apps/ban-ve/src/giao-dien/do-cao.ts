@@ -3,6 +3,8 @@
  * độ cao (m) = R × 256 + G + B / 256 − 32768. Ở Sơn La nguồn chính là SRTM, lưới khoảng 30 m, độ cao so với mực nước biển.
  * Chỉ để xem địa hình, không dùng tính khối lượng, cao độ thiết kế.
  */
+import { docONen } from "./kho-nen";
+
 export const URL_DO_CAO = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium";
 export const NGUON_DO_CAO = "Độ cao: Terrain Tiles (Tilezen, AWS Open Data), nguồn SRTM lưới khoảng 30 m";
 /** Mức ô chi tiết nhất dùng tới (khoảng 18 m/điểm ảnh ở vĩ độ 21), đã mịn hơn dữ liệu gốc. */
@@ -14,9 +16,16 @@ type O = Float32Array | null;
 const nho = new Map<string, Promise<O>>();
 const NHO_TOI_DA = 120;
 async function taiO(z: number, x: number, y: number): Promise<O> {
-  const r = await fetch(`${URL_DO_CAO}/${z}/${x}/${y}.png`);
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  const bm = await createImageBitmap(await r.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  // có gói ngoại tuyến thì lấy trong máy trước: cùng nguồn dữ liệu, không cần mạng
+  const san = await docONen("cao", z, x, y);
+  let tep: Blob;
+  if (san) tep = new Blob([san as Uint8Array<ArrayBuffer>], { type: "image/png" });
+  else {
+    const r = await fetch(`${URL_DO_CAO}/${z}/${x}/${y}.png`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    tep = await r.blob();
+  }
+  const bm = await createImageBitmap(tep, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
   const c = document.createElement("canvas");
   c.width = c.height = CANH;
   const g = c.getContext("2d", { willReadFrequently: true })!;
@@ -47,6 +56,12 @@ export function layMauO(o: Float32Array, u: number, v: number): number {
   const n = CANH - 1, x = Math.min(n, Math.max(0, u * CANH - 0.5)), y = Math.min(n, Math.max(0, v * CANH - 0.5));
   const i = Math.min(n - 1, Math.floor(x)), j = Math.min(n - 1, Math.floor(y)), a = x - i, b = y - j;
   return (o[j * CANH + i]! * (1 - a) + o[j * CANH + i + 1]! * a) * (1 - b) + (o[(j + 1) * CANH + i]! * (1 - a) + o[(j + 1) * CANH + i + 1]! * a) * b;
+}
+/** Ô nằm ngoài phần gói ngoại tuyến phủ: ô quá rộng (gói bắt đầu ở mức 7) hoặc không chạm khung tỉnh Sơn La. */
+export function coGoiMaXaTinh(z: number, x: number, y: number): boolean {
+  if (z - 3 < 7) return true;
+  const n = 2 ** z, kd = (i: number) => (i / n) * 360 - 180, vd = (j: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * j) / n))) * 180) / Math.PI;
+  return kd(x + 1) < 103.1 || kd(x) > 105.1 || vd(y) < 20.5 || vd(y + 1) > 22.1;
 }
 /** Lưới độ cao n × n (từ bắc xuống nam) của ô Web Mercator z/x/y; null = không tải được. */
 export async function luoiDoCao(z: number, x: number, y: number, n: number): Promise<Float32Array | null> {

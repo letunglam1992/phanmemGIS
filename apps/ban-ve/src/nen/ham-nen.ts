@@ -21,6 +21,8 @@ import type { KetQuaBienDong, KetQuaHienTrang, KetQuaNguon } from "../loi/phan-t
 import type { ThongTinHT } from "../loi/xuat/bao-cao-hien-trang";
 import type { DongThuHoi, KetQuaSoRanh, KetQuaThuHoi, TuyChonThuHoi } from "../loi/phan-tich/thu-hoi";
 import type { ThongTinThu } from "../loi/xuat/thu-hoi-excel";
+import type { KetQuaBanVe, KetQuaDoiChieu } from "../loi/phan-tich/chi-tieu";
+import type { ThongTinCt } from "../loi/xuat/chi-tieu-xuat";
 import type { Khu, TuyChonSoDo } from "../loi/xuat/so-do";
 import type { AnhNenIn, TuyChonIn } from "../loi/xuat/ban-in";
 import { rungCsvDonVi, rungDoiChieu, rungDungLop, rungGanSoBo, rungLietKeDonVi, rungTongHopRanh, rungPhanLoai, rungPhanTich, rungTim } from "../loi/rung/nen-rung";
@@ -140,6 +142,19 @@ export const HAM = {
   },
   async nhapGpmb(dong: DongThuHoi[]) {
     return (await import("../loi/xuat/thu-hoi-excel")).xuatNhapGpmb(dong);
+  },
+  /** Diện tích từng loại đất trên bản vẽ (cắt theo ranh nếu có). `truong`: cột loại đất, "@nhan" là nhãn. */
+  async chiTieu(lop: LopDuLieu, truong: string, ranh: LopDuLieu | null, heDuAn: HeToaDo | null, le: number) {
+    const he = heTinh(ranh ? [lop, ranh] : [lop], heDuAn), khep = (l: LopDuLieu) => duongThanhVung(theoHe(l, he), 0.01);
+    const v = khep(lop), r = ranh ? khep(ranh) : null, k = (await import("../loi/phan-tich/chi-tieu")).doChiTieu(v.doiTuong.map((d) => ({ loai: String(truong === "@nhan" ? (d.nhan ?? "") : (d.thuocTinh[truong] ?? "")), d })), r && r.doiTuong, le);
+    if (v.soDoi) k.ghiChu.unshift(`${v.soDoi} đường khép kín của lớp "${lop.ten}" được coi là vùng.`);
+    return { he, ...k };
+  },
+  async chiTieuExcel(k: KetQuaDoiChieu, bv: KetQuaBanVe, tt: ThongTinCt) {
+    return (await import("../loi/xuat/chi-tieu-xuat")).xuatChiTieuExcel(k, bv, tt);
+  },
+  async chiTieuWord(k: KetQuaDoiChieu, bv: KetQuaBanVe, tt: ThongTinCt) {
+    return (await import("../loi/xuat/chi-tieu-xuat")).xuatChiTieuWord(k, bv, tt);
   },
   async soDoPdf(ds: Khu[], tc: TuyChonSoDo, phong: { thuong: Uint8Array; dam: Uint8Array }) {
     return (await import("../loi/xuat/so-do")).xuatSoDoPdf(ds, tc, phong);

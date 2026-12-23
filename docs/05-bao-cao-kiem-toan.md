@@ -66,7 +66,8 @@ Cách làm: dùng phần mềm trên trình duyệt (Chromium/Playwright), đố
 **Giới hạn đã biết**
 - Trên 30 000 vùng: bỏ qua tìm khe hở. Trên 30 000 phần chồng: không tính "mỗi chỗ một lần".
 - Lớp trên 20 000 đối tượng: bắt điểm chỉ trong phần đang nhìn thấy (tối đa 60 000 đỉnh), bảng dữ liệu không tự dò vùng tự cắt (có báo).
-- "Toàn bộ 75 xã" chỉ để xem ở 2D: không bấm chọn lô, không tính diện tích, không vào trang in PDF.
+- "Toàn bộ 75 xã" chỉ có ở 2D. Bấm xem lô, tính diện tích theo xã và in PDF được; không sửa được hình, bản in dạng ảnh.
+- Ảnh nền ngoại tuyến 10 m/điểm, sườn núi dốc phía bắc có bóng tối do nắng mùa đông; dưới 1% diện tích còn mây mỏng.
 - 3D: tối đa 3 triệu đỉnh cho mọi lớp đang bật và 15 000 điểm, chữ mỗi lớp; lớp vượt mức thì không vẽ và có báo.
 - Vùng nhiều phần nay là một đối tượng; dự án lưu từ bản cũ vẫn giữ cách tách cũ (cột `phan`). DXF/DWG/DGN xuất mỗi vành một đường khép kín vì định dạng ghi ra không có vùng nhiều phần.
 - DWG 2004 trở lên bị cắt cụt không nhận ra trước; việc đọc có thể lâu, bấm Hủy.

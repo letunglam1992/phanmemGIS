@@ -53,7 +53,8 @@ export function HopCaiDat({ cd, chuaCoHe, onLuu, onDong }: { cd: CaiDat; chuaCoH
               <option value="ve-tinh">Ảnh vệ tinh</option>
               <option value="dia-hinh">Địa hình</option>
               <option value="ban-do">Bản đồ đường</option>
-              <option value="khong">Không nền (ngoại tuyến)</option>
+              <option value="ngoai-tuyen">Ảnh vệ tinh ngoại tuyến</option>
+              <option value="khong">Không nền</option>
             </select>
           </label>
           <label>Độ dày nét

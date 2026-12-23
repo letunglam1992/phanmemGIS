@@ -14,7 +14,9 @@ import { hamDoi, sangWgs84, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import { khungWgs84 } from "../loi/phan-tich/vi-tri-xa";
 import type { KetQuaChongLan } from "../loi/phan-tich/chong-lan";
 import { chuanHoa, dungLopDan, timLopDan, veODan, type LopDan } from "./lop-dan-dat";
-import { luoiDoCao, NGUON_DO_CAO } from "./do-cao";
+import { coGoiMaXaTinh, luoiDoCao, NGUON_DO_CAO } from "./do-cao";
+import { docTtNen } from "./kho-nen";
+import { veONgoaiTuyen } from "./tai-o-nen";
 import { NGUON_NEN, type ApiBanDo, type DoiTuongChon, type NenBanDo } from "./BanDo2D";
 
 interface Props {
@@ -45,9 +47,17 @@ const GIOI_HAN_DIEM = 15_000;
 
 const DIEM_LUOI = 33;
 /** Nguồn địa hình cho Cesium; `loi` gọi khi không tải được ô nào quanh chỗ đang xem. */
-const nguonDiaHinh = (loi: () => void) => new Cesium.CustomHeightmapTerrainProvider({
+const nguonDiaHinh = (loi: (coGoi: boolean) => void) => new Cesium.CustomHeightmapTerrainProvider({
   width: DIEM_LUOI, height: DIEM_LUOI, tilingScheme: new Cesium.WebMercatorTilingScheme(),
-  callback: async (x, y, z) => (await luoiDoCao(z, x, y, DIEM_LUOI)) ?? (loi(), new Float32Array(DIEM_LUOI * DIEM_LUOI)),
+  callback: async (x, y, z) => {
+    const l = await luoiDoCao(z, x, y, DIEM_LUOI);
+    // có gói ngoại tuyến thì ô toàn cầu, ô xa Sơn La thiếu là bình thường, không báo
+    if (!l) {
+      const coGoi = !!(await docTtNen());
+      if (!coGoi || !coGoiMaXaTinh(z, x, y)) loi(coGoi);
+    }
+    return l ?? new Float32Array(DIEM_LUOI * DIEM_LUOI);
+  },
 });
 
 /** Nguồn ảnh cho lớp lớn trải trên địa hình. */
@@ -127,7 +137,7 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
   props.current = p;
   const [diaHinh, datDiaHinh] = useState(() => localStorage.getItem("bvtd-dia-hinh-3d") !== "0");
   const [heSo, datHeSo] = useState(1);
-  const [matMang, datMatMang] = useState(false);
+  const [matMang, datMatMang] = useState<false | "khong-goi" | "ngoai-goi">(false);
   const [doCao, datDoCao] = useState<number | null>(null);
   const coDiaHinh = useRef(diaHinh);
   coDiaHinh.current = diaHinh;
@@ -195,7 +205,7 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
     const v = viewer.current!;
     localStorage.setItem("bvtd-dia-hinh-3d", diaHinh ? "1" : "0");
     datMatMang(false);
-    v.terrainProvider = diaHinh ? nguonDiaHinh(() => datMatMang(true)) : new Cesium.EllipsoidTerrainProvider();
+    v.terrainProvider = diaHinh ? nguonDiaHinh((g) => datMatMang(g ? "ngoai-goi" : "khong-goi")) : new Cesium.EllipsoidTerrainProvider();
     v.scene.globe.depthTestAgainstTerrain = diaHinh;
   }, [diaHinh]);
   useEffect(() => {
@@ -207,7 +217,9 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
     anhNen.current = null;
     if (p.nen !== "khong") {
       const c = NGUON_NEN[p.nen];
-      anhNen.current = v.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({ url: c.url, maximumLevel: c.toiDa, credit: c.ghiNguon }), 0);
+      const np = new Cesium.UrlTemplateImageryProvider({ url: c.url, maximumLevel: c.toiDa, credit: c.ghiNguon });
+      if (p.nen === "ngoai-tuyen") np.requestImage = (x, y, z) => veONgoaiTuyen(z, x, y);
+      anhNen.current = v.imageryLayers.addImageryProvider(np, 0);
     }
   }, [p.nen]);
 
@@ -355,8 +367,9 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
       <div className="hop-dia-hinh" data-dia-hinh={diaHinh ? 1 : 0}>
         <label className="chk"><input type="checkbox" checked={diaHinh} onChange={(e) => datDiaHinh(e.target.checked)} data-truong="dia-hinh-3d" /> Địa hình núi, sông</label>
         {diaHinh && <label>Phóng độ cao <select value={heSo} onChange={(e) => datHeSo(Number(e.target.value))} data-truong="phong-do-cao"><option value={1}>đúng tỷ lệ</option><option value={1.5}>1,5 lần</option><option value={2}>2 lần</option><option value={3}>3 lần</option></select></label>}
-        {diaHinh && !matMang && doCao !== null && Number.isFinite(doCao) && <span data-do-cao={doCao}>Độ cao tại con trỏ: khoảng {doCao.toLocaleString("vi-VN")} m</span>}
-        {diaHinh && matMang && <span className="loi">Chưa tải được dữ liệu độ cao (cần mạng): chỗ thiếu hiện mặt phẳng.</span>}
+        {diaHinh && matMang !== "khong-goi" && doCao !== null && Math.abs(doCao) >= 1 && Number.isFinite(doCao) && <span data-do-cao={doCao}>Độ cao tại con trỏ: khoảng {doCao.toLocaleString("vi-VN")} m</span>}
+        {diaHinh && matMang === "khong-goi" && <span className="loi">Chưa tải được dữ liệu độ cao (cần mạng): chỗ thiếu hiện mặt phẳng.</span>}
+        {diaHinh && matMang === "ngoai-goi" && <span>Đang dùng độ cao trong máy. Ngoài tỉnh Sơn La không có số liệu, hiện mặt phẳng.</span>}
         {diaHinh && <small>{NGUON_DO_CAO}. Chỉ để xem.</small>}
       </div>
     </div>

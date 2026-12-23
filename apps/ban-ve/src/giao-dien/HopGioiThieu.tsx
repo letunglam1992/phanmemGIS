@@ -2,10 +2,10 @@
 import { Hop } from "./Hop";
 import { MucCapNhat, type TrangThaiCapNhat } from "./CapNhat";
 
-export function HopGioiThieu({ cn, onDong }: { cn: TrangThaiCapNhat; onDong(): void }) {
+export function HopGioiThieu({ cn, onDong, onBaoLoi }: { cn: TrangThaiCapNhat; onDong(): void; onBaoLoi?(): void }) {
   const dong = () => !cn.dangTai && onDong();
   return (
-    <Hop tieuDe="Giới thiệu phần mềm" rong={640} onDong={dong} chan={<button onClick={dong} disabled={cn.dangTai}>Đóng</button>}>
+    <Hop tieuDe="Giới thiệu phần mềm" rong={640} onDong={dong} chan={<>{onBaoLoi && <button onClick={onBaoLoi} disabled={cn.dangTai} data-nut="bao-loi">Báo lỗi…</button>}<button onClick={dong} disabled={cn.dangTai}>Đóng</button></>}>
       <div className="gt-dau">
         <img className="gt-hinh" src="/bieu-tuong.svg" alt="" />
         <div>

@@ -17,7 +17,7 @@ const TOI_DA: u64 = 2_000_000_000;
 pub struct HuyTai(AtomicBool);
 
 pub fn ten_goi_hop_le(ten: &str) -> bool {
-    ten.ends_with(".gpmbrung") && !ten.starts_with('.') && ten.len() < 120 && ten.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
+    (ten.ends_with(".gpmbrung") || ten.ends_with(".gisnen")) && !ten.starts_with('.') && ten.len() < 120 && ten.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
 }
 fn may_khach() -> Result<reqwest::Client, String> {
     reqwest::Client::builder().user_agent("gis-son-la").connect_timeout(Duration::from_secs(20)).read_timeout(Duration::from_secs(60)).build().map_err(|e| e.to_string())
@@ -106,8 +106,8 @@ pub fn goi_mang_don(app: AppHandle) -> Result<(), String> {
 mod kiem_thu {
     #[test]
     fn ten_goi() {
-        assert!(super::ten_goi_hop_le("quy-hoach-kdl-moc-chau.gpmbrung"));
-        for x in ["../a.gpmbrung", "a/b.gpmbrung", "a\\b.gpmbrung", ".gpmbrung", "a.exe", "a b.gpmbrung", "a.gpmbrung?x", "a%2f.gpmbrung"] {
+        assert!(super::ten_goi_hop_le("quy-hoach-kdl-moc-chau.gpmbrung") && super::ten_goi_hop_le("nen-ngoai-tuyen-son-la.gisnen"));
+        for x in ["../a.gpmbrung", "a/b.gpmbrung", "a\\b.gpmbrung", ".gpmbrung", "a.exe", ".gisnen", "../n.gisnen", "a b.gpmbrung", "a.gpmbrung?x", "a%2f.gpmbrung"] {
             assert!(!super::ten_goi_hop_le(x), "{x}");
         }
     }

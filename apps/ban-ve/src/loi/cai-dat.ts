@@ -8,7 +8,7 @@ export interface CaiDat {
   donViDt: "ca-hai" | "m2" | "ha";
   soLeM2: number;
   soLeHa: number;
-  nen: "ve-tinh" | "ban-do" | "dia-hinh" | "khong";
+  nen: "ngoai-tuyen" | "ve-tinh" | "ban-do" | "dia-hinh" | "khong";
   /** Kiểu của lớp mới nhập. */
   netDay: number;
   doDucNen: number;
@@ -31,7 +31,7 @@ export function lamSachCaiDat(x: unknown): CaiDat {
     donViDt: o.donViDt === "m2" || o.donViDt === "ha" ? o.donViDt : "ca-hai",
     soLeM2: Math.round(trong(o.soLeM2, 0, 3, g.soLeM2)),
     soLeHa: Math.round(trong(o.soLeHa, 2, 6, g.soLeHa)),
-    nen: (["ve-tinh", "ban-do", "dia-hinh", "khong"] as const).find((n) => n === o.nen) ?? g.nen,
+    nen: (["ngoai-tuyen", "ve-tinh", "ban-do", "dia-hinh", "khong"] as const).find((n) => n === o.nen) ?? g.nen,
     netDay: trong(o.netDay, 0.5, 10, g.netDay),
     doDucNen: trong(o.doDucNen, 0, 1, g.doDucNen),
     hienNhan: bool("hienNhan"), nhanXa: bool("nhanXa"), tuBatXa: bool("tuBatXa"), hienTaiXuong: bool("hienTaiXuong"),

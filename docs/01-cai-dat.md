@@ -13,7 +13,7 @@ DWG cũ hơn AutoCAD 2000 (R14 trở về trước) hoặc tệp hỏng/mã hóa
 Nút "Google Earth Pro" xuất KMZ các lớp đang hiện vào thư mục tạm rồi mở bằng ứng dụng gắn với `.kmz` (Google Earth Pro nếu đã cài). Bản đồ trực tiếp trong phần mềm không cần Google Earth.
 
 ## Nền bản đồ
-Ảnh vệ tinh (Esri World Imagery), địa hình (Esri World Topo), OpenStreetMap: cần Internet, miễn phí, không khóa API. Ngoại tuyến chọn "Không nền".
+Ảnh vệ tinh (Esri World Imagery), địa hình (Esri World Topo), OpenStreetMap: cần Internet, miễn phí, không khóa API. Ngoại tuyến chọn "Không nền".  Hoặc tải gói ảnh nền ngoại tuyến một lần (hướng dẫn mục Địa hình 3D).
 
 ## Chạy từ mã nguồn
 ```bash

@@ -32,3 +32,8 @@ Mã nguồn phần mềm: bản quyền Lê Tùng Lâm – Sở Nông nghiệp v
 - Esri World Imagery, World Topographic Map: theo điều khoản sử dụng của Esri; ghi nguồn hiển thị trên bản đồ.
 - OpenStreetMap: dữ liệu ODbL, tuân thủ chính sách sử dụng ô bản đồ của OSMF (không tải hàng loạt). Ghi "© Những người đóng góp OpenStreetMap".
 Nếu đơn vị cần dùng nhiều/thương mại, nên chuyển sang nguồn nền được cấp phép (cấu hình trong `NGUON_NEN`).
+
+## Ảnh nền ngoại tuyến (gói `.gisnen`)
+- Ảnh: "Contains modified Copernicus Sentinel data 2025-2026", dùng tự do theo điều khoản dữ liệu Copernicus Sentinel, kèm ghi nguồn; lấy từ kho mở `sentinel-cogs` trên AWS.
+- Độ cao: Terrain Tiles (Tilezen/Mapzen, AWS Open Data), nguồn SRTM và các nguồn mở khác; ghi nguồn trên màn hình 3D.
+- Không lưu ô ảnh Esri, OpenStreetMap để dùng ngoại tuyến.
