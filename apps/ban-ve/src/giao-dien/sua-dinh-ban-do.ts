@@ -19,7 +19,7 @@ export type ThaoTacDinh = ({ kieu: "doi"; goc: ToaDo; moi: ToaDo } | { kieu: "th
 /** Thao tác từ bảng tọa độ: thêm sau một đỉnh theo số thứ tự, hoặc xóa đỉnh. */
 export type ThaoTacBang = { kieu: "them-sau"; vanh: number; dinh: number; moi: ToaDo; lopId: string; dtIds: string[] } | Extract<ThaoTacDinh, { kieu: "xoa" }>;
 
-interface LopHien {
+export interface LopHien {
   lop: LopDuLieu;
   source: VectorSource;
 }
@@ -45,7 +45,7 @@ interface Vanh {
 type Trung = { kieu: "dinh"; v: Vanh; i: number } | { kieu: "canh"; v: Vanh; i: number };
 
 /** Các vành (tọa độ gốc + tọa độ hiển thị) của đối tượng có khung chạm vùng quanh con trỏ. */
-function vanhQuanh(l: LopHien, c: Xy, r: number): Vanh[] {
+export function vanhQuanh(l: LopHien, c: Xy, r: number): Vanh[] {
   const ra: Vanh[] = [];
   const ds = l.source.getFeaturesInExtent([c[0] - r, c[1] - r, c[0] + r, c[1] + r]);
   if (!ds.length) return ra;
@@ -65,7 +65,7 @@ function vanhQuanh(l: LopHien, c: Xy, r: number): Vanh[] {
   return ra;
 }
 const boTra = new WeakMap<LopDuLieu["doiTuong"], Map<string, LopDuLieu["doiTuong"][number]>>();
-function tra(l: LopDuLieu) {
+export function tra(l: LopDuLieu) {
   let m = boTra.get(l.doiTuong);
   if (!m) boTra.set(l.doiTuong, (m = new Map(l.doiTuong.map((d) => [d.id, d]))));
   return m;

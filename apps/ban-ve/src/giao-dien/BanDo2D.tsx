@@ -35,10 +35,11 @@ import { chieuPhang, lamPhang, type HinhPhang } from "../nen/chieu";
 import { goiNen } from "../nen/may-nen";
 import { BanDoToanTinh, type ChonToanTinh, type LoChon, type TienDoToanTinh } from "./toan-tinh-ban-do";
 import { taiRanh } from "./ranh-xa";
-import { ganSuaDinh, type ThaoTacDinh } from "./sua-dinh-ban-do";
+import { ganSuaDinh, type LopHien, type ThaoTacDinh } from "./sua-dinh-ban-do";
+import { ganBienTap, type BienTapApi, type CauHinhBienTap } from "./bien-tap-ban-do";
 
 export type NenBanDo = "ngoai-tuyen" | "ve-tinh" | "ban-do" | "dia-hinh" | "khong";
-export type CheDo = "chon" | "do-dai" | "do-dien-tich" | "khoanh" | "ve-diem" | "ve-duong" | "ve-vung" | "diem-khong-che" | "sua-dinh" | "tach-duong";
+export type CheDo = "chon" | "do-dai" | "do-dien-tich" | "khoanh" | "ve-diem" | "ve-duong" | "ve-vung" | "diem-khong-che" | "sua-dinh" | "tach-duong" | "bien-tap";
 
 export const NGUON_NEN: Record<Exclude<NenBanDo, "khong">, { ten: string; url: string; ghiNguon: string; toiDa: number }> = {
   "ve-tinh": { ten: "Ảnh vệ tinh (Esri World Imagery)", url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", ghiNguon: "Ảnh: Esri, Maxar, Earthstar Geographics", toiDa: 20 },
@@ -70,6 +71,8 @@ export interface ApiBanDo {
   chupAnh(): Promise<Uint8Array>;
   /** Đang vẽ dở: bỏ điểm vừa bấm. false = không có hình nào đang vẽ. */
   boDiemCuoi(): boolean;
+  /** Bộ lệnh biên tập đang chạy (chế độ "bien-tap"). */
+  bienTap(): BienTapApi | null;
   /** Khung nhìn hiện tại [minLon, minLat, maxLon, maxLat]. */
   khungNhin(): [number, number, number, number];
   /** Tâm khung nhìn (kinh, vĩ độ) và mức zoom. */
@@ -107,6 +110,8 @@ interface Props {
   lopSua?: string | null;
   giuRanh?: boolean;
   onSuaDinh?(t: ThaoTacDinh): void;
+  /** Trạng thái và nơi nhận kết quả của chế độ "bien-tap". */
+  bienTap?: Omit<CauHinhBienTap, "lopHien">;
   diemKhongChe: { id: string; lonLat: [number, number]; ten: string }[];
   onChon(c: DoiTuongChon | null): void;
   onChonKetQua(id: string | null): void;
@@ -155,7 +160,7 @@ function dungDoiTuong(lopId: string, ds: LopDuLieu["doiTuong"], h: HinhPhang, tu
     }
     const ft = new Feature(g);
     ft.setId(d.id);
-    ft.setProperties({ lopId, nhan: d.nhan ?? "", loaiDt: d.loai, ...(truongMau ? { nhomMau: String(d.thuocTinh[truongMau] ?? "") } : {}) }, true);
+    ft.setProperties({ lopId, nhan: d.nhan ?? "", loaiDt: d.loai, ...(d.loai === "chu" ? { cao: Number(d.thuocTinh.chieuCao) || 0, xoay: Number(d.thuocTinh.gocXoay) || 0 } : {}), ...(truongMau ? { nhomMau: String(d.thuocTinh[truongMau] ?? "") } : {}) }, true);
     ra.push(ft);
   }
 }
@@ -427,9 +432,16 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
 
   // Công cụ vẽ / đo
   const dangVe = useRef<Draw | null>(null);
+  const boBienTap = useRef<BienTapApi | null>(null);
+  useEffect(() => boBienTap.current?.veLai(), [p.bienTap?.tap, p.bienTap?.congCu, p.bienTap?.lopSua, p.duAn.lop]);
   useEffect(() => {
     const map = banDo.current!;
     if (p.cheDo === "chon") return;
+    if (p.cheDo === "bien-tap") {
+      const bt = ganBienTap(map, () => ({ ...props.current.bienTap!, lopHien: () => [...lopDuLieu.current.values()].flatMap((v): LopHien[] => (v.layer && v.lop.hien ? [{ lop: v.lop, source: v.layer.getSource()! as VectorSource }] : [])) }));
+      boBienTap.current = bt;
+      return () => ((boBienTap.current = null), bt.go());
+    }
     if (p.cheDo === "sua-dinh") {
       const lay = (v: MucLop | undefined) => (v?.layer && v.lop.hien ? { lop: v.lop, source: v.layer.getSource()! } : null);
       return ganSuaDinh(map, {
@@ -495,7 +507,7 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
   const batHut = useRef(new Map<VectorSource, Snap>());
   useEffect(() => {
     const map = banDo.current!, cu = batHut.current;
-    const can = new Set(p.batDiem && p.cheDo !== "chon" && p.cheDo !== "sua-dinh" ? [...lopDuLieu.current.values()].filter((v) => v.lop.hien && v.layer && v.lop.doiTuong.length < LOP_LON).map((v) => v.layer!.getSource()! as VectorSource) : []);
+    const can = new Set(p.batDiem && p.cheDo !== "chon" && p.cheDo !== "sua-dinh" && p.cheDo !== "bien-tap" ? [...lopDuLieu.current.values()].filter((v) => v.lop.hien && v.layer && v.lop.doiTuong.length < LOP_LON).map((v) => v.layer!.getSource()! as VectorSource) : []);
     for (const [s, x] of cu) if (!can.has(s)) map.removeInteraction(x), cu.delete(s);
     for (const s of can) {
       if (cu.has(s)) continue;
@@ -513,7 +525,7 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
     };
     const dat = () => {
       go();
-      const lon = p.batDiem && p.cheDo !== "chon" && p.cheDo !== "sua-dinh" ? [...lopDuLieu.current.values()].filter((v) => v.lop.hien && v.layer && v.lop.doiTuong.length >= LOP_LON) : [];
+      const lon = p.batDiem && p.cheDo !== "chon" && p.cheDo !== "sua-dinh" && p.cheDo !== "bien-tap" ? [...lopDuLieu.current.values()].filter((v) => v.lop.hien && v.layer && v.lop.doiTuong.length >= LOP_LON) : [];
       if (!lon.length) return props.current.onBatLon?.(null);
       const kh = map.getView().calculateExtent(map.getSize()), ds: Feature<Geometry>[] = [];
       let dinh = 0;
@@ -578,7 +590,9 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
     phongToiKhung(k) {
       banDo.current!.getView().fit(transformExtent([...k], "EPSG:4326", "EPSG:3857"), { padding: [30, 30, 30, 30], duration: 300 });
     },
+    bienTap: () => boBienTap.current,
     boDiemCuoi() {
+      if (boBienTap.current?.boDiem()) return true;
       if (!dangVe.current) return false;
       dangVe.current.removeLastPoint();
       return true;
@@ -665,6 +679,11 @@ function kieuDoiTuong(ft: FeatureLike, res: number, lop: LopDuLieu, chon: DoiTuo
   if (loai === "chu") {
     if (lopLon && res >= nguongNhan && !daChon) return [];
     const mau = daChon ? "#00e5ff" : k.mau;
+    // chữ đặt bằng công cụ biên tập: đúng cỡ (mét) và hướng như khi xuất CAD
+    if (lop.nguon === "ve" && Number(ft.get("cao")) > 0) {
+      const co = (ft.get("cao") as number) / (res * Math.cos((21.3 * Math.PI) / 180)) * 1.35;
+      return co < 5 ? [] : new Style({ text: new Text({ text: (ft.get("nhan") as string) || "", font: `${Math.min(200, co).toFixed(1)}px 'Be Vietnam Pro', sans-serif`, textAlign: "left", textBaseline: "alphabetic", rotation: (-(ft.get("xoay") as number) * Math.PI) / 180, fill: new Fill({ color: mauRgba(mau, k.doDuc) }), stroke: new Stroke({ color: "rgba(0,0,0,0.7)", width: 3 }) }) });
+    }
     return new Style({ text: new Text({ text: (ft.get("nhan") as string) || "", font: "12px 'Be Vietnam Pro', sans-serif", fill: new Fill({ color: mauRgba(mau, k.doDuc) }), stroke: new Stroke({ color: "rgba(0,0,0,0.7)", width: 3 }) }) });
   }
   const mt = k.mauTheo;

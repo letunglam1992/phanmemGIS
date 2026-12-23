@@ -136,6 +136,12 @@ Mỗi lỗi lõi có kiểm thử thất bại trước khi sửa (`test/dot-8.t
 - Giao diện: vẽ hai thửa chung cạnh, mở KML có thửa vẽ bằng đường khép kín, xuất 8 tệp; ghi vào một thư mục thử với vỏ Tauri giả lập.
 - **Chưa kiểm**: tệp xuất thật từ My Maps, ảnh vệ tinh thật (môi trường chặn), AutoCAD, MicroStation, Windows.
 
+## Biên tập kiểu CAD (23/12/2026)
+- `test/dot-14.test.ts` (12 kiểm thử, thêm 1 ca xuất dữ liệu khi đặt `RA_BT`): đọc dòng lệnh, dời, xoay, thu phóng, đối xứng, cắt, kéo dài, bẻ, nối, phá, song song, bo góc, cung, kích thước, gộp.
+- 1.500 ca ngẫu nhiên so với Shapely (vùng song song, gộp vùng, cắt đường, đường song song): không lệch.
+- Giao diện: chạy từng lệnh bằng chuột và dòng lệnh, đọc lại tệp dự án lưu ra để so tọa độ; lớp 30.000 vùng: chọn hết 0,5 giây, dời hết 2 giây. Đo, sửa đỉnh cũ vẫn chạy.
+- **Chưa kiểm**: trên Windows, mở tệp xuất bằng AutoCAD, MicroStation.
+
 ## Chưa kiểm thử được
 MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong môi trường xây dựng); nền ảnh vệ tinh, Esri Wayback, Gemini, Cloudflare, Apps Script (môi trường chặn — đã giả lập); bản cài Windows chạy thật (CSP với Cesium/gdal3.js) — kiểm khi cài bộ cài từ CI.
 

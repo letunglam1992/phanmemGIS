@@ -49,6 +49,7 @@ npm -w @gpmb/ban-ve run mau
 - Sao lưu `.gisluu`: `src/giao-dien/sao-luu.ts`. Thêm khóa cài đặt mới (localStorage) thì bổ sung vào `KHOA_RIENG` hoặc `KHOA_CHUNG` ở đó.
 - Cột, nhãn, nối Excel: `src/loi/cot-bang.ts` + `HopCot.tsx`; ô tìm: `src/loi/tim-kiem.ts` + `OTim.tsx`; GPX: `src/loi/nhap/gpx.ts`.
 - Lập hồ sơ: `src/loi/xuat/so-do.ts` (hình và PDF, Word sơ đồ), `src/loi/phan-tich/thu-hoi.ts` (thu hồi, so ranh), `src/loi/xuat/thu-hoi-excel.ts` (Excel; `xuatNhapGpmb` phải khớp tiêu đề cột mẫu nhập của phần mềm GPMB), `src/loi/anh-hien-truong.ts`. Mẫu lưu sẵn và dự án gần đây: `src/loi/mau-luu.ts`; thêm khóa mới thì thêm vào `KHOA_RIENG` ở `sao-luu.ts`.
+- Biên tập kiểu CAD: hàm hình học ở `src/loi/bien-tap.ts` (thuần, hệ phẳng, ném `LoiBienTap`); thao tác bản đồ ở `bien-tap-ban-do.ts` (`ganBienTap`, chỉ báo `ThayDoi`); bảng lệnh ở `ThanhBienTap.tsx`; ghi vào dự án ở `btApDung` trong `UngDung.tsx`. Thêm lệnh: mã `CongCu`, lời nhắc trong `nhac`, nút trong `ThanhBienTap`, biểu tượng `bt-<mã>`.
 - Vẽ thửa, xuất tọa độ: `src/loi/xuat/toa-do-thua.ts` (gộp mốc chung, mọi định dạng lấy từ một bảng đã làm tròn) + `HopToaDoThua.tsx`. Không nhúng ảnh Google: điều khoản Google Maps Platform mục 3.2.3 cấm số hóa từ nội dung Google Maps và dùng cùng bản đồ khác.
 - Hướng dẫn F1 đọc thẳng `docs/02-huong-dan-su-dung.md` lúc dựng: sửa tài liệu là sửa luôn hướng dẫn. Mỗi mục là một tiêu đề `##`.
 - Tên cột hiển thị: `src/loi/ten-cot.ts`; tệp GIS xuất ra giữ tên trường gốc.

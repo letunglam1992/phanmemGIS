@@ -61,6 +61,9 @@ import { ghiKmz } from "../loi/xuat/kml";
 import { doiHeDoiTuong } from "../loi/phan-tich/chuan-bi";
 import { HopTachThua } from "./HopTachThua";
 import type { ThaoTacBang, ThaoTacDinh } from "./sua-dinh-ban-do";
+import { gopVung, noiDuong, phaHinh } from "../loi/bien-tap";
+import { heVe, type CongCu, type ThamSo, type ThayDoi } from "./bien-tap-ban-do";
+import { ThanhBienTap, type LenhTap } from "./ThanhBienTap";
 import { boDinhTrung, doiDinh, themDinh, themDinhSau, xoaDinh } from "../loi/sua-dinh";
 import { khungWgs84 } from "../loi/phan-tich/vi-tri-xa";
 import { tachTheoDuong, thayBangThuaCon } from "../loi/phan-tich/tach-thua";
@@ -197,6 +200,13 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   const [lopChon, datLopChon] = useState<string | null>(null);
   const [conTro, datConTro] = useState<[number, number] | null>(null);
   const [tyLe, datTyLe] = useState(0);
+  /** Biên tập kiểu CAD: lệnh đang chạy, đối tượng đã chọn (trong một lớp), tham số lệnh. */
+  const [btCongCu, datBtCongCu] = useState<CongCu>("chon");
+  const [btTap, datBtTap] = useState<{ lopId: string; ids: string[] } | null>(null);
+  const [btThamSo, datBtThamSo] = useState<ThamSo>({ cach: 1, r: 1, vat: false, ho: 0.01, kinVung: true, cao: 2, giuGoc: false, noiDung: "" });
+  const [btKhoa, datBtKhoa] = useState(false);
+  const [btNhac, datBtNhac] = useState("");
+  const [btLoi, datBtLoi] = useState<string | null>(null);
   /** Đang vẽ thửa để xuất tọa độ: lớp nhận hình, số thửa đã vẽ. */
   const [veThua, datVeThua] = useState<{ lopId: string | null; so: number } | null>(null);
   /** Tệp KML mở từ hộp "Vẽ thửa, xuất tọa độ": nhập xong thì mở lại hộp. */
@@ -570,6 +580,95 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
     if (hong.length) bao("canh-bao", `Sau khi sửa, ${hong.map((d) => `"${d.nhan ?? "vùng không nhãn"}"`).slice(0, 3).join(", ")} bị tự cắt — Ctrl+Z để hoàn tác hoặc sửa tiếp.`);
     return true;
   };
+
+  /* ---------------------------------------------------------------- biên tập kiểu CAD */
+  const btLyDo = (l: LopDuLieu): string | null =>
+    l.anh ? "Lớp ảnh không biên tập được."
+    : !l.he ? `Lớp "${l.ten}" chưa khai báo hệ tọa độ.`
+    : (l.tenTep ?? "").startsWith("rung-xa:") ? `Lớp "${l.ten}" lấy từ gói bản đồ của tỉnh, chỉ để xem và đối chiếu.`
+    : laHeDiaLy(l.he) ? `Lớp "${l.ten}" ở hệ kinh, vĩ độ. Dùng Chuyển hệ để đổi sang VN-2000 rồi biên tập theo mét.`
+    : !l.hien ? `Lớp "${l.ten}" đang ẩn, bật hiện lớp trước.`
+    : null;
+  const btLop = lopHienTai && !btLyDo(lopHienTai) ? lopHienTai : null;
+  const btIds = useMemo(() => {
+    if (!btLop || btTap?.lopId !== btLop.id || !btTap.ids.length) return new Set<string>();
+    const co = new Set(btTap.ids), con = new Set(btLop.doiTuong.filter((d) => co.has(d.id)).map((d) => d.id));
+    return new Set(btTap.ids.filter((i) => con.has(i))); // giữ thứ tự chọn
+  }, [btTap, btLop]);
+  const btChon = (lopId: string, ids: string[]) => {
+    datBtLoi(null);
+    datLopChon(lopId);
+    datBtTap({ lopId, ids });
+    datChon(ids.length ? { lopId, dtId: ids[ids.length - 1]! } : null);
+  };
+  const btApDung = (t: ThayDoi) => {
+    datBtLoi(null);
+    const lop = duAn.lop.find((l) => l.id === t.lopId) ?? null, he = heVe(lop, duAn.heLamViec);
+    if (!he) return;
+    // chữ, kích thước để lớp riêng: không lẫn vào lớp thửa khi thống kê, xuất
+    const TEN = "Ghi chú, kích thước", cungHe = (l: LopDuLieu) => JSON.stringify(l.he) === JSON.stringify(he);
+    const nhan = t.ghiChu ? (duAn.lop.find((l) => l.nguon === "ve" && l.ten === TEN && cungHe(l)) ?? null) : lop;
+    if (!nhan) {
+      const l = taoLop(t.ghiChu ? TEN : `Bản vẽ biên tập (${tenHe(he)})`, "ve", he, t.them, thuTuLop);
+      if (t.ghiChu) l.kieu = { ...l.kieu, mau: "#ffeb3b", netDay: 1.5 };
+      capNhat(t.moTa, (da) => ({ ...da, lop: [...da.lop, l] }));
+      if (!t.ghiChu) datLopChon(l.id);
+      return;
+    }
+    if (!nhan.hien) return datBtLoi(`Lớp "${nhan.ten}" đang ẩn, bật hiện lớp trước.`);
+    const moi = nhan.doiTuong.flatMap((d) => (t.thay.get(d.id) ?? [d]).map((x) => (x !== d && x.loai === "vung" && coCotDt(nhan, x) ? voiKichThuoc(x) : x)));
+    suaLop(nhan.id, t.moTa, (l) => ({ ...l, doiTuong: [...moi, ...t.them] }));
+    const doi = [...t.thay.values(), t.them].flat().filter((d) => d.loai === "vung"), hong = doi.filter((d) => { const g = dungHinh(d); return !g || loiHinh(g); });
+    if (hong.length) return datBtLoi(`Kết quả có ${hong.length} vùng tự cắt. Ctrl+Z để hoàn tác hoặc sửa tiếp.`);
+    // dời, xoay một thửa làm hở ranh với thửa bên: báo để người dùng biết
+    if (t.thay.size) {
+      const kh = (q: ToaDo) => `${Math.round(q[0] * 1e3)},${Math.round(q[1] * 1e3)}`, sau = new Set(doi.flatMap((d) => [...moiToaDo(d)].map(kh)));
+      const mat = new Set(nhan.doiTuong.filter((d) => d.loai === "vung" && t.thay.has(d.id)).flatMap((d) => [...moiToaDo(d)].map(kh)).filter((k) => !sau.has(k)));
+      const ben = mat.size ? nhan.doiTuong.filter((d) => d.loai === "vung" && !t.thay.has(d.id) && [...moiToaDo(d)].some((q) => mat.has(kh(q)))).length : 0;
+      if (ben) datBtLoi(`Đã sửa. ${ben} thửa bên có ranh chung không đổi theo, nên có thể hở hoặc chồng ranh.`);
+    }
+  };
+  const btLenh = (lenh: LenhTap) => {
+    datBtLoi(null);
+    if (!btLop) return datBtLoi("Chọn lớp đang sửa trước.");
+    if (lenh === "chon-het") return btChon(btLop.id, btLop.doiTuong.map((d) => d.id));
+    const theoId = new Map(btLop.doiTuong.map((d) => [d.id, d])), ds = [...btIds].map((i) => theoId.get(i)!), n = ds.length;
+    if (!n) return datBtLoi("Chưa chọn đối tượng nào.");
+    try {
+      if (lenh === "xoa") btApDung({ moTa: `Xóa ${n} đối tượng khỏi lớp "${btLop.ten}"`, lopId: btLop.id, thay: new Map(ds.map((d) => [d.id, []])), them: [] }), btChon(btLop.id, []), datBtLoi(null);
+      else if (lenh === "pha") {
+        const thay = new Map(ds.map((d) => [d.id, phaHinh(d)] as const).filter(([id, r]) => r[0]!.id !== id));
+        if (!thay.size) throw new Error("Không có vùng hoặc đường nhiều đoạn để phá.");
+        btApDung({ moTa: `Phá ${thay.size} hình thành đường`, lopId: btLop.id, thay, them: [] });
+        datBtLoi(null);
+        btChon(btLop.id, [...thay.values()].flat().map((d) => d.id));
+      } else {
+        const r = lenh === "gop" ? { bo: ds.filter((d) => d.loai === "vung").map((d) => d.id), them: [gopVung(ds)] } : noiDuong(ds, btThamSo.ho, btThamSo.kinVung);
+        // kết quả đứng vào chỗ đối tượng đầu, giữ thứ tự lớp
+        const thay = new Map(r.bo.map((id) => [id, r.them.filter((d) => d.id === id)] as const));
+        btChon(btLop.id, r.them.map((d) => d.id));
+        btApDung({ moTa: lenh === "gop" ? `Gộp ${r.bo.length} vùng thành một` : `Nối ${r.bo.length} đường thành ${r.them.length}`, lopId: btLop.id, thay, them: [] });
+      }
+    } catch (e) {
+      datBtLoi((e as Error).message);
+    }
+  };
+  const btChuyenLop = (id: string) => {
+    const den = duAn.lop.find((l) => l.id === id);
+    if (!btLop || !den || !btIds.size) return;
+    const ds = btLop.doiTuong.filter((d) => btIds.has(d.id)), tuId = btLop.id;
+    capNhat(`Chuyển ${ds.length} đối tượng sang lớp "${den.ten}"`, (da) => ({ ...da, lop: da.lop.map((l) => (l.id === tuId ? { ...l, doiTuong: l.doiTuong.filter((d) => !btIds.has(d.id)) } : l.id === id ? { ...l, doiTuong: [...l.doiTuong, ...ds] } : l)) }));
+    btChon(id, ds.map((d) => d.id));
+  };
+  const moBienTap = () => {
+    if (cheDo === "bien-tap") return datCheDo("chon");
+    datAnBang(true); // nhường chỗ cho bản đồ; bấm một thẻ ở bảng dưới để mở lại
+    datBtCongCu("chon");
+    datBtLoi(null);
+    datKetQuaDo(null);
+    datBtTap(chon ? { lopId: chon.lopId, ids: [chon.dtId] } : null);
+    datCheDo("bien-tap");
+  };
   const apTach = (l: LopDuLieu, d: DoiTuong, con: DoiTuong[]) => {
     const r = thayBangThuaCon(l.doiTuong, d.id, con, 0.001);
     const moTa = `Tách "${d.nhan ?? "thửa"}" thành ${con.length} thửa: ${con.map((x) => chuDienTich(dienTichDoiTuong(x))).join(" + ")}`;
@@ -707,24 +806,26 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") (e.preventDefault(), void luuDuAn(e.shiftKey));
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n" && !e.shiftKey) (e.preventDefault(), duAnMoiXN());
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "o") (e.preventDefault(), tepVao.current?.click());
-      else if (e.key === "Escape") datCheDo("chon");
+      else if (e.key === "Escape" && cheDo !== "bien-tap") datCheDo("chon"); // biên tập: Esc lùi từng bước, xử lý ở ThanhBienTap
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   });
 
   /* ---------------------------------------------------------------- trạng thái */
+  // biên tập: đọc tọa độ theo hệ của lớp đang sửa, cùng hệ với số gõ ở dòng lệnh
+  const heXem = (cheDo === "bien-tap" && heVe(btLop, duAn.heLamViec)) || duAn.heLamViec;
   const toaDoConTro = useMemo(() => {
     if (!conTro) return "—";
     const ll = `φ ${conTro[1].toFixed(7)}°, λ ${conTro[0].toFixed(7)}°`;
-    if (!duAn.heLamViec || laHeDiaLy(duAn.heLamViec)) return ll;
+    if (!heXem || laHeDiaLy(heXem)) return ll;
     try {
-      const [e, n] = hamDoi(WGS84, duAn.heLamViec)(conTro);
+      const [e, n] = hamDoi(WGS84, heXem)(conTro);
       return `X ${dinhDangSo(n, 2)}  Y ${dinhDangSo(e, 2)}  ·  ${ll}`;
     } catch {
       return ll;
     }
-  }, [conTro, duAn.heLamViec]);
+  }, [conTro, heXem]);
 
   const soDoiTuong = duAn.lop.reduce((s, l) => s + l.doiTuong.length, 0);
   const lopChuaHe = duAn.lop.filter((l) => !l.he && (l.doiTuong.length || l.anh)).length;
@@ -941,6 +1042,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
               <button className={`nut-vuong${cheDo === "sua-dinh" ? " chon" : ""}`} disabled={la3d} title="Sửa đỉnh của lớp đang chọn (dời, thêm, xóa; giữ ranh chung)" aria-label="Sửa đỉnh" data-che-do="sua-dinh"
                 onClick={() => { const ly = khongSuaDuoc(lopHienTai); if (ly) return bao("canh-bao", ly); datCheDo(cheDo === "sua-dinh" ? "chon" : "sua-dinh"); datKetQuaDo(null); }}><BieuTuong ten="suaDinh" co={18} /></button>
               <button className="nut-vuong" disabled={la3d} title="Tách thửa đang chọn: theo đường vẽ hoặc theo diện tích" aria-label="Tách thửa" onClick={moTachThua} data-nut="tach-thua"><BieuTuong ten="tachThua" co={18} /></button>
+              <button className={`nut-vuong${cheDo === "bien-tap" ? " chon" : ""}`} disabled={la3d} title="Biên tập kiểu CAD: vẽ chính xác, chọn nhiều, di chuyển, sao chép, xoay, song song, cắt, kéo dài, nối, gộp" aria-label="Biên tập" onClick={moBienTap} data-nut="bien-tap"><BieuTuong ten="bienTap" co={18} /></button>
               <button className={`nut-vuong${batDiem ? " chon" : ""}`} onClick={() => datBatDiem(!batDiem)} aria-pressed={batDiem} title={`Bắt điểm khi vẽ, đo: ${batDiem ? "đang bật — con trỏ dính vào đỉnh, cạnh của lớp đang hiện" : "đang tắt"} (lớp từ 20.000 đối tượng: bắt vào phần đang nhìn thấy khi phóng gần)`} aria-label="Bắt điểm" data-nut="bat-diem"><BieuTuong ten="batDiem" co={18} /></button>
             </div>
             <div className="nhom-nho" role="group" aria-label="Hoàn tác">
@@ -1015,6 +1117,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
                 ketQuaChon={kqChon}
                 phamVi={phamVi}
                 diemKhongChe={diemLoi}
+                bienTap={{ lopSua: btLop, he: heVe(btLop, duAn.heLamViec), congCu: btCongCu, thamSo: btThamSo, tap: btIds, batDiem, khoa: btKhoa, lyDo: btLyDo, onTap: btChon, onThayDoi: btApDung, onNhac: datBtNhac, onBao: datBtLoi }}
                 batDiem={batDiem}
                 onBatLon={datBatLon}
                 lopSua={khongSuaDuoc(lopHienTai) ? null : lopHienTai!.id}
@@ -1041,6 +1144,13 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
               </div>
             )}
           </div>
+          {cheDo === "bien-tap" && (
+            <ThanhBienTap api={() => ban2d.current?.bienTap() ?? null} congCu={btCongCu} onCongCu={datBtCongCu} thamSo={btThamSo} onThamSo={datBtThamSo}
+              lop={btLop} dsLop={duAn.lop.filter((l) => !btLyDo(l))} onLop={(id) => (datLopChon(id), datBtTap(null), datChon(null), datBtLoi(null))}
+              soChon={btIds.size} cungHe={duAn.lop.filter((l) => l !== btLop && !btLyDo(l) && JSON.stringify(l.he) === JSON.stringify(btLop?.he))} onChuyenLop={btChuyenLop}
+              nhac={btNhac} loi={btLoi} onLoi={datBtLoi} khoa={btKhoa} onKhoa={() => datBtKhoa(!btKhoa)} batDiem={batDiem} onBatDiem={() => datBatDiem(!batDiem)}
+              onLenh={btLenh} onHoanTac={() => ban2d.current?.boDiemCuoi() || kho.hoanTac()} onThoat={() => datCheDo("chon")} />
+          )}
         </main>
 
         <BangDuoi

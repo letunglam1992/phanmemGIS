@@ -106,7 +106,19 @@ Bấm dòng kết quả để tô sáng và phóng tới; lọc theo loại; xu�
 - **Xử lý lớp**: Cắt theo ranh, Giao hai lớp, Trừ, Gộp vùng (theo trường), Vùng đệm, Đường khép kín thành vùng. Kết quả là lớp mới có cột diện tích; vùng nhiều phần là một đối tượng (muốn tách từng mảnh: phép **Tách vùng nhiều phần**).
 - **Bắt điểm** (nút nam châm): khi vẽ, điểm gần đỉnh có sẵn lấy đúng tọa độ của đỉnh đó, kể cả hình vừa vẽ. Bấm nhầm điểm khi đang vẽ dở: Ctrl+Z bỏ điểm vừa bấm.
 - **Sửa đỉnh** (thanh trên bản đồ; chọn lớp trước): kéo đỉnh để dời, kéo cạnh để thêm đỉnh, bấm chuột phải (hoặc Alt + bấm) vào đỉnh để xóa. "Giữ ranh chung" bật sẵn: đỉnh trùng nhau (≤ 1 mm) của các thửa trong lớp cùng đổi, thửa bên có cạnh thẳng đi qua được chèn đỉnh, nên không sinh khe hở hay chồng lấn. Không sửa được lớp lấy từ gói bản đồ của tỉnh và lớp từ 20.000 đối tượng.
+- **Biên tập kiểu CAD** (nút bút chì trên thanh bản đồ): bảng lệnh ở bên trái bản đồ, dòng lệnh ở dưới. Mục 6e.
 - **Tách thửa** (bấm chọn thửa trước): vẽ đường cắt trên bản đồ, hoặc nhập diện tích (m², %) kèm cạnh làm chuẩn và hướng; xem trước ngay trong hộp. Thửa con chép thuộc tính, thêm `dien_tich_m2`, `tach_tu`; số thửa, chủ sử dụng phải sửa lại theo hồ sơ. Lớp phải ở hệ phẳng (VN-2000/UTM).
+
+## 6e. Biên tập kiểu CAD
+Bấm nút bút chì. Chọn **Lớp đang sửa**; để "Lớp mới" thì hình vẽ vào lớp mới theo Hệ làm việc của dự án. Lớp kinh/vĩ độ phải chuyển sang VN-2000 trước. Mọi lệnh hoàn tác được bằng Ctrl+Z.
+- **Chọn**: bấm đối tượng, Shift để thêm, bớt. Bấm chỗ trống rồi bấm góc đối diện để chọn theo khung: trái sang phải lấy hình nằm trọn, phải sang trái lấy cả hình chạm khung.
+- **Vẽ**: đường (L), vùng (PL), chữ nhật (REC), hình tròn (C), cung (A), chữ (T), kích thước (D). Chữ và kích thước nằm ở lớp riêng "Ghi chú, kích thước".
+- **Sửa hình đã chọn**: di chuyển (M), sao chép (CO), xoay (RO), thu phóng (SC), đối xứng (MI), nối đường (J), gộp vùng (UNI), phá hình (X), xóa (E hoặc Delete), chuyển sang lớp khác cùng hệ.
+- **Bấm thẳng vào đường**: song song (O), cắt (TR), kéo dài (EX), bẻ (BR), bo hoặc vát góc (F). Cắt và kéo dài lấy mọi đường của các lớp đang hiện làm giới hạn. Cắt, kéo dài, bẻ chỉ làm với đường; ranh vùng thì Phá hình trước, sửa xong Nối lại.
+- **Dòng lệnh**: gõ tên tắt ở trên, hoặc `X Y` (Bắc trước, Đông sau), `@ΔX ΔY` so với điểm trước, `chiều dài<phương vị` (ví dụ `25,5<45-30-00`), hoặc chỉ chiều dài theo hướng con trỏ. Góc xoay dương là theo chiều kim đồng hồ.
+- **Phím**: Enter hoặc chuột phải để kết thúc, Esc lùi từng bước, F3 bắt điểm (đỉnh, trung điểm, giao điểm, vuông góc, trên cạnh), F8 khóa hướng.
+- Dời, xoay một thửa thì thửa bên không đổi theo; phần mềm báo số thửa bị hở hoặc chồng ranh. Muốn giữ ranh chung thì dùng **Sửa đỉnh**.
+- Hình tròn, cung lưu thành đường gấp khúc, sai không quá 2 mm so với cung thật (cung rất lớn, bán kính trên khoảng 200 m, có thể hơn).
 
 ## 6d. Hiện trạng dự án
 Nút **Hiện trạng dự án**: chọn lớp ranh (hoặc chỉ đối tượng đang chọn; đường khép kín được coi là vùng), đặt tên dự án, tích các bản đồ cần đối chiếu. Nguồn gồm các gói đã nạp ở "Bản đồ theo xã" (không cần bật từng xã; phần mềm tự đọc các xã mà ranh đi qua) và các lớp vùng khác của dự án, chọn trường để phân loại.

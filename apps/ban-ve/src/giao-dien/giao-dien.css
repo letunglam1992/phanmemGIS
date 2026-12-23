@@ -167,6 +167,24 @@ details summary { cursor: pointer; font-size: 12px; color: var(--chu-phu); }
 .ket-qua-do { top: 46px; font-weight: 600; }
 .ket-qua-do small { color: rgba(255, 255, 255, .72); font-weight: 400; }
 .ket-qua-do button, .nhac-he button { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .3); }
+.bt-bang { position: absolute; z-index: 5; left: 10px; top: 10px; display: grid; gap: 6px; padding: 6px; background: var(--mat); border: 1px solid var(--vien); border-radius: var(--r-md); box-shadow: var(--bong); max-height: calc(100% - 50px); overflow-y: auto; }
+.bt-nhom { display: grid; grid-template-columns: repeat(2, 34px); gap: 2px; }
+.bt-nhom + .bt-nhom { border-top: 1px solid var(--vien); padding-top: 6px; }
+.bt-bang .nut-vuong { height: 30px; }
+.bt-lenh { display: grid; gap: 6px; padding: 7px 12px 8px; background: var(--mat); border-top: 1px solid var(--vien); font-size: 12.5px; }
+.bt-dong { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.bt-dong + .bt-dong { flex-wrap: nowrap; }
+.bt-dong b { white-space: nowrap; }
+.bt-lenh label { margin: 0; white-space: nowrap; }
+.bt-lenh .bt-o { display: flex; flex-direction: row; gap: 6px; align-items: center; }
+.bt-lenh .bt-o select { width: auto; max-width: 210px; }
+.bt-lenh .bt-o input { width: 68px; }
+.bt-lenh .bt-o input.rong { width: 190px; }
+.bt-phai { margin-left: auto; display: flex; gap: 6px; }
+.bt-phai .chon { background: var(--chinh-nhat); border-color: #b9d6c6; color: var(--chinh); }
+.bt-nhac { flex: 1; min-width: 0; }
+.bt-nhac.loi { color: #a3261b; font-weight: 600; }
+.bt-lenh .bt-go { width: 230px; flex: none; }
 .nhac-he { bottom: 14px; background: rgba(127, 82, 12, 0.94); }
 .hop-dia-hinh { position: absolute; z-index: 4; left: 10px; bottom: 10px; max-width: 300px; display: grid; gap: 5px; padding: 8px 11px; border-radius: var(--r-md); background: rgba(255, 255, 255, .94); box-shadow: var(--bong); font-size: 12.5px; }
 .hop-dia-hinh label { margin: 0; }
