@@ -122,6 +122,13 @@ export interface GdalMemfs extends GdalJs {
   /** Ghi tệp vào /input/, trả về đường dẫn trong MEMFS. */
   ghi(tep: File[]): Promise<string[]>;
   xoa(duongDan: string[]): Promise<void>;
+  /** Cho tệp kết quả `/output/<ten>` nằm trên đĩa thay vì bộ nhớ (chỉ luồng GDAL của trình duyệt); false = máy không hỗ trợ. */
+  moDia?(ten: string): Promise<boolean>;
+  /** Đóng tệp trên đĩa, trả về File đọc dần. */
+  layDia?(): Promise<File>;
+  /** Bỏ tệp tạm trên đĩa. */
+  boDia?(): Promise<void>;
+  docDoan?(p: string, tu: number, dai: number): Promise<Uint8Array>;
 }
 
 let gdalMemfs: GdalMemfs | null = null;
@@ -157,6 +164,10 @@ export function layGdalMemfs(): GdalMemfs {
     close: (ds) => goi("close", ds),
     ghi: (t) => goi("ghi", t),
     xoa: (d) => goi("xoa", d),
+    moDia: (t) => goi("moDia", t),
+    layDia: () => goi("layDia"),
+    boDia: () => goi("boDia"),
+    docDoan: (d, tu, dai) => goi("docDoan", d, tu, dai),
   };
   return gdalMemfs;
 }

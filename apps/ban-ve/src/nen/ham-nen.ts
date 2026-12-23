@@ -1,6 +1,7 @@
 /**
  * Các hàm chạy ở luồng nền (nen.worker.ts) — cũng gọi trực tiếp được khi không có Worker (kiểm thử Node).
  */
+import type { Khoi } from "../loi/xuat/docx";
 import type { RanhMa } from "../loi/phan-tich/vi-tri-xa";
 import { nhapTep } from "../loi/nhap/tep";
 import { docLopMif } from "../loi/nhap/gdal-mapinfo";
@@ -178,8 +179,8 @@ export const HAM = {
   async tienDatExcel(ds: KetQuaThua[], tt: ThongTinTien) {
     return (await import("../loi/xuat/tien-dat-xuat")).xuatTienDatExcel(ds, tt);
   },
-  async tienDatWord(ds: KetQuaThua[], tt: ThongTinTien) {
-    return (await import("../loi/xuat/tien-dat-xuat")).xuatTienDatWord(ds, tt);
+  async tienDatWord(ds: KetQuaThua[], tt: ThongTinTien, soDo: [string, Khoi[]][] = []) {
+    return (await import("../loi/xuat/tien-dat-xuat")).xuatTienDatWord(ds, tt, soDo);
   },
   async soDoPdf(ds: Khu[], tc: TuyChonSoDo, phong: { thuong: Uint8Array; dam: Uint8Array }) {
     return (await import("../loi/xuat/so-do")).xuatSoDoPdf(ds, tc, phong);

@@ -154,3 +154,10 @@ MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong m�
 ## Dữ liệu mẫu (`apps/ban-ve/mau/`, tổng hợp, không phải dữ liệu thật)
 Sinh lại: `npm -w @gpmb/ban-ve run mau`. Gồm `ranh-du-an.dgn` (không đưa vào kho vì `.gitignore` chặn `*.dgn` — chạy lệnh để sinh), `thua-dat.dxf`, `rung.mif/.mid`, `diem-gps.kmz`, `toa-do-moc.csv`;
 VN-2000 KTT 104°, quanh X 2 356 000 / Y 432 000. Tình huống: chồng một phần, nằm trong, chung cạnh, chạm góc, không giao, điểm GPS sát ranh, khác hệ.
+
+## Xuất GeoPackage toàn tỉnh; mặt tiền, sơ đồ, bản đồ giá đất (23/12/2026)
+- Dữ liệu tự tạo 300.000 lô, 121 triệu điểm (.MAP 590 MB). Cách cũ: 4,86 GB RAM rồi báo lỗi, không ra tệp. Cách mới qua đúng hộp thoại trên Chromium: xong sau khoảng 1,5 phút, tệp 2,45 GB, không còn tệp tạm.
+- Đọc lại bằng GDAL độc lập (pyogrio) so với bảng gốc, cả 5 lớp A1–A3, B1–B2: đúng số lô, mọi trường, mọi tọa độ (lệch 0).
+- `test/dot-16.test.ts` (8 kiểm thử): tìm mặt tiền theo tim đường, mép đường, thửa góc, nhiều cạnh; chia lớp từ mặt tiền tìm được; nhóm giá, chú giải bản in; bảng tọa độ trong phiếu.
+- Giao diện: từ vẽ đường, xác định vị trí, chia lớp đến xuất Word, tạo và cập nhật bản đồ giá, in PDF; xem Word qua LibreOffice.
+- **Chưa kiểm**: trên Windows; bản đồ rừng thật với cách xuất mới; mặt tiền với bản đồ địa chính thật.

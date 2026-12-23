@@ -16,6 +16,7 @@ const TEN: Record<string, string> = {
   // phần mềm tự ghi
   tep: "Tệp nguồn", ban_ghi: "Số bản ghi", do_cao_gps_m: "Độ cao GPS (m)", thoi_gian: "Thời gian", so_diem: "Số điểm", bat_dau: "Bắt đầu", ket_thuc: "Kết thúc", doan: "Đoạn", moTa: "Mô tả",
   so_to: "Số tờ bản đồ", so_thua: "Số thửa", ten_chu: "Chủ sử dụng", dien_tich_thua_m2: "Diện tích cả thửa (m²)", dien_tich_thu_hoi_m2: "Diện tích thu hồi (m²)", dien_tich_con_lai_m2: "Diện tích còn lại (m²)", huong_chup: "Hướng chụp (độ)", anh: "Tên tệp ảnh",
+  muc_gia: "Mức giá", gia_dat: "Giá đất (đồng/m²)", nguon_gia: "Nguồn giá", tien_du_tru: "Tiền dự trù (đồng)",
   loai: "Loại", dien_tich_m2: "Diện tích (m²)", chu_vi_m: "Chu vi (m)", bien_dong: "Biến động", loai_truoc: "Loại trước", loai_sau: "Loại sau", ten: "Tên", stt: "Số thứ tự", nguon: "Nguồn", tach_tu: "Tách từ",
   chu_dau_tu: "Chủ đầu tư", tinh_trang: "Tình trạng", dien_tich_ho_so_ha: "Diện tích theo hồ sơ (ha)", ghi_chu: "Ghi chú",
 };

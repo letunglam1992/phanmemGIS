@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Hop } from "./Hop";
 import { ChonHe } from "./ChonHe";
 import { goiNen } from "../nen/may-nen";
-import { taiXuong } from "../tai-xuong";
+import { taiXuong, taiXuongDan } from "../tai-xuong";
 import { layGdalMemfs, type GdalMemfs } from "../loi/nhap/gdal-mapinfo";
 import { GoiXa, TachXa, type GoiDaMo } from "./HopRungXa";
 import { docCoordSys, goiYMaHoa, type MaHoaMapInfo } from "../loi/nhap/mapinfo";
@@ -237,9 +237,15 @@ export function HopRung(p: PropsHopRung) {
     chay("Xuất GeoPackage (GDAL)…", async () => {
       const { gdal, ds } = await layDs();
       const tenTep = `${tenBang.split("/").pop()}.TAB`;
-      const r = await xuatGpkgRung(gdal, ds, { tenBang: tenBang.split("/").pop()!, tenTep, cauHinh: ch!, lop: lopXuat, projGan: he ? chuoiProj(he) : null, tienDo: (l, i, n) => datTienDo(`Lớp ${i + 1}/${n}: ${NHAN_LOP_XUAT[l]}`) });
-      datTienDo(Object.entries(r.soDoiTuong).map(([k, v]) => `${k}: ${nguyen(v)}`).join(" · "));
-      await taiXuong(r.bytes, `${tenBang.split("/").pop()}_tach_lop_${new Date().toISOString().slice(0, 10)}.gpkg`, "application/geopackage+sqlite3");
+      const tep = await taiXuongDan(`${tenBang.split("/").pop()}_tach_lop_${new Date().toISOString().slice(0, 10)}.gpkg`);
+      if (!tep) return;
+      let daGhi = 0;
+      const r = await xuatGpkgRung(gdal, ds, { tenBang: tenBang.split("/").pop()!, tenTep, cauHinh: ch!, lop: lopXuat, projGan: he ? chuoiProj(he) : null, tienDo: (l, i, n) => datTienDo(`Lớp ${i + 1}/${n}: ${NHAN_LOP_XUAT[l]}`) }, async (b) => {
+        await tep.ghi(b);
+        datTienDo(`Đang lưu tệp: ${nguyen(Math.round((daGhi += b.length) / 1e6))} MB`);
+      }).catch(async (e) => { await tep.huy(); datTienDo(""); throw e; });
+      await tep.xong();
+      datTienDo(`${nguyen(Math.max(1, Math.round(r.co / 1e6)))} MB · `+Object.entries(r.soDoiTuong).map(([k, v]) => `${k}: ${nguyen(v)}`).join(" · "));
     });
 
   /* ---------- 7. bản đồ ---------- */

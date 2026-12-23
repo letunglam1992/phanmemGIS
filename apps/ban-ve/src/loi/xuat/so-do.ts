@@ -171,7 +171,7 @@ function ghiChuTrang(k: Khu, h: HinhSoDo, tc: TuyChonSoDo): string[] {
   return g.filter((s) => !s.startsWith(" không đủ"));
 }
 type DongTd = [string, string, string, string];
-const dongBang = (k: Khu, tc: TuyChonSoDo): DongTd[] => danhSoGoc(k.d, tc.danhSo).flatMap((v) => v.map((x): DongTd => [String(x.so), soToaDo(x.p[1]), soToaDo(x.p[0]), `${x.so}-${x.den}: ${so(x.dai, 2)}`]));
+const dongBang = (k: Khu, tc: Pick<TuyChonSoDo, "danhSo">): DongTd[] => danhSoGoc(k.d, tc.danhSo).flatMap((v) => v.map((x): DongTd => [String(x.so), soToaDo(x.p[1]), soToaDo(x.p[0]), `${x.so}-${x.den}: ${so(x.dai, 2)}`]));
 
 const hex = (m: string) => { const n = parseInt(m.slice(1), 16); return rgb((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
 
@@ -355,6 +355,13 @@ export function veSoDo(g: NguCanh, h: HinhSoDo, px: number): void {
   g.strokeRect(0.4 * pt, 0.4 * pt, px - 0.8 * pt, h.H * s - 0.8 * pt);
 }
 export const KHUNG_WORD = { W: 160, H: 110 };
+/** Bảng số hiệu góc, tọa độ, chiều dài cạnh cho Word. */
+export function bangGoc(d: DoiTuong, danhSo: TuyChonSoDo["danhSo"]): Khoi {
+  const dong = dongBang({ d, ke: [], tuCat: false }, { danhSo }), dau = ["Góc", "X (m)", "Y (m)", "Cạnh (m)"], phai = (r: DongTd): O[] => [r[0], { chu: r[1], phai: true }, { chu: r[2], phai: true }, r[3]];
+  if (dong.length <= 8) return { loai: "bang", cot: [24, 46, 46, 44], dau, dong: dong.map(phai) };
+  const n = Math.ceil(dong.length / 2);
+  return { loai: "bang", cot: [12, 25, 23, 20, 12, 25, 23, 20], dau: [...dau, ...dau], dong: dong.slice(0, n).map((r, i) => [...phai(r), ...(dong[i + n] ? phai(dong[i + n]!) : ["", "", "", ""])]) };
+}
 /** Nội dung Word của một khu đất; `png`: ảnh của hình vẽ `h` (khung KHUNG_WORD). */
 export function khoiSoDo(k: Khu, h: HinhSoDo, png: Uint8Array, tc: TuyChonSoDo): Khoi[] {
   const ra: Khoi[] = [];
@@ -363,12 +370,7 @@ export function khoiSoDo(k: Khu, h: HinhSoDo, png: Uint8Array, tc: TuyChonSoDo):
   if (tenKhu(k.d)) ra.push({ loai: "doan", chu: tenKhu(k.d), dam: true, giua: true, giuVoiSau: true });
   for (const [t, v] of dongTin(k, tc)) ra.push({ loai: "doan", chu: `${t}: ${v}` });
   ra.push({ loai: "anh", png, rongMm: h.W, caoMm: h.H, moTa: `Sơ đồ ${tenKhu(k.d) || "khu đất"}` }, { loai: "doan", chu: `Tỷ lệ ${soTyLe(h.tyLe)}`, dam: true, giua: true });
-  const dong = dongBang(k, tc), dau = ["Góc", "X (m)", "Y (m)", "Cạnh (m)"], phai = (r: DongTd): O[] => [r[0], { chu: r[1], phai: true }, { chu: r[2], phai: true }, r[3]];
-  if (dong.length <= 8) ra.push({ loai: "bang", cot: [24, 46, 46, 44], dau, dong: dong.map(phai) });
-  else {
-    const n = Math.ceil(dong.length / 2);
-    ra.push({ loai: "bang", cot: [12, 25, 23, 20, 12, 25, 23, 20], dau: [...dau, ...dau], dong: dong.slice(0, n).map((r, i) => [...phai(r), ...(dong[i + n] ? phai(dong[i + n]!) : ["", "", "", ""])]) });
-  }
+  ra.push(bangGoc(k.d, tc.danhSo));
   for (const s of ghiChuTrang(k, h, tc)) ra.push({ loai: "doan", chu: s, nghieng: true });
   const ky = (t: string, ten: string, ngay = "") => (ten.trim() ? [{ chu: ngay || " ", nghieng: !!ngay }, { chu: t, dam: true }, { chu: " " }, { chu: " " }, { chu: " " }, { chu: ten.trim(), dam: true }] : ngay ? [{ chu: ngay, nghieng: true }] : []);
   if (tc.nguoiLap.trim() || tc.nguoiKiem.trim() || tc.ngay.trim()) ra.push({ loai: "khung", cot: [80, 80], lui: 0, o: [ky("Người kiểm tra", tc.nguoiKiem), ky("Người lập", tc.nguoiLap, tc.ngay.trim())] });

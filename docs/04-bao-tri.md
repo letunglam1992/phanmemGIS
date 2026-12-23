@@ -50,7 +50,7 @@ npm -w @gpmb/ban-ve run mau
 - Cột, nhãn, nối Excel: `src/loi/cot-bang.ts` + `HopCot.tsx`; ô tìm: `src/loi/tim-kiem.ts` + `OTim.tsx`; GPX: `src/loi/nhap/gpx.ts`.
 - Lập hồ sơ: `src/loi/xuat/so-do.ts` (hình và PDF, Word sơ đồ), `src/loi/phan-tich/thu-hoi.ts` (thu hồi, so ranh), `src/loi/xuat/thu-hoi-excel.ts` (Excel; `xuatNhapGpmb` phải khớp tiêu đề cột mẫu nhập của phần mềm GPMB), `src/loi/anh-hien-truong.ts`. Mẫu lưu sẵn và dự án gần đây: `src/loi/mau-luu.ts`; thêm khóa mới thì thêm vào `KHOA_RIENG` ở `sao-luu.ts`.
 - Biên tập kiểu CAD: hàm hình học ở `src/loi/bien-tap.ts` (thuần, hệ phẳng, ném `LoiBienTap`); thao tác bản đồ ở `bien-tap-ban-do.ts` (`ganBienTap`, chỉ báo `ThayDoi`); bảng lệnh ở `ThanhBienTap.tsx`; ghi vào dự án ở `btApDung` trong `UngDung.tsx`. Thêm lệnh: mã `CongCu`, lời nhắc trong `nhac`, nút trong `ThanhBienTap`, biểu tượng `bt-<mã>`. Phép giữ ranh chung, cắt và kéo dài vùng, kéo giãn, dãy, chép thuộc tính ở `src/loi/bien-tap-ranh.ts`.
-- Danh sách tính tiền đất là trường tùy chọn `DuAn.tienDat`; kiểm tra dự án trống dùng `coNoiDung`, không dùng `lop.length`. Gợi ý vị trí: `src/loi/gia-dat/vi-tri.ts` (bảng `HANG` theo khoản 1 Điều 4). Nhãn trên bản đồ: `nhan-gia.ts`.
+- Danh sách tính tiền đất là trường tùy chọn `DuAn.tienDat`; kiểm tra dự án trống dùng `coNoiDung`, không dùng `lop.length`. Gợi ý vị trí: `src/loi/gia-dat/vi-tri.ts` (bảng `HANG` theo khoản 1 Điều 4). Mặt tiền: `timMatTien`. Nhãn trên bản đồ: `nhan-gia.ts`; lớp tô màu: `ban-do-gia.ts` (mã lớp ở `tienDat.lopGia`); sơ đồ trong phiếu Word: `giao-dien/so-do-tien.ts`.
 - Vẽ thửa, xuất tọa độ: `src/loi/xuat/toa-do-thua.ts` (gộp mốc chung, mọi định dạng lấy từ một bảng đã làm tròn) + `HopToaDoThua.tsx`. Không nhúng ảnh Google: điều khoản Google Maps Platform mục 3.2.3 cấm số hóa từ nội dung Google Maps và dùng cùng bản đồ khác.
 - Hướng dẫn F1 đọc thẳng `docs/02-huong-dan-su-dung.md` lúc dựng: sửa tài liệu là sửa luôn hướng dẫn. Mỗi mục là một tiêu đề `##`.
 - Tên cột hiển thị: `src/loi/ten-cot.ts`; tệp GIS xuất ra giữ tên trường gốc.
@@ -62,6 +62,9 @@ npm -w @gpmb/ban-ve run mau
 - `public/gdal-memfs.worker.js`: luồng GDAL riêng, ghi tệp vào MEMFS theo khối 16 MB rồi mở bằng đường dẫn `/input/…`
   (`layGdalMemfs` trong `nhap/gdal-mapinfo.ts`). Không dùng `open(File[])` của gdal3.js cho tệp lớn: trong worker, gdal3.js gắn
   WORKERFS và Chromium phình bộ nhớ không giới hạn (đã đo > 9 GB với .MAP 552 MB, không xong). Bảng rừng toàn tỉnh: ~1,5 GB RAM.
+- Xuất GeoPackage cả tỉnh: tệp ra không nằm trong MEMFS. `moDia(tên)` mở tệp tạm trong OPFS (`gdal-tam`) rồi chuyển việc đọc, ghi của tệp đó trong
+  `/output` xuống đĩa; `layDia()` trả `File` nằm trên đĩa, `xuatGpkgRung` đọc từng khối 8 MB đưa cho `taiXuongDan`; `boDia()` xóa tệp tạm. Máy không
+  hỗ trợ thì quay về MEMFS, đọc theo đoạn. Bảng 300.000 lô: cách cũ 4,86 GB RAM rồi lỗi, cách mới 1,2–1,6 GB.
 - gdal3.js dùng lại lớp nguồn giữa các lệnh `ogr2ogr`: `-spat` **không kèm `-sql`** để lại bộ lọc không gian → lệnh sau (kể cả
   SQLite dialect) trả thiếu đối tượng. `-spat` kèm `-sql` SQLite không bị. Sau lượt dùng `-spat` đơn lẻ phải gọi `datLaiBoLoc`
   (`rung/tach-xa.ts`); có kiểm thử ở `test/rung.test.ts`.

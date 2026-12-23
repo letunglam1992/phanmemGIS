@@ -188,13 +188,15 @@ Bảng chỉ đối chiếu số liệu, không kết luận sự phù hợp v�
 2. Chọn khoản: chuyển mục đích, giao đất, thuê đất hằng năm hoặc một lần, lệ phí trước bạ, thuế thu nhập cá nhân; cộng thêm phí, lệ phí cấp Giấy chứng nhận nếu cần.
 3. Chọn tuyến và **vị trí**. Vị trí do người dùng xác định theo Điều 4 Nghị quyết 152/2025; mở **Gợi ý vị trí từ các đường trên bản vẽ** để tham khảo (xem dưới). Có quyết định giá đất cụ thể thì nhập giá đó.
 4. Mặt tiếp giáp, chênh cao, đường đất: phần mềm tự áp mức tăng, giảm theo ngày tính giá.
-5. **Phân lớp theo chiều sâu**: bấm cạnh giáp đường trên hình thửa rồi **Chia lớp**. Chiều sâu đo vuông góc với đường thẳng nối hai mốc mặt tiền; thửa góc, thửa cong cần tự kiểm tra. Lô đất ở trong khu đấu giá, đấu thầu không phân lớp.
+5. **Phân lớp theo chiều sâu**: bấm cạnh giáp đường trên hình thửa rồi **Chia lớp**. Đã dùng gợi ý vị trí thì mặt tiền được chọn sẵn, kiểm tra trên hình trước khi chia. Chiều sâu đo vuông góc với đường thẳng nối hai mốc mặt tiền; thửa góc, thửa cong cần tự kiểm tra. Lô đất ở trong khu đấu giá, đấu thầu không phân lớp.
 6. Tỷ lệ thu: một mức cho cả thửa, hoặc 30%, 50%, 100% theo hạn mức (điểm c khoản 2 Điều 10 Nghị quyết 254/2025/QH15). Hạn mức giao đất ở và căn cứ do người dùng nhập.
-7. **Dùng cách tính này cho các thửa còn lại** khi nhiều thửa cùng tuyến, cùng vị trí. Xuất Excel (có công thức) hoặc Word (mỗi thửa một phiếu).
+7. **Dùng cách tính này cho các thửa còn lại** khi nhiều thửa cùng tuyến, cùng vị trí. Xuất Excel (có công thức) hoặc Word (mỗi thửa một phiếu; ô **Word kèm sơ đồ, tọa độ** thêm sơ đồ thửa, bảng tọa độ góc, đường tiếp giáp đã dùng, mặt tiền nét xanh đậm).
 
 **Gợi ý vị trí**: phần mềm liệt kê đường, vùng trong 50 m quanh thửa ở các lớp đang hiện, kèm khoảng cách. Chọn vai trò (trục đường chính, ngõ, ngách, hẻm), nhập bề rộng nhỏ nhất từ đầu ngõ đến thửa, bấm **Xác định vị trí**. Khoản 1 Điều 4 xét mặt tiếp giáp và bề rộng ngõ, không có ngưỡng khoảng cách; khoảng cách chỉ để biết thửa có giáp đường hay không. Đường vẽ theo tim thì cộng nửa bề rộng. Kết quả để tham khảo; vị trí chỉ đổi khi bấm **Dùng vị trí**.
 **Lưu trong dự án**: danh sách thửa và cách tính nằm trong tệp dự án, mở lại sửa tiếp, hoàn tác được. Hình thửa đổi sau khi thêm thì hộp báo và có nút **Lấy lại diện tích**.
 **Hiện trên bản đồ**: chọn giá đất, tiền dự trù hoặc cả hai. Nhãn hiện khi phóng đủ gần.
+
+**Tô màu theo mức giá**: bấm **Tạo bản đồ tô màu theo giá**. Phần mềm tạo lớp "Bản đồ giá đất" từ các thửa trong danh sách, tối đa 6 nhóm giá, thửa chưa chọn giá màu xám; dùng **In bản đồ** để ra PDF có chú giải. Lớp là bản chụp tại lúc bấm: đổi giá thì bấm **Cập nhật bản đồ tô màu theo giá**.
 Danh sách thửa giữ trong phiên làm việc, không lưu vào tệp dự án. Kết quả là số dự trù; số phải nộp do cơ quan thuế xác định.
 
 ## 6c. Báo lỗi phần mềm (Giới thiệu, hoặc tab Nhật ký)
@@ -215,7 +217,7 @@ Tệp chỉ được đọc, không sửa; bảng thuộc tính đọc ở luồ
    kiểm tra cân đối (không sót, không trùng); biến động giữa hai trường quy hoạch; theo huyện.
 5. **Tách rừng tự nhiên / trồng**: B1, B2, đất chưa có rừng, chờ kiểm tra; bảng chéo quy hoạch × hiện trạng.
 6. **Xuất GeoPackage**: một tệp nhiều lớp (A1–A3, B1–B2, chờ kiểm tra, lỗi hình học, lớp gốc tổng hợp); giữ toàn bộ thuộc tính,
-   không làm tròn tọa độ; thêm `ma_doi_tuong`, `nguon_tep`, `nguon_stt` (ROWID MapInfo), `lop_tach`; gán hệ đã xác nhận (không đổi tọa độ).
+   không làm tròn tọa độ; chọn nơi lưu trước, tệp ghi dần ra đĩa (cả tỉnh trên 2 GB, cần trống khoảng gấp đôi); thêm `ma_doi_tuong`, `nguon_tep`, `nguon_stt` (ROWID MapInfo), `lop_tach`; gán hệ đã xác nhận (không đổi tọa độ).
 7. **Đưa lên bản đồ chính**: chọn lớp, màu; có thể đơn giản hóa hình **chỉ để hiển thị** (mặc định 5 m) cho bảng lớn — số liệu, tệp xuất
    luôn dùng hình gốc. Gỡ lớp ở danh sách lớp bên trái không xóa tệp.
 8. **Kiểm tra hình học, chồng lấn**: GEOS kiểm tra vùng không hợp lệ, vùng nhỏ hơn ngưỡng (mảnh vụn), lệch diện tích thuộc tính/hình học

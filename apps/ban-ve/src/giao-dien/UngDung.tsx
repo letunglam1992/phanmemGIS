@@ -1295,7 +1295,10 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
           datBtLoi(null);
         }} />;
       })()}
-      {hop?.loai === "gia-dat" && <HopGiaDat duAn={duAn} onLuu={(moTa, x, khoa) => capNhat(moTa, (da) => ({ ...da, tienDat: { ...(da.tienDat ?? { thua: [], theo: "đo trên bản vẽ" }), ...(typeof x === "function" ? x(da.tienDat?.thua ?? []) : x) } }), khoa)} the={hop.the} lopChon={lopChon} chon={chon} bao={bao} onDong={() => datHop(null)} />}
+      {hop?.loai === "gia-dat" && <HopGiaDat duAn={duAn} onLuu={(moTa, x, khoa) => capNhat(moTa, (da) => ({ ...da, tienDat: { ...(da.tienDat ?? { thua: [], theo: "đo trên bản vẽ" }), ...(typeof x === "function" ? x(da.tienDat?.thua ?? []) : x) } }), khoa)} onLopGia={(tao) => {
+        const cu = duAn.lop.find((l) => l.id === duAn.tienDat?.lopGia), moi = tao(duAn, cu);
+        capNhat(`${cu ? "Cập nhật" : "Tạo"} lớp "${moi.ten}"`, (da) => ({ ...da, lop: cu ? da.lop.map((l) => (l.id === cu.id ? moi : l)) : [...da.lop, moi], tienDat: { ...da.tienDat!, lopGia: moi.id } }));
+      }} the={hop.the} lopChon={lopChon} chon={chon} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "chi-tieu" && <HopChiTieu duAn={duAn} lopChon={lopChon} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "bao-loi" && <HopBaoLoi nhatKy={kho.nhatKy} onDong={() => datHop(null)} trangThai={[`Dự án: ${duAn.lop.length} lớp, ${soDoiTuong.toLocaleString("vi-VN")} đối tượng; ${la3d ? "3D" : "2D"}; nền ${nen}`, `Loại tệp nguồn: ${[...new Set(duAn.lop.map((l) => l.nguon))].join(", ") || "chưa có"}`]} />}
       {hop?.loai === "cai-dat" && (

@@ -6,7 +6,7 @@
  * - tính diện tích hình học trên mặt phẳng chiếu của lớp (mét vuông) và kiểm tra hình học hợp lệ (GEOS: ST_IsValid).
  * Kiểm tra trên dữ liệu thật (bản đồ rừng Sơn La 300.347 lô): xuất GPKG lớp đặc dụng 2 s; kiểm tra hợp lệ toàn tỉnh ~60 s.
  */
-import type { GdalJs, LopGdal } from "../nhap/gdal-mapinfo";
+import type { GdalJs, GdalMemfs, LopGdal } from "../nhap/gdal-mapinfo";
 import { sqlNhom, NHOM_A, NHOM_B, type CauHinhRung, type MaNhom } from "./phan-tich";
 
 export type LopXuatRung = MaNhom | "A_cho" | "B_cho" | "LOI_HINH_HOC" | "GOC";
@@ -56,27 +56,46 @@ export interface TuyChonGpkg {
   tienDo?: (lop: LopXuatRung, i: number, n: number) => void;
 }
 
-/** Xuất một tệp .gpkg nhiều lớp. Trả bytes và số đối tượng mỗi lớp (đếm lại từ tệp kết quả). */
-export async function xuatGpkgRung(gdal: GdalJs & { ogrinfo?: (ds: unknown, a: string[]) => Promise<unknown> }, ds: unknown, o: TuyChonGpkg): Promise<{ bytes: Uint8Array; soDoiTuong: Record<string, number> }> {
+const KHOI_GHI = 8 * 1024 * 1024, TEN_RA = "ban-do-rung";
+type GdalXuat = GdalJs & Partial<Pick<GdalMemfs, "moDia" | "layDia" | "boDia" | "docDoan" | "xoa">>;
+
+/**
+ * Xuất một tệp .gpkg nhiều lớp, đưa ra `ghi` từng khối. Trả cỡ tệp và số đối tượng mỗi lớp (đếm lại từ tệp kết quả).
+ * Bảng toàn tỉnh cho tệp 2–3 GB: tệp đang ghi nằm trên đĩa (`moDia`), không gom vào bộ nhớ. Tệp tạm luôn được dọn, kể cả khi lỗi.
+ */
+export async function xuatGpkgRung(gdal: GdalXuat, ds: unknown, o: TuyChonGpkg, ghi: (b: Uint8Array) => Promise<void>): Promise<{ co: number; soDoiTuong: Record<string, number> }> {
+  if (!o.lop.length) throw new Error("Chưa chọn lớp nào để xuất.");
   let duongDan: string | null = null;
-  for (let i = 0; i < o.lop.length; i++) {
-    const lop = o.lop[i]!;
-    o.tienDo?.(lop, i, o.lop.length);
-    const args = ["-f", "GPKG", ...(duongDan ? ["-update"] : []), "-dialect", "SQLite", "-sql", cauLenhLop(o.tenBang, o.tenTep, o.cauHinh, lop), "-nln", TEN_LOP_XUAT[lop], "-nlt", "PROMOTE_TO_MULTI"];
-    if (o.projGan) args.push("-a_srs", o.projGan);
-    const out = await gdal.ogr2ogr(ds, args, "ban-do-rung");
-    duongDan = out.local;
+  const trenDia = !!(await gdal.moDia?.(`${TEN_RA}.gpkg`));
+  try {
+    for (let i = 0; i < o.lop.length; i++) {
+      const lop = o.lop[i]!;
+      o.tienDo?.(lop, i, o.lop.length);
+      const args: string[] = ["-f", "GPKG", ...(duongDan ? ["-update"] : []), "-dialect", "SQLite", "-sql", cauLenhLop(o.tenBang, o.tenTep, o.cauHinh, lop), "-nln", TEN_LOP_XUAT[lop], "-nlt", "PROMOTE_TO_MULTI"];
+      if (o.projGan) args.push("-a_srs", o.projGan);
+      const ra: { local: string } = await gdal.ogr2ogr(ds, args, TEN_RA);
+      duongDan = ra.local;
+    }
+    const soDoiTuong: Record<string, number> = {};
+    if (gdal.ogrinfo) {
+      const g = (await gdal.open(duongDan!)) as { datasets: unknown[] };
+      const inf = (await gdal.ogrinfo(g.datasets[0], ["-so"])) as { layers?: { name: string; featureCount: number }[] };
+      for (const l of inf.layers ?? []) soDoiTuong[l.name] = l.featureCount;
+      await gdal.close(g.datasets[0]);
+    }
+    let co = 0;
+    const dua = async (b: Uint8Array) => ((co += b.length), void (await ghi(b)));
+    if (trenDia) {
+      const f = await gdal.layDia!();
+      for (let tu = 0; tu < f.size; tu += KHOI_GHI) await dua(new Uint8Array(await f.slice(tu, tu + KHOI_GHI).arrayBuffer()));
+    } else if (gdal.docDoan) {
+      for (let b = await gdal.docDoan(duongDan!, 0, KHOI_GHI); b.length; b = await gdal.docDoan(duongDan!, co, KHOI_GHI)) await dua(b);
+    } else await dua(await gdal.getFileBytes(duongDan!));
+    return { co, soDoiTuong };
+  } finally {
+    if (trenDia) await gdal.boDia?.();
+    else await gdal.xoa?.([`/output/${TEN_RA}.gpkg`]);
   }
-  if (!duongDan) throw new Error("Chưa chọn lớp nào để xuất.");
-  const bytes = await gdal.getFileBytes(duongDan);
-  const soDoiTuong: Record<string, number> = {};
-  if (gdal.ogrinfo) {
-    const g = (await gdal.open(duongDan)) as { datasets: unknown[] };
-    const inf = (await gdal.ogrinfo(g.datasets[0], ["-so"])) as { layers?: { name: string; featureCount: number }[] };
-    for (const l of inf.layers ?? []) soDoiTuong[l.name] = l.featureCount;
-    await gdal.close(g.datasets[0]);
-  }
-  return { bytes, soDoiTuong };
 }
 
 export interface TuyChonHienThi {

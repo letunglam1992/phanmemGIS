@@ -81,7 +81,7 @@ export interface LopAnh {
 }
 
 /** `hien`: nhãn trên bản đồ (giá đất, tiền dự trù, cả hai); không có = không hiện. `theo`: nguồn diện tích ghi trong tệp xuất. */
-export interface TienDat { thua: ThuaTien[]; theo: string; hien?: "gia" | "tien" | "ca-hai" }
+export interface TienDat { thua: ThuaTien[]; theo: string; hien?: "gia" | "tien" | "ca-hai"; /** mã lớp "Bản đồ giá đất" đã tạo */ lopGia?: string }
 
 export interface DuAn {
   phienBan: 1;

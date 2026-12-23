@@ -32,6 +32,8 @@ export interface CachTinh {
 export interface LopTinh { ten: string; dienTich: string; pSau: string; pTruoc: string }
 export interface ThuaTien {
   id: string; ten: string; /** chỉ số xã trong bảng giá */ xa: number | null; /** diện tích đo trên bản vẽ */ dtVe: number | null; phan: PhanVung[]; /** hệ phẳng của `phan` */ he?: HeToaDo; /** có từ 2 dòng: tính theo từng lớp */ lop: LopTinh[]; /** lớp chia theo chiều sâu (khoản 6 Điều 4) */ chieuSau: boolean; cach: CachTinh;
+  /** mặt tiền: chỉ số đỉnh đầu, đỉnh cuối (theo chiều vành) của phan[0] */ matTien?: [number, number];
+  /** đường đã dùng khi nhận gợi ý vị trí */ giap?: { duong: string; vai: "duong" | "ngo" | "ngach" | "hem"; rong: number | null; viTri: number };
 }
 export const chonGiaMoi = (loai: LoaiGia): ChonGia => ({ loai, tuyen: null, viTri: null, tay: "" });
 export const cachMoi = (ngay: string): CachTinh => ({

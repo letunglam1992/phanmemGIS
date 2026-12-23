@@ -53,7 +53,9 @@ export async function xuatTienDatExcel(ds: KetQuaThua[], tt: ThongTinTien): Prom
   return new Uint8Array(await wb.xlsx.writeBuffer());
 }
 
-export function xuatTienDatWord(ds: KetQuaThua[], tt: ThongTinTien): Uint8Array {
+/** `soDo`: sơ đồ, bảng tọa độ đã dựng sẵn theo mã thửa. */
+export function xuatTienDatWord(ds: KetQuaThua[], tt: ThongTinTien, soDo: [string, Khoi[]][] = []): Uint8Array {
+  const theoThua = new Map(soDo);
   const p = (chu: string, dam = false): O => ({ chu, phai: true, dam }), doan = (chu: string): Khoi => ({ loai: "doan", chu }), muc = (chu: string): Khoi => ({ loai: "doan", chu, dam: true, giuVoiSau: true });
   const phieu = (k: KetQuaThua): Khoi[] => {
     const c = k.khoan[0]!, cmd = c.ma === "chuyen-muc-dich", ct = k.thua.cach, dg: O[][] = [];
@@ -72,7 +74,9 @@ export function xuatTienDatWord(ds: KetQuaThua[], tt: ThongTinTien): Uint8Array 
       { loai: "doan", chu: `Bằng chữ: ${docSo(k.tong)}.`, nghieng: true },
       muc(`${cmd ? 5 : dg.length ? 4 : 3}. Căn cứ và lưu ý`),
       ...k.khoan.map((x) => doan(`- ${x.ten}: ${x.canCu}.`)), ...(k.sau || k.truoc ? [doan(`- Bảng giá đất: ${chuNguonBang(tt)}.`)] : []), ...(ct.kieuThu === "han-muc" && cmd ? [doan(`- Hạn mức giao đất ở đã nhập: ${ct.hanMuc} m²${ct.canCuHanMuc.trim() ? ` (${ct.canCuHanMuc.trim()})` : " (chưa ghi căn cứ)"}.`)] : []),
-      ...luuY.map((x) => doan(`- ${x.replace(/[.;]$/, "")}.`)), doan(`- ${tt.ghiChuChung}`), { loai: "doan", chu: `Ngày lập: ${tt.ngayLap.toLocaleDateString("vi-VN")}.`, nghieng: true },
+      ...luuY.map((x) => doan(`- ${x.replace(/[.;]$/, "")}.`)), doan(`- ${tt.ghiChuChung}`),
+      ...(theoThua.has(k.thua.id) ? [muc(`${cmd ? 6 : dg.length ? 5 : 4}. Sơ đồ, tọa độ góc thửa`), ...theoThua.get(k.thua.id)!] : []),
+      { loai: "doan", chu: `Ngày lập: ${tt.ngayLap.toLocaleDateString("vi-VN")}.`, nghieng: true },
     ];
   };
   const tongHop: Khoi[] = ds.length < 2 ? [] : [

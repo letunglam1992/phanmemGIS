@@ -72,7 +72,10 @@ describe("Bản đồ rừng MapInfo — hình học qua GDAL", () => {
     const ds = (await gdal.open(["TAB", "MAP", "DAT", "ID"].map((d) => join(thu, `rung_mau.${d}`)))).datasets[0];
     const dau = await docDauDatTu(dat, tab);
     const ch = cauHinhMau(dau.truong.map((t) => t.ten))!;
-    const g = await xuatGpkgRung(gdal, ds, { tenBang: "rung_mau", tenTep: "rung_mau.TAB", cauHinh: ch, lop: ["A1", "A2", "A3", "A_cho", "LOI_HINH_HOC", "GOC"], projGan: chuoiProj({ loai: "VN2000", kinhTuyenTruc: 104, mui: 3 }) });
+    const gom: Uint8Array[] = [];
+    const g = await xuatGpkgRung(gdal, ds, { tenBang: "rung_mau", tenTep: "rung_mau.TAB", cauHinh: ch, lop: ["A1", "A2", "A3", "A_cho", "LOI_HINH_HOC", "GOC"], projGan: chuoiProj({ loai: "VN2000", kinhTuyenTruc: 104, mui: 3 }) }, async (b) => void gom.push(b));
+    expect(gom.reduce((s, b) => s + b.length, 0)).toBe(g.co);
+    expect(new TextDecoder().decode(gom[0]!.subarray(0, 15))).toBe("SQLite format 3");
     expect(g.soDoiTuong).toMatchObject({ A1_RUNG_DAC_DUNG: 11, A2_RUNG_PHONG_HO: 11, A3_RUNG_SAN_XUAT: 9, CHO_KIEM_TRA_QUY_HOACH: 1, LOI_HINH_HOC: 1, GOC_TONG_HOP: 34 });
     const hh = await kiemTraHinhHoc(gdal, ds, "rung_mau");
     expect(hh).toHaveLength(34);
