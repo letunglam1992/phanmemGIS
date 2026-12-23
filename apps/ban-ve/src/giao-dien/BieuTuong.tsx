@@ -64,6 +64,7 @@ const P: Record<string, ReactNode> = {
   rungDac: <><path d="M8 4l-4.500 7H6l-3 5h4.500v4h1v-4H13l-3-5h2.500z" fill="currentColor" /><path d="M17 7l-2.500 4H16l-1.500 5h2.200v4h.8v-4H21l-2-5h1z" fill="currentColor" /></>,
   moDa: <><path d="M3 20L9.500 9l3.500 5 2.500-3L21 20z" fill="currentColor" fillOpacity=".3" /><path d="M13.500 3.500c3.200 0 5.800 1.400 7 4M17.500 5L11 11" /></>,
   luoiO: <><rect x="3.500" y="3.500" width="7" height="7" rx="1.500" fill="currentColor" /><rect x="13.500" y="3.500" width="7" height="7" rx="1.500" fill="currentColor" /><rect x="3.500" y="13.500" width="7" height="7" rx="1.500" fill="currentColor" /><rect x="13.500" y="13.500" width="7" height="7" rx="1.500" fill="currentColor" /></>,
+  tienDat: <><path d="M3.5 19.5l3.5-10h10l3.5 10z" /><circle cx="12" cy="14.5" r="2.4" /><path d="M12 9.5V3.5M9.5 5.5h5" /></>,
   hoSo: <><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M7.500 11.500h9M7.500 15h6" /></>,
   len: <path d="M6 15l6-6 6 6" />,
 };

@@ -123,6 +123,13 @@ Mỗi lỗi lõi có kiểm thử thất bại trước khi sửa (`test/dot-8.t
 - Chỉ tiêu: diện tích đối chiếu Shapely; công thức Excel tính lại bằng LibreOffice khớp cả 186 ô; Word xem qua LibreOffice.
 - **Chưa chạy trên Windows thật**, chưa thử với hồ sơ và bản vẽ dự án thật cho bảng chỉ tiêu.
 
+## Giá đất, tiền đất (23/12/2026)
+- `test/dot-12.test.ts` (12 kiểm thử): giá theo tuyến, vị trí, ngày hiệu lực; mặt tiếp giáp; phân lớp; mức 30%, 50%, 100%; giá sàn sau phân lớp; các khoản; tệp xuất.
+- So với mã của trang tra cứu TTHC đất đai (bản 22038b9): 332.254 phép so, không có lệch quá 1 đồng. 185 phép lệch đúng 1 đồng khi kết quả lẻ đúng 0,5 đồng: phần mềm này làm tròn lên, trang kia bị sai số dấu phẩy động nên làm tròn xuống.
+- Khác trang tra cứu có chủ ý: áp mức sàn tại điểm d khoản 6 Điều 4 Nghị quyết 152/2025 (giá bình quân sau phân lớp không thấp hơn giá vị trí thấp nhất của tuyến); có cách tính 30%, 50%, 100% theo hạn mức.
+- Chia lớp theo chiều sâu đối chiếu Shapely trên 2.000 thửa ngẫu nhiên; công thức Excel tính lại bằng LibreOffice khớp cả 100 ô; Word xem qua LibreOffice.
+- **Chưa chạy trên Windows thật**, chưa đối chiếu với Thông báo nộp tiền thật của cơ quan thuế.
+
 ## Chưa kiểm thử được
 MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong môi trường xây dựng); nền ảnh vệ tinh, Esri Wayback, Gemini, Cloudflare, Apps Script (môi trường chặn — đã giả lập); bản cài Windows chạy thật (CSP với Cesium/gdal3.js) — kiểm khi cài bộ cài từ CI.
 

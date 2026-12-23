@@ -43,6 +43,7 @@ import { useDoiChieuDanhMuc } from "./doi-chieu-tu-dong";
 import { HopHienTrang } from "./HopHienTrang";
 import { HopSoDo } from "./HopSoDo";
 import { HopChiTieu } from "./HopChiTieu";
+import { HopGiaDat } from "./HopGiaDat";
 import { HopThuHoi } from "./HopThuHoi";
 import { HopAnhHienTruong } from "./HopAnhHienTruong";
 import { ChonMau } from "./ChonMau";
@@ -113,6 +114,7 @@ type HopMo =
   | { loai: "thong-ke-xa"; lop: LopToanTinh[] }
   | { loai: "cai-dat" }
   | { loai: "chi-tieu" }
+  | { loai: "gia-dat"; the: "tra" | "tinh" }
   | { loai: "gioi-thieu" }
   | { loai: "bao-loi" }
   | { loai: "huong-dan" }
@@ -761,12 +763,14 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
         <NhomCongCu ten="Tra cứu nhanh" bieuTuong="traCuu" muc={[
           { ma: "phieu", nhan: "Kiểm tra vị trí", bieuTuong: "viTri", tieuDe: "Dán tọa độ hoặc chọn ranh: ra một trang về xã, loại rừng, quy hoạch, mỏ, dự án và khoảng cách gần nhất", chay: () => datHop({ loai: "phieu" }) },
           { ma: "danh-muc", nhan: "Danh mục dự án", bieuTuong: "coSoDuLieu", tieuDe: "Tên, chủ đầu tư, diện tích, tình trạng và ranh từng dự án; ranh mới mở tự đối chiếu với danh mục", chay: () => datHop({ loai: "danh-muc" }) },
+          { ma: "tra-gia-dat", nhan: "Giá đất", bieuTuong: "tienDat", tieuDe: "Tra Bảng giá đất tỉnh theo xã, tuyến đường, vị trí (Nghị quyết 152/2025, 28/2026)", chay: () => datHop({ loai: "gia-dat", the: "tra" }) },
           { ma: "tim-mo", nhan: "Tìm mỏ", bieuTuong: "traCuu", tieuDe: "Tìm mỏ khoáng sản toàn tỉnh theo tên, mã, loại, xã; xuất Excel", chay: () => datHop({ loai: "tim-mo" }) },
         ]} />
         <NhomCongCu ten="Lập hồ sơ" bieuTuong="hoSo" muc={[
           { ma: "so-do", nhan: "Sơ đồ khu đất", bieuTuong: "vung", tieuDe: "Vẽ sơ đồ từng thửa, khu đất: số hiệu góc, chiều dài cạnh, bảng tọa độ, diện tích; xuất PDF, Word, nhiều thửa một lần", chay: () => datHop({ loai: "so-do" }) },
           { ma: "thu-hoi", nhan: "Thống kê thu hồi", bieuTuong: "bangToaDo", tieuDe: "Cắt thửa đất theo ranh dự án: diện tích thu hồi, còn lại từng thửa, cộng theo chủ và loại đất; xuất Excel", chay: () => datHop({ loai: "thu-hoi", che: "thu-hoi" }) },
           { ma: "chi-tieu", nhan: "Chỉ tiêu sử dụng đất", bieuTuong: "bangToaDo", tieuDe: "Đối chiếu cơ cấu sử dụng đất trong hồ sơ với diện tích đo trên bản vẽ; xuất Excel, Word", chay: () => datHop({ loai: "chi-tieu" }) },
+          { ma: "tinh-tien-dat", nhan: "Tính tiền đất", bieuTuong: "tienDat", tieuDe: "Dự trù tiền sử dụng đất, tiền thuê đất, lệ phí trước bạ, phí cấp Giấy chứng nhận cho thửa trên bản vẽ; xuất Excel, Word", chay: () => datHop({ loai: "gia-dat", the: "tinh" }) },
           { ma: "so-ranh", nhan: "So hai ranh", bieuTuong: "soSanh", tieuDe: "So ranh dự án cũ và mới: phần thêm, phần bớt, thửa bị ảnh hưởng", chay: () => datHop({ loai: "thu-hoi", che: "so-ranh" }) },
           { ma: "anh-hien-truong", nhan: "Ảnh hiện trường", bieuTuong: "chup", tieuDe: "Đặt ảnh chụp có GPS lên bản đồ, ghi chú, xuất phụ lục ảnh Word", chay: () => datHop({ loai: "anh-hien-truong" }) },
         ]} />
@@ -1134,6 +1138,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       {hop?.loai === "ban-in" && <HopBanIn duAn={duAn} toanTinh={toanTinh?.lop.length ? toanTinh.lop : null} nen={nen} anhLichSu={moLichSu ? anhLichSu : null} khungNhin={hop.khungNhin} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "xuat-gis" && <HopXuatGis duAn={duAn} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "gioi-thieu" && <HopGioiThieu cn={cn} onDong={() => datHop(null)} onBaoLoi={() => datHop({ loai: "bao-loi" })} />}
+      {hop?.loai === "gia-dat" && <HopGiaDat duAn={duAn} the={hop.the} lopChon={lopChon} chon={chon} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "chi-tieu" && <HopChiTieu duAn={duAn} lopChon={lopChon} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "bao-loi" && <HopBaoLoi nhatKy={kho.nhatKy} onDong={() => datHop(null)} trangThai={[`Dự án: ${duAn.lop.length} lớp, ${soDoiTuong.toLocaleString("vi-VN")} đối tượng; ${la3d ? "3D" : "2D"}; nền ${nen}`, `Loại tệp nguồn: ${[...new Set(duAn.lop.map((l) => l.nguon))].join(", ") || "chưa có"}`]} />}
       {hop?.loai === "cai-dat" && (

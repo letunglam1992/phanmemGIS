@@ -12,7 +12,9 @@ import { chonHePhanTich, doiHeDoiTuong } from "../loi/phan-tich/chuan-bi";
 import { kiemTraHinh, suaHinh, type TuyChonKiemTra } from "../loi/phan-tich/kiem-tra-hinh";
 import { duongThanhVung, tachPhan, xuLyKhongGian, type TuyChonXuLy } from "../loi/phan-tich/xu-ly";
 import { chuoiProj, laHeDiaLy } from "../loi/he-toa-do";
-import { dienTichDoiTuong, type DoiTuong, type LopDuLieu } from "../loi/kieu";
+import type { KetQuaThua } from "../loi/gia-dat/tinh-tien";
+import type { ThongTinTien } from "../loi/xuat/tien-dat-xuat";
+import { cacPhanVung, dienTichDoiTuong, type DoiTuong, type LopDuLieu } from "../loi/kieu";
 import { chieuPhang } from "./chieu";
 import type { PhieuVao } from "./phieu-nen";
 import type { DuAnDanhMuc } from "../loi/danh-muc";
@@ -155,6 +157,25 @@ export const HAM = {
   },
   async chiTieuWord(k: KetQuaDoiChieu, bv: KetQuaBanVe, tt: ThongTinCt) {
     return (await import("../loi/xuat/chi-tieu-xuat")).xuatChiTieuWord(k, bv, tt);
+  },
+  /** Thửa để tính tiền đất: diện tích đo trên hệ phẳng, hình (để chia lớp chiều sâu), xã chiếm nhiều diện tích nhất. */
+  async thuaTinhTien(lop: LopDuLieu, chi: string[] | null, heDuAn: HeToaDo | null, cot: { to: string; thua: string; dt: string }, ranh: RanhMa[]) {
+    const he = heTinh([lop], heDuAn), goc = chi ? lop.doiTuong.filter((d) => chi.includes(d.id)) : lop.doiTuong, v = duongThanhVung(theoHe({ ...lop, doiTuong: goc }, he), 0.01).doiTuong;
+    const { khungWgs84, viTriXa, xaGanKhung } = await import("../loi/phan-tich/vi-tri-xa"), hong: string[] = [];
+    const thua = v.flatMap((d, i) => {
+      if (d.loai !== "vung") return [];
+      const g = goc[i]!, tt = (c: string) => (c ? String(g.thuocTinh[c] ?? "").trim() : ""), ten = [tt(cot.thua) && `Thửa ${tt(cot.thua)}`, tt(cot.to) && `tờ ${tt(cot.to)}`].filter(Boolean).join(", ") || g.nhan || `Thửa ${i + 1}`;
+      if (((h) => !h || loiHinh(h))(dungHinh(d))) return hong.push(ten), [];
+      const k = khungWgs84([d], he), gan = k ? xaGanKhung(ranh, k) : [], xa = (gan.length ? viTriXa([d], he, gan).xa : []).filter((x) => x.tyLe >= 0.001).sort((a, b) => b.tyLe - a.tyLe).map((x) => x.ten);
+      return [{ id: g.id, ten, dtVe: Number(dienTichDoiTuong(d).toFixed(1)), dtCot: tt(cot.dt), phan: cacPhanVung(d), xa }];
+    });
+    return { he, thua, hong };
+  },
+  async tienDatExcel(ds: KetQuaThua[], tt: ThongTinTien) {
+    return (await import("../loi/xuat/tien-dat-xuat")).xuatTienDatExcel(ds, tt);
+  },
+  async tienDatWord(ds: KetQuaThua[], tt: ThongTinTien) {
+    return (await import("../loi/xuat/tien-dat-xuat")).xuatTienDatWord(ds, tt);
   },
   async soDoPdf(ds: Khu[], tc: TuyChonSoDo, phong: { thuong: Uint8Array; dam: Uint8Array }) {
     return (await import("../loi/xuat/so-do")).xuatSoDoPdf(ds, tc, phong);

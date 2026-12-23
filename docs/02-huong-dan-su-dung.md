@@ -159,6 +159,18 @@ So bảng cơ cấu sử dụng đất trong hồ sơ dự án với diện tíc
 4. Kết quả: diện tích và tỷ lệ hai bên, chênh lệch, tổng hồ sơ cộng sai, loại không có trong hồ sơ, chỗ chưa có loại đất, phần ngoài ranh, phần chồng nhau. Mức lệch cần đánh dấu do người dùng nhập. Xuất Excel (có công thức) hoặc Word.
 Bảng chỉ đối chiếu số liệu, không kết luận sự phù hợp với quy chuẩn, quy hoạch.
 
+## 6d. Tra giá đất, tính tiền đất
+**Tra cứu nhanh > Giá đất**: chọn xã, loại đất, ngày tính giá; gõ tên đường để tìm (không dấu được). Mỗi tuyến hiện giá vị trí 1 đến 5, số thứ tự trong bảng, nghị quyết. Tuyến đã bãi bỏ, chưa có hiệu lực theo ngày đã chọn đều có ghi chú. Bấm một giá để đưa sang phần tính tiền.
+**Lập hồ sơ > Tính tiền đất**:
+1. Thêm thửa: chọn thửa trên bản đồ trước khi mở, thêm cả lớp (tối đa 300 thửa mỗi lần), hoặc nhập tay. Tên lấy từ cột tờ, thửa; diện tích đo trên bản vẽ hoặc lấy theo cột hồ sơ; xã tự xác định theo vị trí, sửa được.
+2. Chọn khoản: chuyển mục đích, giao đất, thuê đất hằng năm hoặc một lần, lệ phí trước bạ, thuế thu nhập cá nhân; cộng thêm phí, lệ phí cấp Giấy chứng nhận nếu cần.
+3. Chọn tuyến và **vị trí**. Vị trí do người dùng tự xác định theo Điều 4 Nghị quyết 152/2025: phần mềm chưa có đường giao thông kèm bề rộng ngõ nên không tự suy ra. Có quyết định giá đất cụ thể thì nhập giá đó.
+4. Mặt tiếp giáp, chênh cao, đường đất: phần mềm tự áp mức tăng, giảm theo ngày tính giá.
+5. **Phân lớp theo chiều sâu**: bấm cạnh giáp đường trên hình thửa rồi **Chia lớp**. Chiều sâu đo vuông góc với đường thẳng nối hai mốc mặt tiền; thửa góc, thửa cong cần tự kiểm tra. Lô đất ở trong khu đấu giá, đấu thầu không phân lớp.
+6. Tỷ lệ thu: một mức cho cả thửa, hoặc 30%, 50%, 100% theo hạn mức (điểm c khoản 2 Điều 10 Nghị quyết 254/2025/QH15). Hạn mức giao đất ở và căn cứ do người dùng nhập.
+7. **Dùng cách tính này cho các thửa còn lại** khi nhiều thửa cùng tuyến, cùng vị trí. Xuất Excel (có công thức) hoặc Word (mỗi thửa một phiếu).
+Danh sách thửa giữ trong phiên làm việc, không lưu vào tệp dự án. Kết quả là số dự trù; số phải nộp do cơ quan thuế xác định.
+
 ## 6c. Báo lỗi phần mềm (Giới thiệu, hoặc tab Nhật ký)
 Ghi việc đang làm khi gặp lỗi, dán ảnh màn hình bằng Ctrl+V nếu cần, xem lại phần kỹ thuật rồi bấm **Lưu tệp báo lỗi**. Tệp ZIP không kèm dự án, bản vẽ; tên lớp, tên tệp, đường dẫn, tọa độ trong nhật ký đã được che. Phần mềm không tự gửi: người dùng tự gửi tệp cho người phụ trách.
 
