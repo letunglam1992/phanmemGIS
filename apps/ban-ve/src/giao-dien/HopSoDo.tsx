@@ -23,7 +23,7 @@ const TOI_DA = 500, HIEN = 400;
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 type Mau = Pick<TuyChonSoDo, "tieuDe" | "danhSo" | "hienCanh" | "hienKe" | "donVi" | "nguoiLap" | "nguoiKiem" | "ghiChu">;
 
-export function HopSoDo({ duAn, lopChon, chon, bao, onDong }: { duAn: DuAn; lopChon: string | null; chon: DoiTuongChon | null; bao(muc: "thong-tin" | "canh-bao" | "loi", s: string): void; onDong(): void }) {
+export function HopSoDo({ duAn, lopChon, chon, ghiChu = "", bao, onDong }: { ghiChu?: string; duAn: DuAn; lopChon: string | null; chon: DoiTuongChon | null; bao(muc: "thong-tin" | "canh-bao" | "loi", s: string): void; onDong(): void }) {
   const ds = useMemo(() => duAn.lop.filter((l) => !l.anh && l.doiTuong.some((d) => d.loai === "vung")), [duAn.lop]);
   const [lopId, datLopId] = useState(() => (ds.find((l) => l.id === chon?.lopId) ?? ds.find((l) => l.id === lopChon) ?? ds[ds.length - 1])?.id ?? "");
   const lop = ds.find((l) => l.id === lopId);
@@ -52,7 +52,7 @@ export function HopSoDo({ duAn, lopChon, chon, bao, onDong }: { duAn: DuAn; lopC
     datCotIn(goiY());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lopId]);
-  const [m, datM] = useState<Mau>({ tieuDe: "SƠ ĐỒ KHU ĐẤT", danhSo: "tay-bac", hienCanh: true, hienKe: true, donVi: duAn.thongTin?.donVi || phienHienTai()?.donVi || "", nguoiLap: "", nguoiKiem: "", ghiChu: "" });
+  const [m, datM] = useState<Mau>({ tieuDe: "SƠ ĐỒ KHU ĐẤT", danhSo: "tay-bac", hienCanh: true, hienKe: true, donVi: duAn.thongTin?.donVi || phienHienTai()?.donVi || "", nguoiLap: "", nguoiKiem: "", ghiChu });
   const [ngay, datNgay] = useState("");
   const [tyLe, datTyLe] = useState("");
   const [xem, datXem] = useState(0);

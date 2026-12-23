@@ -97,6 +97,8 @@ interface Props {
   ketQuaChon: string | null;
   /** Phạm vi khoanh, WGS-84 [kinh, vĩ]. */
   phamVi: ToaDo[] | null;
+  /** Hiện diện tích, chiều dài ngay khi đang vẽ. */
+  doKhiVe?: boolean;
   /** Bắt vào đỉnh, cạnh có sẵn khi vẽ/đo. */
   batDiem?: boolean;
   /** Bắt điểm vào lớp từ 20.000 đối tượng: "co" đang bắt, "xa" phải phóng gần thêm, null không có lớp như vậy. */
@@ -463,7 +465,7 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
       dangVe.current = draw;
       src.clear();
       const g = e.feature.getGeometry()!;
-      const f = () => (p.cheDo === "do-dai" || p.cheDo === "do-dien-tich" ? props.current.onDo(tinhDo(g)) : undefined);
+      const f = () => (p.cheDo === "do-dai" || p.cheDo === "do-dien-tich" || props.current.doKhiVe ? props.current.onDo(tinhDo(g)) : undefined);
       g.on("change", f);
       ngheThayDoi = () => g.un("change", f);
     });

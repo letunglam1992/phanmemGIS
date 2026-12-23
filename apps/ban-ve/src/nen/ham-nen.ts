@@ -13,6 +13,7 @@ import { kiemTraHinh, suaHinh, type TuyChonKiemTra } from "../loi/phan-tich/kiem
 import { duongThanhVung, tachPhan, xuLyKhongGian, type TuyChonXuLy } from "../loi/phan-tich/xu-ly";
 import { chuoiProj, laHeDiaLy } from "../loi/he-toa-do";
 import type { KetQuaThua } from "../loi/gia-dat/tinh-tien";
+import type { BangDo, DangTep } from "../loi/xuat/toa-do-thua";
 import type { ThongTinTien } from "../loi/xuat/tien-dat-xuat";
 import { cacPhanVung, dienTichDoiTuong, type DoiTuong, type LopDuLieu } from "../loi/kieu";
 import { chieuPhang } from "./chieu";
@@ -170,6 +171,9 @@ export const HAM = {
       return [{ id: g.id, ten, dtVe: Number(dienTichDoiTuong(d).toFixed(1)), dtCot: tt(cot.dt), phan: cacPhanVung(d), xa }];
     });
     return { he, thua, hong };
+  },
+  async doThua(dang: DangTep, b: BangDo, ds: DoiTuong[], coChu: number) {
+    return (await import("../loi/xuat/toa-do-thua")).ghiDoThua(dang, b, ds, coChu);
   },
   async tienDatExcel(ds: KetQuaThua[], tt: ThongTinTien) {
     return (await import("../loi/xuat/tien-dat-xuat")).xuatTienDatExcel(ds, tt);

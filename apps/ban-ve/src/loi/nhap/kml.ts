@@ -152,6 +152,7 @@ export function docKml(xml: string): KetQuaKml {
   }
   if (hong.n) canhBao.push(`${hong.n} đỉnh có tọa độ hỏng (thiếu số, không phải số hoặc ngoài phạm vi kinh/vĩ độ) đã bị bỏ: HÌNH CỦA ĐỐI TƯỢNG CÓ THỂ SAI — đối chiếu tệp gốc.`);
   if (boQua) canhBao.push(`Bỏ qua ${boQua} hình không đủ điểm`);
+  if (!doiTuong.length && hauDue(goc, "NetworkLink").length) throw new Error("Tệp chỉ chứa liên kết mạng, không có hình vẽ. Trong Google My Maps chọn Xuất sang KML/KMZ, bỏ ô giữ dữ liệu cập nhật bằng liên kết mạng rồi tải lại");
   const soAnh = hauDue(goc, "GroundOverlay").length;
   if (soAnh) canhBao.push(`Tệp có ${soAnh} ảnh phủ (GroundOverlay) — chưa nhập ảnh phủ KML`);
   return { ten, doiTuong, canhBao };

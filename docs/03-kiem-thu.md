@@ -1,6 +1,6 @@
 # Kiểm thử
 
-## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 267 kiểm thử (+7 với tệp thật khi đặt `BVTD_DWG_MAU`, `BVTD_LIBREDWG`, `BVTD_DWG_MPOLYGON`)
+## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 312 kiểm thử (+7 với tệp thật khi đặt `BVTD_DWG_MAU`, `BVTD_LIBREDWG`, `BVTD_DWG_MPOLYGON`)
 | Tệp | Nội dung |
 |---|---|
 | he-toa-do.test.ts | VN-2000 ↔ WGS-84 (7 tham số QĐ 05/2007), UTM, khứ hồi, chuỗi PROJ |
@@ -129,6 +129,12 @@ Mỗi lỗi lõi có kiểm thử thất bại trước khi sửa (`test/dot-8.t
 - Khác trang tra cứu có chủ ý: áp mức sàn tại điểm d khoản 6 Điều 4 Nghị quyết 152/2025 (giá bình quân sau phân lớp không thấp hơn giá vị trí thấp nhất của tuyến); có cách tính 30%, 50%, 100% theo hạn mức.
 - Chia lớp theo chiều sâu đối chiếu Shapely trên 2.000 thửa ngẫu nhiên; công thức Excel tính lại bằng LibreOffice khớp cả 100 ô; Word xem qua LibreOffice.
 - **Chưa chạy trên Windows thật**, chưa đối chiếu với Thông báo nộp tiền thật của cơ quan thuế.
+
+## Vẽ thửa, xuất tọa độ (23/12/2026)
+- `test/dot-13.test.ts` (12 kiểm thử): mốc chung, thứ tự đánh số, phương vị, diện tích có lỗ và nhiều phần; ghi rồi mở lại DGN, DXF, DWG, KML, KMZ (lệch dưới 2 mm).
+- 41 công thức Excel tính lại bằng LibreOffice khớp hết; DXF qua kiểm tra của ezdxf không lỗi; phép đổi hệ trùng pyproj.
+- Giao diện: vẽ hai thửa chung cạnh, mở KML có thửa vẽ bằng đường khép kín, xuất 8 tệp; ghi vào một thư mục thử với vỏ Tauri giả lập.
+- **Chưa kiểm**: tệp xuất thật từ My Maps, ảnh vệ tinh thật (môi trường chặn), AutoCAD, MicroStation, Windows.
 
 ## Chưa kiểm thử được
 MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong môi trường xây dựng); nền ảnh vệ tinh, Esri Wayback, Gemini, Cloudflare, Apps Script (môi trường chặn — đã giả lập); bản cài Windows chạy thật (CSP với Cesium/gdal3.js) — kiểm khi cài bộ cài từ CI.

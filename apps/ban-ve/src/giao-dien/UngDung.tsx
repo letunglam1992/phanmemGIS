@@ -43,6 +43,7 @@ import { useDoiChieuDanhMuc } from "./doi-chieu-tu-dong";
 import { HopHienTrang } from "./HopHienTrang";
 import { HopSoDo } from "./HopSoDo";
 import { HopChiTieu } from "./HopChiTieu";
+import { HopToaDoThua } from "./HopToaDoThua";
 import { HopGiaDat } from "./HopGiaDat";
 import { HopThuHoi } from "./HopThuHoi";
 import { HopAnhHienTruong } from "./HopAnhHienTruong";
@@ -105,7 +106,7 @@ type HopMo =
   | { loai: "phieu" }
   | { loai: "danh-muc" }
   | { loai: "tim-mo" }
-  | { loai: "so-do" }
+  | { loai: "so-do"; ghiChu?: string }
   | { loai: "thu-hoi"; che: "thu-hoi" | "so-ranh" }
   | { loai: "anh-hien-truong" }
   | { loai: "sao-luu" }
@@ -115,6 +116,7 @@ type HopMo =
   | { loai: "cai-dat" }
   | { loai: "chi-tieu" }
   | { loai: "gia-dat"; the: "tra" | "tinh" }
+  | { loai: "toa-do-thua"; lopId?: string }
   | { loai: "gioi-thieu" }
   | { loai: "bao-loi" }
   | { loai: "huong-dan" }
@@ -195,6 +197,12 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   const [lopChon, datLopChon] = useState<string | null>(null);
   const [conTro, datConTro] = useState<[number, number] | null>(null);
   const [tyLe, datTyLe] = useState(0);
+  /** Đang vẽ thửa để xuất tọa độ: lớp nhận hình, số thửa đã vẽ. */
+  const [veThua, datVeThua] = useState<{ lopId: string | null; so: number } | null>(null);
+  /** Tệp KML mở từ hộp "Vẽ thửa, xuất tọa độ": nhập xong thì mở lại hộp. */
+  const choToaDo = useRef(false);
+  /** Hệ xuất tọa độ đã chọn trong dự án đang mở (không mang sang dự án khác). */
+  const heXuat = useRef<{ duAn: string; he: HeToaDo } | null>(null);
   const [ketQuaDo, datKetQuaDo] = useState<KetQuaDo | null>(null);
   const [phien, datPhien] = useState<PhienPhanTich | null>(null);
   const [kqChon, datKqChon] = useState<string | null>(null);
@@ -362,11 +370,13 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       r.lop.canhBao = [dau!.dang === "kml" && dau!.nguon === "gpx" ? "GPX dùng WGS-84 (kinh độ, vĩ độ)." : "KML/KMZ theo chuẩn OGC dùng WGS-84 (kinh độ, vĩ độ).", ...r.canhBao];
       r.lop.kieu = { ...r.lop.kieu, mau: ["#e53935", "#1e88e5", "#fdd835", "#43a047", "#8e24aa"][duAn.lop.length % 5]! };
       themLop([r.lop], `Mở ${dau!.tenTep}: ${r.lop.doiTuong.length} đối tượng`);
+      if (choToaDo.current && !con.length) (choToaDo.current = false), datHop({ loai: "toa-do-thua", lopId: r.lop.id });
     }
   }, [hop, hangDoi, moKetQua, themLop, duAn.lop.length]);
 
   const moTep = useCallback(
     async (files: File[]) => {
+      choToaDo.current = false;
       if (!files.length) return;
       const duAnTep = files.find((f) => f.name.toLowerCase().endsWith(`.${DUOI_DU_AN}`));
       if (duAnTep) {
@@ -575,6 +585,8 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   };
 
   /* ---------------------------------------------------------------- vẽ, đo */
+  const xongVeThua = () => { const id = veThua?.lopId; datCheDo("chon"); datVeThua(null); datKetQuaDo(null); datHop({ loai: "toa-do-thua", ...(id ? { lopId: id } : {}) }); };
+  useEffect(() => { if (cheDo !== "ve-vung") datVeThua(null); }, [cheDo]);
   const veXong = (loai: "diem" | "duong" | "vung" | "khoanh" | "diem-khong-che" | "tach-duong", lonLat: ToaDo[]) => {
     if (loai === "khoanh") {
       datPhamVi(lonLat);
@@ -602,6 +614,18 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
     const td = boDinhTrung(td0, laHeDiaLy(he) ? 1e-8 : 0.001, loai === "vung");
     if (td.length < { diem: 1, duong: 2, vung: 3 }[loai]) return bao("canh-bao", `Hình vừa vẽ không đủ ${loai === "vung" ? "3" : "2"} đỉnh khác nhau, chưa thêm vào lớp.`);
     const dt = { id: taoId(), loai, toaDo: td, thuocTinh: { nguon: "vẽ trên bản đồ" } as Record<string, string | number> };
+    if (veThua && loai === "vung") {
+      const cu = duAn.lop.find((l) => l.id === veThua.lopId && JSON.stringify(l.he) === JSON.stringify(he));
+      const l = cu ?? taoLop(`Thửa vẽ trên ảnh (${tenHe(he)})`, "ve", he, [], thuTuLop);
+      const dat = { ...dt, nhan: `Thửa ${l.doiTuong.filter((d) => d.loai === "vung").length + 1}` };
+      if (cu) suaLop(cu.id, `Vẽ ${dat.nhan}`, (x) => ({ ...x, doiTuong: [...x.doiTuong, dat] }));
+      else {
+        l.canhBao = ["Thửa vẽ trên ảnh vệ tinh: độ chính xác phụ thuộc ảnh nền và mức phóng, không dùng thay số liệu đo đạc."];
+        themLop([{ ...l, doiTuong: [dat] }], "Vẽ thửa trên ảnh vệ tinh");
+      }
+      datVeThua({ lopId: l.id, so: veThua.so + 1 });
+      return;
+    }
     const co = duAn.lop.find((l) => l.nguon === "ve" && JSON.stringify(l.he) === JSON.stringify(he));
     if (co) suaLop(co.id, `Vẽ ${loai === "diem" ? "điểm" : loai === "duong" ? "đường" : "vùng"} vào lớp "${co.ten}"`, (l) => ({ ...l, doiTuong: [...l.doiTuong, dt] }));
     else {
@@ -767,6 +791,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
           { ma: "tim-mo", nhan: "Tìm mỏ", bieuTuong: "traCuu", tieuDe: "Tìm mỏ khoáng sản toàn tỉnh theo tên, mã, loại, xã; xuất Excel", chay: () => datHop({ loai: "tim-mo" }) },
         ]} />
         <NhomCongCu ten="Lập hồ sơ" bieuTuong="hoSo" muc={[
+          { ma: "toa-do-thua", nhan: "Vẽ thửa, xuất tọa độ", bieuTuong: "suaDinh", tieuDe: "Vẽ thửa trên ảnh vệ tinh hoặc mở hình vẽ từ Google Maps, Google Earth; xuất tọa độ X, Y ra Excel, TXT, DGN, DWG, DXF, KML", chay: () => datHop({ loai: "toa-do-thua" }) },
           { ma: "so-do", nhan: "Sơ đồ khu đất", bieuTuong: "vung", tieuDe: "Vẽ sơ đồ từng thửa, khu đất: số hiệu góc, chiều dài cạnh, bảng tọa độ, diện tích; xuất PDF, Word, nhiều thửa một lần", chay: () => datHop({ loai: "so-do" }) },
           { ma: "thu-hoi", nhan: "Thống kê thu hồi", bieuTuong: "bangToaDo", tieuDe: "Cắt thửa đất theo ranh dự án: diện tích thu hồi, còn lại từng thửa, cộng theo chủ và loại đất; xuất Excel", chay: () => datHop({ loai: "thu-hoi", che: "thu-hoi" }) },
           { ma: "chi-tieu", nhan: "Chỉ tiêu sử dụng đất", bieuTuong: "bangToaDo", tieuDe: "Đối chiếu cơ cấu sử dụng đất trong hồ sơ với diện tích đo trên bản vẽ; xuất Excel, Word", chay: () => datHop({ loai: "chi-tieu" }) },
@@ -956,11 +981,12 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
           <div className="khung-ban-do">
           {NHAN_CHE_DO[cheDo] && (
             <div className="goi-y-che-do">
-              {NHAN_CHE_DO[cheDo]}
+              {veThua ? (veThua.so ? "Bấm từng góc thửa, bấm đúp để khép" : "Phóng tới khu đất, bấm từng góc thửa, bấm đúp để khép") : NHAN_CHE_DO[cheDo]}
               {cheDo === "sua-dinh" && <> · lớp <b>{khongSuaDuoc(lopHienTai) ?? lopHienTai!.ten}</b> <label className="chk" title="Đỉnh, cạnh trùng nhau của các thửa liền kề trong lớp cùng đổi theo, không sinh khe hở hay chồng lấn"><input type="checkbox" checked={giuRanh} onChange={(e) => datGiuRanh(e.target.checked)} data-truong="giu-ranh" /> Giữ ranh chung</label></>}
               {batLon === "xa" && cheDo !== "chon" && cheDo !== "sua-dinh" && <b data-bat-xa> · Phóng gần thêm để bắt điểm vào lớp lớn</b>}
+              {veThua && cheDo === "ve-vung" && <><b data-ve-thua={veThua.so}>Đã vẽ {veThua.so} thửa</b><button className="nho" onClick={xongVeThua} data-nut="xong-ve-thua">{veThua.so ? "Xong, xuất tọa độ" : "Quay lại"}</button></>}
               {" "}· Esc để thoát
-              {(cheDo.startsWith("ve-")) && !duAn.heLamViec && <b> — chưa chọn Hệ làm việc: đối tượng vẽ lưu ở WGS-84</b>}
+              {cheDo.startsWith("ve-") && !veThua && !duAn.heLamViec && <b> — chưa chọn Hệ làm việc: đối tượng vẽ lưu ở WGS-84</b>}
             </div>
           )}
           {ketQuaDo && (
@@ -974,6 +1000,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
               <BanDo2D
                 ref={ban2d}
                 duAn={duAn}
+                doKhiVe={!!veThua}
                 onLoiVe={(s) => bao("loi", s)}
                 nen={nen}
                 anhLichSu={moLichSu ? anhLichSu : null}
@@ -1126,7 +1153,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       {hop?.loai === "phieu" && <HopPhieu duAn={duAn} heGoiY={heGoiY} lopChon={lopChon} chon={chon} bao={bao} onThemLop={themLop} onDong={() => datHop(null)} />}
       {hop?.loai === "danh-muc" && <HopDanhMuc duAn={duAn} lopChon={lopChon} bao={bao} onThemLop={themLop} onDong={() => datHop(null)} />}
       {hop?.loai === "tim-mo" && <HopTimMo thuTuLop={thuTuLop} bao={bao} onThemLop={themLop} onPhongToi={(lon, lat, z) => (ban2d.current?.phongToiLonLat(lon, lat, z), ban3d.current?.phongToiLonLat(lon, lat))} onMoBangXa={() => datMoRungXa(true)} onDong={() => datHop(null)} />}
-      {hop?.loai === "so-do" && <HopSoDo duAn={duAn} lopChon={lopChon} chon={chon} bao={bao} onDong={() => datHop(null)} />}
+      {hop?.loai === "so-do" && <HopSoDo ghiChu={hop.ghiChu} duAn={duAn} lopChon={lopChon} chon={chon} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "thu-hoi" && <HopThuHoi key={hop.che} che={hop.che} duAn={duAn} lopChon={lopChon} chon={chon} bao={bao} onThemLop={themLop} onDong={() => datHop(null)} />}
       {hop?.loai === "anh-hien-truong" && <HopAnhHienTruong duAn={duAn} capNhat={capNhat} bao={bao} onDong={() => datHop(null)}
         onPhongToi={(l, d) => { datLopChon(l); if (d) (datChon({ lopId: l, dtId: d }), datTab("thuoc-tinh"), datAnBang(false), toiDoiTuong(l, d)); else (ban2d.current?.phongToi(l), ban3d.current?.phongToi(l)); }} />}
@@ -1138,6 +1165,10 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       {hop?.loai === "ban-in" && <HopBanIn duAn={duAn} toanTinh={toanTinh?.lop.length ? toanTinh.lop : null} nen={nen} anhLichSu={moLichSu ? anhLichSu : null} khungNhin={hop.khungNhin} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "xuat-gis" && <HopXuatGis duAn={duAn} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "gioi-thieu" && <HopGioiThieu cn={cn} onDong={() => datHop(null)} onBaoLoi={() => datHop({ loai: "bao-loi" })} />}
+      {hop?.loai === "toa-do-thua" && <HopToaDoThua key={hop.lopId ?? ""} duAn={duAn} heNho={heXuat.current?.duAn === duAn.taoLuc ? heXuat.current.he : null} onNhoHe={(h) => (heXuat.current = { duAn: duAn.taoLuc, he: h })} lopChon={hop.lopId ?? lopChon} bao={bao} onDong={() => datHop(null)} onSoDo={(id, ghiChu) => (datLopChon(id), datHop({ loai: "so-do", ghiChu }))}
+        onVe={(id) => { datHop(null); datLa3d(false); datKetQuaDo(null); if (nen === "khong") datNen("ve-tinh"); datCheDo("ve-vung"); datVeThua({ lopId: id, so: 0 }); }}
+        onMoTep={(f) => { datHop(null); void moTep(f); choToaDo.current = true; /* sau moTep: hàm này tự xóa cờ của lần trước */ }}
+        onDoiTen={(l, d, ten) => suaLop(l, "Đổi tên thửa", (x) => ({ ...x, doiTuong: x.doiTuong.map((y) => (y.id === d ? { ...y, nhan: ten } : y)) }), `ten-thua:${d}`)} />}
       {hop?.loai === "gia-dat" && <HopGiaDat duAn={duAn} the={hop.the} lopChon={lopChon} chon={chon} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "chi-tieu" && <HopChiTieu duAn={duAn} lopChon={lopChon} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "bao-loi" && <HopBaoLoi nhatKy={kho.nhatKy} onDong={() => datHop(null)} trangThai={[`Dự án: ${duAn.lop.length} lớp, ${soDoiTuong.toLocaleString("vi-VN")} đối tượng; ${la3d ? "3D" : "2D"}; nền ${nen}`, `Loại tệp nguồn: ${[...new Set(duAn.lop.map((l) => l.nguon))].join(", ") || "chưa có"}`]} />}

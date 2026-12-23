@@ -124,6 +124,13 @@ Màn hình rộng dưới khoảng 1.760 px: bấm nút **Tra cứu nhanh** đ�
 
 ## 6f. Lập hồ sơ: sơ đồ, thu hồi, so ranh, ảnh hiện trường (thanh công cụ phía trên)
 Màn hình hẹp thì các chức năng nằm trong nút **Lập hồ sơ**.
+**Vẽ thửa, xuất tọa độ**: có hai cách lấy hình thửa.
+- Vẽ ngay trong phần mềm: bấm **Vẽ thửa trên ảnh vệ tinh**, phóng tới khu đất, bấm từng góc rồi bấm đúp để khép. Thửa sau bám vào góc, cạnh thửa trước. Vẽ đủ thì bấm **Xong, xuất tọa độ**.
+- Vẽ trên Google Maps: vào Google My Maps, dùng công cụ Vẽ đường, khép kín từng thửa và đặt tên; xuất KML rồi bấm **Mở hình vẽ từ Google**. Hình vẽ trong Google Earth lưu thành KML, KMZ cũng mở được.
+
+Sau đó sửa tên thửa, chọn hệ tọa độ xuất (Sơn La: VN-2000, kinh tuyến trục 104°, múi 3°), tích các loại tệp và bấm **Xuất**. Excel có bảng tọa độ, chiều dài cạnh, phương vị, diện tích từng thửa và danh sách mốc chung; TXT, CSV gồm tên mốc, X, Y; DGN, DWG, DXF có ranh, mốc, chiều dài cạnh, tên và diện tích ở các lớp riêng; KML, KMZ để mở lại trên Google. Mốc chung của hai thửa liền kề chỉ có một số hiệu.
+Phần mềm không hiện ảnh Google Maps bên trong vì điều khoản của Google không cho vẽ lại, số hóa từ bản đồ của họ trong phần mềm khác. Tọa độ vẽ trên ảnh có thể lệch vài mét so với thực địa nên mọi tệp đều ghi nguồn "không phải kết quả đo đạc thực địa"; không dùng thay trích đo địa chính, cắm mốc.
+
 **Sơ đồ khu đất**: chọn lớp thửa, ranh rồi tích các thửa cần in (tìm theo số thửa, tên chủ). Mỗi thửa một trang A4: hình đúng tỷ lệ, số hiệu góc, chiều dài cạnh, thửa kề, diện tích, chu vi, bảng tọa độ góc. Để trống ô tỷ lệ thì phần mềm chọn tỷ lệ chuẩn vừa khung. Xuất PDF hoặc Word, mỗi lần tối đa 500 thửa. In PDF ở "Kích thước thực" (100 %) để giữ tỷ lệ. Lưu khung tên hay dùng bằng **Lưu thành mẫu**. Sơ đồ không thay thế trích lục, trích đo địa chính.
 **Thống kê thu hồi**: chọn lớp thửa đất và ranh dự án, kiểm tra lại các cột tờ, thửa, chủ, loại đất phần mềm đoán sẵn, bấm **Tính**. Kết quả: diện tích thu hồi và còn lại từng thửa, cộng theo chủ và loại đất. Diện tích là diện tích đo trên bản vẽ, không quy đổi theo giấy chứng nhận; diện tích hồ sơ (nếu có cột) chỉ đặt bên cạnh để đối chiếu. "Bỏ qua mảnh không quá" dùng để loại sai số ranh, là giá trị khởi đầu chứ không phải quy định. Phần mềm báo nếu ranh có chỗ chưa có thửa hoặc thửa chồng nhau. Xuất Excel (tổng bằng công thức), đưa phần thu hồi, phần còn lại lên bản đồ, hoặc xuất tệp để nhập hồ sơ vào phần mềm GPMB (mã hộ đặt theo tên chủ: hai người trùng tên phải tách lại bằng tay).
 **So hai ranh**: chọn ranh cũ, ranh mới, thêm lớp thửa nếu có. Kết quả: phần thêm vào, đưa ra ngoài, giữ nguyên và các thửa có diện tích trong ranh thay đổi.
