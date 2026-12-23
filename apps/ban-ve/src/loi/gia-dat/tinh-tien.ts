@@ -2,6 +2,7 @@
  * Dự trù tiền sử dụng đất, tiền thuê đất, lệ phí trước bạ, thuế thu nhập cá nhân, phí và lệ phí cấp Giấy chứng nhận (tham khảo).
  * Công thức theo dashboard tra cứu TTHC đất đai (app/js/nghia-vu.js). Mức thu, căn cứ, cảnh báo đọc từ tệp dữ liệu, không đặt trong mã.
  */
+import type { HeToaDo } from "../he-toa-do";
 import type { PhanVung } from "../kieu";
 import { soVn } from "../phan-tich/chi-tieu";
 import { phanLopCua, tron, tyLeLop, type BangGia, type DieuChinhGia, type DuLieuGia, type GiaTra, type LoaiGia, type LoaiPnn } from "./bang-gia";
@@ -30,7 +31,7 @@ export interface CachTinh {
 }
 export interface LopTinh { ten: string; dienTich: string; pSau: string; pTruoc: string }
 export interface ThuaTien {
-  id: string; ten: string; /** chỉ số xã trong bảng giá */ xa: number | null; /** diện tích đo trên bản vẽ */ dtVe: number | null; phan: PhanVung[]; /** có từ 2 dòng: tính theo từng lớp */ lop: LopTinh[]; /** lớp chia theo chiều sâu (khoản 6 Điều 4) */ chieuSau: boolean; cach: CachTinh;
+  id: string; ten: string; /** chỉ số xã trong bảng giá */ xa: number | null; /** diện tích đo trên bản vẽ */ dtVe: number | null; phan: PhanVung[]; /** hệ phẳng của `phan` */ he?: HeToaDo; /** có từ 2 dòng: tính theo từng lớp */ lop: LopTinh[]; /** lớp chia theo chiều sâu (khoản 6 Điều 4) */ chieuSau: boolean; cach: CachTinh;
 }
 export const chonGiaMoi = (loai: LoaiGia): ChonGia => ({ loai, tuyen: null, viTri: null, tay: "" });
 export const cachMoi = (ngay: string): CachTinh => ({

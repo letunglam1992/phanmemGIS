@@ -4,7 +4,7 @@
  * Giữ 2 bản: dự án đang làm và dự án liền trước (mở dự án khác không làm mất bản tự lưu của dự án cũ).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { dongNhatKy, duAnMoi, LichSu, type DongNhatKy } from "../loi/du-an";
+import { coNoiDung, dongNhatKy, duAnMoi, LichSu, type DongNhatKy } from "../loi/du-an";
 import { docCaiDat } from "../loi/cai-dat";
 import { khoaRieng } from "../loi/tai-khoan";
 import type { DuAn } from "../loi/kieu";
@@ -47,7 +47,7 @@ export async function docTuLuu(): Promise<BanTuLuu[]> {
         r.onerror = () => ok(undefined);
       });
       const bg = await lay<BanGhiTuLuu>(khoa);
-      if (!bg?.duAn.lop.length) continue;
+      if (!bg || !coNoiDung(bg.duAn)) continue;
       if (!bg.tachLop) {
         kq.push({ duAn: bg.duAn, luc: bg.luc });
         continue;
@@ -110,7 +110,7 @@ async function ghiMot(db: IDBDatabase, duAn: DuAn, boBanTruoc: boolean): Promise
   if (boBanTruoc) {
     truoc = undefined;
     await giaoDich((k) => k.delete(KHOA_TRUOC));
-  } else if (cu && cu.phien !== ph && cu.duAn.lop.length) {
+  } else if (cu && cu.phien !== ph && coNoiDung(cu.duAn)) {
     truoc = cu;
     await giaoDich((k) => k.put(cu, KHOA_TRUOC));
   }
@@ -248,7 +248,7 @@ export function useDuAn() {
     buocHoanTac: lichSu.current.buocHoanTac,
     buocLamLai: lichSu.current.buocLamLai,
     /** Có thay đổi chưa ghi ra tệp .bvtd. */
-    chuaLuu: duAn !== banDaLuu && duAn.lop.length > 0,
+    chuaLuu: duAn !== banDaLuu && coNoiDung(duAn),
     danhDauDaLuu: (da: DuAn) => datBanDaLuu(da),
     loiTuLuu,
   };

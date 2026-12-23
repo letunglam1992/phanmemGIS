@@ -11,13 +11,13 @@ import { cacPhan, diemThuocVung, dungHinh, hopHinh, loiHinh, tachVung, type Hinh
 export class LoiBienTap extends Error {}
 export type Doan = [ToaDo, ToaDo];
 const E = 1e-6;
-const tru = (a: ToaDo, b: ToaDo): ToaDo => [a[0] - b[0], a[1] - b[1]];
-const cong = (a: ToaDo, b: ToaDo, k = 1): ToaDo => [a[0] + b[0] * k, a[1] + b[1] * k];
+export const tru = (a: ToaDo, b: ToaDo): ToaDo => [a[0] - b[0], a[1] - b[1]];
+export const cong = (a: ToaDo, b: ToaDo, k = 1): ToaDo => [a[0] + b[0] * k, a[1] + b[1] * k];
 export const kc = (a: ToaDo, b: ToaDo) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const cheo = (a: ToaDo, b: ToaDo) => a[0] * b[1] - a[1] * b[0];
-const cham = (a: ToaDo, b: ToaDo) => a[0] * b[0] + a[1] * b[1];
-const dv = (a: ToaDo): ToaDo => { const l = Math.hypot(a[0], a[1]); return [a[0] / l, a[1] / l]; };
-const trai = (a: ToaDo): ToaDo => [-a[1], a[0]];
+export const cheo = (a: ToaDo, b: ToaDo) => a[0] * b[1] - a[1] * b[0];
+export const cham = (a: ToaDo, b: ToaDo) => a[0] * b[0] + a[1] * b[1];
+export const dv = (a: ToaDo): ToaDo => { const l = Math.hypot(a[0], a[1]); return [a[0] / l, a[1] / l]; };
+export const trai = (a: ToaDo): ToaDo => [-a[1], a[0]];
 const rad = Math.PI / 180;
 /** Phương vị (độ) từ a tới b: từ hướng Bắc, theo chiều kim đồng hồ. */
 export const phuongViCua = (a: ToaDo, b: ToaDo) => (Math.atan2(b[0] - a[0], b[1] - a[1]) / rad + 360) % 360;
@@ -155,7 +155,7 @@ export function giaoDoan(a: ToaDo, b: ToaDo, c: ToaDo, d: ToaDo): { s: number; u
 export const doanCua = (d: DoiTuong): Doan[] => (d.loai === "vung" ? vanhCua(d).flatMap((v) => v.map((p, i): Doan => [p, v[(i + 1) % v.length]!])) : d.loai === "duong" ? d.toaDo.slice(1).map((p, i): Doan => [d.toaDo[i]!, p]) : []);
 
 const phaiLaDuong = (d: DoiTuong, viec: string) => {
-  if (d.loai !== "duong") throw new LoiBienTap(`Chỉ ${viec} được đường. Vùng thì dùng "Phá hình" để đổi ranh thành đường trước, hoặc dùng Tách thửa.`);
+  if (d.loai !== "duong") throw new LoiBienTap(`Chỉ ${viec} được đường${viec === "bẻ" ? `. Vùng thì dùng "Phá hình" để đổi ranh thành đường trước, hoặc dùng Tách thửa` : " và vùng"}.`);
 };
 /** Mỗi điểm giao trên đường: vị trí w = chỉ số đoạn + t. */
 function cacGiao(v: ToaDo[], bien: Doan[]): { w: number; q: ToaDo }[] {

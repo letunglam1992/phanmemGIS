@@ -45,7 +45,7 @@ describe("đường", () => {
     expect(B.catDuong(L, t(2, 0), [b1, b2]).map(ve)).toEqual([[[10, 0], [30, 0]]]);
     expect(B.catDuong(L, t(2, 0), [b1])[0]!.id).toBe("L");
     expect(() => B.catDuong(L, t(2, 0), [])).toThrow(/không giao/);
-    expect(() => B.catDuong(V, t(2, 0), [b1])).toThrow(/Phá hình/);
+    expect(() => B.catDuong(V, t(2, 0), [b1])).toThrow(/đường và vùng/);
   });
   it("cắt đường khép kín", () => {
     const k = B.phaHinh(V)[0]!, c: B.Doan = [t(5, -5), t(5, 15)];

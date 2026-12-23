@@ -23,6 +23,9 @@ export function duAnMoi(ten = "Dự án mới"): DuAn {
   return { phienBan: 1, ten, heLamViec: null, lop: [], taoLuc: t, suaLuc: t };
 }
 
+/** Dự án có dữ liệu của người dùng: lớp bản đồ hoặc danh sách tính tiền đất. */
+export const coNoiDung = (da: DuAn) => da.lop.length > 0 || !!da.tienDat?.thua.length;
+
 /** Nhường luồng giao diện giữa các khối. */
 const nghi = () => new Promise<void>((ok) => setTimeout(ok, 0));
 

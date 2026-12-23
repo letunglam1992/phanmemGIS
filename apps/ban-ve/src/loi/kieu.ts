@@ -10,6 +10,7 @@
  */
 import { docCaiDat } from "./cai-dat";
 import type { HeToaDo } from "./he-toa-do";
+import type { ThuaTien } from "./gia-dat/tinh-tien";
 
 export type LoaiDoiTuong = "diem" | "duong" | "vung" | "chu";
 export type ToaDo = [number, number];
@@ -79,6 +80,9 @@ export interface LopAnh {
   affine: [number, number, number, number, number, number];
 }
 
+/** `hien`: nhãn trên bản đồ (giá đất, tiền dự trù, cả hai); không có = không hiện. `theo`: nguồn diện tích ghi trong tệp xuất. */
+export interface TienDat { thua: ThuaTien[]; theo: string; hien?: "gia" | "tien" | "ca-hai" }
+
 export interface DuAn {
   phienBan: 1;
   ten: string;
@@ -87,6 +91,8 @@ export interface DuAn {
   lop: LopDuLieu[];
   /** Khai khi tạo dự án (bản cũ không có): điền sẵn khung tên bản in, phóng tới địa điểm. */
   thongTin?: { donVi?: string; xa?: { ten: string; tam: ToaDo } };
+  /** Danh sách tính tiền đất (bản cũ không có). */
+  tienDat?: TienDat;
   taoLuc: string;
   suaLuc: string;
 }

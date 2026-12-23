@@ -5,7 +5,7 @@ import { ngayIso, phanLopCua, tenLop, type LoaiGia, type LoaiPnn } from "../loi/
 import { chiaTheoChieuSau } from "../loi/gia-dat/chieu-sau";
 import { cachMoi, canGiaDat, chonGiaMoi, docSo, laCmd, lopChieuSau, lopMot, so, tien, tinhThua, traGia, type CachTinh, type ChonGia, type KetQuaThua, type KieuThu, type LopTinh, type MaKhoan, type ThuaTien, type TsPhi } from "../loi/gia-dat/tinh-tien";
 import { tenHe } from "../loi/he-toa-do";
-import { taoId, type DuAn, type LopDuLieu, type ToaDo } from "../loi/kieu";
+import { taoId, type DuAn, type LopDuLieu, type TienDat, type ToaDo } from "../loi/kieu";
 import { soVn } from "../loi/phan-tich/chi-tieu";
 import { tenCacCot } from "../loi/ten-cot";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
@@ -13,17 +13,17 @@ import { goiNen, huyViecNen } from "../nen/may-nen";
 import { taiXuong } from "../tai-xuong";
 import type { DoiTuongChon } from "./BanDo2D";
 import { KhungChonGia, KhungDieuChinh, taiGiaDat, type DuLieu } from "./gia-dat";
+import { GoiYViTri } from "./GoiYViTri";
 import { Hop } from "./Hop";
 import { layRanh } from "./vi-tri";
 
 type Bao = (muc: "thong-tin" | "canh-bao" | "loi", s: string) => void;
 const TOI_DA_THUA = 300;
 const TEN_KHOAN: [MaKhoan, string][] = [["chuyen-muc-dich", "Chuyển mục đích sử dụng đất"], ["giao-dat", "Giao đất có thu tiền sử dụng đất"], ["thue-hang-nam", "Thuê đất trả tiền hằng năm"], ["thue-mot-lan", "Thuê đất trả tiền một lần"], ["le-phi-truoc-ba", "Lệ phí trước bạ (phần đất)"], ["thue-tncn", "Thuế thu nhập cá nhân khi chuyển nhượng"]];
-/** Giữ thửa và cách tính khi đóng rồi mở lại hộp trong cùng phiên, theo dự án. */
-let nho: { duAn: string; thua: ThuaTien[]; theo: string } | null = null;
 const vung = (l: LopDuLieu) => !l.anh && !!l.he && l.doiTuong.some((d) => d.loai !== "diem" && d.loai !== "chu");
 
-export function HopGiaDat({ duAn, the: the0, lopChon, chon, bao, onDong }: { duAn: DuAn; the: "tra" | "tinh"; lopChon: string | null; chon: DoiTuongChon | null; bao: Bao; onDong(): void }) {
+/** Danh sách thửa và cách tính nằm trong dự án: lưu cùng tệp .bvtd, hoàn tác được. */
+export function HopGiaDat({ duAn, the: the0, lopChon, chon, bao, onDong, onLuu }: { onLuu(moTa: string, x: Partial<TienDat> | ((thua: ThuaTien[]) => Partial<TienDat>), khoaGop?: string): void; duAn: DuAn; the: "tra" | "tinh"; lopChon: string | null; chon: DoiTuongChon | null; bao: Bao; onDong(): void }) {
   const [dl, datDl] = useState<DuLieu | null>(null);
   const [loi, datLoi] = useState("");
   const [the, datThe] = useState(the0);
@@ -32,15 +32,44 @@ export function HopGiaDat({ duAn, the: the0, lopChon, chon, bao, onDong }: { duA
   const [xaTra, datXaTra] = useState<number | null>(null), [ngayTra, datNgayTra] = useState(ngayIso()), [giaTra, datGiaTra] = useState<ChonGia>(chonGiaMoi("o")), [qTra, datQTra] = useState("");
   // ── Tính tiền
   const ds = useMemo(() => duAn.lop.filter(vung), [duAn.lop]);
-  const cu = nho?.duAn === duAn.ten ? nho : null;
-  const [thua, datThua] = useState<ThuaTien[]>(cu?.thua ?? []), [theo, datTheo] = useState(cu?.theo ?? "đo trên bản vẽ");
-  const [dangChon, datDangChon] = useState(cu?.thua[0]?.id ?? "");
+  const thua = useMemo(() => duAn.tienDat?.thua ?? [], [duAn.tienDat]), theo = duAn.tienDat?.theo ?? "đo trên bản vẽ";
+  const [dangChon, datDangChon] = useState(() => (thua.find((x) => x.id === chon?.dtId) ?? thua[0])?.id ?? "");
   const [lopId, datLopId] = useState(() => (ds.find((l) => l.id === lopChon) ?? ds[0])?.id ?? ""), lv = ds.find((l) => l.id === lopId);
   const cot = useMemo(() => (lv ? [...new Set(lv.doiTuong.slice(0, 5000).flatMap((d) => Object.keys(d.thuocTinh)))] : []), [lv]);
   const [cotDt, datCotDt] = useState("");
   const [dang, datDang] = useState("");
   const [qSau, datQSau] = useState(""), [qTruoc, datQTruoc] = useState("");
-  nho = { duAn: duAn.ten, thua, theo };
+  /** Thửa lấy từ bản vẽ mà hình đã đổi (số đo mới) hoặc không còn (null). */
+  const [hinhDoi, datHinhDoi] = useState<ReadonlyMap<string, Pick<ThuaTien, "dtVe" | "phan" | "he"> | null>>(new Map());
+  useEffect(() => {
+    let song = true;
+    void (async () => {
+      const con = new Map(thua.filter((x) => x.dtVe !== null).map((x) => [x.id, x])), m = new Map<string, Pick<ThuaTien, "dtVe" | "phan" | "he"> | null>();
+      for (const l of ds) {
+        const co = l.doiTuong.filter((d) => con.has(d.id));
+        if (!co.length) continue;
+        const r = await goiNen("thuaTinhTien", [{ ...l, doiTuong: co }, null, duAn.heLamViec, { to: "", thua: "", dt: "" }, []]).catch(() => null);
+        for (const d of co) { const x = r?.thua.find((k) => k.id === d.id), cu = con.get(d.id)!; if (x && Math.abs(x.dtVe - cu.dtVe!) > 0.051) m.set(d.id, { dtVe: x.dtVe, phan: x.phan, he: r!.he }); con.delete(d.id); }
+      }
+      for (const id of con.keys()) m.set(id, null);
+      if (song) datHinhDoi(m);
+    })();
+    return () => { song = false; };
+    // chỉ xét khi mở hộp hoặc bản vẽ, danh sách thửa đổi; sửa cách tính thì không đo lại
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ds, thua.map((x) => `${x.id}:${x.dtVe}`).join()]);
+  const layHinhMoi = () => {
+    let nhieu = 0;
+    const moi = thua.map((x) => {
+      const h = hinhDoi.get(x.id);
+      if (!h) return x;
+      const cu = x.lop.length === 1 && Math.abs((soVn(x.lop[0]!.dienTich) ?? 0) - x.dtVe!) < 0.051;
+      if (x.lop.length > 1) nhieu++;
+      return { ...x, ...h, ...(cu ? { lop: [{ ...x.lop[0]!, dienTich: so(h.dtVe!, 2) }] } : {}) };
+    });
+    onLuu("Cập nhật diện tích thửa tính tiền theo bản vẽ", { thua: moi });
+    if (nhieu) bao("canh-bao", `${nhieu} thửa đang chia nhiều phần diện tích: chia lại phần theo hình mới.`);
+  };
   const t = thua.find((x) => x.id === dangChon);
   const kq = useMemo(() => {
     const m = new Map<string, KetQuaThua | string>();
@@ -48,7 +77,7 @@ export function HopGiaDat({ duAn, the: the0, lopChon, chon, bao, onDong }: { duA
     return m;
   }, [dl, thua]);
   const xong = [...kq.values()].filter((x): x is KetQuaThua => typeof x !== "string"), thieu = thua.length - xong.length;
-  const suaThua = (x: Partial<ThuaTien>) => datThua((d) => d.map((r) => (r.id === dangChon ? { ...r, ...x } : r)));
+  const suaThua = (x: Partial<ThuaTien>) => onLuu(`Sửa cách tính tiền đất: ${t?.ten ?? ""}`, (d) => ({ thua: d.map((r) => (r.id === dangChon ? { ...r, ...x } : r)) }), `tien-dat:${dangChon}`);
   const sua = (x: Partial<CachTinh>) => t && suaThua({ cach: { ...t.cach, ...x } });
   const chonDt = chon && ds.find((l) => l.id === chon.lopId)?.doiTuong.find((d) => d.id === chon.dtId);
 
@@ -70,12 +99,12 @@ export function HopGiaDat({ duAn, the: the0, lopChon, chon, bao, onDong }: { duA
         if (x.xa.length > 1) bao("canh-bao", `${x.ten} nằm trên ${x.xa.length} xã (${x.xa.join(", ")}): đang lấy ${x.xa[0]}, đổi lại nếu cần.`);
         // tuyến đã chọn cho thửa trước chỉ giữ khi cùng xã
         const giu = (g: ChonGia) => (g.tuyen !== null && dl.bg.tuyen(g.tuyen)!.xa !== i ? { ...g, tuyen: null, viTri: null } : g);
-        return { id: x.id, ten: x.ten, xa: i < 0 ? null : i, dtVe: x.dtVe, phan: x.phan, lop: lopMot(v === null ? "" : so(v, 2)), chieuSau: false, cach: { ...mau, sau: giu(mau.sau), truoc: giu(mau.truoc) } };
+        return { id: x.id, ten: x.ten, xa: i < 0 ? null : i, dtVe: x.dtVe, phan: x.phan, he: r.he, lop: lopMot(v === null ? "" : so(v, 2)), chieuSau: false, cach: { ...mau, sau: giu(mau.sau), truoc: giu(mau.truoc) } };
       });
       if (!moi.length) return datLoi("Các thửa này đã có trong danh sách.");
       const cotTen = dtCot ? `theo cột "${tenCacCot([dtCot])[0]}"` : "đo trên bản vẽ";
-      datTheo(thua.length && theo !== cotTen ? "đo trên bản vẽ hoặc theo hồ sơ" : cotTen);
-      datThua([...thua, ...moi]), datDangChon(moi[0]!.id);
+      onLuu(`Thêm ${moi.length} thửa vào danh sách tính tiền đất`, (d) => ({ thua: [...d, ...moi], theo: d.length && theo !== cotTen ? "đo trên bản vẽ hoặc theo hồ sơ" : cotTen }));
+      datDangChon(moi[0]!.id);
       if (r.hong.length) bao("canh-bao", `Bỏ qua ${r.hong.length} thửa bị lỗi hình (tự cắt): ${r.hong.slice(0, 3).join(", ")}${r.hong.length > 3 ? "…" : ""}.`);
       if (thieuDt.length) bao("canh-bao", `${thieuDt.length} thửa không có diện tích ở cột đã chọn, cần nhập tay.`);
     } catch (e) {
@@ -84,11 +113,11 @@ export function HopGiaDat({ duAn, the: the0, lopChon, chon, bao, onDong }: { duA
       datDang("");
     }
   };
-  const themTay = () => { const id = taoId("thua"), c = t?.cach ?? cachMoi(ngayIso()); datThua([...thua, { id, ten: `Thửa ${thua.length + 1}`, xa: t?.xa ?? xaTra, dtVe: null, phan: [], lop: lopMot(""), chieuSau: false, cach: c }]), datDangChon(id); };
-  const xoa = (id: string) => { const con = thua.filter((x) => x.id !== id); datThua(con); if (id === dangChon) datDangChon(con[0]?.id ?? ""); };
+  const themTay = () => { const id = taoId("thua"), c = t?.cach ?? cachMoi(ngayIso()); onLuu("Thêm thửa nhập tay vào danh sách tính tiền đất", (d) => ({ thua: [...d, { id, ten: `Thửa ${d.length + 1}`, xa: t?.xa ?? xaTra, dtVe: null, phan: [], lop: lopMot(""), chieuSau: false, cach: c }] })), datDangChon(id); };
+  const xoa = (id: string) => { const con = thua.filter((x) => x.id !== id); onLuu(`Bỏ ${thua.find((x) => x.id === id)?.ten ?? "thửa"} khỏi danh sách tính tiền đất`, { thua: con }); if (id === dangChon) datDangChon(con[0]?.id ?? ""); };
   const dungGia = (i: number, viTri: number) => {
     const id = t?.id ?? taoId("thua"), x = dl!.bg.tuyen(i)!, sau: ChonGia = { loai: giaTra.loai, tuyen: i, viTri, tay: "" };
-    datThua(t ? thua.map((r) => (r.id === id ? { ...r, xa: r.xa ?? x.xa, cach: { ...r.cach, sau } } : r)) : [...thua, { id, ten: `Thửa ${thua.length + 1}`, xa: x.xa, dtVe: null, phan: [], lop: lopMot(""), chieuSau: false, cach: { ...cachMoi(ngayTra), sau } }]);
+    onLuu("Đưa giá đất đã tra vào tính tiền", { thua: t ? thua.map((r) => (r.id === id ? { ...r, xa: r.xa ?? x.xa, cach: { ...r.cach, sau } } : r)) : [...thua, { id, ten: `Thửa ${thua.length + 1}`, xa: x.xa, dtVe: null, phan: [], lop: lopMot(""), chieuSau: false, cach: { ...cachMoi(ngayTra), sau } }] });
     datDangChon(id), datQSau(""), datThe("tinh");
   };
   const xuat = async (loai: "xlsx" | "docx") => {
@@ -131,14 +160,17 @@ export function HopGiaDat({ duAn, the: the0, lopChon, chon, bao, onDong }: { duA
                 <label>Diện tích lấy từ<select value={cotDt} onChange={(e) => datCotDt(e.target.value)} data-truong="gd-cot-dt"><option value="">Đo trên bản vẽ</option>{cot.map((c, i) => <option key={c} value={c}>Cột {tenCacCot(cot)[i]}</option>)}</select></label>
                 <button onClick={() => void them(false)} disabled={!!dang} data-nut="gd-them-lop">Thêm các thửa của lớp</button></details>}
               <button onClick={themTay} data-nut="gd-them-tay">Nhập thửa không có trên bản vẽ</button>
+              {[...hinhDoi.values()].some(Boolean) && <p className="canh-bao" data-hinh-doi={hinhDoi.size}>{[...hinhDoi].filter(([, h]) => h).map(([id]) => thua.find((x) => x.id === id)?.ten).filter(Boolean).slice(0, 3).join(", ")}: hình trên bản vẽ đã đổi sau khi thêm vào danh sách. <button className="nho" onClick={layHinhMoi} data-nut="gd-lay-hinh-moi">Lấy lại diện tích</button></p>}
+              {[...hinhDoi.values()].includes(null) && <p className="canh-bao" data-hinh-mat>{[...hinhDoi].filter(([, h]) => !h).map(([id]) => thua.find((x) => x.id === id)?.ten).filter(Boolean).slice(0, 3).join(", ")}: không còn trên bản vẽ (đã xóa, tách hoặc gộp).</p>}
+              {thua.some((x) => x.dtVe !== null) && <label>Hiện trên bản đồ<select value={duAn.tienDat?.hien ?? ""} onChange={(e) => onLuu("Đổi nhãn giá đất trên bản đồ", { hien: (e.target.value || undefined) as TienDat["hien"] })} data-truong="gd-hien"><option value="">Không hiện</option><option value="gia">Giá đất</option><option value="tien">Tiền dự trù</option><option value="ca-hai">Giá đất và tiền dự trù</option></select></label>}
               {thua.length > 0 && <div className="xem-truoc" style={{ maxHeight: "34vh" }}><table data-ds-thua={thua.length}>
                 <thead><tr><th>Thửa</th><th>Diện tích (m²)</th><th>Dự trù (đồng)</th><th /></tr></thead>
                 <tbody>{thua.map((x) => { const k = kq.get(x.id)!; return <tr key={x.id} className={x.id === dangChon ? "dang-chon" : undefined} onClick={() => datDangChon(x.id)} data-thua={x.ten}><td><button className="chon-thua" onClick={() => datDangChon(x.id)} aria-current={x.id === dangChon || undefined}>{x.ten}</button></td><td className="so">{x.lop.length > 1 ? so(x.lop.reduce((s, l) => s + (soVn(l.dienTich) ?? 0), 0)) : x.lop[0]!.dienTich}</td><td className="so">{typeof k === "string" ? <span className="tt" title={k}>Chưa đủ</span> : so(k.tong, 0)}</td><td><button className="nho" onClick={(e) => (e.stopPropagation(), xoa(x.id))} aria-label={`Bỏ ${x.ten}`}>×</button></td></tr>; })}</tbody></table></div>}
             </fieldset>
             {t && <KetQua k={kq.get(t.id)!} />}
           </div>
-          {t ? <FormThua key={t.id} dl={dl} t={t} sua={sua} suaThua={suaThua} chonXa={(v, f) => dsXa(v, f, "gd-xa")} q={[qSau, datQSau, qTruoc, datQTruoc]} soThua={thua.length}
-            chep={() => { datThua(thua.map((r) => (r.id === t.id ? r : { ...r, chieuSau: false, lop: lopMot(so(r.lop.reduce((s, l) => s + (soVn(l.dienTich) ?? 0), 0))), cach: { ...t.cach } }))); bao("thong-tin", `Đã dùng cách tính của ${t.ten} cho ${thua.length - 1} thửa khác. Phân lớp chiều sâu phải chia riêng từng thửa.`); }} />
+          {t ? <FormThua key={t.id} dl={dl} lopBanVe={duAn.lop} t={t} sua={sua} suaThua={suaThua} chonXa={(v, f) => dsXa(v, f, "gd-xa")} q={[qSau, datQSau, qTruoc, datQTruoc]} soThua={thua.length}
+            chep={() => { onLuu(`Dùng cách tính của ${t.ten} cho các thửa còn lại`, { thua: thua.map((r) => (r.id === t.id ? r : { ...r, chieuSau: false, lop: lopMot(so(r.lop.reduce((s, l) => s + (soVn(l.dienTich) ?? 0), 0))), cach: { ...t.cach } })) }); bao("thong-tin", `Đã dùng cách tính của ${t.ten} cho ${thua.length - 1} thửa khác. Phân lớp chiều sâu phải chia riêng từng thửa.`); }} />
             : <p className="tt">Thêm thửa từ bản vẽ hoặc nhập tay để tính.</p>}
         </div>
       )}
@@ -165,7 +197,7 @@ function KetQua({ k }: { k: KetQuaThua | string }) {
   );
 }
 
-function FormThua({ dl: { bg, tep }, t, sua, suaThua, chonXa, q: [qSau, datQSau, qTruoc, datQTruoc], soThua, chep }: { dl: DuLieu; t: ThuaTien; sua(x: Partial<CachTinh>): void; suaThua(x: Partial<ThuaTien>): void; chonXa(v: number | null, f: (x: number | null) => void): ReactNode; q: [string, (s: string) => void, string, (s: string) => void]; soThua: number; chep(): void }) {
+function FormThua({ dl: { bg, tep }, t, sua, suaThua, chonXa, q: [qSau, datQSau, qTruoc, datQTruoc], soThua, chep, lopBanVe }: { lopBanVe: LopDuLieu[]; dl: DuLieu; t: ThuaTien; sua(x: Partial<CachTinh>): void; suaThua(x: Partial<ThuaTien>): void; chonXa(v: number | null, f: (x: number | null) => void): ReactNode; q: [string, (s: string) => void, string, (s: string) => void]; soThua: number; chep(): void }) {
   const c = t.cach, cmd = laCmd(c), ch = tep.nghiaVu, th = ch.truongHopChuyenMucDich.find((x) => x.id === c.truongHop), canTruoc = cmd && th?.cachTinh !== "bang-0", can = canGiaDat(c), nhieu = t.lop.length > 1;
   const o = (k: "heSo" | "tyLeThu" | "hanMuc" | "canCuHanMuc" | "tyLe" | "giaChuyenNhuong" | "duocTru" | "mienGiam" | "thoiHanGoc" | "daSuDung", nhan: string, goiY = "") => <label>{nhan}<input value={c[k]} onChange={(e) => sua({ [k]: e.target.value })} placeholder={goiY} inputMode={k === "canCuHanMuc" ? "text" : "decimal"} data-truong={`gd-${k}`} /></label>;
   const nguon = (p: "sau" | "truoc") => { const g = traGia(bg, t, p); return g ? <p className="nguon-gia" data-gia-ap={g.gia}><b>{so(g.gia, 0)} đồng/m²</b>{g.heSo !== 1 && <> (giá bảng {so(g.goc, 0)})</>}<small>{[g.moTa, ...g.buoc].join("; ")}</small>{g.canhBao.map((x) => <small key={x} className="canh-bao">{x}</small>)}</p> : null; };
@@ -191,6 +223,7 @@ function FormThua({ dl: { bg, tep }, t, sua, suaThua, chonXa, q: [qSau, datQSau,
       {can && <fieldset>
         <legend>2. {cmd ? "Giá đất sau khi chuyển mục đích" : "Giá đất"}</legend>
         <KhungChonGia bg={bg} ma="sau" xa={t.xa} ngay={c.ngay} loaiCho={cmd ? ["o", "tmdv", "skc"] : ["o", "tmdv", "skc", "nn"]} gia={c.sau} q={qSau} onQ={datQSau} onLoai={(l) => doiLoai("sau", l)} onChon={(tuyen, viTri) => sua({ sau: { ...c.sau, tuyen, viTri, tay: "" } })} />
+        {!c.sau.loai.startsWith("nn:") && t.phan.length > 0 && <GoiYViTri t={t} lop={lopBanVe} gia={c.sau.tuyen === null ? null : bg.tuyen(c.sau.tuyen)!.vt} onViTri={(viTri) => sua({ sau: { ...c.sau, viTri, tay: "" } })} onMat={(mat) => sua({ dc: { ...c.dc, mat } })} />}
         {tay("sau")}
         {(!c.sau.loai.startsWith("nn:") || (canTruoc && !c.truoc.loai.startsWith("nn:"))) && <KhungDieuChinh bg={bg} dc={c.dc} ngay={c.ngay} onDoi={(dc) => sua({ dc })} />}
         {nguon("sau")}

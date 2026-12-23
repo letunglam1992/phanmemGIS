@@ -16,16 +16,18 @@ const VE: Muc<CongCu>[] = [
 ];
 const SUA: Muc<CongCu>[] = [
   ["di-chuyen", "Di chuyển", "M", "Dời đối tượng đã chọn"], ["sao-chep", "Sao chép", "CO", "Đặt một hoặc nhiều bản sao"], ["xoay", "Xoay", "RO", "Xoay quanh một tâm"], ["ti-le", "Thu phóng", "SC", "Đổi kích thước theo tỷ lệ"], ["doi-xung", "Đối xứng", "MI", "Lật qua một trục"],
-  ["song-song", "Song song", "O", "Tạo đường, ranh cách đều"], ["cat", "Cắt", "TR", "Cắt bỏ phần đường giữa hai giao điểm"], ["keo-dai", "Kéo dài", "EX", "Kéo đầu mút tới đường gần nhất"], ["be", "Bẻ đường", "BR", "Chia đường tại một điểm"], ["bo-goc", "Bo góc", "F", "Bo tròn hoặc vát góc"],
+  ["keo-gian", "Kéo giãn", "S", "Kéo các đỉnh nằm trong khung, ranh chung của các thửa đi theo"], ["day", "Sao chép dãy", "AR", "Chép thành nhiều cột, nhiều hàng cách đều"], ["chep-tt", "Chép thuộc tính", "MA", "Lấy thuộc tính từ một đối tượng mẫu cho các đối tượng đã chọn"],
+  ["song-song", "Song song", "O", "Tạo đường, ranh cách đều"], ["cat", "Cắt", "TR", "Cắt bỏ phần đường, phần thửa nằm giữa các đường cắt ngang"], ["keo-dai", "Kéo dài", "EX", "Kéo đầu mút của đường, cạnh của thửa tới đường gần nhất"], ["be", "Bẻ đường", "BR", "Chia đường tại một điểm"], ["bo-goc", "Bo góc", "F", "Bo tròn hoặc vát góc"],
 ];
 const TAP: Muc<LenhTap>[] = [["chon-het", "Chọn hết lớp", "ALL", "Chọn mọi đối tượng của lớp đang sửa (Ctrl+A)"], ["noi", "Nối đường", "J", "Nối các đường đã chọn, khép kín thì thành vùng"], ["gop", "Gộp vùng", "UNI", "Gộp các vùng đã chọn thành một, giữ thuộc tính của vùng chọn đầu tiên"], ["pha", "Phá hình", "X", "Vùng thành đường ranh, đường thành từng đoạn"], ["xoa", "Xóa", "E", "Xóa đối tượng đã chọn (Delete)"]];
+const GIU_RANH = new Set<CongCu>(["di-chuyen", "xoay", "ti-le"]);
 const COT_BA = new Set<CongCu>(["xoay", "ti-le", "doi-xung"]);
 
-/** Ô số nhận dấu phẩy; chỉ báo giá trị khi hiểu được. */
-function OSo(p: { nhan: string; v: number; ma: string; f: (v: number) => void }) {
+/** Ô số nhận dấu phẩy; chỉ báo giá trị khi hiểu được. `am`: cho nhập số âm; `nguyen`: số đếm từ 1. */
+function OSo(p: { nhan: string; v: number; ma: string; f: (v: number) => void; am?: boolean; nguyen?: boolean }) {
   const [s, dat] = useState(String(p.v).replace(".", ","));
-  const v = docSo(s);
-  return <label className="bt-o">{p.nhan} <input value={s} inputMode="decimal" aria-invalid={v === null || v < 0} data-truong={p.ma} onChange={(e) => { dat(e.target.value); const x = docSo(e.target.value); if (x !== null && x >= 0) p.f(x); }} /> m</label>;
+  const hop = (x: number | null): x is number => x !== null && (p.nguyen ? Number.isInteger(x) && x >= 1 : !!p.am || x >= 0);
+  return <label className="bt-o">{p.nhan} <input value={s} inputMode="decimal" aria-invalid={!hop(docSo(s))} data-truong={p.ma} onChange={(e) => { dat(e.target.value); const x = docSo(e.target.value); if (hop(x)) p.f(x); }} />{p.nguyen ? "" : " m"}</label>;
 }
 
 export function ThanhBienTap(p: {
@@ -98,6 +100,8 @@ export function ThanhBienTap(p: {
           {c === "chu" && <label className="bt-o">Nội dung <input className="rong" value={ts.noiDung} onChange={(e) => dat({ noiDung: e.target.value })} data-truong="bt-noi-dung" /></label>}
           {(c === "chu" || c === "kich-thuoc") && <OSo nhan="Cỡ chữ" ma="bt-cao" v={ts.cao} f={(cao) => dat({ cao })} />}
           {COT_BA.has(c) && <label className="chk"><input type="checkbox" checked={ts.giuGoc} onChange={(e) => dat({ giuGoc: e.target.checked })} data-truong="bt-giu-goc" /> Giữ bản gốc</label>}
+          {GIU_RANH.has(c) && !(c !== "di-chuyen" && ts.giuGoc) && <label className="chk" title="Đỉnh của thửa bên nằm trên ranh thửa được chọn đi theo, không bị hở hoặc chồng ranh"><input type="checkbox" checked={ts.giuRanh} onChange={(e) => dat({ giuRanh: e.target.checked })} data-truong="bt-giu-ranh" /> Giữ ranh chung</label>}
+          {c === "day" && <><OSo nhan="Số cột" ma="bt-cot" nguyen v={ts.cot} f={(cot) => dat({ cot })} /><OSo nhan="Số hàng" ma="bt-hang" nguyen v={ts.hang} f={(hang) => dat({ hang })} />{ts.hang > 1 && <span title="Hàng xếp về bên trái hướng của cột; nhập số âm để xếp về bên phải"><OSo nhan="Cách hàng" ma="bt-cach-hang" am v={ts.cachHang} f={(cachHang) => dat({ cachHang })} /></span>}</>}
           {c === "chon" && p.soChon > 1 && <><OSo nhan="Khoảng hở khi nối" ma="bt-ho" v={ts.ho} f={(ho) => dat({ ho })} /><label className="chk"><input type="checkbox" checked={ts.kinVung} onChange={(e) => dat({ kinVung: e.target.checked })} data-truong="bt-kin-vung" /> Khép kín thành vùng</label></>}
           {c === "chon" && p.soChon > 0 && p.cungHe.length > 0 && <label className="bt-o"><select value="" onChange={(e) => p.onChuyenLop(e.target.value)} aria-label="Chuyển sang lớp" data-truong="bt-chuyen-lop"><option value="">Chuyển sang lớp…</option>{p.cungHe.map((l) => <option key={l.id} value={l.id}>{l.ten}</option>)}</select></label>}
           <span className="bt-phai">

@@ -1,11 +1,20 @@
 /** Bảng giá đất: nạp dữ liệu và khung chọn giá (loại đất → tuyến → vị trí). */
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { MAT, ngayVn, taoBangGia, TEN_LOAI, tyLeMatTiepGiap, type BangGia, type DieuChinhGia, type LoaiGia, type LoaiPnn } from "../loi/gia-dat/bang-gia";
+import { nhanGiaDat, type NhanGia } from "../loi/gia-dat/nhan-gia";
 import type { ChonGia, TepGiaDat } from "../loi/gia-dat/tinh-tien";
+import type { DuAn } from "../loi/kieu";
 
 export interface DuLieu { bg: BangGia; tep: TepGiaDat }
 let nho: Promise<DuLieu> | null = null;
 export const taiGiaDat = () => (nho ??= fetch(new URL("./du-lieu/bang-gia-dat-son-la.json", document.baseURI)).then((r) => { if (!r.ok) throw new Error(`Không đọc được bảng giá đất (HTTP ${r.status}).`); return r.json() as Promise<TepGiaDat>; }).then((tep) => ({ bg: taoBangGia(tep.giaDat), tep })).catch((e) => ((nho = null), Promise.reject(e))));
+const KHONG: NhanGia[] = [];
+/** Nhãn giá trên bản đồ; bảng giá chỉ nạp khi người dùng bật nhãn. */
+export function useNhanGia({ lop, tienDat }: DuAn): NhanGia[] {
+  const [dl, datDl] = useState<DuLieu | null>(null), can = !!tienDat?.hien && tienDat.thua.length > 0;
+  useEffect(() => { if (can && !dl) taiGiaDat().then(datDl, () => {}); }, [can, dl]);
+  return useMemo(() => (can && dl ? nhanGiaDat({ lop, tienDat }, dl.bg, dl.tep) : KHONG), [can, dl, lop, tienDat]);
+}
 const d = (v: number) => v.toLocaleString("vi-VN");
 
 /** `chon` nhận giá trị mới; chỉ để xem thì không truyền `onChon`. */

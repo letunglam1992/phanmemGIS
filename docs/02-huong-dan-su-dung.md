@@ -113,11 +113,14 @@ Bấm dòng kết quả để tô sáng và phóng tới; lọc theo loại; xu�
 Bấm nút bút chì. Chọn **Lớp đang sửa**; để "Lớp mới" thì hình vẽ vào lớp mới theo Hệ làm việc của dự án. Lớp kinh/vĩ độ phải chuyển sang VN-2000 trước. Mọi lệnh hoàn tác được bằng Ctrl+Z.
 - **Chọn**: bấm đối tượng, Shift để thêm, bớt. Bấm chỗ trống rồi bấm góc đối diện để chọn theo khung: trái sang phải lấy hình nằm trọn, phải sang trái lấy cả hình chạm khung.
 - **Vẽ**: đường (L), vùng (PL), chữ nhật (REC), hình tròn (C), cung (A), chữ (T), kích thước (D). Chữ và kích thước nằm ở lớp riêng "Ghi chú, kích thước".
-- **Sửa hình đã chọn**: di chuyển (M), sao chép (CO), xoay (RO), thu phóng (SC), đối xứng (MI), nối đường (J), gộp vùng (UNI), phá hình (X), xóa (E hoặc Delete), chuyển sang lớp khác cùng hệ.
-- **Bấm thẳng vào đường**: song song (O), cắt (TR), kéo dài (EX), bẻ (BR), bo hoặc vát góc (F). Cắt và kéo dài lấy mọi đường của các lớp đang hiện làm giới hạn. Cắt, kéo dài, bẻ chỉ làm với đường; ranh vùng thì Phá hình trước, sửa xong Nối lại.
+- **Sửa hình đã chọn**: di chuyển (M), sao chép (CO), xoay (RO), thu phóng (SC), đối xứng (MI), sao chép dãy theo hàng, cột (AR), nối đường (J), gộp vùng (UNI), phá hình (X), xóa (E hoặc Delete), chuyển sang lớp khác cùng hệ.
+- **Bấm thẳng vào đường**: song song (O), cắt (TR), kéo dài (EX), bẻ (BR), bo hoặc vát góc (F). Cắt và kéo dài lấy mọi đường của các lớp đang hiện làm giới hạn. Cắt và kéo dài làm được ngay trên thửa: **Cắt** bấm vào phần thửa cần bỏ, **Kéo dài** bấm giữa cạnh cần đẩy tới đường giới hạn; hình vàng cho xem trước. Bẻ chỉ làm với đường.
+- **Kéo giãn** (S): bấm hai góc của khung chứa các đỉnh cần kéo, rồi điểm gốc và điểm tới. Đỉnh ngoài khung giữ nguyên, thửa có chung đỉnh cùng đổi.
+- **Sao chép dãy** (AR): nhập số cột, số hàng, cách hàng (mét; số âm là sang bên phải hướng cột), rồi chỉ vị trí cột thứ hai.
+- **Chép thuộc tính** (MA): chọn các thửa cần sửa, bấm thửa mẫu, tích cột cần chép. Diện tích, chu vi, số thửa không tích sẵn.
 - **Dòng lệnh**: gõ tên tắt ở trên, hoặc `X Y` (Bắc trước, Đông sau), `@ΔX ΔY` so với điểm trước, `chiều dài<phương vị` (ví dụ `25,5<45-30-00`), hoặc chỉ chiều dài theo hướng con trỏ. Góc xoay dương là theo chiều kim đồng hồ.
 - **Phím**: Enter hoặc chuột phải để kết thúc, Esc lùi từng bước, F3 bắt điểm (đỉnh, trung điểm, giao điểm, vuông góc, trên cạnh), F8 khóa hướng.
-- Dời, xoay một thửa thì thửa bên không đổi theo; phần mềm báo số thửa bị hở hoặc chồng ranh. Muốn giữ ranh chung thì dùng **Sửa đỉnh**.
+- Dời, xoay một thửa: tích **Giữ ranh chung** thì đỉnh chung của thửa bên đổi theo, không hở, không chồng. Không tích thì thửa bên đứng yên, phần mềm báo số thửa bị hở hoặc chồng ranh. Cắt, kéo dài thửa cũng không đổi thửa bên.
 - Hình tròn, cung lưu thành đường gấp khúc, sai không quá 2 mm so với cung thật (cung rất lớn, bán kính trên khoảng 200 m, có thể hơn).
 
 ## 6d. Hiện trạng dự án
@@ -183,11 +186,15 @@ Bảng chỉ đối chiếu số liệu, không kết luận sự phù hợp v�
 **Lập hồ sơ > Tính tiền đất**:
 1. Thêm thửa: chọn thửa trên bản đồ trước khi mở, thêm cả lớp (tối đa 300 thửa mỗi lần), hoặc nhập tay. Tên lấy từ cột tờ, thửa; diện tích đo trên bản vẽ hoặc lấy theo cột hồ sơ; xã tự xác định theo vị trí, sửa được.
 2. Chọn khoản: chuyển mục đích, giao đất, thuê đất hằng năm hoặc một lần, lệ phí trước bạ, thuế thu nhập cá nhân; cộng thêm phí, lệ phí cấp Giấy chứng nhận nếu cần.
-3. Chọn tuyến và **vị trí**. Vị trí do người dùng tự xác định theo Điều 4 Nghị quyết 152/2025: phần mềm chưa có đường giao thông kèm bề rộng ngõ nên không tự suy ra. Có quyết định giá đất cụ thể thì nhập giá đó.
+3. Chọn tuyến và **vị trí**. Vị trí do người dùng xác định theo Điều 4 Nghị quyết 152/2025; mở **Gợi ý vị trí từ các đường trên bản vẽ** để tham khảo (xem dưới). Có quyết định giá đất cụ thể thì nhập giá đó.
 4. Mặt tiếp giáp, chênh cao, đường đất: phần mềm tự áp mức tăng, giảm theo ngày tính giá.
 5. **Phân lớp theo chiều sâu**: bấm cạnh giáp đường trên hình thửa rồi **Chia lớp**. Chiều sâu đo vuông góc với đường thẳng nối hai mốc mặt tiền; thửa góc, thửa cong cần tự kiểm tra. Lô đất ở trong khu đấu giá, đấu thầu không phân lớp.
 6. Tỷ lệ thu: một mức cho cả thửa, hoặc 30%, 50%, 100% theo hạn mức (điểm c khoản 2 Điều 10 Nghị quyết 254/2025/QH15). Hạn mức giao đất ở và căn cứ do người dùng nhập.
 7. **Dùng cách tính này cho các thửa còn lại** khi nhiều thửa cùng tuyến, cùng vị trí. Xuất Excel (có công thức) hoặc Word (mỗi thửa một phiếu).
+
+**Gợi ý vị trí**: phần mềm liệt kê đường, vùng trong 50 m quanh thửa ở các lớp đang hiện, kèm khoảng cách. Chọn vai trò (trục đường chính, ngõ, ngách, hẻm), nhập bề rộng nhỏ nhất từ đầu ngõ đến thửa, bấm **Xác định vị trí**. Khoản 1 Điều 4 xét mặt tiếp giáp và bề rộng ngõ, không có ngưỡng khoảng cách; khoảng cách chỉ để biết thửa có giáp đường hay không. Đường vẽ theo tim thì cộng nửa bề rộng. Kết quả để tham khảo; vị trí chỉ đổi khi bấm **Dùng vị trí**.
+**Lưu trong dự án**: danh sách thửa và cách tính nằm trong tệp dự án, mở lại sửa tiếp, hoàn tác được. Hình thửa đổi sau khi thêm thì hộp báo và có nút **Lấy lại diện tích**.
+**Hiện trên bản đồ**: chọn giá đất, tiền dự trù hoặc cả hai. Nhãn hiện khi phóng đủ gần.
 Danh sách thửa giữ trong phiên làm việc, không lưu vào tệp dự án. Kết quả là số dự trù; số phải nộp do cơ quan thuế xác định.
 
 ## 6c. Báo lỗi phần mềm (Giới thiệu, hoặc tab Nhật ký)

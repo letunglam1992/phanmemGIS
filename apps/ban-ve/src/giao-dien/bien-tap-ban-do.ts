@@ -11,14 +11,15 @@ import { LineString, MultiPolygon, Point, Polygon, type Geometry, type SimpleGeo
 import { Circle as CircleStyle, Fill, RegularShape, Stroke, Style, Text } from "ol/style";
 import { fromLonLat, toLonLat } from "ol/proj";
 import { beDuong, bienHinh, boGoc, catDuong, chuNhat, cungBaDiem, diemTheoPhuongVi, doanCua, docNhap, ganNhat, giaoDoan, hinhTron, kc, keoDai, khoaHuong, kichThuoc, phuongViCua, songSong, type Doan, type PhepBien } from "../loi/bien-tap";
+import { bienGiuRanh, catVung, keoDaiVung, keoGian, saoChepDay } from "../loi/bien-tap-ranh";
 import { hamDoi, laHeDiaLy, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import { cacPhanVung, chieuDai, dienTichVanh, taoId, vanhCua, type DoiTuong, type LopDuLieu, type ToaDo } from "../loi/kieu";
 import { boDinhTrung } from "../loi/sua-dinh";
 import { chuGoc } from "../loi/xuat/toa-do-thua";
 import { tra, vanhQuanh, type LopHien } from "./sua-dinh-ban-do";
 
-export type CongCu = "chon" | "di-chuyen" | "sao-chep" | "xoay" | "ti-le" | "doi-xung" | "song-song" | "cat" | "keo-dai" | "be" | "bo-goc" | "duong" | "vung" | "chu-nhat" | "tron" | "cung" | "chu" | "kich-thuoc";
-export interface ThamSo { cach: number; r: number; vat: boolean; ho: number; kinVung: boolean; cao: number; giuGoc: boolean; noiDung: string }
+export type CongCu = "chon" | "di-chuyen" | "sao-chep" | "xoay" | "ti-le" | "doi-xung" | "keo-gian" | "day" | "chep-tt" | "song-song" | "cat" | "keo-dai" | "be" | "bo-goc" | "duong" | "vung" | "chu-nhat" | "tron" | "cung" | "chu" | "kich-thuoc";
+export interface ThamSo { cach: number; r: number; vat: boolean; ho: number; kinVung: boolean; cao: number; giuGoc: boolean; noiDung: string; /** thửa bên đổi theo ranh chung */ giuRanh: boolean; cot: number; hang: number; cachHang: number }
 /** `thay`: id → các đối tượng thay vào chỗ đó (rỗng = xóa). `ghiChu`: chữ, kích thước để ở lớp ghi chú riêng. */
 export interface ThayDoi { moTa: string; lopId: string | null; thay: Map<string, DoiTuong[]>; them: DoiTuong[]; ghiChu?: boolean }
 export interface CauHinhBienTap {
@@ -35,6 +36,8 @@ export interface CauHinhBienTap {
   lyDo(l: LopDuLieu): string | null;
   onTap(lopId: string, ids: string[]): void;
   onThayDoi(t: ThayDoi): void;
+  /** Chép thuộc tính: đối tượng nguồn vừa bấm. */
+  onNguon(lopId: string, id: string): void;
   onNhac(s: string): void;
   onBao(s: string): void;
 }
@@ -50,7 +53,7 @@ export interface BienTapApi {
 }
 type Xy = [number, number];
 type Bat = { p: ToaDo; c: Xy; kieu: "dinh" | "giua" | "giao" | "vuong-goc" | "canh" | null };
-const BIEN_DOI = new Set<CongCu>(["di-chuyen", "sao-chep", "xoay", "ti-le", "doi-xung"]), BAM_HINH = new Set<CongCu>(["song-song", "cat", "keo-dai", "be", "bo-goc"]);
+const BIEN_DOI = new Set<CongCu>(["di-chuyen", "sao-chep", "xoay", "ti-le", "doi-xung", "day"]), CAN_CHON = new Set<CongCu>([...BIEN_DOI, "chep-tt"]), GIU_RANH = new Set<CongCu>(["di-chuyen", "xoay", "ti-le"]), BAM_HINH = new Set<CongCu>(["song-song", "cat", "keo-dai", "be", "bo-goc"]);
 const TEN_BAT = { dinh: "Đỉnh", giua: "Trung điểm", giao: "Giao điểm", "vuong-goc": "Vuông góc", canh: "Trên cạnh" } as const;
 const so = (v: number, le: number) => v.toLocaleString("vi-VN", { minimumFractionDigits: le, maximumFractionDigits: le });
 const cung = (a: HeToaDo | null, b: HeToaDo | null) => JSON.stringify(a) === JSON.stringify(b);
@@ -118,7 +121,7 @@ export function ganBienTap(map: OlMap, lay: () => CauHinhBienTap): BienTapApi {
   /* ---------------------------------------------------------------- hình theo các điểm */
   const moi = (loai: DoiTuong["loai"], toaDo: ToaDo[]): DoiTuong => ({ id: taoId(), loai, toaDo, thuocTinh: { nguon: "vẽ trong phần mềm" } });
   const phep = (cc: CongCu, p: ToaDo[]): PhepBien | null => {
-    if (cc === "di-chuyen" || cc === "sao-chep") return p.length > 1 ? { kieu: "doi", d: [p[1]![0] - p[0]![0], p[1]![1] - p[0]![1]] } : null;
+    if (cc === "di-chuyen" || cc === "sao-chep" || cc === "day") return p.length > 1 ? { kieu: "doi", d: [p[1]![0] - p[0]![0], p[1]![1] - p[0]![1]] } : null;
     if (cc === "doi-xung") return p.length > 1 && kc(p[0]!, p[1]!) > 1e-6 ? { kieu: "doi-xung", a: p[0]!, b: p[1]! } : null;
     if (p.length < 3 || kc(p[0]!, p[1]!) < 1e-6 || kc(p[0]!, p[2]!) < 1e-6) return null;
     return cc === "xoay" ? { kieu: "xoay", tam: p[0]!, goc: phuongViCua(p[0]!, p[2]!) - phuongViCua(p[0]!, p[1]!) } : { kieu: "ti-le", tam: p[0]!, k: kc(p[0]!, p[2]!) / kc(p[0]!, p[1]!) };
@@ -134,22 +137,29 @@ export function ganBienTap(map: OlMap, lay: () => CauHinhBienTap): BienTapApi {
     if (cc === "chu") return p[0] ? [{ ...moi("chu", [p[0]]), nhan: ts.noiDung.trim(), thuocTinh: { chieuCao: ts.cao, gocXoay: 0 } }] : [];
     return p.length > 1 ? [moi("duong", p)] : [];
   };
-  const CAN: Partial<Record<CongCu, number>> = { "di-chuyen": 2, "sao-chep": 2, "doi-xung": 2, xoay: 3, "ti-le": 3, "chu-nhat": 3, tron: 2, cung: 3, chu: 1, "kich-thuoc": 3 };
+  const CAN: Partial<Record<CongCu, number>> = { "di-chuyen": 2, "sao-chep": 2, "doi-xung": 2, day: 2, "keo-gian": 4, xoay: 3, "ti-le": 3, "chu-nhat": 3, tron: 2, cung: 3, chu: 1, "kich-thuoc": 3 };
   const TEN_HINH: Partial<Record<CongCu, string>> = { duong: "Vẽ đường", vung: "Vẽ vùng", "chu-nhat": "Vẽ hình chữ nhật", tron: "Vẽ hình tròn", cung: "Vẽ cung tròn", chu: "Ghi chữ", "kich-thuoc": "Ghi kích thước" };
 
+  /** Đối tượng sau phép biến hình; `giuRanh`: kèm các thửa bên đổi theo. */
+  const sauPhep = (ph: PhepBien): Map<string, DoiTuong> => {
+    const c = lay();
+    return GIU_RANH.has(c.congCu) && c.thamSo.giuRanh && !(c.congCu !== "di-chuyen" && c.thamSo.giuGoc) ? bienGiuRanh(c.lopSua!.doiTuong, c.tap, ph) : new Map(doiTuongTap().map((d) => [d.id, bienHinh(d, ph)]));
+  };
+  const day = (ph: PhepBien) => { const t = lay().thamSo; return saoChepDay(doiTuongTap(), (ph as { d: ToaDo }).d, t.cot, t.hang, t.cachHang); };
   const nhac = () => {
     const c = lay(), n = diem.length, sl = `Đã chọn ${c.tap.size}. `;
     const s: Partial<Record<CongCu, string[]>> = {
       duong: ["Bấm hoặc nhập điểm đầu", "Điểm tiếp theo; Enter hoặc bấm đúp để kết thúc"], vung: ["Bấm hoặc nhập góc đầu", "Góc tiếp theo", "Góc tiếp theo; Enter hoặc bấm đúp để khép vùng"],
       "chu-nhat": ["Góc thứ nhất", "Góc thứ hai của cạnh, hoặc nhập chiều dài cạnh", "Phía và bề rộng, hoặc nhập bề rộng"], tron: ["Tâm hình tròn", "Bấm một điểm trên đường tròn, hoặc nhập bán kính"], cung: ["Điểm đầu cung", "Điểm giữa cung", "Điểm cuối cung"],
       chu: ["Bấm vị trí đặt chữ"], "kich-thuoc": ["Điểm đầu", "Điểm cuối", "Vị trí đường kích thước"],
-      "di-chuyen": ["Điểm gốc", "Điểm tới, hoặc nhập @ΔX ΔY, chiều dài<phương vị"], "sao-chep": ["Điểm gốc", "Điểm đặt bản sao; Enter để thôi"], "doi-xung": ["Điểm đầu trục đối xứng", "Điểm cuối trục đối xứng"],
+      "di-chuyen": ["Điểm gốc", "Điểm tới, hoặc nhập @ΔX ΔY, chiều dài<phương vị"], "sao-chep": ["Điểm gốc", "Điểm đặt bản sao; Enter để thôi"], "keo-gian": ["Góc thứ nhất của khung chứa các đỉnh cần kéo", "Góc đối diện của khung", "Điểm gốc", "Điểm tới, hoặc nhập @ΔX ΔY, chiều dài<phương vị"], day: ["Điểm gốc", "Vị trí cột thứ hai: hướng và khoảng cách cột, hoặc nhập khoảng cách<phương vị"],
+      "chep-tt": ["Bấm đối tượng mẫu để lấy thuộc tính (lớp nào đang hiện cũng được)"], "doi-xung": ["Điểm đầu trục đối xứng", "Điểm cuối trục đối xứng"],
       xoay: ["Tâm xoay", "Nhập góc (độ, dương là theo chiều kim đồng hồ), hoặc bấm điểm làm hướng gốc", "Hướng mới"], "ti-le": ["Tâm thu phóng", "Nhập tỷ lệ (2 là gấp đôi), hoặc bấm điểm làm chiều dài gốc", "Chiều dài mới"],
-      "song-song": ["Bấm vào đường hoặc ranh vùng, lệch về phía cần tạo song song"], cat: ["Bấm vào phần đường cần cắt bỏ"], "keo-dai": ["Bấm gần đầu mút cần kéo dài"], be: ["Bấm điểm bẻ trên đường"], "bo-goc": ["Bấm gần góc cần bo"],
+      "song-song": ["Bấm vào đường hoặc ranh vùng, lệch về phía cần tạo song song"], cat: ["Bấm vào phần đường hoặc ranh vùng cần cắt bỏ"], "keo-dai": ["Bấm gần đầu mút của đường, hoặc giữa cạnh của vùng cần kéo dài"], be: ["Bấm điểm bẻ trên đường"], "bo-goc": ["Bấm gần góc cần bo"],
     };
     if (!c.he) return c.onNhac("Chưa có hệ tọa độ phẳng. Chọn Hệ làm việc VN-2000 của dự án ở bảng bên trái.");
     if (c.congCu === "chon") return c.onNhac(goc3857 ? "Bấm góc đối diện của khung (trái sang phải: nằm trọn trong khung; phải sang trái: chạm khung)" : c.tap.size ? `${sl}Chọn lệnh, hoặc giữ Shift để chọn thêm, bỏ bớt` : "Bấm đối tượng để chọn, bấm chỗ trống để kéo khung chọn");
-    if (BIEN_DOI.has(c.congCu) && dangChon) return c.onNhac(goc3857 ? "Bấm góc đối diện của khung chọn" : `${c.tap.size ? sl : ""}Bấm các đối tượng cần chọn, Enter hoặc bấm chuột phải để tiếp tục`);
+    if (CAN_CHON.has(c.congCu) && dangChon) return c.onNhac(goc3857 ? "Bấm góc đối diện của khung chọn" : `${c.tap.size ? sl : ""}Bấm các đối tượng cần chọn, Enter hoặc bấm chuột phải để tiếp tục`);
     const ds = s[c.congCu]!;
     c.onNhac(ds[Math.min(n, ds.length - 1)]!);
   };
@@ -162,7 +172,7 @@ export function ganBienTap(map: OlMap, lay: () => CauHinhBienTap): BienTapApi {
     if (c.congCu !== congCuCu || heMoi !== heCu || (c.lopSua?.id ?? null) !== lopCu) {
       const doiLenh = c.congCu !== congCuCu;
       (congCuCu = c.congCu), (heCu = heMoi), (diem = []), (goc3857 = null);
-      if (doiLenh) dangChon = BIEN_DOI.has(c.congCu) && !c.tap.size;
+      if (doiLenh) dangChon = CAN_CHON.has(c.congCu) && !c.tap.size;
       lopCu = c.lopSua?.id ?? null;
     }
     sTap.clear();
@@ -185,18 +195,24 @@ export function ganBienTap(map: OlMap, lay: () => CauHinhBienTap): BienTapApi {
       if (!t) return;
       them(hinh(t.d, raMap(t.lop.he!)));
       try {
-        const v = c.congCu === "song-song" ? [songSong(t.d, c.thamSo.cach, t.p)] : c.congCu === "bo-goc" ? [boGoc(t.d, t.p, c.thamSo.r, c.thamSo.vat)] : [];
+        const v = c.congCu === "song-song" ? [songSong(t.d, c.thamSo.cach, t.p)] : c.congCu === "bo-goc" ? [boGoc(t.d, t.p, c.thamSo.r, c.thamSo.vat)] : t.d.loai === "vung" && (c.congCu === "cat" || c.congCu === "keo-dai") ? xemVung(t) : [];
         for (const d of v) them(hinh(d, raMap(t.lop.he!)), KIEU.tap);
       } catch { /* chưa làm được ở chỗ này: chỉ tô đường đang trỏ */ }
       return;
     }
+    if (c.congCu === "chep-tt") return;
     const p = [...diem, cuoi.p], can = CAN[c.congCu] ?? 99;
     try {
       const ph = BIEN_DOI.has(c.congCu) ? phep(c.congCu, p) : null;
       if (BIEN_DOI.has(c.congCu)) {
         let dinh = 0;
-        if (ph) for (const d of doiTuongTap()) { dinh += vanhCua(d).reduce((s, v) => s + v.length, 0); if (dinh > 8000) break; them(hinh(bienHinh(d, ph), m)); }
+        const ds = !ph ? [] : c.congCu === "day" ? day(ph) : c.thamSo.giuRanh && c.lopSua!.doiTuong.length <= 5000 ? [...sauPhep(ph).values()] : doiTuongTap().map((d) => bienHinh(d, ph));
+        for (const d of ds) { dinh += vanhCua(d).reduce((s, v) => s + v.length, 0); if (dinh > 8000) break; them(hinh(d, m)); }
         if (diem.length) them(new LineString([m(p[p.length - 1]!), m(diem[0]!)]));
+      } else if (c.congCu === "keo-gian") {
+        const [a, b] = [p[0]!, p[1]];
+        if (b) them(new Polygon([[a, [b[0], a[1]] as ToaDo, b, [a[0], b[1]] as ToaDo, a].map(m)]), KIEU.cham);
+        if (p[3]) { for (const d of [...keoGian(c.lopSua?.doiTuong ?? [], a, b!, [p[3][0] - p[2]![0], p[3][1] - p[2]![1]]).values()].slice(0, 500)) them(hinh(d, m)); them(new LineString([m(p[2]!), m(p[3])])); }
       } else for (const d of dung(c.congCu, p.slice(0, can))) them(hinh(d, m));
     } catch { if (p.length > 1) them(new LineString(p.map(m))); }
     if (cuoi.kieu) {
@@ -261,7 +277,7 @@ export function ganBienTap(map: OlMap, lay: () => CauHinhBienTap): BienTapApi {
     try { f(); return null; } catch (e) { return (e as Error).message; }
   };
   /** Các đoạn của lớp đang hiện trong khung (hệ `he`), dùng làm đường giới hạn khi cắt, kéo dài. */
-  const layBien = (he: HeToaDo, khung: number[], bo: string): Doan[] => {
+  const layBien = (he: HeToaDo, khung: number[], bo: string, toiDa = DOAN_TOI_DA): Doan[] => {
     const ra: Doan[] = [];
     for (const l of lay().lopHien()) {
       if (!l.lop.he) continue;
@@ -270,10 +286,16 @@ export function ganBienTap(map: OlMap, lay: () => CauHinhBienTap): BienTapApi {
         const d = m.get(String(ft.getId()));
         if (!d || d.id === bo || d.thuocTinh.kich_thuoc) continue;
         for (const [a, b] of doanCua(d)) ra.push(f ? [f(a), f(b)] : [a, b]);
-        if (ra.length > DOAN_TOI_DA) throw new Error("Quá nhiều đường trong khung nhìn. Phóng gần thêm hoặc ẩn bớt lớp.");
+        if (ra.length > toiDa) throw new Error("Quá nhiều đường trong khung nhìn. Phóng gần thêm hoặc ẩn bớt lớp.");
       }
     }
     return ra;
+  };
+  const BIEN_XEM = 4000;
+  /** Kết quả cắt, kéo dài vùng để xem trước; quanh đó quá nhiều đường thì thôi. */
+  const xemVung = (t: { lop: LopDuLieu; d: DoiTuong; p: ToaDo }): DoiTuong[] => {
+    const he = t.lop.he!, cat = lay().congCu === "cat", bien = layBien(he, cat ? hinh(t.d, raMap(he)).getExtent() : map.getView().calculateExtent(map.getSize()), t.d.id, BIEN_XEM);
+    return cat ? catVung(t.d, t.p, bien) : [keoDaiVung(t.d, t.p, bien)];
   };
   const bamHinh = (at: Xy) => {
     const c = lay(), t = timHinh(at), ts = c.thamSo, cc = c.congCu;
@@ -285,8 +307,8 @@ export function ganBienTap(map: OlMap, lay: () => CauHinhBienTap): BienTapApi {
       const bien = cc === "cat" || cc === "keo-dai" ? layBien(he, khung, t.d.id) : [];
       const kq: { moTa: string; thay?: DoiTuong[]; them?: DoiTuong[] } =
         cc === "song-song" ? { moTa: `Tạo song song${ten} cách ${so(ts.cach, 2)} m`, them: [songSong(t.d, ts.cach, t.p)] }
-        : cc === "cat" ? { moTa: `Cắt đường${ten}`, thay: catDuong(t.d, p, bien) }
-        : cc === "keo-dai" ? { moTa: `Kéo dài đường${ten}`, thay: [keoDai(t.d, p, bien)] }
+        : cc === "cat" ? { moTa: `Cắt ${t.d.loai === "vung" ? "vùng" : "đường"}${ten}`, thay: (t.d.loai === "vung" ? catVung : catDuong)(t.d, p, bien) }
+        : cc === "keo-dai" ? { moTa: `Kéo dài ${t.d.loai === "vung" ? "vùng" : "đường"}${ten}`, thay: [(t.d.loai === "vung" ? keoDaiVung : keoDai)(t.d, p, bien)] }
         : cc === "be" ? { moTa: `Bẻ đường${ten}`, thay: beDuong(t.d, p) }
         : { moTa: `${ts.vat ? "Vát" : "Bo"} góc${ten} ${so(ts.r, 2)} m`, thay: [boGoc(t.d, t.p, ts.r, ts.vat)] };
       c.onThayDoi({ moTa: kq.moTa, lopId: t.lop.id, thay: new Map(kq.thay ? [[t.d.id, kq.thay]] : []), them: kq.them ?? [] });
@@ -294,9 +316,11 @@ export function ganBienTap(map: OlMap, lay: () => CauHinhBienTap): BienTapApi {
     if (loi) c.onBao(loi);
   };
   const apPhep = (ph: PhepBien) => {
-    const c = lay(), ds = doiTuongTap(), chep = c.congCu === "sao-chep" || (c.congCu !== "di-chuyen" && c.thamSo.giuGoc), m = ds.map((d) => { const r = bienHinh(d, ph); return chep ? { ...r, id: taoId() } : r; });
+    const c = lay(), ds = doiTuongTap();
+    if (c.congCu === "day") { const them = day(ph); return c.onThayDoi({ moTa: `Sao chép dãy ${c.thamSo.cot} × ${c.thamSo.hang}: thêm ${them.length} đối tượng`, lopId: c.lopSua!.id, thay: new Map(), them }); }
+    const chep = c.congCu === "sao-chep" || (c.congCu !== "di-chuyen" && c.thamSo.giuGoc), sau = sauPhep(ph), ben = sau.size - ds.length, m = chep ? ds.map((d) => ({ ...sau.get(d.id)!, id: taoId() })) : [];
     const ten = { "di-chuyen": "Di chuyển", "sao-chep": "Sao chép", xoay: "Xoay", "ti-le": "Thu phóng", "doi-xung": "Đối xứng" }[c.congCu as "xoay"], them_ = ph.kieu === "xoay" ? ` ${so(ph.goc, 4)}°` : ph.kieu === "ti-le" ? ` ${so(ph.k, 4)} lần` : ph.kieu === "doi" ? ` ${so(Math.hypot(...ph.d), 3)} m` : "";
-    c.onThayDoi({ moTa: `${ten} ${ds.length} đối tượng${them_}`, lopId: c.lopSua!.id, thay: new Map(chep ? [] : ds.map((d, i) => [d.id, [m[i]!]])), them: chep ? m : [] });
+    c.onThayDoi({ moTa: `${ten} ${ds.length} đối tượng${them_}${ben > 0 ? `, ${ben} thửa bên đổi theo ranh chung` : ""}`, lopId: c.lopSua!.id, thay: new Map(chep ? [] : [...sau].map(([id, d]) => [id, [d]])), them: m });
   };
   const ketThuc = (rong?: number): string | null => {
     const c = lay(), cc = c.congCu, p = diem;
@@ -306,6 +330,11 @@ export function ganBienTap(map: OlMap, lay: () => CauHinhBienTap): BienTapApi {
         if (!ph) throw new Error("Hai điểm trùng nhau.");
         apPhep(ph);
         return;
+      }
+      if (cc === "keo-gian") {
+        if (!c.lopSua) throw new Error("Chọn lớp đang sửa trước.");
+        const r = keoGian(c.lopSua.doiTuong, p[0]!, p[1]!, [p[3]![0] - p[2]![0], p[3]![1] - p[2]![1]]);
+        return c.onThayDoi({ moTa: `Kéo giãn ${r.size} đối tượng ${so(kc(p[2]!, p[3]!), 3)} m`, lopId: c.lopSua.id, thay: new Map([...r].map(([id, d]) => [id, [d]])), them: [] });
       }
       if (cc === "chu" && !c.thamSo.noiDung.trim()) throw new Error("Nhập nội dung chữ trước khi bấm vị trí.");
       if (cc === "chu" && !(c.thamSo.cao > 0)) throw new Error("Cỡ chữ phải lớn hơn 0.");
@@ -337,7 +366,13 @@ export function ganBienTap(map: OlMap, lay: () => CauHinhBienTap): BienTapApi {
     if (c.congCu === "chon" || dangChon) return bamChon(e, dangChon || (e.originalEvent as MouseEvent).shiftKey);
     if (!c.he) return c.onBao("Chọn Hệ làm việc VN-2000 của dự án ở bảng bên trái trước khi vẽ, sửa.");
     if (BAM_HINH.has(c.congCu)) return bamHinh(at);
-    cuoi = bat(at);
+    if (c.congCu === "chep-tt") {
+      let x: { lopId: string; id: string } | null = null;
+      map.forEachFeatureAtPixel(e.pixel, (f) => { const lopId = f.get("lopId") as string | undefined; if (!lopId || (lopId === c.lopSua?.id && c.tap.has(String(f.getId())))) return; x = { lopId, id: String(f.getId()) }; return true; }, { hitTolerance: 5 });
+      const n = x as { lopId: string; id: string } | null;
+      return n ? c.onNguon(n.lopId, n.id) : c.onBao("Không có đối tượng nào khác ở chỗ bấm để lấy thuộc tính.");
+    }
+    cuoi = c.congCu === "keo-gian" && diem.length < 2 ? { p: vaoHe(at, c.he), c: at, kieu: null } : bat(at);
     const loi = themDiem(cuoi.p);
     if (loi) c.onBao(loi);
   };
@@ -356,7 +391,7 @@ export function ganBienTap(map: OlMap, lay: () => CauHinhBienTap): BienTapApi {
     if (e.dragging) return;
     conTro = e.coordinate as Xy;
     const c = lay();
-    if (c.he && c.congCu !== "chon" && !dangChon) cuoi = BAM_HINH.has(c.congCu) && c.congCu !== "be" ? { p: vaoHe(conTro, c.he), c: conTro, kieu: null } : bat(conTro);
+    if (c.he && c.congCu !== "chon" && !dangChon) cuoi = BAM_HINH.has(c.congCu) && c.congCu !== "be" ? { p: vaoHe(conTro, c.he), c: conTro, kieu: null } : c.congCu === "keo-gian" && diem.length < 2 ? { p: vaoHe(conTro, c.he), c: conTro, kieu: null } : bat(conTro);
     xemTruoc();
   };
   const xong = () => {
@@ -379,7 +414,7 @@ export function ganBienTap(map: OlMap, lay: () => CauHinhBienTap): BienTapApi {
       const c = lay(), cc = c.congCu, truoc = diem[diem.length - 1] ?? null;
       if (cc === "chon" || dangChon) return dangChon ? "Đang chọn đối tượng: bấm trên bản đồ, Enter để tiếp tục." : "Chọn một lệnh vẽ hoặc sửa trước khi nhập số.";
       if (!c.he) return "Chưa chọn Hệ làm việc phẳng của dự án.";
-      if (BAM_HINH.has(cc)) return "Lệnh này cần bấm trực tiếp vào đường trên bản đồ.";
+      if (BAM_HINH.has(cc) || cc === "chep-tt") return "Lệnh này cần bấm trực tiếp vào đường trên bản đồ.";
       const n = docNhap(s, truoc);
       if ("loi" in n) {
         // góc xoay viết kiểu độ-phút-giây

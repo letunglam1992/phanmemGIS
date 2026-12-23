@@ -142,6 +142,12 @@ Mỗi lỗi lõi có kiểm thử thất bại trước khi sửa (`test/dot-8.t
 - Giao diện: chạy từng lệnh bằng chuột và dòng lệnh, đọc lại tệp dự án lưu ra để so tọa độ; lớp 30.000 vùng: chọn hết 0,5 giây, dời hết 2 giây. Đo, sửa đỉnh cũ vẫn chạy.
 - **Chưa kiểm**: trên Windows, mở tệp xuất bằng AutoCAD, MicroStation.
 
+## Biên tập đợt 2, giá đất trong dự án (23/12/2026)
+- `test/dot-15.test.ts` (18 kiểm thử, thêm 1 ca xuất dữ liệu khi đặt `RA_BT`): giữ ranh chung, cắt và kéo dài vùng, kéo giãn, dãy, chép thuộc tính; mốc bề rộng của khoản 1 Điều 4 Nghị quyết 152/2025; lưu, mở lại danh sách tính tiền; nhãn giá.
+- So với Shapely: 400 ca giữ ranh không hở, không chồng; 400 ca cắt vùng khớp (1 ca phải kiểm lại bằng `set_precision`). 300 ca kéo dài khớp công thức.
+- Giao diện: chạy từng lệnh, đọc lại tọa độ trong tệp lưu ra; danh sách tính tiền còn sau khi mở lại tệp và sau khi khôi phục bản tự lưu; các lệnh cũ chạy lại không đổi kết quả.
+- **Chưa kiểm**: trên Windows; gợi ý vị trí với bản đồ địa chính có đường giao thông thật.
+
 ## Chưa kiểm thử được
 MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong môi trường xây dựng); nền ảnh vệ tinh, Esri Wayback, Gemini, Cloudflare, Apps Script (môi trường chặn — đã giả lập); bản cài Windows chạy thật (CSP với Cesium/gdal3.js) — kiểm khi cài bộ cài từ CI.
 

@@ -112,6 +112,8 @@ interface Props {
   onSuaDinh?(t: ThaoTacDinh): void;
   /** Trạng thái và nơi nhận kết quả của chế độ "bien-tap". */
   bienTap?: Omit<CauHinhBienTap, "lopHien">;
+  /** Nhãn giá đất, tiền dự trù của thửa. */
+  nhanGia?: { lonLat: ToaDo; chu: string }[];
   diemKhongChe: { id: string; lonLat: [number, number]; ten: string }[];
   onChon(c: DoiTuongChon | null): void;
   onChonKetQua(id: string | null): void;
@@ -429,6 +431,17 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
       }
     }
   }, [p.phamVi, p.diemKhongChe, p.loSang]);
+
+  // Nhãn giá đất: bên dưới số thửa, chỉ hiện khi phóng đủ gần
+  useEffect(() => {
+    if (!p.nhanGia?.length) return;
+    const map = banDo.current!, lop = new VectorLayer({
+      source: new VectorSource({ features: p.nhanGia.map((x) => { const f = new Feature(new Point(fromLonLat(x.lonLat))); f.set("chu", x.chu); return f; }) }), zIndex: 940, declutter: true, maxResolution: 5,
+      style: (f) => new Style({ text: new Text({ text: f.get("chu") as string, offsetY: 20 + 6 * ((f.get("chu") as string).split("\n").length - 1), font: "600 11.5px 'Be Vietnam Pro', sans-serif", fill: NEN_CHU, backgroundFill: new Fill({ color: "rgba(15,81,50,.92)" }), padding: [2, 5, 1, 5] }) }),
+    });
+    map.addLayer(lop);
+    return () => void map.removeLayer(lop);
+  }, [p.nhanGia]);
 
   // Công cụ vẽ / đo
   const dangVe = useRef<Draw | null>(null);
