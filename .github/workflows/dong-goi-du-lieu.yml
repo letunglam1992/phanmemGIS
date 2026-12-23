@@ -86,6 +86,7 @@ jobs:
           gh release download "$REL" -p "$RAR" -D "$RUNNER_TEMP/kdl"
           unar -q -f -o "$RUNNER_TEMP/kdl" "$RUNNER_TEMP/kdl/$RAR"
           DWG="$(find "$RUNNER_TEMP/kdl" -name Xref_SDD_bao00.dwg | head -1)"
-          test -n "$DWG"
-          NODE_OPTIONS="--max-old-space-size=12000" npx --yes tsx tools/dong-goi-qh-dwg.mts "$DWG" public/du-lieu/ranh-75-xa-phuong-son-la.geojson "$RUNNER_TEMP/quy-hoach-kdl-moc-chau.gpmbrung" 104 3
+          VUNG="$(find "$RUNNER_TEMP/kdl" -name Xref_SDD_00.dwg | head -1)"
+          test -n "$DWG" && test -n "$VUNG"
+          NODE_OPTIONS="--max-old-space-size=12000" npx --yes tsx tools/dong-goi-qh-dwg.mts "$DWG" public/du-lieu/ranh-75-xa-phuong-son-la.geojson "$RUNNER_TEMP/quy-hoach-kdl-moc-chau.gpmbrung" 104 3 "$VUNG"
           gh release upload "$REL" "$RUNNER_TEMP/quy-hoach-kdl-moc-chau.gpmbrung" --clobber

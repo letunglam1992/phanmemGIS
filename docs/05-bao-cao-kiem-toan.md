@@ -72,7 +72,7 @@ Cách làm: dùng phần mềm trên trình duyệt (Chromium/Playwright), đố
 - DWG 2004 trở lên bị cắt cụt không nhận ra trước; việc đọc có thể lâu, bấm Hủy.
 - Shapefile giới hạn tên trường 10 ký tự; bảng đổi tên ở `ten-truong.txt`.
 - Dự án từ khoảng 1 triệu đỉnh lưu theo khối (BVTD2): bản phần mềm cũ không mở được tệp này. Bản tự lưu trong máy vẫn theo cách cũ.
-- Gói quy hoạch Khu du lịch quốc gia Mộc Châu thiếu khoảng 2 500 ha (1,2%) không có trong tệp đường bao; nay đã đọc được vùng MPOLYGON trong DWG gốc nhưng gói chưa dựng lại.
+- Gói quy hoạch Khu du lịch quốc gia Mộc Châu: đã bổ sung 440 vùng (khoảng 2 472 ha) đọc từ MPOLYGON, bản vẽ không ghi giai đoạn của các vùng này. Còn khoảng 3 080 ha dải tuyến đường bản vẽ không vẽ vùng đất.
 - DXF/DWG chưa đọc: MPOLYGON có cung (DWG), REGION có đường cong tự do, XLINE, RAY, 3DSOLID, WIPEOUT, ảnh nhúng, bảng ACAD_TABLE của DWG 2000 (có liệt kê khi mở). MPOLYGON trong DWG mới đối chiếu với tệp thật định dạng AutoCAD 2010; REGION có cung mới thử bằng mô hình tự dựng. SPLINE chỉ có điểm đi qua được dựng xấp xỉ (có cảnh báo).
 
 ## 6. Tự đánh giá
