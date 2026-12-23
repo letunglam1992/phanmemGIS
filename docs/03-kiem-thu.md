@@ -109,6 +109,14 @@ Chạy trên giao diện (Chromium) với 4 gói bản đồ thật, ở các b�
 ## Rà soát sau bản 1.0.7 (22/12/2026)
 Mỗi lỗi lõi có kiểm thử thất bại trước khi sửa (`test/dot-8.test.ts`); lỗi giao diện chạy lại trên Chromium. Chi tiết ở `05-bao-cao-kiem-toan.md` mục 2b. Ghi tệp qua tệp tạm có kiểm thử Rust. Chưa thử trên Windows thật: phím Esc khi hộp lưu của Windows đang mở, bay tới đối tượng 3D trên ảnh vệ tinh thật (máy kiểm thử không có ảnh nền).
 
+## Gói bản đồ mới, bản đồ 75 xã, lớp lớn, địa hình 3D (23/12/2026)
+- `test/dot-10.test.ts` (12 kiểm thử): lô dạng đường, bấm đúng lô, diện tích cắt theo ranh, Excel, so ngày gói, giải ô độ cao, đọc DWG có xref.
+- Diện tích theo xã: gói Mộc Châu thật, 3 xã, tính lại bằng Shapely: khớp từng loại, lệch dưới 1e-9 ha. 3 lớp, 18 xã mất 21 giây.
+- Bắt điểm: lớp thử 25.600 ô, vẽ vùng lệch con trỏ 4–5 điểm ảnh, tọa độ lưu trùng đỉnh đến 1 mm; kéo một đỉnh chung hiện lại sau 0,12 giây.
+- 3D có địa hình: lớp 25.600 thửa ban đầu làm đứng máy 24 giây, đổi sang trải ảnh lên mặt đất còn dưới 0,6 giây; bấm chọn vẫn ra đúng thửa (Chromium, dựng hình bằng phần mềm).
+- Độ cao: đọc lại ô gốc bằng Python: Fansipan 3.108 m (thực tế 3.143 m, lưới 30 m làm thấp đỉnh nhọn), TP Sơn La 598 m; phần mềm đọc 896 m tại chỗ ô gốc ghi 902 m.
+- Thay gói trong phần mềm: vỏ Tauri giả lập với hai gói Mộc Châu thật (cũ, mới), gồm trường hợp sai mã kiểm tra. **Chưa chạy trên Windows thật**.
+
 ## Chưa kiểm thử được
 MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong môi trường xây dựng); nền ảnh vệ tinh, Esri Wayback, Gemini, Cloudflare, Apps Script (môi trường chặn — đã giả lập); bản cài Windows chạy thật (CSP với Cesium/gdal3.js) — kiểm khi cài bộ cài từ CI.
 

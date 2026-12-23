@@ -1,0 +1,62 @@
+/**
+ * Độ cao mặt đất cho bản đồ 3D: ô "Terrain Tiles" (Tilezen/Mapzen, AWS Open Data, miễn phí, không cần khóa), dạng terrarium:
+ * độ cao (m) = R × 256 + G + B / 256 − 32768. Ở Sơn La nguồn chính là SRTM, lưới khoảng 30 m, độ cao so với mực nước biển.
+ * Chỉ để xem địa hình, không dùng tính khối lượng, cao độ thiết kế.
+ */
+export const URL_DO_CAO = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium";
+export const NGUON_DO_CAO = "Độ cao: Terrain Tiles (Tilezen, AWS Open Data), nguồn SRTM lưới khoảng 30 m";
+/** Mức ô chi tiết nhất dùng tới (khoảng 18 m/điểm ảnh ở vĩ độ 21), đã mịn hơn dữ liệu gốc. */
+export const MUC_TOI_DA = 13;
+const CANH = 256;
+export const giaiDoCao = (r: number, g: number, b: number) => r * 256 + g + b / 256 - 32768;
+
+type O = Float32Array | null;
+const nho = new Map<string, Promise<O>>();
+const NHO_TOI_DA = 120;
+async function taiO(z: number, x: number, y: number): Promise<O> {
+  const r = await fetch(`${URL_DO_CAO}/${z}/${x}/${y}.png`);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const bm = await createImageBitmap(await r.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  const c = document.createElement("canvas");
+  c.width = c.height = CANH;
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.drawImage(bm, 0, 0);
+  bm.close();
+  const d = g.getImageData(0, 0, CANH, CANH).data, ra = new Float32Array(CANH * CANH);
+  for (let i = 0; i < ra.length; i++) ra[i] = giaiDoCao(d[i * 4]!, d[i * 4 + 1]!, d[i * 4 + 2]!);
+  return ra;
+}
+function layO(z: number, x: number, y: number): Promise<O> {
+  const k = `${z}/${x}/${y}`;
+  let p = nho.get(k);
+  if (p) nho.delete(k);
+  else
+    p = taiO(z, x, y).catch(() => {
+      setTimeout(() => nho.delete(k), 15_000); // mất mạng: 15 giây sau mới hỏi lại
+      return null;
+    });
+  nho.set(k, p);
+  for (const kk of nho.keys()) {
+    if (nho.size <= NHO_TOI_DA) break;
+    nho.delete(kk);
+  }
+  return p;
+}
+/** Nội suy song tuyến tại (u, v) trong ô, 0–1 từ góc trên trái. */
+export function layMauO(o: Float32Array, u: number, v: number): number {
+  const n = CANH - 1, x = Math.min(n, Math.max(0, u * CANH - 0.5)), y = Math.min(n, Math.max(0, v * CANH - 0.5));
+  const i = Math.min(n - 1, Math.floor(x)), j = Math.min(n - 1, Math.floor(y)), a = x - i, b = y - j;
+  return (o[j * CANH + i]! * (1 - a) + o[j * CANH + i + 1]! * a) * (1 - b) + (o[(j + 1) * CANH + i]! * (1 - a) + o[(j + 1) * CANH + i + 1]! * a) * b;
+}
+/** Lưới độ cao n × n (từ bắc xuống nam) của ô Web Mercator z/x/y; null = không tải được. */
+export async function luoiDoCao(z: number, x: number, y: number, n: number): Promise<Float32Array | null> {
+  // một ô nguồn 256 điểm đủ cho 8 × 8 ô hiển thị 33 điểm; không tải được thì lấy ô thô hơn đã có
+  for (let s = Math.max(0, Math.min(MUC_TOI_DA, z - 3)), lan = 0; s >= 0 && lan < 4; s--, lan++) {
+    const k = 2 ** (z - s), o = await layO(s, Math.floor(x / k), Math.floor(y / k));
+    if (!o) continue;
+    const u0 = (x % k) / k, v0 = (y % k) / k, ra = new Float32Array(n * n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) ra[j * n + i] = layMauO(o, u0 + i / (n - 1) / k, v0 + j / (n - 1) / k);
+    return ra;
+  }
+  return null;
+}

@@ -61,7 +61,7 @@ export function HopHienTrang({ duAn, lopChon, chon, bao, onThemLop, onDong }: {
   const dungChon = cach === "gop" && chiChon && chon?.lopId === ranhId;
   const he = duAn.heLamViec && !laHeDiaLy(duAn.heLamViec) ? duAn.heLamViec : ranh?.he && !laHeDiaLy(ranh.he) ? ranh.he : null;
   const lopKhac = duAn.lop.filter((l) => l.id !== ranhId && l.he && !l.anh && !l.tenTep?.startsWith("rung-xa:") && l.doiTuong.some((d) => d.loai === "vung"));
-  const nguonGoi = (goi ?? []).flatMap((g) => lopCuaGoi(g).map((l) => ({ khoa: `${chuDeCua(g)}:${l.ma}`, g, l })));
+  const nguonGoi = (goi ?? []).flatMap((g) => lopCuaGoi(g).filter((l) => !l.hinh).map((l) => ({ khoa: `${chuDeCua(g)}:${l.ma}`, g, l })));
   const bat = (k: string, macDinh: boolean) => !(tat[k] ?? !macDinh);
 
   const chay = async () => {

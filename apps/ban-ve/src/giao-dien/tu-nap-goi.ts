@@ -2,7 +2,7 @@
  * Tự nạp gói bản đồ mới từ một thư mục trên máy (vd. thư mục Google Drive đồng bộ). Chỉ bản cài.
  * Mỗi chủ đề lấy gói có ngày lập mới nhất trong thư mục; mới hơn gói trong máy thì nạp. Chỉ đọc, không ghi hay xóa gì trong thư mục.
  */
-import { chuDeCua, type ChiMucGoiRung } from "../loi/rung/goi-du-lieu";
+import { chuDeCua, kiemPhienBanGoi, type ChiMucGoiRung } from "../loi/rung/goi-du-lieu";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { docChuZip, docMucZip, mucLucZip, type NguonDoan } from "../loi/zip-doan";
 import { docCacGoiRung, ghiGoiTheoXa } from "./kho-rung";
@@ -24,6 +24,7 @@ export type TrangThaiGoi = "moi" | "da-co" | "cu-hon" | "da-xoa" | "loi";
 export const TEN_TRANG_THAI: Record<TrangThaiGoi, string> = { moi: "Mới, sẽ nạp", "da-co": "Đã có trong máy", "cu-hon": "Cũ hơn gói đang dùng", "da-xoa": "Đã nạp trước đây rồi xóa khỏi máy", loi: "Chưa đọc được" };
 export interface GoiThay { tep: string; co: number; ten: string; chuDe: string; ngayTao: string; tt: TrangThaiGoi; loi?: string }
 
+export const tenGoi = (g: ChiMucGoiRung) => g.tenChuDe ?? "Bản đồ rừng (3 loại rừng, hiện trạng)";
 const goi = async <T,>(lenh: string, ts: Record<string, unknown>) => (await import("@tauri-apps/api/core")).invoke<T>(lenh, ts);
 const nguonTep = (thuMuc: string, ten: string, co: number): NguonDoan => ({ co, doc: async (tu, dai) => new Uint8Array(await goi<ArrayBuffer>("doc_doan_goi", { thuMuc, ten, tu, dai })) });
 
@@ -38,9 +39,10 @@ export async function xemThuMuc(duongDan: string): Promise<GoiThay[]> {
       try {
         const n = nguonTep(duongDan, ten, co), ml = await mucLucZip(n), s = await docChuZip(n, ml, "chi-muc.json"), cm = s ? (JSON.parse(s) as ChiMucGoiRung) : null;
         if (cm?.loai !== "du-lieu-rung-theo-xa") throw new Error("Không phải gói bản đồ của phần mềm.");
+        kiemPhienBanGoi(cm);
         const thieu = cm.xa.filter((x) => !ml.has(x.tep));
         if (thieu.length) throw new Error(`Gói thiếu dữ liệu của ${thieu.length} xã.`);
-        t = { co, sua, chuDe: chuDeCua(cm), ten: cm.tenChuDe ?? "Bản đồ rừng (3 loại rừng, hiện trạng)", ngayTao: cm.ngayTao };
+        t = { co, sua, chuDe: chuDeCua(cm), ten: tenGoi(cm), ngayTao: cm.ngayTao };
       } catch (e) {
         kq.push({ tep: ten, co, ten, chuDe: "", ngayTao: "", tt: "loi", loi: thongDiepLoi(e) });
         continue;

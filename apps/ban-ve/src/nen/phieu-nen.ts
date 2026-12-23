@@ -114,7 +114,7 @@ export async function tinhPhieu(v: PhieuVao, ranhXa: RanhXa[], dm: DuAnDanhMuc[]
         const canDo = u.d === 0 && gVung; // có thể nằm trong ranh: phải tính diện tích
         if (u.d > (n.cach === "trong" ? 0 : v.banKinh) || (cu && cu.kc <= u.d && !canDo)) continue;
         for (const x of u.dt) {
-          const d2 = doiToaDo(x, sang), g = x.loai === "diem" ? dungHinh(d2) : vungHopLe(d2).g;
+          const d2 = doiToaDo(x, sang), g = x.loai !== "vung" ? dungHinh(d2) : vungHopLe(d2).g;
           if (!g) continue;
           const kcach = cu?.kc === 0 && !canDo ? 0 : khoangCachHinh(chu, g);
           if (kcach > (n.cach === "trong" ? 0 : v.banKinh)) continue;
@@ -130,7 +130,7 @@ export async function tinhPhieu(v: PhieuVao, ranhXa: RanhXa[], dm: DuAnDanhMuc[]
       n.muc = [...tot.values()].sort((a, b) => a.kc - b.kc || b.dienTich - a.dienTich);
       // chạm mép (diện tích 0) trên bản đồ chỉ xét chỗ nằm trong thì bỏ
       if (n.cach === "trong" && gVung) n.muc = n.muc.filter((m) => m.dienTich > 0.05);
-      if (gVung && n.cach !== "khu") n.khong = trong.length ? truHinh(gVung, hopHinh(trong)).getArea() : S;
+      if (gVung && n.cach !== "khu" && !ls[i]!.hinh) n.khong = trong.length ? truHinh(gVung, hopHinh(trong)).getArea() : S;
       nguon.push(n);
     });
   }

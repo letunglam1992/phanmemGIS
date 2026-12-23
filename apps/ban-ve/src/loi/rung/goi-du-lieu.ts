@@ -65,6 +65,8 @@ export interface MoTaLopGoi {
   hienNhan?: boolean;
   /** gói ít đối tượng, hình nhỏ (mỏ khoáng sản): bản đồ cả tỉnh vẽ từ hình gốc ở mọi mức phóng, hình quá nhỏ thay bằng chấm */
   veChamNho?: boolean;
+  /** lớp chỉ có đường hoặc điểm (tuyến điện, ký hiệu du lịch): không đưa vào bảng diện tích. Không ghi = vùng */
+  hinh?: "duong" | "diem";
   /** lớp không được chọn sẵn ở bảng (người dùng tự tích) */
   macDinhTat?: boolean;
 }
@@ -75,7 +77,8 @@ export const locLo = (ds: LoRung[], l: MoTaLopGoi): LoRung[] =>
 
 export interface ChiMucGoiRung {
   loai: "du-lieu-rung-theo-xa";
-  phienBan: 1 | 2;
+  /** 3: gói có hình đường (cột "hinh" = "duong"), cần phần mềm từ 1.0.11 */
+  phienBan: 1 | 2 | 3;
   /** chủ đề của gói; nạp nhiều gói khác chủ đề cùng lúc được. Không ghi = "rung-qh-ht" (gói phiên bản 1). */
   chuDe?: string;
   tenChuDe?: string;
@@ -256,6 +259,8 @@ export interface XaPhang {
   ketThuc: Uint32Array;
   /** lô i có các vành loDau[i] .. loDau[i+1]-1 (mọi phần, vành ngoài lẫn lỗ: tô theo luật chẵn lẻ) */
   loDau: Uint32Array;
+  /** vành j là vành ngoài (mở đầu một phần), không phải lỗ */
+  vanhNgoai: boolean[];
   cot: Record<string, (string | number | null)[]>;
 }
 export function giaiMaPhang(khoi: Uint8Array): XaPhang {
@@ -265,7 +270,7 @@ export function giaiMaPhang(khoi: Uint8Array): XaPhang {
   const { soLo, cot, luoi = 100 } = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + dai))) as { soLo: number; cot: XaPhang["cot"]; luoi?: number };
   let p = 8 + dai, n = 0, px = 0, py = 0;
   // mỗi đỉnh ít nhất 2 byte → số byte còn lại là cận trên của số tọa độ
-  const toaDo = new Float64Array(b.length - p), ketThuc: number[] = [], loDau = new Uint32Array(soLo + 1);
+  const toaDo = new Float64Array(b.length - p), ketThuc: number[] = [], vanhNgoai: boolean[] = [], loDau = new Uint32Array(soLo + 1);
   const uv = () => {
     let v = 0, nhan = 1, c: number;
     do {
@@ -282,7 +287,8 @@ export function giaiMaPhang(khoi: Uint8Array): XaPhang {
   for (let i = 0; i < soLo; i++) {
     loDau[i] = ketThuc.length;
     for (let np = uv(); np > 0; np--)
-      for (let nv = uv(); nv > 0; nv--) {
+      for (let nv = uv(), dau = true; nv > 0; nv--, dau = false) {
+        vanhNgoai.push(dau);
         for (let k = uv(); k > 0; k--) {
           px += sv();
           py += sv();
@@ -294,7 +300,7 @@ export function giaiMaPhang(khoi: Uint8Array): XaPhang {
   }
   loDau[soLo] = ketThuc.length;
   if (p !== b.length) throw new Error("Khối dữ liệu xã thừa/thiếu byte — gói có thể bị hỏng.");
-  return { soLo, toaDo: toaDo.slice(0, n), ketThuc: Uint32Array.from(ketThuc), loDau, cot };
+  return { soLo, toaDo: toaDo.slice(0, n), ketThuc: Uint32Array.from(ketThuc), loDau, vanhNgoai, cot };
 }
 
 /** Bỏ điểm cuối lặp điểm đầu (quy ước DoiTuong vùng). */
@@ -303,13 +309,27 @@ const boLap = (r: ToaDo[]): ToaDo[] => (r.length > 1 && r[0]![0] === r[r.length 
 /** Lô là một điểm (điểm mỏ chưa khép được vùng) → tọa độ điểm. */
 export const diemCuaLo = (l: LoRung): ToaDo | null => (l.phan.length === 1 && l.phan[0]!.length === 1 && l.phan[0]![0]!.length === 1 ? l.phan[0]![0]![0]! : null);
 
-/** Lô → đối tượng vùng (hoặc điểm) của phần mềm; vùng nhiều phần là một đối tượng. */
+/** Gói phiên bản 3: lô là đường nét (tuyến điện, đường bộ): các vành là các đoạn đường hở, không khép, không có diện tích. */
+export const COT_HINH = "hinh";
+export const HINH_DUONG = "duong";
+export const laDuong = (l: LoRung): boolean => l.thuocTinh[COT_HINH] === HINH_DUONG;
+/** Gói lập cho phần mềm mới hơn: từ chối thay vì vẽ sai. */
+export function kiemPhienBanGoi(c: ChiMucGoiRung): void {
+  if (!(c.phienBan <= 3)) throw new Error("Gói này cần bản phần mềm mới hơn. Cập nhật phần mềm rồi nạp lại.");
+}
+
+/** Lô → đối tượng vùng (hoặc điểm, đường) của phần mềm; vùng nhiều phần là một đối tượng. */
 export function loSangDoiTuong(dsLo: LoRung[], tienTo: string, truongNhan: string[] = ["tk", "khoanh", "lo_rs"]): DoiTuong[] {
   const ra: DoiTuong[] = [];
   dsLo.forEach((l, i) => {
     const nhan = truongNhan.map((t) => l.thuocTinh[t]).filter((v) => v !== undefined && v !== "").join("/");
     const diem = diemCuaLo(l);
     if (diem) return void ra.push({ id: `${tienTo}-${i}`, loai: "diem", toaDo: [diem], thuocTinh: { ...l.thuocTinh }, ...(nhan ? { nhan } : {}) });
+    if (laDuong(l)) {
+      const doan = l.phan.flatMap((v) => v).filter((r) => r.length >= 2);
+      doan.forEach((r, k) => ra.push({ id: `${tienTo}-${i}${k ? `-${k}` : ""}`, loai: "duong", toaDo: r, thuocTinh: { ...l.thuocTinh }, ...(nhan ? { nhan } : {}) }));
+      return;
+    }
     const phan = l.phan.filter((v) => v[0] && v[0].length >= 3).map((v) => ({ ngoai: boLap(v[0]!), lo: v.slice(1).map(boLap) }));
     if (phan.length) ra.push({ id: `${tienTo}-${i}`, loai: "vung", ...hinhTuPhan(phan), thuocTinh: { ...l.thuocTinh }, ...(nhan ? { nhan } : {}) });
   });
@@ -347,6 +367,7 @@ export function moGoi(u8: Uint8Array): { chiMuc: ChiMucGoiRung; khoi: Record<str
   if (!cm) throw new Error("Gói thiếu chi-muc.json.");
   const chiMuc = JSON.parse(new TextDecoder().decode(cm)) as ChiMucGoiRung;
   if (chiMuc.loai !== "du-lieu-rung-theo-xa") throw new Error("chi-muc.json không phải gói dữ liệu rừng theo xã.");
+  kiemPhienBanGoi(chiMuc);
   const thieu = chiMuc.xa.filter((x) => !t[x.tep]).map((x) => x.ten);
   if (thieu.length) throw new Error(`Gói thiếu dữ liệu của ${thieu.length} xã: ${thieu.slice(0, 5).join(", ")}…`);
   const khoi: Record<string, Uint8Array> = {};

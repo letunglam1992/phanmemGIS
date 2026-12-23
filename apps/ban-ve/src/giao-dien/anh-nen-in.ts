@@ -8,6 +8,9 @@ import { apDung } from "../loi/nhap/anh";
 import { oCha, urlKhongOTrong, urlO } from "../loi/nen/o-du-phong";
 import { docO } from "./tai-o-nen";
 
+type Khung = [number, number, number, number];
+/** Lớp vẽ thêm lên trên ảnh nền: nhận khung (Web Mercator), m/điểm ảnh và hàm đặt từng ô vào trang in. */
+export type VeThem = (khung: Khung, res: number, dat: (anh: CanvasImageSource, e: Khung, doDuc: number) => void) => Promise<void>;
 export interface KetQuaNen { canvas: HTMLCanvasElement; soO: number; oLoi: number; /** m/điểm ảnh của ảnh nền thực dùng */ doPhanGiai: number | null }
 
 const R2D = 180 / Math.PI;
@@ -26,12 +29,12 @@ export function chonMucO(pvLL: [number, number, number, number], mCan: number, t
   }
 }
 
-export async function dungAnhNen(o: { nen: { url: string; toiDa: number } | null; lopAnh: LopDuLieu[]; he: HeToaDo; khung: [number, number, number, number]; px: number; tienDo?(s: string): void }): Promise<KetQuaNen> {
+export async function dungAnhNen(o: { nen: { url: string; toiDa: number } | null; lopAnh: LopDuLieu[]; he: HeToaDo; khung: [number, number, number, number]; px: number; veThem?: VeThem; tienDo?(s: string): void }): Promise<KetQuaNen> {
   const [e0, n0, e1, n1] = o.khung, s = o.px / (e1 - e0);
   const c = document.createElement("canvas");
   c.width = Math.round(o.px);
   c.height = Math.round((n1 - n0) * s);
-  const g = c.getContext("2d");
+  const g = c.getContext("2d")!;
   if (!g) throw new Error("Không tạo được ảnh nền (khổ ảnh quá lớn).");
   g.fillStyle = "#fff";
   g.fillRect(0, 0, c.width, c.height);
@@ -43,10 +46,25 @@ export async function dungAnhNen(o: { nen: { url: string; toiDa: number } | null
   };
   const dat = (a: ToaDo, b: ToaDo, d: ToaDo, w: number, h: number) => g.setTransform((b[0] - a[0]) / w, (b[1] - a[1]) / w, (d[0] - a[0]) / h, (d[1] - a[1]) / h, a[0], a[1]);
   let soO = 0, oLoi = 0, doPhanGiai: number | null = null;
-  if (o.nen) {
+  if (o.nen || o.veThem) {
     const goc = [[e0, n0], [e1, n0], [e1, n1], [e0, n1], [(e0 + e1) / 2, n0], [(e0 + e1) / 2, n1]].map((t) => ve(t as ToaDo));
     const ll: [number, number, number, number] = [Math.min(...goc.map((t) => t[0])), Math.min(...goc.map((t) => t[1])), Math.max(...goc.map((t) => t[0])), Math.max(...goc.map((t) => t[1]))];
-    const m = chonMucO(ll, 1 / s, o.nen.toiDa), viec: [number, number][] = [];
+    if (o.nen) await veNen(ll, o.nen);
+    if (o.veThem) {
+      const R = 6378137, X = (lon: number) => (lon / R2D) * R, Y = (lat: number) => R * Math.asinh(Math.tan(lat / R2D)), L = (x: number) => (x / R) * R2D, A = (y: number) => Math.atan(Math.sinh(y / R)) * R2D;
+      // 1 điểm ảnh của trang = 1/s m thực địa; trên Web Mercator dài gấp 1/cos(vĩ độ)
+      const res = 1 / s / Math.cos((ll[1] + ll[3]) / 2 / R2D);
+      await o.veThem([X(ll[0]), Y(ll[1]), X(ll[2]), Y(ll[3])], res, (a, e, doDuc) => {
+        const n = 512;
+        dat(P([L(e[0]), A(e[3])]), P([L(e[2]), A(e[3])]), P([L(e[0]), A(e[1])]), n, n);
+        g.globalAlpha = doDuc;
+        g.drawImage(a, 0, 0, n, n);
+        g.globalAlpha = 1;
+      });
+    }
+  }
+  async function veNen(ll: Khung, nen: { url: string; toiDa: number }) {
+    const m = chonMucO(ll, 1 / s, nen.toiDa), viec: [number, number][] = [];
     for (let x = m.x0; x <= m.x1; x++) for (let y = m.y0; y <= m.y1; y++) viec.push([x, y]);
     doPhanGiai = (156543.03392 * Math.cos((ll[1] + ll[3]) / 2 / R2D)) / 2 ** m.z;
     const tong = viec.length;
@@ -57,7 +75,7 @@ export async function dungAnhNen(o: { nen: { url: string; toiDa: number } | null
         for (let k = 0; k <= 6 && !xong; k++) {
           const cha = oCha(m.z, x, y, k);
           if (!cha) break;
-          const bm = await docO(urlKhongOTrong(urlO(o.nen!.url, cha.z, cha.x, cha.y)), /arcgis/i.test(o.nen!.url));
+          const bm = await docO(urlKhongOTrong(urlO(nen.url, cha.z, cha.x, cha.y)), /arcgis/i.test(nen.url));
           if (!bm) continue;
           const [l, r, t, b] = [lonO(x, m.z), lonO(x + 1, m.z), latO(y, m.z), latO(y + 1, m.z)];
           dat(P([l, t]), P([r, t]), P([l, b]), 256, 256);

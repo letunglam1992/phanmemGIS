@@ -111,7 +111,10 @@ export function docDwg(u8: Uint8Array): { dxf: Uint8Array; vungNgoai: Float64Arr
   try {
     const doc = DwgReader.readFromStream(u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength) as ArrayBuffer);
     const phan: string[] = [];
-    DxfWriter.writeToStream({ write: (s: string) => void phan.push(s) }, doc, false);
+    const ghi = new DxfWriter({ write: (s: string) => void phan.push(s) }, doc, false);
+    // Không ghi phần OBJECTS (từ điển, khung in…): bộ đọc DXF của phần mềm không dùng, mà thư viện dừng hẳn khi gặp loại nó chưa ghi được (bản vẽ có xref)
+    (ghi as unknown as { _writeObjects(): void })._writeObjects = () => {};
+    ghi.write();
     let chu = phan.join("");
     // DWG 2004–2010 giữ REGION dạng nhị phân, thư viện không ghi ra DXF: tự gắn vào (nhóm 310) theo mã phần tử
     const nhiPhan = new Map<string, string>();

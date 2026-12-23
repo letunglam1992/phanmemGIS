@@ -2,12 +2,21 @@
 import { docAnhXa, docKhoiXa, ghiAnhXa } from "../giao-dien/kho-rung";
 import { giaiMaPhang } from "../loi/rung/goi-du-lieu";
 import type { HeToaDo } from "../loi/he-toa-do";
-import { dungXaVe, mauLo, RES_NHO, veXa, type LopVeTinh, type XaVe } from "./toan-tinh";
+import type { ToaDo } from "../loi/kieu";
+import { dienTichLo, phanLo, ranhTrongHe, thongKeXa } from "./thong-ke-xa";
+import { dungXaVe, loTai, loaiTrongKhung, mauLo, RES_NHO, veXa, type LopVeTinh, type XaVe } from "./toan-tinh";
 
 export interface GoiVe { chuDe: string; phien: string; he: HeToaDo }
 export type ViecVe =
   | { viec: "nho"; goi: GoiVe; ma: string; lop: LopVeTinh[] }
-  | { viec: "o"; goi: GoiVe; xa: string[]; lop: LopVeTinh; khung: [number, number, number, number]; res: number; co: number };
+  | { viec: "o"; goi: GoiVe; xa: string[]; lop: LopVeTinh; khung: [number, number, number, number]; res: number; co: number }
+  /** lô tại một điểm (Web Mercator) */
+  | { viec: "lo"; goi: GoiVe; xa: string[]; lop: LopVeTinh; diem: ToaDo; saiSo: number }
+  /** các loại có mặt trong khung (chú giải bản in) */
+  | { viec: "loai"; goi: GoiVe; xa: string[]; lop: LopVeTinh; khung: [number, number, number, number] }
+  | { viec: "thongKe"; goi: GoiVe; ma: string; lop: LopVeTinh[]; ranh: ToaDo[][][] | null };
+/** `phan`: tọa độ gốc trong hệ của gói; `dienTich` m² trên mặt phẳng chiếu của hệ đó (0: điểm, đường). */
+export interface LoTim { ma: string; lop: string; i: number; thuocTinh: Record<string, string | number>; phan: ToaDo[][][]; dienTich: number }
 export type AnhNho = { lop: string; anh: ImageBitmap | null; x: number; y: number };
 
 /** Xã đã giải mã, giữ tối đa ~10 triệu đỉnh, bỏ xã lâu không dùng. */
@@ -65,6 +74,24 @@ async function veO(v: Extract<ViecVe, { viec: "o" }>): Promise<ImageBitmap> {
   return cv.transferToImageBitmap();
 }
 
+async function timLo(v: Extract<ViecVe, { viec: "lo" }>): Promise<LoTim | null> {
+  for (const ma of v.xa) {
+    const xa = await layXa(v.goi, ma), i = xa.x ? loTai(xa.x, mauCua(xa, v.lop), v.diem, v.saiSo) : -1;
+    if (i < 0) continue;
+    const x = giaiMaPhang(await docKhoiXa(v.goi.chuDe, ma));
+    return { ma, lop: v.lop.ma, i, thuocTinh: Object.fromEntries(Object.entries(x.cot).flatMap(([k, c]) => (c[i] === null || c[i] === undefined || c[i] === "" ? [] : [[k, c[i]!]]))), phan: phanLo(x, i), dienTich: dienTichLo(x, i) };
+  }
+  return null;
+}
+async function loaiCo(v: Extract<ViecVe, { viec: "loai" }>): Promise<string[]> {
+  const co = new Set<string>();
+  for (const ma of v.xa) {
+    const xa = await layXa(v.goi, ma);
+    if (xa.x) loaiTrongKhung(xa.x, mauCua(xa, v.lop), v.lop, v.khung).forEach((k) => co.add(k));
+  }
+  return [...co];
+}
+
 let chuoi: Promise<unknown> = Promise.resolve();
 self.onmessage = (e: MessageEvent<{ id: number; v: ViecVe }>) => {
   const w = self as unknown as Worker, { id, v } = e.data;
@@ -73,7 +100,10 @@ self.onmessage = (e: MessageEvent<{ id: number; v: ViecVe }>) => {
       if (v.viec === "nho") {
         const kq = await veNho(v);
         w.postMessage({ id, kq }, kq.flatMap((a) => (a.anh ? [a.anh] : [])));
-      } else {
+      } else if (v.viec === "lo") w.postMessage({ id, kq: await timLo(v) });
+      else if (v.viec === "loai") w.postMessage({ id, kq: await loaiCo(v) });
+      else if (v.viec === "thongKe") w.postMessage({ id, kq: thongKeXa(v.ma, giaiMaPhang(await docKhoiXa(v.goi.chuDe, v.ma)), v.lop, v.ranh && ranhTrongHe(v.ranh, v.goi.he)) });
+      else {
         const kq = await veO(v);
         w.postMessage({ id, kq }, [kq]);
       }

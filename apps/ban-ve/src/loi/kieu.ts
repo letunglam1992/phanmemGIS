@@ -65,6 +65,8 @@ export interface LopDuLieu {
   canhBao: string[];
   /** Lớp ảnh nền đã nắn (ảnh quét, GeoTIFF). */
   anh?: LopAnh;
+  /** Lớp lấy từ gói bản đồ theo xã: thời điểm lập gói (biết lớp đang bật có còn khớp gói trong máy). */
+  ngayGoi?: string;
   /** Lớp ảnh hiện trường: ảnh thu nhỏ (data URL JPEG) theo tên ở trường "anh" của từng điểm. */
   anhChup?: Record<string, string>;
 }

@@ -4,7 +4,7 @@ import { khoaRieng, phienHienTai } from "../loi/tai-khoan";
 import { goiNen, huyViecNen } from "../nen/may-nen";
 import { hamDoi, laHeDiaLy, tenHe, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import { khungBao, moiToaDo, type DuAn, type LopDuLieu, type ToaDo } from "../loi/kieu";
-import { boCuc, KHO_GIAY, phamViKhung, soTyLe, TY_LE_CHUAN, tyLeVua, veCanvas, type KhoGiay, type KhungTen, type TuyChonIn } from "../loi/xuat/ban-in";
+import { boCuc, KHO_GIAY, phamViKhung, soTyLe, TY_LE_CHUAN, tyLeVua, veCanvas, type AnhNenIn, type KhoGiay, type KhungTen, type TuyChonIn } from "../loi/xuat/ban-in";
 import { sangSo } from "../loi/bang-thuoc-tinh";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { taiXuong } from "../tai-xuong";
@@ -12,6 +12,7 @@ import { canvasSangTep, dungAnhNen } from "./anh-nen-in";
 import { NGUON_NEN, type NenBanDo } from "./BanDo2D";
 import { ChonMau } from "./ChonMau";
 import { Hop } from "./Hop";
+import { doDucLop, veToanTinhIn, type LopToanTinh } from "./toan-tinh-ban-do";
 
 type MauIn = { kho: KhoGiay; ngang: boolean; luoi: string; nhan: boolean; chuGiai: boolean; coNen: boolean; dpi: number; khungTen: Pick<KhungTen, "donVi" | "nguoiLap" | "nguoiKiem" | "ghiChu"> };
 export const docPhongPdf = async () => {
@@ -32,12 +33,13 @@ function phamViLop(ds: LopDuLieu[], he: HeToaDo): [number, number, number, numbe
   return khungBao(moi());
 }
 
-export function HopBanIn({ duAn, nen, anhLichSu, khungNhin, bao, onDong }: {
+export function HopBanIn({ duAn, toanTinh, nen, anhLichSu, khungNhin, bao, onDong }: {
+  /** các lớp của bản đồ 75 xã đang hiện; null: không hiện */ toanTinh: LopToanTinh[] | null;
   duAn: DuAn; nen: NenBanDo; anhLichSu: { url: string; ngay: string } | null;
   /** [minLon, minLat, maxLon, maxLat] đang xem */ khungNhin: [number, number, number, number];
   bao(muc: "thong-tin" | "canh-bao" | "loi", s: string): void; onDong(): void;
 }) {
-  const he = duAn.heLamViec && !laHeDiaLy(duAn.heLamViec) ? duAn.heLamViec : (duAn.lop.find((l) => l.he && !laHeDiaLy(l.he) && l.doiTuong.length)?.he ?? null);
+  const he = duAn.heLamViec && !laHeDiaLy(duAn.heLamViec) ? duAn.heLamViec : (duAn.lop.find((l) => l.he && !laHeDiaLy(l.he) && l.doiTuong.length)?.he ?? /* chưa có dữ liệu riêng: hệ của chính bản đồ 75 xã đang hiện */ toanTinh?.[0]?.g.he ?? null);
   const nho = useMemo<Partial<Nho>>(() => {
     try {
       return JSON.parse(localStorage.getItem(khoaRieng(KHOA)) ?? "{}") as Partial<Nho>;
@@ -62,6 +64,8 @@ export function HopBanIn({ duAn, nen, anhLichSu, khungNhin, bao, onDong }: {
   const [nhan, datNhan] = useState(true);
   const [chuGiai, datChuGiai] = useState(true);
   const [coNen, datCoNen] = useState(false);
+  const [coTinh, datCoTinh] = useState(true);
+  const lopTinh = coTinh ? toanTinh : null;
   const [dpi, datDpi] = useState(150);
   const [kt, datKt] = useState<KhungTen>({ donVi: duAn.thongTin?.donVi || nho.donVi || phienHienTai()?.donVi || "", duAn: duAn.ten === "Dự án mới" ? "" : duAn.ten, nguoiLap: nho.nguoiLap || phienHienTai()?.hoTen || "", nguoiKiem: nho.nguoiKiem ?? "", ngay: new Date().toLocaleDateString("vi-VN"), ghiChu: "" });
   const [dang, datDang] = useState<string | null>(null);
@@ -113,13 +117,18 @@ export function HopBanIn({ duAn, nen, anhLichSu, khungNhin, bao, onDong }: {
     try {
       let anh = null;
       const canhBao: string[] = [];
-      if ((coNen && nenDung) || coLopAnh) {
+      let chuGiaiTinh: AnhNenIn["chuGiai"];
+      if ((coNen && nenDung) || coLopAnh || lopTinh) {
         // giới hạn 60 triệu điểm ảnh để không vượt bộ nhớ của trình duyệt
         const px = Math.min((bc.khung.w / 25.4) * dpi, Math.sqrt((60e6 * bc.khung.w) / bc.khung.h));
-        const k = await dungAnhNen({ nen: coNen ? nenDung : null, lopAnh: duAn.lop.filter((x) => x.anh), he: he!, khung: pv, px, tienDo: datDang });
-        if (k.oLoi === k.soO && k.soO && !coLopAnh) throw new Error("Không tải được ảnh nền (mất mạng hoặc dịch vụ ảnh chặn). Bỏ chọn ảnh nền rồi xuất lại.");
+        const k = await dungAnhNen({ nen: coNen ? nenDung : null, lopAnh: duAn.lop.filter((x) => x.anh), he: he!, khung: pv, px, tienDo: datDang, ...(lopTinh ? { veThem: async (k, res, dat) => {
+          const co = await veToanTinhIn(lopTinh, k, res, dat, datDang);
+          // lớp trên cùng đứng đầu chú giải như trên bản đồ
+          chuGiaiTinh = co.reverse().filter((x) => x.loai.length).map(({ l, loai }) => ({ nhom: l.tenNgan ?? l.ten, muc: loai.map((m) => ({ ten: l.bang[m]?.nhan ?? "Khác", loai: l.hinh ?? ("vung" as const), mau: l.bang[m]?.mau ?? l.mauKhac ?? "#9e9e9e", doDuc: doDucLop(l) })).sort((a, b) => a.ten.localeCompare(b.ten, "vi")) }));
+        } } : {}) });
+        if (k.oLoi === k.soO && k.soO && !coLopAnh && !lopTinh) throw new Error("Không tải được ảnh nền (mất mạng hoặc dịch vụ ảnh chặn). Bỏ chọn ảnh nền rồi xuất lại.");
         if (k.oLoi) canhBao.push(`${k.oLoi}/${k.soO} ô ảnh nền không tải được — chỗ đó để trắng.`);
-        anh = { u8: await canvasSangTep(k.canvas, "image/jpeg"), loai: "jpg" as const, ghiNguon: coNen && nenDung ? `${nenDung.ghiNguon}${k.doPhanGiai ? ` · ảnh ${k.doPhanGiai.toFixed(1)} m/điểm` : ""}` : "" };
+        anh = { u8: await canvasSangTep(k.canvas, "image/jpeg"), loai: "jpg" as const, ghiNguon: coNen && nenDung ? `${nenDung.ghiNguon}${k.doPhanGiai ? ` · ảnh ${k.doPhanGiai.toFixed(1)} m/điểm` : ""}` : "", ...(chuGiaiTinh ? { chuGiai: chuGiaiTinh } : {}) };
       }
       datDang("Đang ghi PDF…");
       const r = await goiNen("banIn", [lopVe, tc, await docPhongPdf(), anh]);
@@ -165,7 +174,8 @@ export function HopBanIn({ duAn, nen, anhLichSu, khungNhin, bao, onDong }: {
           <label className="chk"><input type="checkbox" checked={nhan} onChange={(e) => datNhan(e.target.checked)} /> In nhãn đối tượng</label>
           <label className="chk"><input type="checkbox" checked={chuGiai} onChange={(e) => datChuGiai(e.target.checked)} /> In chú giải</label>
           <label className="chk"><input type="checkbox" checked={coNen && !!nenDung} disabled={!nenDung} onChange={(e) => datCoNen(e.target.checked)} data-truong="in-nen" /> In ảnh nền {nenDung ? `(${nenDung.ten})` : "(đang tắt nền trên bản đồ)"}</label>
-          {(coNen || coLopAnh) && <label>Độ nét ảnh nền<select value={dpi} onChange={(e) => datDpi(Number(e.target.value))}><option value={100}>100 điểm/inch</option><option value={150}>150 điểm/inch</option><option value={250}>250 điểm/inch (chậm hơn)</option></select></label>}
+          {toanTinh && <label className="chk"><input type="checkbox" checked={coTinh} onChange={(e) => datCoTinh(e.target.checked)} data-truong="in-toan-tinh" /> In bản đồ 75 xã ({toanTinh.length} lớp đang tích)</label>}
+          {(coNen || coLopAnh || lopTinh) && <label>Độ nét ảnh nền<select value={dpi} onChange={(e) => datDpi(Number(e.target.value))}><option value={100}>100 điểm/inch</option><option value={150}>150 điểm/inch</option><option value={250}>250 điểm/inch (chậm hơn)</option></select></label>}
           <fieldset>
             <legend>Khung tên (ô để trống không in)</legend>
             {o("donVi", "Đơn vị")}
@@ -185,7 +195,7 @@ export function HopBanIn({ duAn, nen, anhLichSu, khungNhin, bao, onDong }: {
               const m = (pv[2] - pv[0]) / cv.current!.clientWidth, dx = e.clientX - k.x, dy = e.clientY - k.y;
               if (Math.hypot(dx, dy) > 3) datTam([k.tam[0] - dx * m, k.tam[1] + dy * m]);
             }} />
-          <p className="tt">Kéo trên hình để dời vị trí. {pv && <>Khung bản đồ {f0(bc.khung.w)} × {f0(bc.khung.h)} mm = {f0(pv[2] - pv[0])} × {f0(pv[3] - pv[1])} m thực địa, {tenHe(he)}.</>} Tỷ lệ tính trên mặt phẳng chiếu của hệ này.{coNen && " Ảnh nền không hiện ở hình xem trước."}</p>
+          <p className="tt">Kéo trên hình để dời vị trí. {pv && <>Khung bản đồ {f0(bc.khung.w)} × {f0(bc.khung.h)} mm = {f0(pv[2] - pv[0])} × {f0(pv[3] - pv[1])} m thực địa, {tenHe(he)}.</>} Tỷ lệ tính trên mặt phẳng chiếu của hệ này.{(coNen || lopTinh) && ` ${[coNen && "Ảnh nền", lopTinh && "Bản đồ 75 xã"].filter(Boolean).join(", ")} không hiện ở hình xem trước.`}{lopTinh && " Bản đồ 75 xã in dạng ảnh; ranh 75 xã không in kèm."}</p>
           {tomTat.map((s) => <p key={s} className="tt">{s}</p>)}
         </div>
       </div>

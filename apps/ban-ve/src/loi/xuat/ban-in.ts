@@ -230,7 +230,13 @@ function duongCheo(h: HinhIn): string {
   return s;
 }
 
-export interface AnhNenIn { u8: Uint8Array; loai: "jpg" | "png"; ghiNguon: string }
+export interface AnhNenIn {
+  u8: Uint8Array;
+  loai: "jpg" | "png";
+  ghiNguon: string;
+  /** chú giải của các lớp nằm sẵn trong ảnh (bản đồ 75 xã) */
+  chuGiai?: { nhom: string; muc: { ten: string; loai: "vung" | "duong" | "diem"; mau: string; doDuc: number }[] }[];
+}
 
 export async function xuatBanIn(dsLop: LopDuLieu[], tc: TuyChonIn, phong: { thuong: Uint8Array; dam: Uint8Array }, anhNen: AnhNenIn | null): Promise<{ pdf: Uint8Array; canhBao: string[] }> {
   const cb = chuanBiIn(dsLop, tc), bc = boCuc(tc), { k, khung, bang } = bc, pv = phamViKhung(tc);
@@ -412,7 +418,7 @@ export async function xuatBanIn(dsLop: LopDuLieu[], tc: TuyChonIn, phong: { thuo
 
   /* ----- chú giải: chảy theo cột, dư thì sang trang phụ */
   type Dong = { loai: "nhom"; t: string } | { loai: "muc"; t: string; hinh: "vung" | "duong" | "diem"; k: KieuIn };
-  const dongCg: Dong[] = tc.chuGiai ? mucChuGiai(cb.lop).flatMap((n) => [...(n.nhom ? [{ loai: "nhom" as const, t: n.nhom }] : []), ...n.muc.map((x) => ({ loai: "muc" as const, t: x.ten, hinh: x.loai, k: x.k }))]) : [];
+  const dongCg: Dong[] = tc.chuGiai ? [...mucChuGiai(cb.lop), ...(anhNen?.chuGiai ?? []).map((n): ReturnType<typeof mucChuGiai>[number] => ({ nhom: n.nhom, muc: n.muc.map((x) => ({ ten: x.ten, loai: x.loai, k: { mau: x.mau, doDuc: 1, doDucNen: x.doDuc, net: x.loai === "duong" ? 3 : 1, kieuNet: "lien", co: 6 } })) }))].flatMap((n) => [...(n.nhom ? [{ loai: "nhom" as const, t: n.nhom }] : []), ...n.muc.map((x) => ({ loai: "muc" as const, t: x.ten, hinh: x.loai, k: x.k }))]) : [];
   const veChuGiai = (o: O, tu: number, cot: number): number => {
     const co = 7.5 * k ** 0.8, dc = (co * 1.2) / MM, rc = (o.w - (cot - 1) * 3 * k) / cot, rk = 7 * k;
     const nd: string[] = [];

@@ -16,8 +16,10 @@ import { createXYZ } from "ol/tilegrid";
 import { Fill, Stroke, Style, Text } from "ol/style";
 import { chuDeCua, type ChiMucGoiRung, type MoTaLopGoi } from "../loi/rung/goi-du-lieu";
 import { BK_CHAM, luoiChieu, RES_NHO } from "../nen/toan-tinh";
-import type { AnhNho, GoiVe, ViecVe } from "../nen/toan-tinh.worker";
+import type { AnhNho, GoiVe, LoTim, ViecVe } from "../nen/toan-tinh.worker";
 import type { Ranh } from "./ranh-xa";
+import type { ToaDo } from "../loi/kieu";
+import { canCatRanh, type ThongKeXa } from "../nen/thong-ke-xa";
 
 export interface LopToanTinh { g: ChiMucGoiRung; l: MoTaLopGoi }
 export interface ChonToanTinh { lop: LopToanTinh[]; ranh: boolean }
@@ -90,11 +92,39 @@ class DoiVe {
 const khoaCua = (x: LopToanTinh) => `${chuDeCua(x.g)}|${x.g.ngayTao}|${x.l.ma}`;
 type AnhLop = Map<string, { anh: ImageBitmap; x: number; y: number }>;
 
+/** Khung từng xã trong Web Mercator (nới 30 m) để biết ô nào chạm xã nào. */
+const khungXa = new WeakMap<ChiMucGoiRung, { ma: string; k: number[] }[]>();
+export function xaCua(g: ChiMucGoiRung) {
+  let r = khungXa.get(g);
+  if (!r) {
+    r = g.xa.filter((x) => x.soLo && x.khung.every(Number.isFinite)).map((x) => {
+      const f = luoiChieu(g.he, x.khung, Math.max(1000, (x.khung[2] - x.khung[0]) / 8)), a = new Float64Array(2), k = [Infinity, Infinity, -Infinity, -Infinity];
+      for (let i = 0; i <= 8; i++)
+        for (const [px, py] of [[i / 8, 0], [i / 8, 1], [0, i / 8], [1, i / 8]] as const) {
+          f(x.khung[0] + (x.khung[2] - x.khung[0]) * px, x.khung[1] + (x.khung[3] - x.khung[1]) * py, a, 0, 0, 0);
+          k[0] = Math.min(k[0]!, a[0]! - 30);
+          k[1] = Math.min(k[1]!, a[1]! - 30);
+          k[2] = Math.max(k[2]!, a[0]! + 30);
+          k[3] = Math.max(k[3]!, a[1]! + 30);
+        }
+      return { ma: x.ma, k };
+    });
+    khungXa.set(g, r);
+  }
+  return r;
+}
+const goiVe = (g: ChiMucGoiRung): GoiVe => ({ chuDe: chuDeCua(g), phien: g.ngayTao, he: g.he });
+/** Xã có khung chạm `e`, nới `le` m. */
+const xaCham = (g: ChiMucGoiRung, e: readonly number[], le = 0) => xaCua(g).filter(({ k }) => k[0]! - le <= e[2]! && k[2]! + le >= e[0]! && k[1]! - le <= e[3]! && k[3]! + le >= e[1]!).map((v) => v.ma);
+/** Độ đục khi vẽ lớp ở bản đồ 75 xã. */
+export const doDucLop = (l: MoTaLopGoi) => (l.veChamNho ? 0.9 : l.doDucNen ?? 0.5);
+
+export interface LoChon { x: LopToanTinh; lo: LoTim; tenXa: string }
+
 export class BanDoToanTinh {
   private doi: DoiVe | null = null;
   private lop = new Map<string, { x: LopToanTinh; anh: AnhLop; nho: ImageLayer<ImageCanvasSource>; gan: TileLayer<ImageTileSource> }>();
   private ranh: VectorLayer<VectorSource> | null = null;
-  private khungXa = new WeakMap<ChiMucGoiRung, { ma: string; k: number[] }[]>();
   private phien = 0;
   constructor(private map: OlMap, private bao: (t: TienDoToanTinh | null) => void, private taiRanh: () => Promise<Ranh[]>) {}
 
@@ -123,28 +153,6 @@ export class BanDoToanTinh {
     void this.taiNho(phien);
   }
 
-  /** Khung từng xã trong Web Mercator (nới 30 m) để biết ô nào chạm xã nào. */
-  private xaCua(g: ChiMucGoiRung) {
-    let r = this.khungXa.get(g);
-    if (!r) {
-      r = g.xa.filter((x) => x.soLo && x.khung.every(Number.isFinite)).map((x) => {
-        const f = luoiChieu(g.he, x.khung, Math.max(1000, (x.khung[2] - x.khung[0]) / 8)), a = new Float64Array(2), k = [Infinity, Infinity, -Infinity, -Infinity];
-        for (let i = 0; i <= 8; i++)
-          for (const [px, py] of [[i / 8, 0], [i / 8, 1], [0, i / 8], [1, i / 8]] as const) {
-            f(x.khung[0] + (x.khung[2] - x.khung[0]) * px, x.khung[1] + (x.khung[3] - x.khung[1]) * py, a, 0, 0, 0);
-            k[0] = Math.min(k[0]!, a[0]! - 30);
-            k[1] = Math.min(k[1]!, a[1]! - 30);
-            k[2] = Math.max(k[2]!, a[0]! + 30);
-            k[3] = Math.max(k[3]!, a[1]! + 30);
-          }
-        return { ma: x.ma, k };
-      });
-      this.khungXa.set(g, r);
-    }
-    return r;
-  }
-  private goiVe = (g: ChiMucGoiRung): GoiVe => ({ chuDe: chuDeCua(g), phien: g.ngayTao, he: g.he });
-
   private them(k: string, x: LopToanTinh) {
     const anh: AnhLop = new Map();
     const nguon = new ImageCanvasSource({
@@ -170,16 +178,16 @@ export class BanDoToanTinh {
         const e = luoi.getTileCoordExtent([z, tx, ty]) as [number, number, number, number];
         // chấm thay hình nhỏ có thể lấn sang ô bên
         const le = x.l.veChamNho ? (BK_CHAM + 2) * luoi.getResolution(z) : 0;
-        const xa = this.xaCua(x.g).filter(({ k }) => k[0]! - le <= e[2] && k[2]! + le >= e[0] && k[1]! - le <= e[3] && k[3]! + le >= e[1]).map((v) => v.ma);
+        const xa = xaCham(x.g, e, le);
         if (!xa.length || !this.doi) return Object.assign(document.createElement("canvas"), { width: 512, height: 512 });
         const vung = Math.floor(e[0] / 20_000) + 3 * Math.floor(e[1] / 20_000);
-        return this.doi.giao<ImageBitmap>({ viec: "o", goi: this.goiVe(x.g), xa, lop: x.l, khung: e, res: luoi.getResolution(z), co: 512 }, vung, o.signal).catch((err: Error) => {
+        return this.doi.giao<ImageBitmap>({ viec: "o", goi: goiVe(x.g), xa, lop: x.l, khung: e, res: luoi.getResolution(z), co: 512 }, vung, o.signal).catch((err: Error) => {
           if (err.message !== "Đã bỏ") this.bao({ xong: 0, tong: 0, loi: err.message });
           throw err;
         });
       },
     });
-    const mo = x.l.veChamNho ? 0.9 : x.l.doDucNen ?? 0.5;
+    const mo = doDucLop(x.l);
     const m = {
       x, anh,
       nho: new ImageLayer({ source: nguon, opacity: mo, maxZoom: ZOOM_GAN }),
@@ -189,6 +197,17 @@ export class BanDoToanTinh {
     this.map.addLayer(m.gan);
     this.lop.set(k, m);
     return m;
+  }
+  /** Lô tại điểm bấm (Web Mercator) của từng lớp đang bật, lớp trên cùng trước. */
+  async loTai(d: number[], res: number): Promise<LoChon[]> {
+    const doi = this.doi, saiSo = 6 * res;
+    if (!doi) return [];
+    const kq = await Promise.all([...this.lop.values()].reverse().map(async ({ x }) => {
+      const xa = xaCham(x.g, [d[0]!, d[1]!, d[0]!, d[1]!], saiSo);
+      const lo = xa.length ? await doi.giao<LoTim | null>({ viec: "lo", goi: goiVe(x.g), xa, lop: x.l, diem: [d[0]!, d[1]!], saiSo }, Math.floor(d[0]! / 20_000) + 3 * Math.floor(d[1]! / 20_000)) : null;
+      return lo ? [{ x, lo, tenXa: x.g.xa.find((v) => v.ma === lo.ma)?.ten ?? "" }] : [];
+    }));
+    return kq.flat();
   }
   private go(k: string) {
     const m = this.lop.get(k)!;
@@ -206,7 +225,7 @@ export class BanDoToanTinh {
     for (const k of this.daCo) if (!this.lop.has(k.slice(0, k.lastIndexOf("|")))) this.daCo.delete(k);
     const tam = this.map.getView().getCenter() ?? [0, 0];
     const viec = [...theoGoi].flatMap(([g, ls]) =>
-      this.xaCua(g).flatMap(({ ma, k }) => {
+      xaCua(g).flatMap(({ ma, k }) => {
         const lop = ls.filter((l) => !this.daCo.has(`${khoaCua({ g, l })}|${ma}`));
         return lop.length ? [{ g, ma, lop, xa: Math.hypot((k[0]! + k[2]!) / 2 - tam[0]!, (k[1]! + k[3]!) / 2 - tam[1]!) }] : [];
       }),
@@ -221,7 +240,7 @@ export class BanDoToanTinh {
     this.bao({ xong, tong: viec.length, loi });
     await Promise.all(viec.map(async (v) => {
       try {
-        const kq = await this.doi!.giao<AnhNho[]>({ viec: "nho", goi: this.goiVe(v.g), ma: v.ma, lop: v.lop });
+        const kq = await this.doi!.giao<AnhNho[]>({ viec: "nho", goi: goiVe(v.g), ma: v.ma, lop: v.lop });
         for (const a of kq) {
           const k = `${chuDeCua(v.g)}|${v.g.ngayTao}|${a.lop}`, m = this.lop.get(k);
           if (!m) {
@@ -267,5 +286,54 @@ export class BanDoToanTinh {
   private goRanh() {
     if (this.ranh) this.map.removeLayer(this.ranh);
     this.ranh = null;
+  }
+}
+
+/**
+ * Vẽ các lớp của bản đồ 75 xã cho trang in: `ve(ô)` gọi cho từng ô Web Mercator 512 điểm ảnh.
+ * Trả thêm các loại có trong khung để làm chú giải.
+ */
+export async function veToanTinhIn(lop: LopToanTinh[], khung: [number, number, number, number], res: number, ve: (anh: ImageBitmap, e: [number, number, number, number], doDuc: number) => void, tienDo?: (s: string) => void): Promise<{ l: MoTaLopGoi; loai: string[] }[]> {
+  const doi = new DoiVe(), canh = 512 * res;
+  try {
+    const o: [number, number, number, number][] = [];
+    for (let x = khung[0]; x < khung[2]; x += canh) for (let y = khung[1]; y < khung[3]; y += canh) o.push([x, y, x + canh, y + canh]);
+    if (o.length > 600) throw new Error("Phạm vi in quá lớn so với độ nét đã chọn. Giảm độ nét hoặc khổ giấy.");
+    const ra: { l: MoTaLopGoi; loai: string[] }[] = [];
+    let xong = 0;
+    for (const { g, l } of lop) {
+      const le = l.veChamNho ? (BK_CHAM + 2) * res : 0;
+      await Promise.all(o.map(async (e, i) => {
+        const xa = xaCham(g, e, le);
+        const a = xa.length ? await doi.giao<ImageBitmap>({ viec: "o", goi: goiVe(g), xa, lop: l, khung: e, res, co: 512 }, i) : null;
+        if (a) ve(a, e, doDucLop(l)), a.close();
+        tienDo?.(`Đang vẽ bản đồ 75 xã ${++xong}/${o.length * lop.length} ô…`);
+      }));
+      ra.push({ l, loai: await doi.giao<string[]>({ viec: "loai", goi: goiVe(g), xa: xaCham(g, khung), lop: l, khung }, 0) });
+    }
+    return ra;
+  } finally {
+    doi.dong();
+  }
+}
+/** Diện tích theo loại của từng xã; `ranh`: ranh xã theo mã (WGS-84), dùng cho gói phải cắt theo ranh. */
+export async function thongKeToanTinh(lop: LopToanTinh[], chiXa: Set<string> | null, ranh: Map<string, ToaDo[][][]>, tienDo: (xong: number, tong: number) => void, huy: AbortSignal): Promise<Map<LopToanTinh, ThongKeXa[]>> {
+  const doi = new DoiVe(), dung = () => doi.dong();
+  huy.addEventListener("abort", dung);
+  try {
+    const theoGoi = new Map<ChiMucGoiRung, LopToanTinh[]>();
+    for (const x of lop) (theoGoi.get(x.g) ?? theoGoi.set(x.g, []).get(x.g)!).push(x);
+    const viec = [...theoGoi].flatMap(([g, ls]) => g.xa.filter((x) => x.soLo && ranh.has(x.ma) && (!chiXa || chiXa.has(x.ma))).map((x) => ({ g, ls, ma: x.ma }))), ra = new Map<LopToanTinh, ThongKeXa[]>(lop.map((x) => [x, []]));
+    let xong = 0;
+    tienDo(0, viec.length);
+    await Promise.all(viec.map(async ({ g, ls, ma }) => {
+      const kq = await doi.giao<ThongKeXa[]>({ viec: "thongKe", goi: goiVe(g), ma, lop: ls.map((x) => x.l), ranh: canCatRanh(g.quyTacGan) ? ranh.get(ma)! : null });
+      kq.forEach((k, i) => ra.get(ls[i]!)!.push(k));
+      tienDo(++xong, viec.length);
+    }));
+    return ra;
+  } finally {
+    huy.removeEventListener("abort", dung);
+    doi.dong();
   }
 }

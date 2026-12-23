@@ -7,6 +7,7 @@ Mã nguồn phần mềm: bản quyền Lê Tùng Lâm – Sở Nông nghiệp v
 |---|---|---|---|
 | React, React DOM | 18.3.1 | MIT | Giao diện |
 | OpenLayers (ol) | 10.11.0 | BSD-2-Clause | Bản đồ 2D |
+| Terrain Tiles (dữ liệu độ cao, tải khi xem) | – | Dữ liệu mở, ghi nguồn: Tilezen/Mapzen, SRTM (NASA/USGS) và các nguồn khác | Địa hình 3D; không đóng kèm |
 | CesiumJS | 1.148.1 | Apache-2.0 | Địa cầu 3D (không dùng Cesium ion) |
 | proj4js | 2.23.0 | MIT | Chuyển hệ tọa độ |
 | JSTS | 2.12.1 | EDL-1.0 hoặc EPL-1.0 | Phép toán hình học (chồng lấn) |

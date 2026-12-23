@@ -12,7 +12,7 @@ const TEN: Record<string, string> = {
   nhom_3lr: "Nhóm 3 loại rừng", nhom_hien_trang: "Nhóm hiện trạng rừng", namtr: "Năm trồng", NAMTR: "Năm trồng", captuoi: "Cấp tuổi", CAPTUOI: "Cấp tuổi", NGGOCR: "Nguồn gốc rừng (mã)", NGGOCRT: "Nguồn gốc rừng trồng (mã)", MDSD: "Mục đích sử dụng", MAMDSD: "Mã mục đích sử dụng", THUAD: "Số thửa", TOBANDO: "Số tờ bản đồ",
   xa: "Xã", XA: "Xã", MAXA: "Mã xã", huyen: "Huyện (cũ)", HUYEN: "Địa bàn quản lý", TT: "Số thứ tự",
   // quy hoạch
-  ten_level: "Lớp trong bản vẽ", level: "Số lớp (level)", mau: "Màu trong bản vẽ", mau_dgn: "Số màu DGN", nhan: "Ký hiệu trên bản vẽ", loai_dat: "Loại đất", giai_doan: "Giai đoạn", nhom: "Nhóm", dien_tich_ha: "Diện tích cả vùng (ha)", so_xa: "Số xã có vùng này", ty_le_trong_xa: "Phần nằm trong xã (%)",
+  ten_level: "Lớp trong bản vẽ", level: "Số lớp (level)", mau: "Màu trong bản vẽ", mau_dgn: "Số màu DGN", nhan: "Ký hiệu trên bản vẽ", ten_cach_m: "Chữ cách ký hiệu (m)", lop_ve: "Lớp vẽ trong bản vẽ", chieu_dai_km: "Chiều dài nét (km)", loai_dat: "Loại đất", giai_doan: "Giai đoạn", nhom: "Nhóm", dien_tich_ha: "Diện tích cả vùng (ha)", so_xa: "Số xã có vùng này", ty_le_trong_xa: "Phần nằm trong xã (%)",
   // phần mềm tự ghi
   tep: "Tệp nguồn", ban_ghi: "Số bản ghi", do_cao_gps_m: "Độ cao GPS (m)", thoi_gian: "Thời gian", so_diem: "Số điểm", bat_dau: "Bắt đầu", ket_thuc: "Kết thúc", doan: "Đoạn", moTa: "Mô tả",
   so_to: "Số tờ bản đồ", so_thua: "Số thửa", ten_chu: "Chủ sử dụng", dien_tich_thua_m2: "Diện tích cả thửa (m²)", dien_tich_thu_hoi_m2: "Diện tích thu hồi (m²)", dien_tich_con_lai_m2: "Diện tích còn lại (m²)", huong_chup: "Hướng chụp (độ)", anh: "Tên tệp ảnh",

@@ -90,3 +90,22 @@ jobs:
           test -n "$DWG" && test -n "$VUNG"
           NODE_OPTIONS="--max-old-space-size=12000" npx --yes tsx tools/dong-goi-qh-dwg.mts "$DWG" public/du-lieu/ranh-75-xa-phuong-son-la.geojson "$RUNNER_TEMP/quy-hoach-kdl-moc-chau.gpmbrung" 104 3 "$VUNG"
           gh release upload "$REL" "$RUNNER_TEMP/quy-hoach-kdl-moc-chau.gpmbrung" --clobber
+      - name: Chuyên đề Khu du lịch Mộc Châu (phân khu, giao thông, điện, du lịch, khoáng sản)
+        if: inputs.kdl_rar != '' && inputs.kdl_rar != '-'
+        working-directory: apps/ban-ve
+        run: |
+          DWG="$(find "$RUNNER_TEMP/kdl" -name Xref_SDD_bao00.dwg | head -1)"
+          NODE_OPTIONS="--max-old-space-size=12000" npx --yes tsx tools/dong-goi-qh-chuyen-de.mts "$(dirname "$DWG")" public/du-lieu/ranh-75-xa-phuong-son-la.geojson "$RUNNER_TEMP/quy-hoach-kdl-moc-chau-chuyen-de.gpmbrung" 104 3
+          gh release upload "$REL" "$RUNNER_TEMP/quy-hoach-kdl-moc-chau-chuyen-de.gpmbrung" --clobber
+      # Phần mềm đọc tệp này để báo gói mới. Chỉ liệt kê các gói công khai có tên dưới đây.
+      - name: Danh mục gói
+        if: ${{ !cancelled() }}
+        working-directory: apps/ban-ve
+        run: |
+          mkdir -p "$RUNNER_TEMP/dm" && cd "$RUNNER_TEMP/dm"
+          for G in hien-trang-rung-2025-son-la quy-hoach-tinh-son-la quy-hoach-kdl-moc-chau quy-hoach-kdl-moc-chau-chuyen-de; do
+            gh release download "$REL" -R "$GITHUB_REPOSITORY" -p "$G.gpmbrung" || echo "Chưa có $G"
+          done
+          cd "$GITHUB_WORKSPACE/apps/ban-ve"
+          NODE_OPTIONS="--max-old-space-size=6000" npx --yes tsx tools/danh-muc-goi.mts "$RUNNER_TEMP/danh-muc-goi.json" "$RUNNER_TEMP"/dm/*.gpmbrung
+          gh release upload "$REL" "$RUNNER_TEMP/danh-muc-goi.json" --clobber

@@ -167,6 +167,18 @@ details summary { cursor: pointer; font-size: 12px; color: var(--chu-phu); }
 .ket-qua-do small { color: rgba(255, 255, 255, .72); font-weight: 400; }
 .ket-qua-do button, .nhac-he button { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .3); }
 .nhac-he { bottom: 14px; background: rgba(127, 82, 12, 0.94); }
+.hop-dia-hinh { position: absolute; z-index: 4; left: 10px; bottom: 10px; max-width: 300px; display: grid; gap: 5px; padding: 8px 11px; border-radius: var(--r-md); background: rgba(255, 255, 255, .94); box-shadow: var(--bong); font-size: 12.5px; }
+.hop-dia-hinh label { margin: 0; }
+.hop-dia-hinh select { width: auto; margin-left: 4px; }
+.the-lo { position: absolute; z-index: 6; right: 12px; top: 12px; width: 340px; max-width: calc(100% - 24px); max-height: calc(100% - 24px); display: flex; flex-direction: column; background: var(--mat); border: 1px solid var(--vien); border-radius: var(--r-md); box-shadow: var(--bong); font-size: 12.5px; }
+.the-lo header { display: flex; align-items: center; padding: 7px 8px 7px 12px; border-bottom: 1px solid var(--vien); font-size: 14px; }
+.the-lo .than { overflow: auto; min-height: 0; }
+.the-lo details { padding: 8px 12px; border-bottom: 1px solid var(--vien); }
+.the-lo summary { cursor: pointer; line-height: 1.4; }
+.the-lo table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+.the-lo th { text-align: left; font-weight: 500; color: var(--chu-phu); width: 46%; padding: 3px 8px 3px 0; vertical-align: top; }
+.the-lo td { padding: 3px 0; overflow-wrap: anywhere; }
+.the-lo > small { padding: 6px 12px 8px; color: var(--chu-phu); }
 
 /* ---------- bảng dưới ---------- */
 .bang-duoi { background: var(--mat); border-top: 1px solid var(--vien); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
@@ -538,6 +550,7 @@ table.bang-phieu td:first-child { min-width: 130px; }
 .bang-lop input[type="checkbox"] { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--bang); }
 .rung-xa .cac-o { display: grid; grid-template-columns: 1.2fr 1fr; gap: 7px 8px; }
 .rung-xa .hang-nap { display: flex; gap: 6px; }
+.rung-xa .nhac-goi { margin: 6px 0; padding: 7px 9px; border-left: 3px solid #f9a825; background: #fff8e1; color: #4e3b00; border-radius: 4px; line-height: 1.45; }
 .rung-xa .hang-nap .nut-tep { flex: 1; justify-content: center; border-color: var(--bang); color: var(--bang); font-weight: 700; }
 .rung-xa .hang-nap .nut-tep:hover { background: var(--chinh-nhat); }
 .rung-xa .hang-nap button { padding: 4px 10px; display: grid; place-items: center; color: var(--bang); }

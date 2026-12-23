@@ -23,9 +23,17 @@ interface Props {
   /** Chèn lớp vào ngay trên các lớp cùng xã (giữ nhóm), không phóng bản đồ. */
   onChenLop(ds: LopDuLieu[], moTa: string): void;
   onGoLop(ids: string[], moTa: string): void;
+  /** Thay nội dung các lớp (giữ mã, tên, thứ tự, ẩn hiện, kiểu vẽ). */
+  onThayLop(ds: Map<string, LopDuLieu>, moTa: string): void;
   onBao(kieu: "loi" | "thong-tin", noiDung: string): void;
   /** mở hộp đặt thư mục tự nạp gói */
   onThuMuc(): void;
+  /** mở hộp kiểm tra gói mới trên trang tải */
+  onGoiMang(): void;
+  /** mở bảng diện tích theo loại × xã của các lớp đang tích */
+  onThongKe(lop: ChonToanTinh["lop"]): void;
+  /** chủ đề các gói đã biết là có bản mới */
+  goiCoMoi: string[];
   /** Xã có dữ liệu của người dùng (mã → tên các lớp): đưa lên đầu danh sách. */
   xaCoDuLieu?: Map<string, string[]>;
   /** Yêu cầu bật một xã từ nơi khác (nút ở danh sách lớp): lớp của xã chèn DƯỚI lớp `duoiLop`, không dời khung nhìn. */
@@ -51,6 +59,12 @@ const tenLopNgan = (g: ChiMucGoiRung, l: MoTaLopGoi) => {
   if (g.tenChuDe && t.startsWith(`${g.tenChuDe} – `)) t = t.slice(g.tenChuDe.length + 3);
   return t === g.tenChuDe ? (/^hiện trạng/i.test(t) ? "Hiện trạng" : "Toàn bộ bản đồ") : t.charAt(0).toUpperCase() + t.slice(1);
 };
+/** Lớp có lấy từ bản gói khác không. Dự án lưu bằng bản trước 1.0.11 chỉ ghi ngày lập gói ở dòng ghi chú. */
+export function lopKhacGoi(l: Pick<LopDuLieu, "ngayGoi" | "canhBao">, ngayTao: string): boolean {
+  if (l.ngayGoi) return l.ngayGoi !== ngayTao;
+  const ngay = /gói tạo (\d{4}-\d\d-\d\d)/.exec(l.canhBao.join(" "))?.[1];
+  return !!ngay && ngay !== ngayTao.slice(0, 10);
+}
 interface XaHop {
   ma: string;
   ten: string;
@@ -122,11 +136,12 @@ export function BangRungXa(p: Props) {
         if (!dt.length) continue;
         const lop = taoLop(`${l.tenNgan} · ${tenGon(x.ten)}`, "mapinfo", g.he, dt, thuTu + moi.length);
         lop.tenTep = tenTepLop(g, l, x.ma);
+        lop.ngayGoi = g.ngayTao;
         lop.kieu = {
           ...lop.kieu,
           mau: "#9e9e9e",
           doDucNen: l.doDucNen ?? 0.5,
-          netDay: 1,
+          netDay: l.hinh === "duong" ? 2.5 : 1,
           hienNhan: !!l.hienNhan,
           mauTheo: {
             truong: l.truongMau,
@@ -244,6 +259,31 @@ export function BangRungXa(p: Props) {
     }
   };
 
+  // Lớp đang bật lấy từ bản gói khác với gói trong máy (vừa thay gói, hoặc dự án làm ở máy khác)
+  const lopLech = useMemo(() => (goi ?? []).flatMap((g) => lopCuaGoi(g).flatMap((l) => p.lop.filter((x) => {
+    const m = /^rung-xa:([^:]+):/.exec(x.tenTep ?? "");
+    return m && x.tenTep === tenTepLop(g, l, m[1]!) && lopKhacGoi(x, g.ngayTao);
+  }).map((x) => ({ x, g, l, ma: /^rung-xa:([^:]+):/.exec(x.tenTep!)![1]! })))), [goi, p.lop]);
+  const capNhatLop = async () => {
+    if (!window.confirm(`Lấy lại ${lopLech.length} lớp theo gói đang có trong máy? Tên, màu, thứ tự lớp giữ nguyên. Đối tượng đã tự thêm, sửa, xóa trên các lớp này sẽ mất (bấm Hoàn tác để lấy lại).`)) return;
+    datDang(`Đang cập nhật ${lopLech.length} lớp…`);
+    try {
+      const thay = new Map<string, LopDuLieu>();
+      let khongCon = 0;
+      for (const { x, g, l, ma } of lopLech) {
+        const xa = dsXa.find((v) => v.ma === ma), moi = xa && g.xa.some((v) => v.ma === ma) ? (await dungLop(xa, [{ g, l }], false, 0))[0] : undefined;
+        if (moi) thay.set(x.id, moi);
+        else khongCon++;
+      }
+      if (thay.size) p.onThayLop(thay, `Bản đồ theo xã: cập nhật ${thay.size} lớp theo gói trong máy`);
+      p.onBao(khongCon ? "loi" : "thong-tin", `Đã cập nhật ${thay.size} lớp theo gói trong máy.${khongCon ? ` ${khongCon} lớp giữ nguyên vì gói trong máy không còn dữ liệu của xã đó.` : ""}`);
+    } catch (e) {
+      p.onBao("loi", `Không cập nhật được lớp: ${thongDiepLoi(e)}`);
+    } finally {
+      datDang(null);
+    }
+  };
+
   const dsXa = useMemo(() => {
     const m = new Map<string, XaHop>();
     for (const g of goi ?? [])
@@ -281,13 +321,15 @@ export function BangRungXa(p: Props) {
         {goi?.length === 0 && (
           <div className="trong">
             <p>Chưa có gói dữ liệu nào trong máy.</p>
-            <div className="hang-nut">{oNap("Nạp gói dữ liệu (.gpmbrung)…")}<button className="nho" onClick={p.onThuMuc} data-nut="thu-muc-goi">Tự nạp từ thư mục…</button></div>
+            <div className="hang-nut">{oNap("Nạp gói dữ liệu (.gpmbrung)…")}<button className="nho" onClick={p.onGoiMang} data-nut="goi-mang">Tải từ trang phát hành…</button><button className="nho" onClick={p.onThuMuc} data-nut="thu-muc-goi">Tự nạp từ thư mục…</button></div>
             <p className="tt">Chọn được nhiều gói một lần (rừng, hiện trạng rừng 2025, quy hoạch tỉnh, mỏ khoáng sản…). Nạp một lần; lần sau mở phần mềm đã có sẵn.</p>
           </div>
         )}
         {!!goi?.length && (
           <>
-            <div className="hang-nap">{oNap("+ Nạp thêm gói bản đồ…")}<button onClick={p.onThuMuc} title="Tự nạp từ thư mục: đặt thư mục (vd. Google Drive trên máy) để phần mềm tự nạp gói mới" aria-label="Tự nạp từ thư mục" data-nut="thu-muc-goi"><BieuTuong ten="moTep" co={17} /></button></div>
+            <div className="hang-nap">{oNap("+ Nạp thêm gói bản đồ…")}<button onClick={p.onGoiMang} title="Kiểm tra gói bản đồ mới trên trang tải" aria-label="Kiểm tra gói bản đồ mới" data-nut="goi-mang"><BieuTuong ten="taiVe" co={17} /></button><button onClick={p.onThuMuc} title="Tự nạp từ thư mục: đặt thư mục (vd. Google Drive trên máy) để phần mềm tự nạp gói mới" aria-label="Tự nạp từ thư mục" data-nut="thu-muc-goi"><BieuTuong ten="moTep" co={17} /></button></div>
+            {p.goiCoMoi.length > 0 && <div className="nhac-goi" role="status" data-goi-moi={p.goiCoMoi.length}>Có bản mới của {p.goiCoMoi.length} gói bản đồ. <button className="nho" onClick={p.onGoiMang}>Xem và cập nhật</button></div>}
+            {lopLech.length > 0 && <div className="nhac-goi" role="status" data-lop-lech={lopLech.length}>{lopLech.length} lớp đang bật không khớp gói trong máy (lấy từ bản khác). <button className="nho" onClick={() => void capNhatLop()} disabled={!!dang} data-nut="cap-nhat-lop-goi">Cập nhật các lớp này</button></div>}
             {!goiRung && oRanh}
           <details className="chu-giai">
             <summary>Chú giải màu, nguồn dữ liệu, xóa gói</summary>
@@ -335,9 +377,10 @@ export function BangRungXa(p: Props) {
               {p.tienDo?.loi ? <span className="loi">{p.tienDo.loi}</span>
                 : p.tienDo && p.tienDo.xong < p.tienDo.tong ? <><span className="quay" aria-hidden /> Đang vẽ {Math.floor((p.tienDo.xong / p.tienDo.tong) * 100)}% (chỉ lâu ở lần đầu)…</>
                 : p.la3d ? "Chỉ hiện ở bản đồ 2D."
-                : "Chỉ để xem. Muốn bấm xem từng lô, tính diện tích, xuất tệp: tích riêng xã đó."}
+                : "Bấm vào bản đồ để xem thông tin, diện tích từng lô. Trang in bản đồ in được các lớp này. Muốn sửa, xuất tệp: tích riêng xã đó."}
             </div>
           )}
+          <button className="xem-them" onClick={() => p.onThongKe(chonToanTinh(chon).lop)} disabled={!!dang} data-nut="thong-ke-xa">Diện tích theo xã, xuất Excel…</button>
           <ul className="ds-xa">
             {dsHien.map((x) => {
               const b = dangBat(x.ma);
