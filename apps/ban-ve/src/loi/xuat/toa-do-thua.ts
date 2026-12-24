@@ -12,6 +12,7 @@ import { ghiDxf } from "./dxf";
 import { ghiKml, ghiKmz, type LopKml } from "./kml";
 import { danhSoGoc, soToaDo } from "./so-do";
 import type { LopXuat } from "./chung";
+import type { AnhExcel } from "./anh-thua";
 
 export type DangTep = "xlsx" | "txt" | "csv" | "dgn" | "dwg" | "dxf" | "kml" | "kmz";
 /** `p`: [Đông, Bắc]. */
@@ -109,7 +110,7 @@ export function lopBanVe(b: BangDo, ds: DoiTuong[], coChu: number): LopXuat[] {
 }
 
 const VIEN: Partial<ExcelJS.Borders> = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
-export async function excelDoThua(b: BangDo): Promise<Uint8Array> {
+export async function excelDoThua(b: BangDo, anh: AnhExcel[] = []): Promise<Uint8Array> {
   const wb = new ExcelJS.Workbook(), fTd = `0.${"0".repeat(b.le)}`;
   wb.creator = "GIS Sơn La";
   const trang = (ten: string, tieuDe: string, rong: number[]) => {
@@ -171,13 +172,32 @@ export async function excelDoThua(b: BangDo): Promise<Uint8Array> {
   dong(wt, cuoi, ["", "Cộng", "", "", { formula: `SUM(E6:E${cuoi - 1})`, result: Number(b.thua.reduce((s, t) => s + Number(t.dienTich.toFixed(1)), 0).toFixed(1)) }], [, , , , "#,##0.0"]);
   wt.getRow(cuoi).font = { bold: true };
   wm.views = [{ state: "frozen", ySplit: 5 }];
+  if (anh.length) {
+    const wa = trang("Ảnh vệ tinh", "ẢNH VỆ TINH KHU ĐẤT", [15, 15, 15, 15, 15, 15]), R = 640;
+    let r = 5;
+    anh.forEach((a, i) => {
+      if (i) wa.getRow(r - 1).addPageBreak();
+      wa.mergeCells(r, 1, r, 6);
+      wa.getCell(r, 1).value = a.ten;
+      wa.getCell(r, 1).font = { bold: true };
+      const cao = (R * a.cao) / a.rong;
+      wa.addImage(wb.addImage({ buffer: a.jpg as unknown as ExcelJS.Buffer, extension: "jpeg" }), { tl: { col: 0, row: r }, ext: { width: R, height: cao } });
+      r += Math.ceil(cao / 20) + 2;
+      wa.mergeCells(r, 1, r, 6);
+      wa.getCell(r, 1).value = a.ghiChu;
+      wa.getCell(r, 1).font = { italic: true };
+      wa.getCell(r, 1).alignment = { wrapText: true, vertical: "top" };
+      wa.getRow(r).height = 15 * Math.ceil(a.ghiChu.length / 85);
+      r += 3;
+    });
+  }
   return new Uint8Array(await wb.xlsx.writeBuffer());
 }
 
 /** Ghi một định dạng. `ds` là vùng ở hệ phẳng của `b`, cùng thứ tự với `b.thua`. */
-export async function ghiDoThua(dang: DangTep, b: BangDo, ds: DoiTuong[], coChu: number): Promise<Uint8Array> {
+export async function ghiDoThua(dang: DangTep, b: BangDo, ds: DoiTuong[], coChu: number, anh?: AnhExcel[]): Promise<Uint8Array> {
   const utf = (s: string) => new TextEncoder().encode(s);
-  if (dang === "xlsx") return excelDoThua(b);
+  if (dang === "xlsx") return excelDoThua(b, anh);
   if (dang === "txt" || dang === "csv") return utf(tepDiem(b, dang));
   const lop = lopBanVe(b, ds, coChu);
   if (dang === "kml" || dang === "kmz") {

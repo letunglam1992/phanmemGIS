@@ -27,6 +27,7 @@ import type { DongThuHoi, KetQuaSoRanh, KetQuaThuHoi, TuyChonThuHoi } from "../l
 import type { ThongTinThu } from "../loi/xuat/thu-hoi-excel";
 import type { KetQuaBanVe, KetQuaDoiChieu } from "../loi/phan-tich/chi-tieu";
 import type { ThongTinCt } from "../loi/xuat/chi-tieu-xuat";
+import type { AnhExcel } from "../loi/xuat/anh-thua";
 import type { Khu, TuyChonSoDo } from "../loi/xuat/so-do";
 import type { AnhNenIn, TuyChonIn } from "../loi/xuat/ban-in";
 import { rungCsvDonVi, rungDoiChieu, rungDungLop, rungGanSoBo, rungLietKeDonVi, rungTongHopRanh, rungPhanLoai, rungPhanTich, rungTim } from "../loi/rung/nen-rung";
@@ -173,8 +174,8 @@ export const HAM = {
     });
     return { he, thua, hong };
   },
-  async doThua(dang: DangTep, b: BangDo, ds: DoiTuong[], coChu: number) {
-    return (await import("../loi/xuat/toa-do-thua")).ghiDoThua(dang, b, ds, coChu);
+  async doThua(dang: DangTep, b: BangDo, ds: DoiTuong[], coChu: number, anh?: AnhExcel[]) {
+    return (await import("../loi/xuat/toa-do-thua")).ghiDoThua(dang, b, ds, coChu, anh);
   },
   async tienDatExcel(ds: KetQuaThua[], tt: ThongTinTien) {
     return (await import("../loi/xuat/tien-dat-xuat")).xuatTienDatExcel(ds, tt);

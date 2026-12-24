@@ -174,3 +174,9 @@ VN-2000 KTT 104°, quanh X 2 356 000 / Y 432 000. Tình huống: chồng một p
 - `test/dot-18.test.ts` (13 kiểm thử). Hai lớp 2.500 thửa lệch nửa ô: khoảng 6 giây (trước 3,6 giây, thêm phần tổng hợp).
 - Giao diện (Chromium): so lớp giữa hai tab, ba cách xem, xuất Excel, PDF, đưa phần chồng thành lớp, báo số liệu cũ khi đóng tab nguồn; hai bản đồ cùng di chuyển, tách riêng, đổi bên; kéo đổi thứ tự tab, mở lại đúng thứ tự.
 - **Chưa kiểm**: trên Windows; bản đồ thật.
+
+## Ảnh vệ tinh kèm thửa (24/12/2026)
+- `test/dot-19.test.ts`: khung ảnh, JGW, trang ảnh trong Excel, ảnh nền sơ đồ phủ kín và khớp ranh ở mọi cỡ khung.
+- Giao diện (Chromium, máy chủ ảnh giả lập tô màu từng ô): xuất Excel, JPG, JPG kèm JGW và PRJ, sơ đồ PDF, Word. Mép ô trên ảnh nền so với tọa độ tính theo JGW: lệch không quá 0,14 m (một điểm ảnh).
+- Mất mạng: báo lỗi, không xuất ảnh trắng.
+- **Chưa kiểm**: ảnh Esri thật, Windows, gắn ảnh trong MicroStation và AutoCAD.

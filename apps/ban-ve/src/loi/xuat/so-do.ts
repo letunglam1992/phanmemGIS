@@ -29,7 +29,9 @@ export interface TuyChonSoDo {
   ghiChu: string;
 }
 export interface Goc { so: number; p: ToaDo; den: number; dai: number }
-export interface Khu { d: DoiTuong; ke: DoiTuong[]; tuCat: boolean }
+/** Ảnh vệ tinh làm nền: `khung` [Đông, Bắc min, Đông, Bắc max] theo hệ của sơ đồ; `jpg` dùng cho PDF. */
+export interface AnhNenKhu { khung: [number, number, number, number]; nguon: string; jpg?: Uint8Array }
+export interface Khu { d: DoiTuong; ke: DoiTuong[]; tuCat: boolean; anh?: AnhNenKhu }
 
 const TRUNG = 0.0005; // m: hai đỉnh liền nhau cách dưới 0,5 mm là một góc
 const so = (v: number, le: number) => v.toLocaleString("vi-VN", { minimumFractionDigits: le, maximumFractionDigits: le });
@@ -59,19 +61,30 @@ export function danhSoGoc(d: DoiTuong, kieu: TuyChonSoDo["danhSo"]): Goc[][] {
 
 export interface NetVe { p: ToaDo[]; kin: boolean; day: number; mau: string; nen?: string }
 export interface ChuVe { t: string; p: ToaDo; co: number; dam: boolean; mau: string; xoay: number }
-export interface HinhSoDo { W: number; H: number; tyLe: number; net: NetVe[]; vung: ToaDo[][]; cham: ToaDo[]; chu: ChuVe[]; gocBo: number; canhBo: number }
+export interface HinhSoDo { W: number; H: number; tyLe: number; /** tọa độ ở giữa khung */ tam: ToaDo; net: NetVe[]; vung: ToaDo[][]; cham: ToaDo[]; chu: ChuVe[]; gocBo: number; canhBo: number }
 
 const LE = 13; // mm chừa quanh hình cho số hiệu góc, chiều dài cạnh
 const caoChu = (co: number) => (co * 0.72) / MM;
 /** Ước rộng chữ (mm) của phông có chân, đủ để tránh chữ đè nhau. */
 const rongChu = (t: string, co: number) => ([...t].reduce((s, c) => s + (/[A-ZĐÀ-Ỹ]/.test(c) ? 0.68 : /[ .,:;il]/.test(c) ? 0.28 : 0.5), 0) * co) / MM;
 
+const tyLeSoDo = (kb: readonly number[], W: number, H: number, dat: number | null) => {
+  const can = Math.max((kb[2]! - kb[0]!) / (W - 2 * LE), (kb[3]! - kb[1]!) / (H - 2 * LE)) * 1000;
+  return dat ?? TY_LE_CHUAN.find((t) => t >= can - 1e-9) ?? Math.ceil(can / 100_000) * 100_000;
+};
+/** Khung ảnh nền đủ phủ hình của cả PDF (rộng 178, cao 105 đến 150 mm) và Word. */
+export function khungNenSoDo(d: DoiTuong, tyLe: number | null): AnhNenKhu["khung"] {
+  const kb = khungBao(moiToaDo(d))!, m = Math.max(tyLeSoDo(kb, 178, 105, tyLe), tyLeSoDo(kb, KHUNG_WORD.W, KHUNG_WORD.H, tyLe)) / 1000, x = (kb[0] + kb[2]) / 2, y = (kb[1] + kb[3]) / 2;
+  return [x - 89.5 * m, y - 75.5 * m, x + 89.5 * m, y + 75.5 * m];
+}
+/** Vị trí ảnh nền trong khung (mm, gốc dưới trái). */
+export const choAnhNen = (h: HinhSoDo, k: AnhNenKhu["khung"]) => { const m = 1000 / h.tyLe; return { x: h.W / 2 + (k[0] - h.tam[0]) * m, y: h.H / 2 + (k[1] - h.tam[1]) * m, w: (k[2] - k[0]) * m, h: (k[3] - k[1]) * m }; };
+
 export function hinhSoDo(k: Khu, tc: Pick<TuyChonSoDo, "danhSo" | "tyLe" | "hienCanh" | "hienKe">, W: number, H: number): HinhSoDo {
   const kb = khungBao(moiToaDo(k.d));
   if (!kb || k.d.loai !== "vung") throw new Error("Sơ đồ chỉ vẽ được cho vùng.");
-  const can = Math.max((kb[2] - kb[0]) / (W - 2 * LE), (kb[3] - kb[1]) / (H - 2 * LE)) * 1000;
-  const tyLe = tc.tyLe ?? TY_LE_CHUAN.find((t) => t >= can - 1e-9) ?? Math.ceil(can / 100_000) * 100_000;
-  const m = 1000 / tyLe, tam = [(kb[0] + kb[2]) / 2, (kb[1] + kb[3]) / 2];
+  const tyLe = tyLeSoDo(kb, W, H, tc.tyLe);
+  const m = 1000 / tyLe, tam: ToaDo = [(kb[0] + kb[2]) / 2, (kb[1] + kb[3]) / 2];
   const g = ([x, y]: ToaDo): ToaDo => [W / 2 + (x - tam[0]!) * m, H / 2 + (y - tam[1]!) * m];
   const net: NetVe[] = [], chu: ChuVe[] = [], cham: ToaDo[] = [];
   const hop: [number, number, number, number][] = [[W - 14, H - 22, W, H]]; // chỗ mũi tên Bắc
@@ -83,12 +96,13 @@ export function hinhSoDo(k: Khu, tc: Pick<TuyChonSoDo, "danhSo" | "tyLe" | "hien
     chu.push({ t, p, co, dam: !!o.dam, mau: o.mau ?? "#000000", xoay });
     return true;
   };
+  if (k.anh) dat(k.anh.nguon, [Math.min(W / 2, rongChu(k.anh.nguon, 6.5) / 2 + 3), 3], 6.5);
   const goc = danhSoGoc(k.d, tc.danhSo), phan = cacPhanVung(k.d);
   const vung = goc.map((v) => v.map((x) => g(x.p)));
   if (tc.hienKe)
-    for (const d of k.ke) for (const v of vanhCua(d)) net.push({ p: v.map(g), kin: d.loai === "vung", day: 0.35, mau: "#8a8a8a" });
+    for (const d of k.ke) for (const v of vanhCua(d)) net.push({ p: v.map(g), kin: d.loai === "vung", day: k.anh ? 0.7 : 0.35, mau: k.anh ? "#ffffff" : "#8a8a8a" });
   for (const v of vung) {
-    net.push({ p: v, kin: true, day: 1.1, mau: "#c62828" });
+    net.push({ p: v, kin: true, day: k.anh ? 1.6 : 1.1, mau: k.anh ? "#ff1744" : "#c62828" });
     cham.push(...v);
   }
   // nhãn khu đất ở giữa, thu nhỏ dần khi thửa hẹp
@@ -138,7 +152,7 @@ export function hinhSoDo(k: Khu, tc: Pick<TuyChonSoDo, "danhSo" | "tyLe" | "hien
       const v = d.toaDo.map(g), p = diemTrongVung(v, (d.lo ?? []).map((x) => x.map(g)), [2, 2, W - 2, H - 2]);
       if (p) dat(d.nhan.replace(/\s+/g, " ").slice(0, 40), p, 7, { mau: "#6b6b6b" });
     }
-  return { W, H, tyLe, net, vung, cham, chu, gocBo, canhBo };
+  return { W, H, tyLe, tam, net, vung, cham, chu, gocBo, canhBo };
 }
 function trongDaGiac([x, y]: ToaDo, v: ToaDo[]): boolean {
   let t = false;
@@ -249,6 +263,10 @@ export async function xuatSoDoPdf(ds: Khu[], tc: TuyChonSoDo, phong: { thuong: U
     if (h.vung.some((v) => v.some(([a, b]) => a < 0 || b < 0 || a > h.W || b > h.H))) canhBao.push(`"${tenKhu(k.d) || "Khu đất"}" lớn hơn khung ở tỷ lệ ${soTyLe(h.tyLe)}: phần ngoài khung không hiện. Chọn tỷ lệ nhỏ hơn hoặc để tự chọn.`);
     const oy = y - hHinh, P = ([a, b]: ToaDo) => [(X0 + a) * MM, (oy + b) * MM] as const;
     page.pushOperators(pushGraphicsState(), moveTo(X0 * MM, oy * MM), lineTo(X1 * MM, oy * MM), lineTo(X1 * MM, y * MM), lineTo(X0 * MM, y * MM), closePath(), clip(), endPath());
+    if (k.anh?.jpg) {
+      const c = choAnhNen(h, k.anh.khung);
+      page.drawImage(await pdf.embedJpg(k.anh.jpg), { x: (X0 + c.x) * MM, y: (oy + c.y) * MM, width: c.w * MM, height: c.h * MM });
+    }
     const duong = (vs: ToaDo[][], kin: boolean) => vs.map((v) => v.map((p, i) => { const [a, b] = P(p); return `${i ? "L" : "M"} ${a.toFixed(3)} ${(-b).toFixed(3)}`; }).join(" ") + (kin ? " Z" : "")).join(" ");
     for (const n of h.net) if (n.p.length > 1) page.drawSvgPath(duong([n.p], n.kin), { x: 0, y: 0, borderColor: hex(n.mau), borderWidth: n.day });
     for (const c of h.cham) { const [a, b] = P(c); page.drawCircle({ x: a, y: b, size: 1.5, color: rgb(1, 1, 1), borderColor: hex("#c62828"), borderWidth: 0.7 }); }
@@ -299,10 +317,11 @@ export async function xuatSoDoPdf(ds: Khu[], tc: TuyChonSoDo, phong: { thuong: U
 
 /* ------------------------------------------------------------------ Word */
 type NguCanh = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
-export function veSoDo(g: NguCanh, h: HinhSoDo, px: number): void {
+export function veSoDo(g: NguCanh, h: HinhSoDo, px: number, nen?: { anh: CanvasImageSource; khung: AnhNenKhu["khung"] } | null): void {
   const s = px / h.W, X = (x: number) => x * s, Y = (y: number) => (h.H - y) * s, pt = s / MM;
   g.fillStyle = "#fff";
   g.fillRect(0, 0, px, h.H * s);
+  if (nen) { const c = choAnhNen(h, nen.khung); g.drawImage(nen.anh, X(c.x), Y(c.y + c.h), c.w * s, c.h * s); }
   g.lineJoin = "round";
   for (const n of h.net) {
     g.beginPath();

@@ -675,3 +675,5 @@ button.chon-thua[aria-current] { font-weight: 700; }
 .tdt-dang { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
 .tdt-dang .chk { align-items: flex-start; }
 .tdt-dang small { display: block; }
+.tdt-xem-anh { width: 100%; border: 1px solid var(--vien-dam); }
+.tdt-xem-anh.cho { opacity: .45; }

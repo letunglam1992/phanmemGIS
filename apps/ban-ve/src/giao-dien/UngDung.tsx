@@ -114,7 +114,7 @@ type HopMo =
   | { loai: "phieu" }
   | { loai: "danh-muc" }
   | { loai: "tim-mo" }
-  | { loai: "so-do"; ghiChu?: string }
+  | { loai: "so-do"; ghiChu?: string; anh?: boolean }
   | { loai: "thu-hoi"; che: "thu-hoi" | "so-ranh" }
   | { loai: "anh-hien-truong" }
   | { loai: "sao-luu" }
@@ -1372,7 +1372,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       {hop?.loai === "phieu" && <HopPhieu duAn={duAn} heGoiY={heGoiY} lopChon={lopChon} chon={chon} bao={bao} onThemLop={themLop} onDong={() => datHop(null)} />}
       {hop?.loai === "danh-muc" && <HopDanhMuc duAn={duAn} lopChon={lopChon} bao={bao} onThemLop={themLop} onDong={() => datHop(null)} />}
       {hop?.loai === "tim-mo" && <HopTimMo thuTuLop={thuTuLop} bao={bao} onThemLop={themLop} onPhongToi={(lon, lat, z) => (ban2d.current?.phongToiLonLat(lon, lat, z), ban3d.current?.phongToiLonLat(lon, lat))} onMoBangXa={() => datMoRungXa(true)} onDong={() => datHop(null)} />}
-      {hop?.loai === "so-do" && <HopSoDo ghiChu={hop.ghiChu} duAn={duAn} lopChon={lopChon} chon={chon} bao={bao} onDong={() => datHop(null)} />}
+      {hop?.loai === "so-do" && <HopSoDo anhVt={{ coNen, nen, moc: moLichSu ? anhLichSu : null }} coAnhSan={hop.anh} ghiChu={hop.ghiChu} duAn={duAn} lopChon={lopChon} chon={chon} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "thu-hoi" && <HopThuHoi key={hop.che} che={hop.che} duAn={duAn} lopChon={lopChon} chon={chon} bao={bao} onThemLop={themLop} onDong={() => datHop(null)} />}
       {hop?.loai === "anh-hien-truong" && <HopAnhHienTruong duAn={duAn} capNhat={capNhat} bao={bao} onDong={() => datHop(null)}
         onPhongToi={(l, d) => { datLopChon(l); if (d) (datChon({ lopId: l, dtId: d }), datTab("thuoc-tinh"), datAnBang(false), toiDoiTuong(l, d)); else (ban2d.current?.phongToi(l), ban3d.current?.phongToi(l)); }} />}
@@ -1384,7 +1384,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       {hop?.loai === "ban-in" && <HopBanIn duAn={duAn} toanTinh={toanTinh?.lop.length ? toanTinh.lop : null} nen={nen} anhLichSu={moLichSu ? anhLichSu : null} khungNhin={hop.khungNhin} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "xuat-gis" && <HopXuatGis duAn={duAn} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "gioi-thieu" && <HopGioiThieu cn={cn} onDong={() => datHop(null)} onBaoLoi={() => datHop({ loai: "bao-loi" })} />}
-      {hop?.loai === "toa-do-thua" && <HopToaDoThua key={hop.lopId ?? ""} duAn={duAn} heNho={heXuat.current?.duAn === duAn.taoLuc ? heXuat.current.he : null} onNhoHe={(h) => (heXuat.current = { duAn: duAn.taoLuc, he: h })} lopChon={hop.lopId ?? lopChon} bao={bao} onDong={() => datHop(null)} onSoDo={(id, ghiChu) => (datLopChon(id), datHop({ loai: "so-do", ghiChu }))}
+      {hop?.loai === "toa-do-thua" && <HopToaDoThua key={hop.lopId ?? ""} anhVt={{ coNen, nen, moc: moLichSu ? anhLichSu : null }} duAn={duAn} heNho={heXuat.current?.duAn === duAn.taoLuc ? heXuat.current.he : null} onNhoHe={(h) => (heXuat.current = { duAn: duAn.taoLuc, he: h })} lopChon={hop.lopId ?? lopChon} bao={bao} onDong={() => datHop(null)} onSoDo={(id, ghiChu, anh) => (datLopChon(id), datHop({ loai: "so-do", ghiChu, anh }))}
         onVe={(id) => { datHop(null); datLa3d(false); datKetQuaDo(null); if (nen === "khong") datNen("ve-tinh"); datCheDo("ve-vung"); datVeThua({ lopId: id, so: 0 }); }}
         onMoTep={(f) => { datHop(null); void moTep(f); choToaDo.current = true; /* sau moTep: hàm này tự xóa cờ của lần trước */ }}
         onDoiTen={(l, d, ten) => suaLop(l, "Đổi tên thửa", (x) => ({ ...x, doiTuong: x.doiTuong.map((y) => (y.id === d ? { ...y, nhan: ten } : y)) }), `ten-thua:${d}`)} />}

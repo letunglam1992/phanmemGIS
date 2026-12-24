@@ -10,20 +10,21 @@ import { tenCacCot } from "../loi/ten-cot";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { soTyLe, TY_LE_CHUAN } from "../loi/xuat/ban-in";
 import { ghiDocx, type Khoi } from "../loi/xuat/docx";
-import { hinhSoDo, khoiSoDo, KHUNG_WORD, timKe, veSoDo, type Khu, type TuyChonSoDo } from "../loi/xuat/so-do";
+import { hinhSoDo, khoiSoDo, khungNenSoDo, KHUNG_WORD, timKe, veSoDo, type AnhNenKhu, type Khu, type TuyChonSoDo } from "../loi/xuat/so-do";
 import { goiNen, huyViecNen } from "../nen/may-nen";
 import { taiXuong } from "../tai-xuong";
 import { canvasSangTep } from "./anh-nen-in";
+import { ChonNguonAnh, nguonMacDinh, taiAnhVeTinh, type MaNguon, type TinhTrangAnh } from "./anh-ve-tinh";
 import type { DoiTuongChon } from "./BanDo2D";
 import { ChonMau } from "./ChonMau";
 import { docPhongPdf } from "./HopBanIn";
 import { Hop } from "./Hop";
 
-const TOI_DA = 500, HIEN = 400;
+const TOI_DA = 500, TOI_DA_ANH = 50, HIEN = 400;
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 type Mau = Pick<TuyChonSoDo, "tieuDe" | "danhSo" | "hienCanh" | "hienKe" | "donVi" | "nguoiLap" | "nguoiKiem" | "ghiChu">;
 
-export function HopSoDo({ duAn, lopChon, chon, ghiChu = "", bao, onDong }: { ghiChu?: string; duAn: DuAn; lopChon: string | null; chon: DoiTuongChon | null; bao(muc: "thong-tin" | "canh-bao" | "loi", s: string): void; onDong(): void }) {
+export function HopSoDo({ anhVt, coAnhSan = false, duAn, lopChon, chon, ghiChu = "", bao, onDong }: { anhVt: TinhTrangAnh; coAnhSan?: boolean; ghiChu?: string; duAn: DuAn; lopChon: string | null; chon: DoiTuongChon | null; bao(muc: "thong-tin" | "canh-bao" | "loi", s: string): void; onDong(): void }) {
   const ds = useMemo(() => duAn.lop.filter((l) => !l.anh && l.doiTuong.some((d) => d.loai === "vung")), [duAn.lop]);
   const [lopId, datLopId] = useState(() => (ds.find((l) => l.id === chon?.lopId) ?? ds.find((l) => l.id === lopChon) ?? ds[ds.length - 1])?.id ?? "");
   const lop = ds.find((l) => l.id === lopId);
@@ -58,6 +59,8 @@ export function HopSoDo({ duAn, lopChon, chon, ghiChu = "", bao, onDong }: { ghi
   const [xem, datXem] = useState(0);
   const [dang, datDang] = useState("");
   const [loi, datLoi] = useState("");
+  const [coAnh, datCoAnh] = useState(coAnhSan), [nguonAnh, datNguonAnh] = useState<MaNguon>(() => nguonMacDinh(anhVt));
+  const [anhXem, datAnhXem] = useState<(AnhNenKhu & { d: DoiTuong; canvas: HTMLCanvasElement }) | null>(null), [loiAnh, datLoiAnh] = useState("");
   const huy = useRef(false);
   const cv = useRef<HTMLCanvasElement>(null);
 
@@ -70,14 +73,26 @@ export function HopSoDo({ duAn, lopChon, chon, ghiChu = "", bao, onDong }: { ghi
   const i = Math.min(xem, Math.max(0, daChon.length - 1)), dXem = daChon[i];
 
   useEffect(() => {
+    datAnhXem(null);
+    datLoiAnh("");
+    if (!coAnh || !dXem || !he || tlLoi) return;
+    let song = true;
+    const t = setTimeout(() => {
+      const khung = khungNenSoDo(dXem, tl);
+      taiAnhVeTinh(khung, he, 1100, nguonAnh, anhVt).then((a) => song && (datAnhXem({ d: dXem, khung, nguon: a.nguon, canvas: a.canvas }), datLoiAnh(a.canhBao)), (e) => song && datLoiAnh(thongDiepLoi(e)));
+    }, 300);
+    return () => { song = false; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coAnh, nguonAnh, dXem, he, tl, tlLoi]);
+  useEffect(() => {
     const c = cv.current;
     if (!c || !dXem || !tc || tlLoi) return;
     const t = setTimeout(() => {
       try {
-        const h = hinhSoDo({ d: dXem, ke: timKe(dXem, vung, hop), tuCat: false }, tc, KHUNG_WORD.W, KHUNG_WORD.H), px = Math.round(c.clientWidth * (window.devicePixelRatio || 1));
+        const nen = anhXem?.d === dXem ? anhXem : null, h = hinhSoDo({ d: dXem, ke: timKe(dXem, vung, hop), tuCat: false, ...(nen ? { anh: nen } : {}) }, tc, KHUNG_WORD.W, KHUNG_WORD.H), px = Math.round(c.clientWidth * (window.devicePixelRatio || 1));
         c.width = px;
         c.height = Math.round((px * h.H) / h.W);
-        veSoDo(c.getContext("2d")!, h, px);
+        veSoDo(c.getContext("2d")!, h, px, nen && { anh: nen.canvas, khung: nen.khung });
         c.dataset.tyLe = String(h.tyLe);
         datLoi("");
       } catch (e) {
@@ -86,7 +101,7 @@ export function HopSoDo({ duAn, lopChon, chon, ghiChu = "", bao, onDong }: { ghi
     }, 60);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dXem, vung, tl, tlLoi, m.danhSo, m.hienCanh, m.hienKe]);
+  }, [dXem, vung, tl, tlLoi, m.danhSo, m.hienCanh, m.hienKe, anhXem]);
 
   const xuat = async (loai: "pdf" | "docx") => {
     if (!tc || !lop) return;
@@ -98,7 +113,19 @@ export function HopSoDo({ duAn, lopChon, chon, ghiChu = "", bao, onDong }: { ghi
       const khu: Khu[] = daChon.map((d) => ({ d, ke: tc.hienKe ? timKe(d, vung, hop) : [], tuCat: hong.has(d.id) }));
       let u8: Uint8Array;
       const canhBao: string[] = [];
+      const layAnh = async (n: number): Promise<HTMLCanvasElement> => {
+        const khung = khungNenSoDo(khu[n]!.d, tc.tyLe), a = await taiAnhVeTinh(khung, tc.he, 1800, nguonAnh, anhVt, (s) => datDang(`Sơ đồ ${n + 1}/${khu.length}: ${s}`));
+        if (a.canhBao) canhBao.push(`"${nhan(khu[n]!.d)}": ${a.canhBao}`);
+        khu[n]!.anh = { khung, nguon: a.nguon };
+        return a.canvas;
+      };
       if (loai === "pdf") {
+        if (coAnh) for (let n = 0; n < khu.length; n++) {
+          if (huy.current) return;
+          const c = await layAnh(n);
+          khu[n]!.anh!.jpg = await canvasSangTep(c, "image/jpeg");
+        }
+        if (huy.current) return;
         datDang(`Đang dựng ${khu.length} sơ đồ…`);
         const r = await goiNen("soDoPdf", [khu, tc, await docPhongPdf()]);
         u8 = r.pdf;
@@ -110,10 +137,10 @@ export function HopSoDo({ duAn, lopChon, chon, ghiChu = "", bao, onDong }: { ghi
         for (let n = 0; n < khu.length; n++) {
           if (huy.current) return;
           datDang(`Đang vẽ sơ đồ ${n + 1}/${khu.length}…`);
-          const h = hinhSoDo(khu[n]!, tc, KHUNG_WORD.W, KHUNG_WORD.H);
-          veSoDo(c.getContext("2d")!, h, 1600);
+          const nen = coAnh ? await layAnh(n) : null, h = hinhSoDo(khu[n]!, tc, KHUNG_WORD.W, KHUNG_WORD.H);
+          veSoDo(c.getContext("2d")!, h, 1600, nen && { anh: nen, khung: khu[n]!.anh!.khung });
           if (n) khoi.push({ loai: "sang-trang" });
-          khoi.push(...khoiSoDo(khu[n]!, h, await canvasSangTep(c, "image/png"), tc));
+          khoi.push(...khoiSoDo(khu[n]!, h, await canvasSangTep(c, coAnh ? "image/jpeg" : "image/png"), tc));
         }
         if (hong.size) canhBao.push(`${hong.size} khu đất có ranh tự cắt: diện tích trên sơ đồ không dùng được.`);
         u8 = ghiDocx(khoi, { tieuDe: tc.tieuDe, taoLuc: new Date() });
@@ -132,7 +159,7 @@ export function HopSoDo({ duAn, lopChon, chon, ghiChu = "", bao, onDong }: { ghi
     }
   };
   const dung = () => ((huy.current = true), huyViecNen(), datDang(""));
-  const ly = !daChon.length ? "Chọn ít nhất một thửa." : daChon.length > TOI_DA ? `Mỗi lần tối đa ${TOI_DA} thửa: lọc rồi xuất từng phần.` : tlLoi ? "Tỷ lệ không hợp lệ." : "";
+  const ly = !daChon.length ? "Chọn ít nhất một thửa." : daChon.length > TOI_DA ? `Mỗi lần tối đa ${TOI_DA} thửa: lọc rồi xuất từng phần.` : coAnh && daChon.length > TOI_DA_ANH ? `Có ảnh vệ tinh thì mỗi lần tối đa ${TOI_DA_ANH} thửa.` : tlLoi ? "Tỷ lệ không hợp lệ." : "";
   const doiTich = (ids: string[], co: boolean) => datTich((t) => { const n = new Set(t); ids.forEach((x) => (co ? n.add(x) : n.delete(x))); return n; });
   const o = (k: "tieuDe" | "donVi" | "nguoiLap" | "nguoiKiem" | "ghiChu", t: string) => <label>{t}<input value={m[k]} onChange={(e) => datM({ ...m, [k]: e.target.value })} data-truong={`sd-${k}`} /></label>;
 
@@ -168,7 +195,11 @@ export function HopSoDo({ duAn, lopChon, chon, ghiChu = "", bao, onDong }: { ghi
           <div className="nut-nho">
             <label className="chk"><input type="checkbox" checked={m.hienCanh} onChange={(e) => datM({ ...m, hienCanh: e.target.checked })} /> Ghi chiều dài cạnh</label>
             <label className="chk"><input type="checkbox" checked={m.hienKe} onChange={(e) => datM({ ...m, hienKe: e.target.checked })} /> Vẽ thửa kề</label>
+            <label className="chk"><input type="checkbox" checked={coAnh} onChange={(e) => datCoAnh(e.target.checked)} data-truong="sd-co-anh" /> Nền ảnh vệ tinh</label>
           </div>
+          {coAnh && <ChonNguonAnh tt={anhVt} giaTri={nguonAnh} onDoi={datNguonAnh} />}
+          {coAnh && !loiAnh && dXem && !anhXem && <p className="tt"><span className="quay" aria-hidden /> Đang tải ảnh…</p>}
+          {coAnh && loiAnh && <p className="canh-bao">{loiAnh}</p>}
           <ChonMau<Mau> loai="soDo" nhan="Mẫu khung" giaTri={() => m} onAp={(g) => datM({ ...m, ...g })} />
           <fieldset>
             <legend>Khung tên (ô để trống không in)</legend>
