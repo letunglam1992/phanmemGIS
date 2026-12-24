@@ -1131,7 +1131,14 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
             onDoiMau={(id, mau) => suaLop(id, "Đổi màu lớp", (x) => ({ ...x, kieu: { ...x.kieu, mau } }), "mau")}
             onDoiThuTu={(ds, moTa) => capNhat(moTa, (da) => ({ ...da, lop: ds.map((l) => da.lop.find((x) => x.id === l.id) ?? l) }))}
             onXoa={(ids) => datHop({ loai: "xoa", lopIds: ids })}
-            onPhongToi={(id) => (la3d ? ban3d.current?.phongToi(id) : ban2d.current?.phongToi(id))}
+            onPhongToi={(id) => {
+              const l = duAn.lop.find((x) => x.id === id);
+              if (!l) return;
+              if (!l.he) return bao("canh-bao", `Lớp "${l.ten}" chưa khai báo hệ tọa độ nên chưa có vị trí trên bản đồ.`);
+              if (la3d) ban3d.current?.phongToi(id);
+              else if (ban2d.current?.phongToi(id) === false) return bao("canh-bao", l.anh || l.doiTuong.length ? `Lớp "${l.ten}" đang được dựng, thử lại sau giây lát.` : `Lớp "${l.ten}" chưa có hình nào.`);
+              if (!l.hien) bao("thong-tin", `Đã tới vị trí lớp "${l.ten}". Lớp đang ẩn, tích ô bên trái tên lớp để hiện.`);
+            }}
             nhanHe={(l) => <span className={`nhan-he${l.he ? "" : " thieu"}`} title={tenHe(l.he)}>{l.he ? (l.he.loai === "VN2000" ? `VN ${l.he.kinhTuyenTruc}°` : l.he.loai === "UTM" ? `UTM${l.he.mui}` : l.he.loai === "WGS84" ? "WGS84" : l.he.loai === "PROJ" ? "PROJ" : "VN địa lý") : "chưa hệ"}</span>}
             dongPhu={(l) => <DongViTri kq={viTri.kq.get(l.id)} daBat={(ma) => duAn.lop.some((x) => x.tenTep?.startsWith(`rung-xa:${ma}:`))} onBat={(x) => (datMoRungXa(true), datMoBangLop(true), datYeuCauXa({ ...x, duoiLop: l.id, lan: Date.now() }))} />}
             chiTiet={(l) => (

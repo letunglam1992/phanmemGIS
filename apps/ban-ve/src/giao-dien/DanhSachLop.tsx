@@ -4,6 +4,7 @@
  * - các lớp liền nhau của cùng một xã (bật từ "Bản đồ theo xã", tenTep `rung-xa:<mã>:…`) gộp thành một nhóm thu gọn được;
  * - kéo thả bằng chuột trái (giữ và kéo hàng lớp hoặc hàng nhóm) để đổi thứ tự — dùng sự kiện con trỏ, không dùng
  *   kéo thả HTML5 (WebView2 của bản cài dành kéo thả cho mở tệp);
+ * - nháy đúp vào lớp hoặc nhóm: phóng bản đồ tới đó; nháy một lần: mở thuộc tính (nhóm: mở, thu gọn);
  * - chuột phải vào lớp hoặc nhóm: menu Phóng tới, Hiện/Ẩn, Đưa lên trên cùng / xuống dưới cùng, Xóa.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -27,6 +28,7 @@ interface Props {
 
 type Muc = { kieu: "lop"; l: LopDuLieu } | { kieu: "nhom"; khoa: string; ten: string; ds: LopDuLieu[] };
 
+const CHO_NHAY_DUP = 280;
 const KHOA_MO = "bvtd-nhom-lop-mo";
 const nhomCua = (l: LopDuLieu) => /^rung-xa:([^:]+):/.exec(l.tenTep ?? "")?.[1];
 /** Tên xã của nhóm: lấy từ lớp ranh ("Ranh · Xã …"), không có thì phần sau dấu "·" của tên lớp. */
@@ -142,6 +144,28 @@ export function DanhSachLop(p: Props) {
     window.addEventListener("pointercancel", huy);
   };
 
+  /** Lớp cần phóng tới của một khối: nhóm xã thì lấy lớp ranh. */
+  const lopDich = (ids: string[]) => {
+    const ds = p.lop.filter((l) => ids.includes(l.id));
+    return ds.find((l) => l.tenTep?.endsWith(":ranh")) ?? ds.find((l) => l.he) ?? ds[0];
+  };
+  const cho = useRef<{ hen: number; ids: string[] }>({ hen: 0, ids: [] });
+  useEffect(() => () => window.clearTimeout(cho.current.hen), []);
+  /**
+   * Nháy một lần chờ CHO_NHAY_DUP rồi mới làm: mở thuộc tính ngay thì danh sách xô lệch, lần nháy thứ hai rơi vào hàng khác.
+   * Nháy đúp chậm hơn thời gian chờ vẫn phóng tới lớp đã nháy lần đầu.
+   */
+  const nhay = (e: React.MouseEvent, ids: string[], motLan: () => void) => {
+    if ((e.target as HTMLElement).closest("input, select, button, textarea, .chi-tiet")) return;
+    window.clearTimeout(cho.current.hen);
+    if (e.detail >= 2) {
+      const l = lopDich(cho.current.ids);
+      if (e.detail === 2 && l) p.onPhongToi(l.id);
+      return;
+    }
+    cho.current = { ids, hen: window.setTimeout(motLan, CHO_NHAY_DUP) };
+  };
+
   const moMenu = (e: React.MouseEvent, ids: string[], ten: string) => {
     e.preventDefault();
     e.stopPropagation();
@@ -153,8 +177,8 @@ export function DanhSachLop(p: Props) {
 
   const hangLop = (l: LopDuLieu, con: boolean) => (
     <li key={l.id} data-idx={idx(l)} data-lop={l.ten} className={`${l.id === p.lopChon ? "chon" : ""}${con ? " con" : ""}${dauKeo(idx(l))}${dangKeo([l.id])}`}
-      onClick={() => p.onChon(l.id === p.lopChon ? null : l.id)} onPointerDown={(e) => batDauKeo(e, [l.id])} onContextMenu={(e) => moMenu(e, [l.id], l.ten)}>
-      <div className="hang" title="Giữ chuột trái và kéo để đổi thứ tự; chuột phải để xem thao tác">
+      onClick={(e) => nhay(e, [l.id], () => p.onChon(l.id === p.lopChon ? null : l.id))} onPointerDown={(e) => batDauKeo(e, [l.id])} onContextMenu={(e) => moMenu(e, [l.id], l.ten)}>
+      <div className="hang" title="Nháy đúp để phóng tới; giữ chuột trái và kéo để đổi thứ tự; chuột phải để xem thao tác">
         <span className="tay-keo" aria-hidden>⋮⋮</span>
         <input type="checkbox" checked={l.hien} onChange={(e) => p.onHien([l.id], e.target.checked)} title="Hiện/ẩn" onClick={(e) => e.stopPropagation()} />
         <input type="color" value={l.kieu.mau} onChange={(e) => p.onDoiMau(l.id, e.target.value)} title="Màu lớp" onClick={(e) => e.stopPropagation()} />
@@ -176,8 +200,8 @@ export function DanhSachLop(p: Props) {
           const dangMo = !!mo[m.khoa];
           return [
             <li key={`n-${m.khoa}-${m.ds[0]!.id}`} data-idx={idx(m.ds[0]!)} data-nhom={m.ten} data-mo={dangMo ? "1" : "0"} className={`nhom${dangMo ? "" : dauKeo(idx(m.ds[0]!))}${dangKeo(ids)}`}
-              onClick={() => datMo({ ...mo, [m.khoa]: !dangMo })} onPointerDown={(e) => batDauKeo(e, ids)} onContextMenu={(e) => moMenu(e, ids, m.ten)}>
-              <div className="hang" title="Bấm để mở/thu gọn; giữ chuột trái và kéo để chuyển cả nhóm; chuột phải để xem thao tác">
+              onClick={(e) => nhay(e, ids, () => datMo({ ...mo, [m.khoa]: !dangMo }))} onPointerDown={(e) => batDauKeo(e, ids)} onContextMenu={(e) => moMenu(e, ids, m.ten)}>
+              <div className="hang" title="Bấm để mở/thu gọn; nháy đúp để phóng tới; giữ chuột trái và kéo để chuyển cả nhóm; chuột phải để xem thao tác">
                 <span className="mui-ten" aria-hidden>{dangMo ? "▾" : "▸"}</span>
                 <input type="checkbox" checked={soHien === m.ds.length} ref={(el) => el && (el.indeterminate = soHien > 0 && soHien < m.ds.length)}
                   onChange={(e) => p.onHien(ids, e.target.checked)} onClick={(e) => e.stopPropagation()} title="Hiện/ẩn cả nhóm" />
@@ -198,7 +222,7 @@ export function DanhSachLop(p: Props) {
             const tatCaHien = ds.every((l) => l.hien);
             return (
               <>
-                <button role="menuitem" onClick={xong(() => p.onPhongToi((ds.find((l) => l.tenTep?.endsWith(":ranh")) ?? ds[0]!).id))} disabled={!ds.some((l) => l.he)}>Phóng tới</button>
+                <button role="menuitem" onClick={xong(() => p.onPhongToi(lopDich(menu.ids)!.id))} disabled={!ds.some((l) => l.he)}>Phóng tới</button>
                 <button role="menuitem" onClick={xong(() => p.onHien(menu.ids, !tatCaHien))}>{tatCaHien ? "Ẩn" : "Hiện"}</button>
                 {ds.length === 1 && <button role="menuitem" onClick={xong(() => p.onChon(ds[0]!.id))}>Thuộc tính, kiểu hiển thị…</button>}
                 <hr />
