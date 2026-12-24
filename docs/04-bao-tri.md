@@ -102,3 +102,8 @@ CSP (`tauri.conf.json`) chỉ mở máy chủ ảnh nền Esri/OSM, Esri Wayback
 - `src-tauri/doi-ten.nsh`: bộ cài tự gỡ bản mang tên cũ (giữ dữ liệu), tạo lại lối tắt. `src-tauri/thu-doi-ten.ps1` thử việc này trên Windows ở mỗi lần CI; không đạt thì không phát hành.
 - Biểu tượng: `public/bieu-tuong.svg`; các cỡ ở `src-tauri/icons` (cỡ 16–24 trong `icon.ico` là hình giản lược).
 - Tài khoản: `src/loi/tai-khoan.ts` (localStorage `bvtd-tai-khoan`, PBKDF2-SHA256). Dữ liệu riêng từng người đọc, ghi qua `khoaRieng(khoa)`; tài khoản đầu giữ khóa gốc.
+- Hướng dẫn từng bước: `src/giao-dien/bai-huong-dan.ts` (nội dung, bộ chọn phần tử) + `HuongDanBuoc.tsx`. Đổi `data-nut`, `data-truong` thì sửa bài tương ứng; `test/dot-20.test.ts` kiểm các mã này còn trong mã nguồn. Nút ? trong hộp thoại tra theo tên hộp ở `PHAN_CUA_HOP` (`van-ban-huong-dan.tsx`).
+- Dự án luyện tập: `src/loi/luyen-tap.ts`, số liệu tự đặt.
+- Ô gõ tìm: `GoTim.tsx` gắn một lần ở `main.tsx`, tự áp dụng cho mọi `<select>` từ 8 mục; thứ tự khớp ở `src/loi/tim-muc.ts`.
+- Nhóm lớp: trường `nhom` của `LopDuLieu`, mọi thao tác ở `src/loi/nhom-lop.ts`; chèn lớp mới phải giữ các lớp cùng nhóm liền nhau (`gomNhom`).
+- Trọn bộ hồ sơ: `ho-so.ts` chỉ gọi lại hàm tính, hàm xuất sẵn có. Thêm tài liệu mới: thêm vào `TAI_LIEU`, `LAM`, `NHOM`.

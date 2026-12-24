@@ -4,7 +4,7 @@ import { BieuTuong } from "./BieuTuong";
 import { HopSaoLuu } from "./HopSaoLuu";
 import { HopGioiThieu } from "./HopGioiThieu";
 import { useCapNhat } from "./CapNhat";
-import { dangKy, dangNhap, docTaiKhoan, khoiPhucMatKhau, loiMatKhau, loiTen, moPhien, phienHienTai, type TaiKhoan } from "../loi/tai-khoan";
+import { dangKy, dangNhap, docTaiKhoan, khoiPhucMatKhau, loiMatKhau, loiTen, moPhien, nhoDangNhap, phienHienTai, taiKhoanDaNho, tenGanNhat, type TaiKhoan } from "../loi/tai-khoan";
 
 type Man = "dang-nhap" | "dang-ky" | "quen";
 const SAI_TOI_DA = 5, CHO_GIAY = 30;
@@ -41,17 +41,20 @@ export function MaKhoiPhuc({ ma }: { ma: string }) {
 export function CuaVao({ children }: { children(tk: TaiKhoan, vuaVao: boolean): ReactNode }) {
   const [vao, datVao] = useState<{ tk: TaiKhoan; vuaVao: boolean } | null>(() => {
     const tk = phienHienTai();
-    return tk && { tk, vuaVao: false };
+    if (tk) return { tk, vuaVao: false };
+    const nho = taiKhoanDaNho();
+    return nho && (moPhien(nho), { tk: nho, vuaVao: true });
   });
-  return vao ? <>{children(vao.tk, vao.vuaVao)}</> : <ManDangNhap onVao={(tk) => (moPhien(tk), datVao({ tk, vuaVao: true }))} />;
+  return vao ? <>{children(vao.tk, vao.vuaVao)}</> : <ManDangNhap onVao={(tk, nho) => (moPhien(tk), nhoDangNhap(tk, nho), datVao({ tk, vuaVao: true }))} />;
 }
 
-function ManDangNhap({ onVao }: { onVao(tk: TaiKhoan): void }) {
+function ManDangNhap({ onVao }: { onVao(tk: TaiKhoan, nho: boolean): void }) {
   const [soTk, datSoTk] = useState(() => docTaiKhoan().length);
   const [man, datMan] = useState<Man>(soTk ? "dang-nhap" : "dang-ky");
-  const [v, datV] = useState({ ten: "", hoTen: "", donVi: "", matKhau: "", lai: "", ma: "" });
+  const [v, datV] = useState({ ten: tenGanNhat(), hoTen: "", donVi: "", matKhau: "", lai: "", ma: "" });
   const [loi, datLoi] = useState<string | null>(null);
   const [dang, datDang] = useState(false);
+  const [nho, datNho] = useState(soTk <= 1); // máy một người dùng: tích sẵn; nhiều tài khoản thì để người dùng tự chọn
   const [sai, datSai] = useState(0);
   const [cho, datCho] = useState(0);
   const [xong, datXong] = useState<{ tk: TaiKhoan; ma: string } | null>(null);
@@ -84,7 +87,7 @@ function ManDangNhap({ onVao }: { onVao(tk: TaiKhoan): void }) {
     }
     datDang(true);
     try {
-      if (man === "dang-nhap") onVao(await dangNhap(v.ten, v.matKhau));
+      if (man === "dang-nhap") onVao(await dangNhap(v.ten, v.matKhau), nho);
       else datXong(man === "dang-ky" ? await dangKy(v) : await khoiPhucMatKhau(v.ten, v.ma, v.matKhau));
     } catch (x) {
       datLoi(x instanceof Error ? x.message : String(x));
@@ -117,17 +120,18 @@ function ManDangNhap({ onVao }: { onVao(tk: TaiKhoan): void }) {
             <h2>{man === "quen" ? "Đã đặt lại mật khẩu" : "Đã tạo tài khoản"}</h2>
             <p>Hãy cất <b>mã khôi phục</b> dưới đây. Mã chỉ hiện một lần, và là cách duy nhất để đặt lại mật khẩu khi quên.</p>
             <MaKhoiPhuc ma={xong.ma} />
-            <button className="chinh nut-vao" autoFocus onClick={() => onVao(xong.tk)} data-nut="da-cat-ma">Tôi đã cất mã, vào phần mềm</button>
+            <button className="chinh nut-vao" autoFocus onClick={() => onVao(xong.tk, nho)} data-nut="da-cat-ma">Tôi đã cất mã, vào phần mềm</button>
           </section>
         ) : (
           <form onSubmit={(e) => void gui(e)} data-man={man} key={man}>
             <div><h2>{td}</h2><p>{phuDe}</p></div>
             {man === "dang-ky" && <OChu nhan="Họ và tên" hinh="nguoi" giaTri={v.hoTen} onDoi={doi("hoTen")} goiY="Nhập họ và tên" ma="ho-ten" tuDien="name" dau />}
             {man === "dang-ky" && <OChu nhan="Đơn vị (không bắt buộc)" hinh="toaNha" giaTri={v.donVi} onDoi={doi("donVi")} goiY="Phòng, sở, ban, xã…" ma="don-vi" tuDien="organization" />}
-            <OChu nhan="Tên đăng nhập" hinh="nguoi" giaTri={v.ten} onDoi={doi("ten")} goiY={man === "dang-ky" ? "Chữ không dấu, số, từ 3 ký tự" : "Nhập tên đăng nhập"} ma="ten-dang-nhap" tuDien="username" dau={man !== "dang-ky"} />
+            <OChu nhan="Tên đăng nhập" hinh="nguoi" giaTri={v.ten} onDoi={doi("ten")} goiY={man === "dang-ky" ? "Chữ không dấu, số, từ 3 ký tự" : "Nhập tên đăng nhập"} ma="ten-dang-nhap" tuDien="username" dau={man !== "dang-ky" && !v.ten} />
             {man === "quen" && <OChu nhan="Mã khôi phục" hinh="chiaKhoa" giaTri={v.ma} onDoi={doi("ma")} goiY="XXXXX-XXXXX-XXXXX-XXXXX" ma="ma-khoi-phuc" />}
-            <OChu nhan={man === "quen" ? "Mật khẩu mới" : "Mật khẩu"} hinh="khoa" giaTri={v.matKhau} onDoi={doi("matKhau")} matKhau goiY={man === "dang-nhap" ? "Nhập mật khẩu" : "Từ 8 ký tự, có cả chữ và số"} ma="mat-khau" tuDien={man === "dang-nhap" ? "current-password" : "new-password"} />
+            <OChu nhan={man === "quen" ? "Mật khẩu mới" : "Mật khẩu"} hinh="khoa" giaTri={v.matKhau} onDoi={doi("matKhau")} matKhau goiY={man === "dang-nhap" ? "Nhập mật khẩu" : "Từ 8 ký tự, có cả chữ và số"} dau={man === "dang-nhap" && !!v.ten && !sai} ma="mat-khau" tuDien={man === "dang-nhap" ? "current-password" : "new-password"} />
             {man !== "dang-nhap" && <OChu nhan="Nhập lại mật khẩu" hinh="khoa" giaTri={v.lai} onDoi={doi("lai")} matKhau goiY="Nhập lại mật khẩu" ma="mat-khau-lai" tuDien="new-password" />}
+            {man !== "quen" && <label className="chk nho-dn" title="Không lưu mật khẩu. Ai mở được phần mềm trên máy này đều vào thẳng tài khoản."><input type="checkbox" checked={nho} onChange={(e) => datNho(e.target.checked)} data-truong="nho-dang-nhap" /> Nhớ đăng nhập trên máy này</label>}
             {loi && <p className="loi" role="alert">{loi}{cho > 0 && ` Đã sai ${SAI_TOI_DA} lần, thử lại sau ${cho} giây.`}</p>}
             <button className="chinh nut-vao" type="submit" disabled={!du || dang || cho > 0} data-nut="gui"><BieuTuong ten="dangNhap" co={18} /> {dang ? nutDang : nut}</button>
             <div className="lien-ket">

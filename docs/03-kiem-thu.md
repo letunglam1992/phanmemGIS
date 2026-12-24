@@ -180,3 +180,10 @@ VN-2000 KTT 104°, quanh X 2 356 000 / Y 432 000. Tình huống: chồng một p
 - Giao diện (Chromium, máy chủ ảnh giả lập tô màu từng ô): xuất Excel, JPG, JPG kèm JGW và PRJ, sơ đồ PDF, Word. Mép ô trên ảnh nền so với tọa độ tính theo JGW: lệch không quá 0,14 m (một điểm ảnh).
 - Mất mạng: báo lỗi, không xuất ảnh trắng.
 - **Chưa kiểm**: ảnh Esri thật, Windows, gắn ảnh trong MicroStation và AutoCAD.
+
+## Hướng dẫn từng bước, bảng lớp, trọn bộ hồ sơ, gõ tìm, nhớ đăng nhập (24/12/2026)
+- `test/dot-20.test.ts` (18 kiểm thử): nhóm lớp, thứ tự khớp khi gõ tìm, mã nút trong bài còn trong mã nguồn, nút ? trỏ đúng mục, số liệu dự án luyện tập so với tính tay, danh mục hồ sơ. `test/tai-khoan.test.ts`: nhớ đăng nhập không ghi mật khẩu.
+- Giao diện (Chromium): đi hết 8 trên 9 bài hướng dẫn, bài vẽ thửa tới bước 5 trên 6; gõ "long s" ra Lóng Sập; kéo lớp vào, ra khỏi nhóm, hoàn tác; nới rộng bảng, mở lại vẫn giữ; đóng mở lại vào thẳng, đăng xuất thì phải nhập lại.
+- Trọn bộ hồ sơ: xuất đủ 16 tài liệu và danh mục từ dự án luyện tập kèm gói rừng 75 xã; đã mở Word, Excel, PDF, GeoPackage, Shapefile, KMZ. DGN, DWG, DXF dùng lại hàm xuất đã kiểm trước đây.
+- Lỗi đã sửa khi thử: ô tìm không nhận tiêu điểm; hộp Thống kê thu hồi bị dựng hai lần khi đang chạy bài hướng dẫn; thanh công cụ tràn ở màn hình 1440.
+- **Chưa kiểm**: trên Windows (gồm ghi thẳng vào thư mục bằng bản cài; trên Chromium đã ghi vào thư mục giả lập).

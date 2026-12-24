@@ -1,4 +1,4 @@
-/** Hộp "Kiểm tra lỗi hình học" và "Xử lý lớp" (cắt, giao, trừ, gộp, vùng đệm, đường khép kín → vùng). Tính ở luồng nền; kết quả luôn là lớp mới. */
+/** Hộp "Kiểm tra lỗi hình học" và "Cắt, gộp lớp" (cắt, giao, trừ, gộp, vùng đệm, đường khép kín → vùng). Tính ở luồng nền; kết quả luôn là lớp mới. */
 import { chuDienTich } from "../loi/cai-dat";
 import { useState } from "react";
 import { goiNen, huyViecNen } from "../nen/may-nen";
@@ -113,7 +113,7 @@ export function HopXuLy({ duAn, lopChon, onXong, onDong }: { duAn: DuAn; lopChon
     }
   };
   return (
-    <Hop tieuDe="Xử lý lớp" rong={760} onDong={() => (dang && huyViecNen(), onDong())}
+    <Hop tieuDe="Cắt, gộp lớp" rong={760} onDong={() => (dang && huyViecNen(), onDong())}
       chan={<>{loi && <span className="loi">{loi}</span>}<button onClick={() => (dang ? huyViecNen() : onDong())}>{dang ? "Dừng" : "Đóng"}</button><button className="chinh" onClick={() => void chay()} disabled={dang || !ds.length} data-nut="chay-xu-ly">{dang ? "Đang xử lý…" : "Tạo lớp kết quả"}</button></>}>
       <div className="luoi-2">
         <fieldset>

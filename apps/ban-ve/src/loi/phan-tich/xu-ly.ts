@@ -54,7 +54,7 @@ function dung(ds: DoiTuong[], ghiChu: string[], ten: string): Muc[] {
       else bo++;
     }
   }
-  if (sua) ghiChu.push(`${sua} vùng tự cắt của lớp "${ten}" đã được dựng lại phần kín trước khi tính — nên chạy "Kiểm tra lỗi" và đối chiếu.`);
+  if (sua) ghiChu.push(`${sua} vùng tự cắt của lớp "${ten}" đã được dựng lại phần kín trước khi tính — nên chạy "Kiểm tra lỗi hình" và đối chiếu.`);
   if (bo) ghiChu.push(`${bo} đối tượng của lớp "${ten}" bị bỏ qua (thiếu đỉnh hoặc tọa độ hỏng).`);
   return kq;
 }

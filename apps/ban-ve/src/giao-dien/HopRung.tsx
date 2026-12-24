@@ -1,5 +1,5 @@
 /**
- * Module "QUẢN LÝ BẢN ĐỒ RỪNG MAPINFO": mở thư mục dữ liệu MapInfo (TAB/DAT/MAP/ID/IND, WOR), phân tích cấu trúc,
+ * Module "Bản đồ rừng MapInfo": mở thư mục dữ liệu MapInfo (TAB/DAT/MAP/ID/IND, WOR), phân tích cấu trúc,
  * xác nhận mã, tách lớp 03 loại rừng và hiện trạng, thống kê, xuất GeoPackage, đưa lên bản đồ chính, kiểm tra hình học
  * và chồng lấn. Bảng thuộc tính đọc ở luồng nền; hình học đọc qua GDAL (luồng riêng) thẳng từ tệp gốc — không sửa tệp.
  */
@@ -341,7 +341,7 @@ export function HopRung(p: PropsHopRung) {
   const tat = (b: Buoc) => (b === "mo" || b === "goi-xa" ? false : b === "phan-tich" ? !bang : b === "thuoc-tinh" ? !pt : !sanSang);
 
   return (
-    <Hop tieuDe="QUẢN LÝ BẢN ĐỒ RỪNG MAPINFO" onDong={p.onDong} rong={1180}
+    <Hop tieuDe="Bản đồ rừng MapInfo" onDong={p.onDong} rong={1180}
       chan={<>
         <span className="chu-phu" style={{ marginRight: "auto" }}>{dang ? <><span className="quay" /> {dang} {tienDo}</> : tienDo}</span>
         {kq && <button onClick={xuatBaoCao} disabled={!!dang} data-nut="rung-bao-cao">Xuất báo cáo Excel</button>}

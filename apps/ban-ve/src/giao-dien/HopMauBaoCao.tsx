@@ -7,7 +7,7 @@ import { Hop } from "./Hop";
 const KHOA = "bvtd-mau-bao-cao";
 /** Số, ngày, trích yếu, văn bản giao nhiệm vụ thay đổi theo từng báo cáo: không nhớ lại để khỏi lẫn sang báo cáo khác. */
 const MOI_LAN = { so: "", ngay: "", trichYeu: "", canCu: "" };
-function docMau(): MauBaoCao {
+export function docMauBaoCao(): MauBaoCao {
   try {
     return { ...MAU_GOC, ...(JSON.parse(localStorage.getItem(khoaRieng(KHOA)) ?? "{}") as Partial<MauBaoCao>), ...MOI_LAN };
   } catch {
@@ -17,7 +17,7 @@ function docMau(): MauBaoCao {
 const CHUC_DANH = ["GIÁM ĐỐC", "KT. GIÁM ĐỐC\nPHÓ GIÁM ĐỐC"];
 
 export function HopMauBaoCao({ ten, dang, loi, onXuat, onDong }: { ten: string; dang: string | null; loi: string | null; onXuat(m: MauBaoCao | null): void; onDong(): void }) {
-  const [m, datM] = useState(docMau);
+  const [m, datM] = useState(docMauBaoCao);
   const [kieu, datKieu] = useState<"so" | "gon">("so");
   const o = (k: keyof MauBaoCao, nhan: string, goiY = "", dong = 1) => (
     <label>{nhan}

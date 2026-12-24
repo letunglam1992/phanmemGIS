@@ -20,7 +20,7 @@ function hinhGoc(d: DoiTuong): { g: Hinh; o: ToaDo; dd: DoiTuong } {
   const dich = (v: ToaDo[]) => v.map(([x, y]): ToaDo => [x - o[0], y - o[1]]);
   const dd: DoiTuong = { ...d, ...hinhTuPhan(cacPhanVung(d).map((p) => ({ ngoai: dich(p.toaDo), lo: (p.lo ?? []).map(dich) }))) };
   const g = dungHinh(dd);
-  if (!g || loiHinh(g)) throw new LoiTachThua('Vùng đang tự cắt hoặc hỏng — chạy "Kiểm tra lỗi" để sửa trước khi tách.');
+  if (!g || loiHinh(g)) throw new LoiTachThua('Vùng đang tự cắt hoặc hỏng — chạy "Kiểm tra lỗi hình" để sửa trước khi tách.');
   return { g, o, dd };
 }
 

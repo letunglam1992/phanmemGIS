@@ -13,7 +13,7 @@ import type { DoiTuongChon } from "./BanDo2D";
 import { HopCot } from "./HopCot";
 
 const TRANG = 200;
-/** Lớp nhiều đối tượng hơn mức này không tự dò vùng tự cắt khi mở bảng (dùng nút "Kiểm tra lỗi"). */
+/** Lớp nhiều đối tượng hơn mức này không tự dò vùng tự cắt khi mở bảng (dùng nút "Kiểm tra lỗi hình"). */
 const GIOI_HAN_DO = 20_000;
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const so = (v: number, d = 2) => v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -156,8 +156,8 @@ function Bang({ duAn, lop, chon, suaLop, onThemLop, onChonDoiTuong, bao }: Props
       {(soHong > 0 || quaLon) && (
         <div className="ds-loi" data-bao-hong><div className="canh-bao">
           {soHong > 0
-            ? `${soHong} vùng tự cắt / không hợp lệ: diện tích của các vùng này và tổng ở đây không đúng. Chạy "Kiểm tra lỗi" rồi "Tạo lớp đã sửa" trước khi dùng số liệu.`
-            : `Lớp trên ${GIOI_HAN_DO.toLocaleString("vi-VN")} đối tượng chưa được dò vùng tự cắt; diện tích vùng tự cắt (nếu có) sẽ sai — chạy "Kiểm tra lỗi" trước khi dùng số liệu.`}
+            ? `${soHong} vùng tự cắt / không hợp lệ: diện tích của các vùng này và tổng ở đây không đúng. Chạy "Kiểm tra lỗi hình" rồi "Tạo lớp đã sửa" trước khi dùng số liệu.`
+            : `Lớp trên ${GIOI_HAN_DO.toLocaleString("vi-VN")} đối tượng chưa được dò vùng tự cắt; diện tích vùng tự cắt (nếu có) sẽ sai — chạy "Kiểm tra lỗi hình" trước khi dùng số liệu.`}
         </div></div>
       )}
       {cotNhom && (

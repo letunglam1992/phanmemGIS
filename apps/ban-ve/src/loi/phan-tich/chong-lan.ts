@@ -369,7 +369,7 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
   if (soKin) canhBao.push(`${soKin} đường khép kín (điểm cuối trùng điểm đầu, sai lệch ≤ ${tol} m) được coi là vùng để tính diện tích chồng lấn`);
   for (const h of duongHo.filter((x) => x.ho < 1000).slice(0, 5))
     canhBao.push(`Đường "${h.nhan}" (lớp ${h.lop}) không khép kín — điểm cuối cách điểm đầu ${so(h.ho, 2)} m — nên chỉ tính chiều dài đi qua vùng, không tính diện tích. Muốn tính diện tích: khép kín đường (hoặc vẽ thành vùng/polygon), hoặc tăng ngưỡng khoảng cách ≥ ${so(h.ho, 2)} m`);
-  if (soSua) canhBao.push(`${soSua} vùng tự cắt / không hợp lệ — đã dựng lại phần kín để phân tích (dữ liệu gốc giữ nguyên): ${tenSua.join(", ")}${soSua > tenSua.length ? "…" : ""}. Nên chạy "Kiểm tra lỗi" và sửa bản vẽ gốc vì diện tích của vùng tự cắt không chắc chắn`);
+  if (soSua) canhBao.push(`${soSua} vùng tự cắt / không hợp lệ — đã dựng lại phần kín để phân tích (dữ liệu gốc giữ nguyên): ${tenSua.join(", ")}${soSua > tenSua.length ? "…" : ""}. Nên chạy "Kiểm tra lỗi hình" và sửa bản vẽ gốc vì diện tích của vùng tự cắt không chắc chắn`);
 
   const ketQua: KetQuaChongLan[] = [];
   const daXet = new Set<string>();

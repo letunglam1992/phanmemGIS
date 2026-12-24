@@ -23,8 +23,8 @@ type Kq = { che: "thu-hoi"; he: HeToaDo; k: KetQuaThuHoi } | { che: "so-ranh"; h
 export function HopThuHoi({ duAn, che, lopChon, chon, bao, onThemLop, onDong }: Props) {
   const thu = che === "thu-hoi";
   const ds = useMemo(() => duAn.lop.filter((l) => !l.anh && l.he && l.doiTuong.some((d) => d.loai === "vung")), [duAn.lop]);
-  // ranh thường ít vùng, lớp thửa nhiều vùng
-  const it = [...ds].sort((a, b) => a.doiTuong.length - b.doiTuong.length);
+  // ranh thường ít vùng, lớp thửa nhiều vùng; cùng số vùng thì lấy lớp nằm trên trong bảng lớp
+  const it = [...ds].reverse().sort((a, b) => a.doiTuong.length - b.doiTuong.length);
   const [thua, datThua] = useState(() => (thu ? (it[it.length - 1]?.id ?? "") : ""));
   const [ranh, datRanh] = useState(() => (ds.find((l) => l.id === lopChon && l.id !== it[it.length - 1]?.id) ?? it.find((l) => l.id !== thua) ?? it[0])?.id ?? "");
   const [cu, datCu] = useState(() => it.find((l) => l.id !== ranh)?.id ?? "");
@@ -93,19 +93,19 @@ export function HopThuHoi({ duAn, che, lopChon, chon, bao, onThemLop, onDong }: 
     const l = (ten: string, dt: DoiTuong[], mau: string): LopDuLieu[] => {
       if (!dt.length) return [];
       const x = taoLop(ten.slice(0, 120), "ket-qua", kq.he, dt, duAn.lop.length);
-      return [{ ...x, kieu: { ...x.kieu, mau, doDucNen: 0.35 }, canhBao: [`${thu ? "Thống kê thu hồi" : "So hai ranh"}, tính trên ${tenHe(kq.he)}.`] }];
+      return [{ ...x, kieu: { ...x.kieu, mau, doDucNen: 0.35 }, canhBao: [`${thu ? "Thống kê thu hồi" : "So ranh cũ, mới"}, tính trên ${tenHe(kq.he)}.`] }];
     };
     const ra = kq.che === "thu-hoi" ? [...l(`Phần còn lại · ${lt!.ten}`, kq.k.lopCon, "#1e88e5"), ...l(`Phần thu hồi · ${ranhDung(lr!).ten}`, kq.k.lopThu, "#e53935")]
       : [...l(`Giữ nguyên · ${lr!.ten}`, kq.k.lop.giu, "#757575"), ...l(`Đưa ra ngoài · ${lr!.ten}`, kq.k.lop.bot, "#1e88e5"), ...l(`Thêm vào · ${lr!.ten}`, kq.k.lop.them, "#e53935")];
     if (!ra.length) return datLoi("Không có phần nào để đưa lên bản đồ.");
-    onThemLop(ra, `${thu ? "Thống kê thu hồi" : "So hai ranh"}: thêm ${ra.length} lớp kết quả`);
+    onThemLop(ra, `${thu ? "Thống kê thu hồi" : "So ranh cũ, mới"}: thêm ${ra.length} lớp kết quả`);
     datDaThem(true);
     bao("thong-tin", `Đã thêm ${ra.length} lớp: ${ra.map((x) => x.ten).join("; ")}.`);
   };
   const chonLop = (nhan: string, v: string, dat: (s: string) => void, ma: string, trong = false) => (
     <label>{nhan}<select value={v} onChange={(e) => (dat(e.target.value), xoaKq())} data-truong={ma}>{trong && <option value="">Không dùng</option>}{ds.map((l) => <option key={l.id} value={l.id}>{l.ten} ({l.doiTuong.length.toLocaleString("vi-VN")}) — {tenHe(l.he)}</option>)}</select></label>
   );
-  const td = thu ? "Thống kê thu hồi" : "So hai phiên bản ranh";
+  const td = thu ? "Thống kê thu hồi" : "So ranh cũ, mới";
   if (ds.length < 2) return <Hop tieuDe={td} rong={540} onDong={onDong} chan={<button onClick={onDong}>Đóng</button>}><p>{thu ? "Cần hai lớp vùng đã khai báo hệ tọa độ: lớp thửa đất và ranh dự án." : "Cần hai lớp vùng đã khai báo hệ tọa độ: ranh cũ và ranh mới."} Ranh là đường khép kín thì đổi bằng <b>Xử lý lớp</b> &gt; Đường khép kín thành vùng.</p></Hop>;
   const tieuDe = tenCacCot(cot);
   const tong = (f: (r: KetQuaThuHoi["dong"][number]) => number) => (kq?.che === "thu-hoi" ? kq.k.dong.reduce((s, r) => s + f(r), 0) : 0);

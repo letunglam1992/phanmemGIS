@@ -36,7 +36,7 @@ export function TabKetQua(p: Props) {
   const [anHep, datAnHep] = useState(false);
   const [dang, datDang] = useState(false);
   const theoMa = useMemo(() => new Map(phien?.ketQua.map((k) => [k.id, k])), [phien]);
-  if (!phien) return <div className="trong tt">Chưa chạy kiểm tra. Bấm "Chồng lấn" hoặc "So sánh" trên thanh công cụ.</div>;
+  if (!phien) return <div className="trong tt">Chưa chạy kiểm tra. Bấm "Kiểm tra chồng lấn" hoặc "So hai lớp" trên thanh công cụ.</div>;
   const tk = phien.thongKe, coDt = tk.theoLop.length > 0;
   const xem: Xem = !coDt ? "cap" : (xemDat ?? "lop"), loc = locDat ?? (coDt ? "dien-tich" : "");
   const ds = phien.ketQua.filter((k) => (loc === "" || (loc === "dien-tich" ? coDienTich(k) : k.loai === loc)) && !(anHep && k.daiHep));

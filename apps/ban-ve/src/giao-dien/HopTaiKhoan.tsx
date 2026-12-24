@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Hop } from "./Hop";
 import { OChu } from "./CuaVao";
-import { doiMatKhau, suaThongTin, type TaiKhoan } from "../loi/tai-khoan";
+import { doiMatKhau, nhoDangNhap, suaThongTin, taiKhoanDaNho, type TaiKhoan } from "../loi/tai-khoan";
 
 export function HopTaiKhoan({ tk, onDoi, onDangXuat, onSaoLuu, onDong }: { tk: TaiKhoan; onSaoLuu(): void; onDoi(tk: TaiKhoan): void; onDangXuat(): void; onDong(): void }) {
   const [hoTen, datHoTen] = useState(tk.hoTen);
@@ -10,6 +10,7 @@ export function HopTaiKhoan({ tk, onDoi, onDangXuat, onSaoLuu, onDong }: { tk: T
   const [mk, datMk] = useState({ cu: "", moi: "", lai: "" });
   const [bao, datBao] = useState<{ loi: boolean; s: string } | null>(null);
   const [dang, datDang] = useState(false);
+  const [nho, datNho] = useState(() => taiKhoanDaNho()?.ten === tk.ten);
   const lam = async (f: () => TaiKhoan | Promise<TaiKhoan>, s: string) => {
     datDang(true);
     try {
@@ -36,6 +37,8 @@ export function HopTaiKhoan({ tk, onDoi, onDangXuat, onSaoLuu, onDong }: { tk: T
         <OChu nhan="Họ và tên" hinh="nguoi" giaTri={hoTen} onDoi={datHoTen} ma="tk-ho-ten" />
         <OChu nhan="Đơn vị" hinh="toaNha" giaTri={donVi} onDoi={datDonVi} ma="tk-don-vi" />
         <div><button disabled={dang || !hoTen.trim() || (hoTen === tk.hoTen && donVi === tk.donVi)} onClick={() => void lam(() => suaThongTin(tk.ten, { hoTen, donVi }), "Đã lưu thông tin.")} data-nut="tk-luu">Lưu thông tin</button></div>
+        <label className="chk"><input type="checkbox" checked={nho} onChange={(e) => (nhoDangNhap(tk, e.target.checked), datNho(e.target.checked))} data-truong="tk-nho" /> Nhớ đăng nhập trên máy này, lần sau vào thẳng</label>
+        <small className="tt">Không lưu mật khẩu. Ai mở được phần mềm trên máy này đều vào thẳng tài khoản, nên bỏ tích nếu dùng chung máy. Bấm Đăng xuất thì lần sau phải nhập lại.</small>
       </fieldset>
       <fieldset>
         <legend>Đổi mật khẩu</legend>

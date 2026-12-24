@@ -22,7 +22,7 @@ export interface TaiKhoan {
 }
 export class LoiTaiKhoan extends Error {}
 
-const KHOA = "bvtd-tai-khoan", KHOA_PHIEN = "bvtd-phien-dang-nhap", VONG_LAP = 210_000;
+const KHOA = "bvtd-tai-khoan", KHOA_PHIEN = "bvtd-phien-dang-nhap", KHOA_NHO = "bvtd-nho-dang-nhap", KHOA_GAN = "bvtd-ten-gan-nhat", VONG_LAP = 210_000;
 const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const tuHex = (s: string) => new Uint8Array((s.match(/../g) ?? []).map((x) => parseInt(x, 16)));
 
@@ -95,7 +95,9 @@ export async function doiMatKhau(ten: string, cu: string, moi: string, vongLap =
   if (!tk || !(await khopBam(cu, tk.matKhau))) throw new LoiTaiKhoan("Mật khẩu hiện tại chưa đúng.");
   const loi = loiMatKhau(moi, ten);
   if (loi) throw new LoiTaiKhoan(loi);
-  return thay({ ...tk, matKhau: await bamChu(moi, vongLap) });
+  const nho = taiKhoanDaNho()?.ten === ten, moiTk = thay({ ...tk, matKhau: await bamChu(moi, vongLap) });
+  if (nho) nhoDangNhap(moiTk, true);
+  return moiTk;
 }
 /** Đặt lại mật khẩu bằng mã khôi phục; mã cũ hết hiệu lực, trả về mã mới. */
 export async function khoiPhucMatKhau(ten: string, ma: string, moi: string, vongLap = VONG_LAP): Promise<{ tk: TaiKhoan; ma: string }> {
@@ -118,8 +120,22 @@ export function phienHienTai(): TaiKhoan | null {
   const ten = globalThis.sessionStorage?.getItem(KHOA_PHIEN);
   return (ten && docTaiKhoan().find((x) => x.ten === ten)) || null;
 }
-export const moPhien = (tk: TaiKhoan) => sessionStorage.setItem(KHOA_PHIEN, tk.ten);
-export const dongPhien = () => sessionStorage.removeItem(KHOA_PHIEN);
+export const moPhien = (tk: TaiKhoan) => (sessionStorage.setItem(KHOA_PHIEN, tk.ten), localStorage.setItem(KHOA_GAN, tk.ten));
+/** Đăng xuất: lần mở sau phải nhập lại mật khẩu, kể cả đang nhớ đăng nhập. */
+export const dongPhien = () => (sessionStorage.removeItem(KHOA_PHIEN), localStorage.removeItem(KHOA_NHO));
+
+/* Nhớ đăng nhập: chỉ ghi tên đăng nhập và dấu của mật khẩu đang dùng (muối băm), không ghi mật khẩu. Đổi mật khẩu nơi khác, xóa tài khoản thì dấu hết khớp. */
+export const nhoDangNhap = (tk: TaiKhoan, nho: boolean) => (nho ? localStorage.setItem(KHOA_NHO, JSON.stringify({ ten: tk.ten, dau: tk.matKhau.muoi })) : localStorage.removeItem(KHOA_NHO));
+export function taiKhoanDaNho(): TaiKhoan | null {
+  try {
+    const x = JSON.parse(globalThis.localStorage?.getItem(KHOA_NHO) ?? "null") as { ten: string; dau: string } | null;
+    return (x && docTaiKhoan().find((t) => t.ten === x.ten && t.matKhau.muoi === x.dau)) || null;
+  } catch {
+    return null;
+  }
+}
+/** Tên đăng nhập dùng gần nhất, điền sẵn ở màn hình đăng nhập. */
+export const tenGanNhat = (): string => { const t = globalThis.localStorage?.getItem(KHOA_GAN); return (t && docTaiKhoan().find((x) => x.ten === t)?.ten) || ""; };
 /** Đưa tài khoản từ tệp sao lưu vào máy mới (giữ mật khẩu, mã khôi phục cũ). Máy đã có tên đăng nhập này thì từ chối. */
 export function nhanTaiKhoan(t: TaiKhoan): TaiKhoan {
   const ds = docTaiKhoan(), ten = chuanTen(String(t?.ten ?? ""));

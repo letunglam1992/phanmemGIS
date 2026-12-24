@@ -2,7 +2,12 @@
 
 Màn hình: **thanh công cụ** (trên) · **bảng lớp** (trái) · **bản đồ** (giữa) · **bảng tọa độ / thuộc tính / kết quả / nhật ký** (dưới) · **thanh trạng thái** (tọa độ con trỏ, tỷ lệ, số lớp).
 
-Bấm **F1** hoặc nút dấu hỏi để mở hướng dẫn này ngay trong phần mềm và tìm theo từ khóa.
+Bấm **F1** hoặc nút dấu hỏi để mở hướng dẫn ngay trong phần mềm:
+- **Làm theo từng bước**: chọn một bài, phần mềm khoanh sáng đúng nút cần bấm trên màn hình thật. Anh/chị tự bấm, làm đúng thì tự sang bước sau. Một số bài mở **dự án luyện tập** ở tab riêng (hình và tên tự đặt, có ghi rõ), không đụng tới dự án đang làm.
+- **Tra cứu**: toàn bộ tài liệu này, tìm theo từ khóa.
+- Trong từng hộp thoại, nút **?** ở góc trên mở đúng phần nói về hộp đó.
+
+**Gõ để chọn nhanh**: mọi danh sách chọn có từ 8 mục trở lên (xã, lớp, cột dữ liệu, tuyến đường, loại đất…) đều có ô tìm. Bấm vào ô chọn rồi gõ vài ký tự đầu, có dấu hay không dấu đều được: "long s" hoặc "ls" ra Lóng Sập. Phím mũi tên để chuyển, Enter để chọn, Esc để thôi.
 Góc phải thanh công cụ còn có: **Tải xuống gần đây**, **Cài đặt mặc định**, **Tài khoản**, **Giới thiệu** (tác giả, bản quyền, phiên bản, cập nhật).
 
 ## 0a. Tài khoản
@@ -10,6 +15,7 @@ Mở phần mềm là màn hình **Đăng nhập**; máy chưa có tài khoản 
 - Đăng ký xong, phần mềm hiện **mã khôi phục** một lần. Hãy cất mã: đây là cách duy nhất để đặt lại mật khẩu khi quên.
 - Tài khoản đầu tiên dùng tiếp dự án tự lưu, cài đặt đang có. Mỗi tài khoản sau có bản tự lưu, cài đặt mặc định, danh sách tải xuống, khóa API riêng. Gói bản đồ theo xã dùng chung cho cả máy.
 - Nút hình người ở góc phải: sửa họ tên, đơn vị; đổi mật khẩu; đăng xuất.
+- **Nhớ đăng nhập trên máy này**: tích ở màn hình đăng nhập (hoặc trong Tài khoản) thì lần sau mở phần mềm là vào thẳng. Phần mềm không lưu mật khẩu. Bấm **Đăng xuất** hoặc đặt lại mật khẩu thì phải nhập lại. Máy dùng chung nhiều người thì không nên tích.
 - Dữ liệu trên máy không mã hóa: đăng nhập để tách việc của từng người, không thay cho mật khẩu Windows.
 
 ### Sao lưu, chuyển máy
@@ -52,6 +58,10 @@ Nhập tay: "Nhập tọa độ" → gõ hoặc dán các dòng `tên X Y`.
 ## 3. Bảng lớp
 Mỗi lớp: hiện/ẩn, màu, độ đục nét/nền, độ dày, kiểu nét, nhãn, phóng tới, hệ tọa độ, dịch chuyển (tạo lớp mới, phải xác nhận), xóa (hỏi lại).
 **Mẫu kiểu hiển thị**: chỉnh màu, nét, nhãn cho một lớp rồi **Lưu thành mẫu**; lớp khác chỉ cần chọn mẫu. Hộp In bản đồ cũng có **Mẫu khung in** (khổ giấy, lưới, chú giải, khung tên).
+**Tìm lớp**: từ 5 lớp trở lên có ô tìm theo tên lớp, tên nhóm, tên tệp (gõ không dấu được). **Hiện hết**, **Ẩn hết** áp dụng cho các lớp đang tìm thấy.
+**Chỉ hiện lớp này**: chuột phải vào lớp hoặc nhóm. Các lớp khác tạm ẩn; bấm **Hiện lại như trước** để trả về đúng trạng thái cũ.
+**Nhóm lớp**: bấm **Tạo nhóm…**, đặt tên và tích các lớp; hoặc chuột phải vào lớp chọn Đưa vào nhóm. Kéo lớp thả vào giữa nhóm đang mở để thêm, kéo ra ngoài để bỏ. Chuột phải vào đầu nhóm để đổi tên, chọn lại lớp hoặc bỏ nhóm (các lớp vẫn còn). Nhóm được lưu cùng dự án.
+**Nới rộng bảng**: kéo mép phải của bảng, hoặc dùng phím mũi tên khi vạch đang được chọn; nháy đúp để về mặc định.
 **Đổi thứ tự:** giữ chuột trái trên một lớp (hoặc đầu nhóm) và kéo lên/xuống; vạch xanh cho biết chỗ sẽ thả. Lớp trên cùng vẽ đè lên lớp dưới.
 **Nháy đúp** vào lớp: bản đồ phóng tới vị trí của lớp đó (nhóm xã: tới ranh xã). Lớp đang ẩn thì vẫn ẩn, phần mềm nhắc tích để hiện. Bấm một lần: mở thuộc tính của lớp.
 **Chuột phải** vào lớp hoặc nhóm: Phóng tới, Hiện/Ẩn, Thuộc tính – kiểu hiển thị, Đưa lên trên cùng, Đưa xuống dưới cùng, Xóa lớp (xóa cả nhóm thì hỏi lại một lần).
@@ -71,13 +81,29 @@ Công cụ: chọn (xem thuộc tính), đo dài, đo diện tích, vẽ điểm
 - **Ảnh theo thời gian** (nút đồng hồ trên thanh bản đồ, như ảnh lịch sử của Google Earth): thanh trượt hiện ngay trên thanh bản đồ (bấm lại nút đồng hồ hoặc × để ẩn); kéo (cũ → mới) hoặc bấm ‹ › để đổi mốc ảnh Esri World Imagery Wayback, bấm ô ngày mốc để mở chi tiết; mặc định chỉ liệt kê các mốc có ảnh thay đổi tại tâm bản đồ ("Dò lại tại đây" sau khi di chuyển). Dòng dưới ghi ngày phát hành, ngày chụp, nguồn, độ phân giải theo siêu dữ liệu Esri. "Ảnh hiện hành" để trở lại. Chỉ có ở bản đồ 2D.
 
 ## 4a. Thanh công cụ
-Sáu nhóm, tên nhóm ở dải xanh phía trên:
-- **Tệp**: Mới (Ctrl+N), Mở (Ctrl+O), Nhập tọa độ, Tọa độ từ ảnh (AI), Lưu (Ctrl+S, lần sau ghi lại đúng tệp đã chọn), Lưu thành (Ctrl+Shift+S), Đóng.
-- **Tọa độ & hệ quy chiếu**: Xuất CAD, KML/KMZ, Xuất GIS, Google Earth.
-- **Xử lý GIS**: In bản đồ, Tọa độ (Excel các lớp đang hiện), Chuyển hệ, So sánh, Chồng lấn, Kiểm tra lỗi, Xử lý lớp.
-- **Bản đồ & dự án**: Bản đồ theo xã, Hiện trạng dự án, Xử lý MapInfo, Kiểm tra vị trí, Danh mục dự án.
-- **Đất đai**: Giá đất, Tìm mỏ, Vẽ thửa, xuất tọa độ, Sơ đồ khu đất.
-- **Thống kê & hiện trường**: Thống kê thu hồi, Chỉ tiêu sử dụng đất, Tính tiền đất, So hai ranh, Ảnh hiện trường.
+Bảy nhóm xếp theo việc cần làm, tên nhóm ở dải xanh phía trên:
+- **Tệp**: Mới (Ctrl+N), Mở (Ctrl+O), Lưu (Ctrl+S, lần sau ghi lại đúng tệp đã chọn), Lưu thành (Ctrl+Shift+S), Đóng.
+- **Tọa độ**: Nhập tọa độ, Tọa độ từ ảnh (AI), Vẽ thửa, xuất tọa độ, Chuyển hệ tọa độ.
+- **Kiểm tra & xử lý**: Kiểm tra chồng lấn, So hai lớp, So ranh cũ, mới, Kiểm tra lỗi hình, Cắt, gộp lớp.
+- **Bản đồ tỉnh**: Bản đồ theo xã, Kiểm tra vị trí, Tìm mỏ, Bản đồ rừng MapInfo.
+- **Đất đai**: Tra giá đất, Tính tiền đất, Chỉ tiêu sử dụng đất, Thống kê thu hồi.
+- **Hồ sơ dự án**: Danh mục dự án, Hiện trạng dự án, Sơ đồ khu đất, Ảnh hiện trường, Trọn bộ hồ sơ.
+- **In & xuất tệp**: In bản đồ, Bảng tọa độ (Excel các lớp đang hiện), Xuất CAD, Xuất KML, Xuất GIS, Mở Google Earth.
+
+Tên cũ và tên mới (từ bản 1.0.22):
+| Tên cũ | Tên mới |
+|---|---|
+| Tọa độ | Bảng tọa độ |
+| Chuyển hệ | Chuyển hệ tọa độ |
+| So sánh | So hai lớp |
+| Chồng lấn | Kiểm tra chồng lấn |
+| So hai ranh | So ranh cũ, mới |
+| Kiểm tra lỗi | Kiểm tra lỗi hình |
+| Xử lý lớp | Cắt, gộp lớp |
+| Xử lý MapInfo | Bản đồ rừng MapInfo |
+| Giá đất | Tra giá đất |
+| KML/KMZ | Xuất KML |
+| Google Earth | Mở Google Earth |
 
 Thanh thứ hai có ô Hệ làm việc, các nút chọn, đo, vẽ, biên tập, Hoàn tác/Làm lại (Ctrl+Z / Ctrl+Y), bản đồ nền, 2D/3D và ô tìm.
 
@@ -107,7 +133,7 @@ Sửa trực tiếp X/Y từng đỉnh (ghi nhật ký, hoàn tác được), th
 - **+ Đỉnh**: mở một dòng ngay dưới đỉnh đó, gõ X (Bắc), Y (Đông) rồi Enter (Esc để bỏ). **− Đỉnh**: xóa đỉnh; vùng phải còn ít nhất 3 đỉnh, đường 2 đỉnh.
 - Ô "Thêm, xóa đỉnh giữ ranh chung" (mặc định bật): thửa liền kề có cùng cạnh, cùng đỉnh trong lớp được sửa theo, không hở ranh. Bỏ tích thì chỉ sửa đúng đối tượng đó.
 
-## 6. So sánh bản vẽ / Kiểm tra chồng lấn
+## 6. So hai lớp, kiểm tra chồng lấn
 Phạm vi: tất cả lớp, hai bản vẽ, các lớp chọn, trong cùng lớp, vùng khoanh trên bản đồ. Ngưỡng dung sai (m), bỏ qua loại đối tượng.
 **Chọn lớp để so**: tất cả lớp, hai lớp (A và B), hoặc các lớp được tích; lấy được cả lớp của tab khác. **Tính trên hệ**: hệ phẳng dùng để tính mét vuông, là hệ làm việc hoặc hệ của một lớp đang so; các lớp khác hệ thì phải chọn.
 **Xem diện tích chồng** (tab Chồng lấn ở bảng dưới):
@@ -123,15 +149,15 @@ Kết quả (phép toán hình học JSTS trên hệ làm việc): chồng lấn
 Lớp "Ranh giới xã" (Bản đồ theo xã) mặc định không được chọn vào phân tích (ranh xã chứa mọi lô của xã → hàng nghìn kết quả "nằm trọn"); tích chọn nếu cần.
 Bấm dòng kết quả để tô sáng và phóng tới; lọc theo loại; xuất Excel/PDF (kèm ảnh bản đồ).
 
-## 6c. Bảng dữ liệu, Kiểm tra lỗi, Xử lý lớp
+## 6c. Bảng dữ liệu, kiểm tra lỗi hình, cắt, gộp lớp
 - **Bảng dữ liệu** (thẻ dưới bản đồ): tìm, lọc theo trường, bấm tiêu đề để sắp xếp, bấm đúp ô để sửa (hoàn tác được). "Thống kê theo trường" cho số đối tượng, diện tích, tỷ lệ; "Tô màu bản đồ theo trường này"; tách kết quả lọc thành lớp mới; xuất Excel. Dòng cảnh báo vàng = có vùng tự cắt, diện tích chưa đúng.
 - **Cột và nhãn…** (trong Bảng dữ liệu):
   - *Thêm, tính cột và nhãn*: diện tích m² hoặc ha, chu vi, xã chứa đối tượng, số thứ tự, phép tính giữa hai cột, ghép chữ từ nhiều cột. Ghi vào cột mới, cột có sẵn (hỏi trước khi ghi đè) hoặc **Nhãn trên bản đồ**; ví dụ mẫu `{to}/{thua}` cho nhãn 4/12. Đang lọc thì có thể chỉ ghi cho phần đang lọc.
   - *Nối dữ liệu Excel*: ghép bảng Excel vào bản vẽ theo cột chung, như số tờ và số thửa. Phần mềm báo số đối tượng khớp, thửa thiếu, dòng Excel thừa. Khóa có nhiều dòng trong Excel thì không ghép. Cột trùng tên được thêm chữ "(Excel)", không ghi đè cột cũ.
   - *Đổi tên, xóa cột*: tệp gốc không đổi, hoàn tác được.
   - Số diện tích đã ghi vào cột không tự đổi theo hình: sửa ranh xong thì tính lại.
-- **Kiểm tra lỗi**: tìm vùng tự cắt, đối tượng trùng, chồng nhau trong lớp, khe hở, đỉnh thừa. Bấm dòng để phóng tới. "Tạo lớp đã sửa" tạo bản sao, lớp gốc giữ nguyên; xem lại lớp mới trước khi dùng.
-- **Xử lý lớp**: Cắt theo ranh, Giao hai lớp, Trừ, Gộp vùng (theo trường), Vùng đệm, Đường khép kín thành vùng. Kết quả là lớp mới có cột diện tích; vùng nhiều phần là một đối tượng (muốn tách từng mảnh: phép **Tách vùng nhiều phần**).
+- **Kiểm tra lỗi hình**: tìm vùng tự cắt, đối tượng trùng, chồng nhau trong lớp, khe hở, đỉnh thừa. Bấm dòng để phóng tới. "Tạo lớp đã sửa" tạo bản sao, lớp gốc giữ nguyên; xem lại lớp mới trước khi dùng.
+- **Cắt, gộp lớp**: Cắt theo ranh, Giao hai lớp, Trừ, Gộp vùng (theo trường), Vùng đệm, Đường khép kín thành vùng. Kết quả là lớp mới có cột diện tích; vùng nhiều phần là một đối tượng (muốn tách từng mảnh: phép **Tách vùng nhiều phần**).
 - **Bắt điểm** (nút nam châm): khi vẽ, điểm gần đỉnh có sẵn lấy đúng tọa độ của đỉnh đó, kể cả hình vừa vẽ. Bấm nhầm điểm khi đang vẽ dở: Ctrl+Z bỏ điểm vừa bấm.
 - **Sửa đỉnh** (thanh trên bản đồ; chọn lớp trước): kéo đỉnh để dời, kéo cạnh để thêm đỉnh, bấm chuột phải (hoặc Alt + bấm) vào đỉnh để xóa. "Giữ ranh chung" bật sẵn: đỉnh trùng nhau (≤ 1 mm) của các thửa trong lớp cùng đổi, thửa bên có cạnh thẳng đi qua được chèn đỉnh, nên không sinh khe hở hay chồng lấn. Không sửa được lớp lấy từ gói bản đồ của tỉnh và lớp từ 20.000 đối tượng.
 - **Biên tập kiểu CAD** (nút bút chì trên thanh bản đồ): bảng lệnh ở bên trái bản đồ, dòng lệnh ở dưới. Mục 6e.
@@ -181,8 +207,15 @@ Phần mềm không hiện ảnh Google Maps bên trong vì điều khoản củ
 
 **Sơ đồ khu đất**: chọn lớp thửa, ranh rồi tích các thửa cần in (tìm theo số thửa, tên chủ). Mỗi thửa một trang A4: hình đúng tỷ lệ, số hiệu góc, chiều dài cạnh, thửa kề, diện tích, chu vi, bảng tọa độ góc. Để trống ô tỷ lệ thì phần mềm chọn tỷ lệ chuẩn vừa khung. Xuất PDF hoặc Word, mỗi lần tối đa 500 thửa. In PDF ở "Kích thước thực" (100 %) để giữ tỷ lệ. Lưu khung tên hay dùng bằng **Lưu thành mẫu**. Sơ đồ không thay thế trích lục, trích đo địa chính.
 **Thống kê thu hồi**: chọn lớp thửa đất và ranh dự án, kiểm tra lại các cột tờ, thửa, chủ, loại đất phần mềm đoán sẵn, bấm **Tính**. Kết quả: diện tích thu hồi và còn lại từng thửa, cộng theo chủ và loại đất. Diện tích là diện tích đo trên bản vẽ, không quy đổi theo giấy chứng nhận; diện tích hồ sơ (nếu có cột) chỉ đặt bên cạnh để đối chiếu. "Bỏ qua mảnh không quá" dùng để loại sai số ranh, là giá trị khởi đầu chứ không phải quy định. Phần mềm báo nếu ranh có chỗ chưa có thửa hoặc thửa chồng nhau. Xuất Excel (tổng bằng công thức), đưa phần thu hồi, phần còn lại lên bản đồ, hoặc xuất tệp để nhập hồ sơ vào phần mềm GPMB (mã hộ đặt theo tên chủ: hai người trùng tên phải tách lại bằng tay).
-**So hai ranh**: chọn ranh cũ, ranh mới, thêm lớp thửa nếu có. Kết quả: phần thêm vào, đưa ra ngoài, giữ nguyên và các thửa có diện tích trong ranh thay đổi.
+**So ranh cũ, mới**: chọn ranh cũ, ranh mới, thêm lớp thửa nếu có. Kết quả: phần thêm vào, đưa ra ngoài, giữ nguyên và các thửa có diện tích trong ranh thay đổi.
 **Ảnh hiện trường**: chọn nhiều ảnh có GPS, phần mềm đặt từng ảnh lên bản đồ theo giờ chụp; bấm vào điểm để xem ảnh ở thẻ "Đối tượng đang chọn". Ghi chú từng ảnh rồi **Xuất phụ lục Word** (hai ảnh một trang, kèm tọa độ, xã, giờ chụp). Dùng ảnh gốc: ảnh gửi qua Zalo thường mất vị trí. Ảnh thu nhỏ lưu trong tệp dự án, nên dự án nhiều ảnh sẽ nặng thêm (khoảng 0,2–0,4 MB mỗi ảnh). Ảnh HEIC của iPhone: đổi sang JPEG trước.
+
+**Trọn bộ hồ sơ**: chọn lớp ranh, lớp thửa (nếu có), đặt tên dự án, tích tài liệu cần rồi bấm **Xuất ZIP** hoặc **Ghi vào thư mục**.
+- Tài liệu: báo cáo hiện trạng Word, Excel; thống kê thu hồi; tệp nhập phần mềm GPMB; kiểm tra chồng lấn Excel, PDF (ranh với các lớp được tích, trừ lớp thửa); bảng tọa độ góc ranh; sơ đồ khu đất; bản đồ PDF; DGN, DWG, DXF, KMZ, GeoPackage, Shapefile; tệp dự án.
+- Tệp đầu tiên là **danh mục hồ sơ** (Word): từng tài liệu, tên tệp, nguồn dữ liệu. Mục nào không xuất được thì ghi rõ lý do, các mục khác vẫn xuất.
+- Số liệu dùng đúng phép tính của từng hộp riêng, với tùy chọn mặc định; cần chỉnh kỹ (ảnh nền, tỷ lệ, cột in) thì mở hộp riêng của tài liệu đó.
+- **Mẫu lựa chọn** nhớ các tài liệu đã tích, bản đồ đối chiếu, khổ giấy, đơn vị, người lập. Lớp ranh và lớp thửa chọn lại cho từng dự án.
+- Ghi vào thư mục đã có tệp cùng tên thì phần mềm hỏi trước khi thay.
 
 ## 6a. Bản đồ theo xã (nút "Bản đồ theo xã")
 **Bảng "Bản đồ & Lớp dữ liệu"** bên trái gồm các thẻ: Bản đồ theo xã, mỗi gói bản đồ một thẻ, Danh sách xã, phường, Lớp dữ liệu. Bấm đầu thẻ để mở hoặc thu gọn; phần mềm nhớ cho lần sau. Số trên đầu thẻ (vd. "2/3 lớp") là số lớp đang tích. Nút "Bản đồ theo xã" trên thanh công cụ ẩn/hiện các thẻ bản đồ, lớp đã bật vẫn giữ. Danh sách xã hiện trước 6 xã, xã đang bật và xã có dữ liệu; bấm **Xem thêm** để hiện hết. Nút hình thư mục là "Tự nạp từ thư mục". Dòng **Hệ làm việc** ở đầu bảng: bấm để chọn hệ của dự án.
@@ -215,7 +248,7 @@ So bảng cơ cấu sử dụng đất trong hồ sơ dự án với diện tíc
 Bảng chỉ đối chiếu số liệu, không kết luận sự phù hợp với quy chuẩn, quy hoạch.
 
 ## 6d. Tra giá đất, tính tiền đất
-Nút **Giá đất**: chọn xã, loại đất, ngày tính giá; gõ tên đường để tìm (không dấu được). Mỗi tuyến hiện giá vị trí 1 đến 5, số thứ tự trong bảng, nghị quyết. Tuyến đã bãi bỏ, chưa có hiệu lực theo ngày đã chọn đều có ghi chú. Bấm một giá để đưa sang phần tính tiền.
+Nút **Tra giá đất**: chọn xã, loại đất, ngày tính giá; gõ tên đường để tìm (không dấu được). Mỗi tuyến hiện giá vị trí 1 đến 5, số thứ tự trong bảng, nghị quyết. Tuyến đã bãi bỏ, chưa có hiệu lực theo ngày đã chọn đều có ghi chú. Bấm một giá để đưa sang phần tính tiền.
 Nút **Tính tiền đất**:
 1. Thêm thửa: chọn thửa trên bản đồ trước khi mở, thêm cả lớp (tối đa 300 thửa mỗi lần), hoặc nhập tay. Tên lấy từ cột tờ, thửa; diện tích đo trên bản vẽ hoặc lấy theo cột hồ sơ; xã tự xác định theo vị trí, sửa được.
 2. Chọn khoản: chuyển mục đích, giao đất, thuê đất hằng năm hoặc một lần, lệ phí trước bạ, thuế thu nhập cá nhân; cộng thêm phí, lệ phí cấp Giấy chứng nhận nếu cần.
@@ -235,7 +268,7 @@ Danh sách thửa giữ trong phiên làm việc, không lưu vào tệp dự á
 ## 6c. Báo lỗi phần mềm (Giới thiệu, hoặc tab Nhật ký)
 Ghi việc đang làm khi gặp lỗi, dán ảnh màn hình bằng Ctrl+V nếu cần, xem lại phần kỹ thuật rồi bấm **Lưu tệp báo lỗi**. Tệp ZIP không kèm dự án, bản vẽ; tên lớp, tên tệp, đường dẫn, tọa độ trong nhật ký đã được che. Phần mềm không tự gửi: người dùng tự gửi tệp cho người phụ trách.
 
-## 6b. Quản lý bản đồ rừng MapInfo (nút "Xử lý MapInfo")
+## 6b. Quản lý bản đồ rừng MapInfo (nút "Bản đồ rừng MapInfo")
 Module xử lý bộ bản đồ rừng MapInfo (TAB native kèm DAT/MAP/ID/IND, WOR) — kể cả bảng toàn tỉnh hàng trăm nghìn lô.
 Tệp chỉ được đọc, không sửa; bảng thuộc tính đọc ở luồng nền, hình học đọc qua GDAL (luồng riêng) thẳng từ tệp gốc.
 
@@ -279,7 +312,7 @@ Tệp chỉ được đọc, không sửa; bảng thuộc tính đọc ở luồ
 
 ## 8. Xuất
 - **Xuất CAD**: DGN (MicroStation V7), DXF (R12), DWG (ghi trực tiếp, định dạng AutoCAD 2000 — mọi bản AutoCAD từ 2000 trở lên mở được, chữ tiếng Việt ghi dạng \\U+XXXX; khi mở, bản vẽ hiện ngay vùng có dữ liệu). Chọn lớp, Level DGN, giữ hệ gốc hoặc chuyển sang hệ chọn, chiều cao chữ, cỡ ký hiệu, bỏ dấu tiếng Việt, một tệp hay mỗi lớp một tệp.
-- **Xuất KML/KMZ**: kiểu nét, màu, độ đục theo lớp; tùy chọn mở bằng Google Earth Pro.
+- **Xuất KML** (KML hoặc KMZ): kiểu nét, màu, độ đục theo lớp; tùy chọn mở bằng Google Earth Pro.
 - **Xuất GIS**: Shapefile, GeoPackage, MapInfo TAB (giữ hệ tọa độ của lớp), GeoJSON (WGS-84). Tên trường Shapefile rút còn 10 ký tự, bảng đối chiếu ở `ten-truong.txt`.
 - **In bản đồ**: PDF khổ A4 đến A0, ngang hoặc dọc, đúng tỷ lệ đã chọn (in ở máy in phải chọn "Kích thước thực"/100%). Có khung, lưới tọa độ, thước tỷ lệ, mũi tên Bắc, chú giải, khung tên; ô khung tên để trống thì không in. Kéo trên hình xem trước để dời vị trí. "In ảnh nền" cần Internet. Hướng Bắc là Bắc của lưới tọa độ.
 - **Tọa độ**: Excel tọa độ các lớp đang hiện.

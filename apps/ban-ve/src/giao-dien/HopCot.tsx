@@ -149,7 +149,7 @@ export function HopCot({ duAn, lop, cot, dong, daLoc, coLoc, soHong, suaLop, bao
           <button key={k} role="tab" aria-selected={the === k} className={`nho${the === k ? " chon" : ""}`} onClick={() => (datThe(k), datLoi(""))} data-the-cot={k}>{t}</button>
         ))}
       </div>
-      {laXa && <p className="canh-bao">Lớp này bật từ "Bản đồ theo xã": cột thêm vào sẽ mất khi tắt rồi bật lại xã. Muốn giữ lâu dài, tạo lớp riêng bằng "Xử lý lớp" hoặc "Tách thành lớp mới".</p>}
+      {laXa && <p className="canh-bao">Lớp này bật từ "Bản đồ theo xã": cột thêm vào sẽ mất khi tắt rồi bật lại xã. Muốn giữ lâu dài, tạo lớp riêng bằng "Cắt, gộp lớp" hoặc "Tách thành lớp mới".</p>}
 
       {the === "tinh" && <>
         <div className="luoi-2">

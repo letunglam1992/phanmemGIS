@@ -21,7 +21,7 @@ interface Props {
 export function TabLoiHinh({ duAn, kiemTra: k, loiChon, onChonLoi, onThemLop, bao }: Props) {
   const [loc, datLoc] = useState<LoaiLoi | "">("");
   const [dang, datDang] = useState(false);
-  if (!k) return <div className="trong tt">Chưa kiểm tra. Bấm "Kiểm tra lỗi" trên thanh công cụ.</div>;
+  if (!k) return <div className="trong tt">Chưa kiểm tra. Bấm "Kiểm tra lỗi hình" trên thanh công cụ.</div>;
   const lop = duAn.lop.find((l) => l.id === k.lopId);
   const cu = lop?.doiTuong !== k.doiTuong;
   const ds = k.loi.map((l, i) => ({ l, i })).filter((x) => !loc || x.l.loai === loc);

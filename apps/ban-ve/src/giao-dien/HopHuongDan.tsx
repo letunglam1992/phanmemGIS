@@ -1,48 +1,16 @@
-/** Hướng dẫn trong phần mềm (F1): hiển thị và tìm trong đúng tài liệu docs/02-huong-dan-su-dung.md. */
-import { Fragment, useMemo, useState, type ReactNode } from "react";
-import vanBan from "../../../../docs/02-huong-dan-su-dung.md?raw";
+/** Hướng dẫn trong phần mềm (F1): bài làm theo từng bước ngay trên màn hình, và tra cứu trong tài liệu docs/02-huong-dan-su-dung.md. */
+import { useState } from "react";
 import { khongDau } from "../loi/nhap/bang";
+import { BAI, baiDaXong, type MaBai } from "./bai-huong-dan";
 import { Hop } from "./Hop";
+import { MUC_HD, than } from "./van-ban-huong-dan";
 
-export interface Muc { ten: string; dong: string[] }
-export function tachMuc(vb: string): Muc[] {
-  const ra: Muc[] = [];
-  for (const d of vb.replace(/\r/g, "").split("\n")) {
-    const m = /^## +(.+)$/.exec(d);
-    if (m) ra.push({ ten: m[1]!.replace(/^\d+[a-z]?\. +/, ""), dong: [] });
-    else ra.at(-1)?.dong.push(d);
-  }
-  return ra;
-}
-/** Chữ đậm, mã, liên kết (chỉ hiện chữ). */
-function chu(s: string): ReactNode[] {
-  return s.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").split(/(\*\*[^*]+\*\*|`[^`]+`)/).map((x, i) =>
-    x.startsWith("**") ? <b key={i}>{x.slice(2, -2)}</b> : x.startsWith("`") ? <code key={i}>{x.slice(1, -1)}</code> : <Fragment key={i}>{x.replace(/\*\*/g, "").replace(/\\\\/g, "\\")}</Fragment>);
-}
-const oBang = (d: string) => d.replace(/^\||\|$/g, "").split("|").map((x) => x.trim());
-function than(dong: string[]): ReactNode[] {
-  const ra: ReactNode[] = [];
-  for (let i = 0; i < dong.length; i++) {
-    const d = dong[i]!;
-    if (!d.trim()) continue;
-    if (d.startsWith("|")) {
-      const b: string[] = [];
-      while (dong[i]?.startsWith("|")) b.push(dong[i++]!);
-      i--;
-      const h = b.filter((x) => !/^\|[\s:|-]+\|$/.test(x)).map(oBang);
-      ra.push(<table className="bang" key={i}><thead><tr>{h[0]!.map((x, j) => <th key={j}>{chu(x)}</th>)}</tr></thead><tbody>{h.slice(1).map((r, k) => <tr key={k}>{r.map((x, j) => <td key={j}>{chu(x)}</td>)}</tr>)}</tbody></table>);
-      continue;
-    }
-    const td = /^#{3,} +(.+)$/.exec(d), gach = /^(\s*)(?:[-*]|(\d+)\.) +(.+)$/.exec(d);
-    if (td) ra.push(<h4 key={i}>{chu(td[1]!)}</h4>);
-    else if (gach) ra.push(<div key={i} className="hd-gach" style={{ marginLeft: gach[1]!.length * 8 }}><span>{gach[2] ? `${gach[2]}.` : "•"}</span><div>{chu(gach[3]!)}</div></div>);
-    else ra.push(<p key={i}>{chu(d.trim())}</p>);
-  }
-  return ra;
-}
+export { tachMuc } from "./van-ban-huong-dan";
 
-export function HopHuongDan({ onDong }: { onDong(): void }) {
-  const muc = useMemo(() => tachMuc(vanBan), []);
+export function HopHuongDan({ onDong, onBai, onLuyenTap }: { onDong(): void; onBai(ma: MaBai): void; onLuyenTap(): void }) {
+  const muc = MUC_HD;
+  const [the, datThe] = useState<"bai" | "tra">("bai");
+  const [xong] = useState(baiDaXong);
   const [q, datQ] = useState("");
   const [mo, datMo] = useState(0);
   const tu = khongDau(q).split(/\s+/).filter(Boolean);
@@ -51,7 +19,27 @@ export function HopHuongDan({ onDong }: { onDong(): void }) {
   if (tu.length) khop.sort((x, y) => Number(tu.every((t) => khongDau(y.m.ten).includes(t))) - Number(tu.every((t) => khongDau(x.m.ten).includes(t))));
   const dang = khop.find((x) => x.i === mo) ?? khop[0];
   return (
-    <Hop tieuDe="Hướng dẫn sử dụng" rong={1000} onDong={onDong} chan={<><span className="tt">Phím F1 mở nhanh hướng dẫn.</span><span className="gian" /><button onClick={onDong}>Đóng</button></>}>
+    <Hop tieuDe="Hướng dẫn sử dụng" rong={1000} onDong={onDong} chan={<><span className="tt">Phím F1 mở hướng dẫn. Trong mỗi hộp thoại, nút dấu hỏi mở đúng phần nói về hộp đó.</span><span className="gian" /><button onClick={onDong}>Đóng</button></>}>
+      <div className="tab-nho" role="tablist">
+        <button role="tab" aria-selected={the === "bai"} className={the === "bai" ? "chon" : ""} onClick={() => datThe("bai")} data-the-hd="bai">Làm theo từng bước</button>
+        <button role="tab" aria-selected={the === "tra"} className={the === "tra" ? "chon" : ""} onClick={() => datThe("tra")} data-the-hd="tra">Tra cứu</button>
+      </div>
+      {the === "bai" ? (
+        <div className="ds-bai">
+          <p className="tt">Chọn một bài: phần mềm khoanh sáng đúng nút cần bấm, anh/chị tự bấm và đi tiếp. Bài ghi "có dữ liệu luyện tập" mở một tab riêng với số liệu tự đặt, không đụng tới dự án đang làm.</p>
+          <ul>
+            {(Object.keys(BAI) as MaBai[]).map((m, i) => (
+              <li key={m}>
+                <button onClick={() => onBai(m)} data-bai={m}>
+                  <i aria-hidden>{xong.has(m) ? "✓" : i + 1}</i>
+                  <span><b>{BAI[m].ten}</b><small>{BAI[m].moTa}</small><small>{BAI[m].buoc.length} bước{BAI[m].luyenTap ? ", có dữ liệu luyện tập" : ""}{xong.has(m) ? ", đã làm" : ""}</small></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button className="nho" onClick={onLuyenTap} data-nut="mo-luyen-tap">Chỉ mở dự án luyện tập để tự thử</button>
+        </div>
+      ) : (
       <div className="huong-dan">
         <nav>
           <input type="search" value={q} onChange={(e) => datQ(e.target.value)} placeholder="Tìm trong hướng dẫn" aria-label="Tìm trong hướng dẫn" data-truong="hd-tim" />
@@ -60,6 +48,7 @@ export function HopHuongDan({ onDong }: { onDong(): void }) {
         </nav>
         <article key={dang?.i ?? -1} tabIndex={0}>{dang && <><h3>{dang.m.ten}</h3>{than(dang.m.dong)}</>}</article>
       </div>
+      )}
     </Hop>
   );
 }

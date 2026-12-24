@@ -31,7 +31,7 @@ export function lopManh(n: KetQuaNguon, ten: string, he: HeToaDo, thuTu: number)
 }
 
 /** Bản đồ một nguồn trong ranh. */
-async function anhNguon(n: KetQuaNguon, ranh: DoiTuong[], he: HeToaDo) {
+export async function anhNguon(n: KetQuaNguon, ranh: DoiTuong[], he: HeToaDo) {
   const pv = khungBao(ranh.flatMap((d) => [...moiToaDo(d)]))!;
   return { ma: n.ma, ...(await veAnhBanDo([lopManh(n, n.ten, he, 0), lopVien(ranh, he)], pv, he)) };
 }

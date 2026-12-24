@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { dangKy, dangNhap, doiMatKhau, docTaiKhoan, dongPhien, khoaRieng, khoiPhucMatKhau, loiMatKhau, loiTen, moPhien, phienHienTai, suaThongTin } from "../src/loi/tai-khoan";
+import { dangKy, dangNhap, doiMatKhau, docTaiKhoan, dongPhien, khoaRieng, khoiPhucMatKhau, loiMatKhau, loiTen, moPhien, nhoDangNhap, phienHienTai, suaThongTin, taiKhoanDaNho, tenGanNhat } from "../src/loi/tai-khoan";
 import { docDuAn, duAnMoi, ghiDuAn } from "../src/loi/du-an";
 
 const kho = () => {
@@ -52,6 +52,28 @@ describe("tài khoản trên máy", () => {
     expect(docTaiKhoan().map((x) => x.ten)).toEqual(["mot", "hai"]);
     dongPhien();
     expect(phienHienTai()).toBeNull();
+  });
+  it("nhớ đăng nhập: không ghi mật khẩu; đăng xuất, đặt lại mật khẩu, bỏ tích thì hết nhớ", async () => {
+    const { tk, ma } = await dangKy(nguoi("canbo"), V);
+    expect(taiKhoanDaNho()).toBeNull();
+    moPhien(tk);
+    nhoDangNhap(tk, true);
+    Object.assign(globalThis, { sessionStorage: kho() }); // đóng rồi mở lại phần mềm
+    expect(phienHienTai()).toBeNull();
+    expect(taiKhoanDaNho()!.ten).toBe("canbo");
+    const tho = localStorage.getItem("bvtd-nho-dang-nhap")!;
+    expect(tho).not.toContain("matkhau2026");
+    expect(tho).not.toContain(tk.matKhau.bam);
+    await doiMatKhau("canbo", "matkhau2026", "matkhau9999", V); // tự đổi khi đang dùng: vẫn nhớ
+    expect(taiKhoanDaNho()!.ten).toBe("canbo");
+    await khoiPhucMatKhau("canbo", ma, "datlai2027", V);
+    expect(taiKhoanDaNho()).toBeNull();
+    nhoDangNhap(docTaiKhoan()[0]!, true);
+    dongPhien();
+    expect(taiKhoanDaNho()).toBeNull();
+    expect(tenGanNhat()).toBe("canbo");
+    localStorage.setItem("bvtd-nho-dang-nhap", "hỏng");
+    expect(taiKhoanDaNho()).toBeNull();
   });
   it("thông tin khai khi tạo dự án còn nguyên sau khi lưu, mở tệp", async () => {
     const da = { ...duAnMoi("Khu thử"), thongTin: { donVi: "Phòng thử", xa: { ten: "Xã thử", tam: [104, 21] as [number, number] } } };

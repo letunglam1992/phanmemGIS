@@ -15,8 +15,8 @@ export interface DuAnTao {
   xa: Ranh | null;
   luuMacDinh: boolean;
 }
-export function HopBatDau({ tk, heMacDinh, tuLuu, ganDay, onMoGanDay, onBoGanDay, onTao, onMo, onKhoiPhuc, onDong }: {
-  tk: TaiKhoan; heMacDinh: HeToaDo | null; tuLuu: MucTuLuu[]; ganDay: DuAnGanDay[]; /** trả lỗi, "" khi hủy, null khi đã mở */ onMoGanDay(noi: string): Promise<string | null>; onBoGanDay(noi: string): DuAnGanDay[]; onTao(d: DuAnTao): void; onMo(): void; onKhoiPhuc(ds: MucTuLuu[]): void; onDong(): void;
+export function HopBatDau({ onHuongDan, tk, heMacDinh, tuLuu, ganDay, onMoGanDay, onBoGanDay, onTao, onMo, onKhoiPhuc, onDong }: {
+  onHuongDan(): void; tk: TaiKhoan; heMacDinh: HeToaDo | null; tuLuu: MucTuLuu[]; ganDay: DuAnGanDay[]; /** trả lỗi, "" khi hủy, null khi đã mở */ onMoGanDay(noi: string): Promise<string | null>; onBoGanDay(noi: string): DuAnGanDay[]; onTao(d: DuAnTao): void; onMo(): void; onKhoiPhuc(ds: MucTuLuu[]): void; onDong(): void;
 }) {
   const [ten, datTen] = useState("");
   const [donVi, datDonVi] = useState(tk.donVi);
@@ -32,6 +32,7 @@ export function HopBatDau({ tk, heMacDinh, tuLuu, ganDay, onMoGanDay, onBoGanDay
     <Hop tieuDe="Tạo dự án mới" rong={720} onDong={onDong}
       chan={<>
         <button onClick={onMo} data-nut="bd-mo">Mở dự án đã có…</button>
+        <button onClick={onHuongDan} data-nut="bd-huong-dan">Hướng dẫn từng bước</button>
         <span className="gian" />
         <button onClick={onDong} data-nut="bd-bo-qua">Bỏ qua</button>
         <button className="chinh" disabled={!ten.trim()} onClick={() => onTao({ ten: ten.trim(), he, donVi: donVi.trim(), xa: ds.find((x) => String(x.stt) === xa) ?? null, luuMacDinh: macDinh && doiHe && !!he })} data-nut="bd-tao">Tạo dự án</button>

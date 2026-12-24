@@ -62,6 +62,8 @@ export interface LopDuLieu {
   doiTuong: DoiTuong[];
   hien: boolean;
   kieu: KieuHienThi;
+  /** Tên nhóm người dùng đặt ở bảng lớp; không có = đứng riêng. */
+  nhom?: string;
   /** Ghi chú khi nhập (cảnh báo bộ đọc, số dòng bỏ qua…). */
   canhBao: string[];
   /** Lớp ảnh nền đã nắn (ảnh quét, GeoTIFF). */

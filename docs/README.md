@@ -57,6 +57,10 @@ Mọi xử lý chạy trên máy; chỉ nền bản đồ (Esri/OSM) cần Inter
 | Phiếu vị trí, danh mục dự án, tìm mỏ, sao lưu chuyển máy | Đã chạy, đã kiểm thử tự động và trên giao diện (Chromium) với gói thật; số đo đối chiếu shapely |
 | Sơ đồ khu đất (PDF, Word, in hàng loạt), thống kê thu hồi, so hai ranh | Đã chạy, đã kiểm thử tự động và trên giao diện; diện tích đối chiếu shapely. Chưa mở bằng Microsoft Word, chưa thử với bản đồ địa chính thật |
 | Vẽ thửa trên ảnh vệ tinh hoặc từ KML Google, xuất tọa độ (Excel, TXT, CSV, DGN, DWG, DXF, KML, KMZ), kèm ảnh vệ tinh của thửa nếu chọn | Đã chạy, đã kiểm thử tự động và trên giao diện (Chromium); phần ảnh thử với máy chủ ảnh giả lập, chưa thử với ảnh Esri thật. **Hạn chế**: độ chính xác theo ảnh, không thay kết quả đo; chưa thử với tệp My Maps thật, chưa mở bằng AutoCAD, MicroStation, chưa chạy trên Windows thật |
+| Hướng dẫn từng bước trên màn hình thật, dự án luyện tập, nút ? trong hộp thoại | Đã chạy, đã kiểm thử tự động và trên giao diện |
+| Bảng lớp: tìm, chỉ hiện một lớp, nhóm đặt tên, nới rộng; gõ để tìm trong mọi danh sách dài | Đã chạy, đã kiểm thử tự động và trên giao diện |
+| Trọn bộ hồ sơ dự án (ZIP hoặc thư mục), mẫu lựa chọn, danh mục tệp | Đã chạy, đã kiểm thử trên giao diện; ghi thư mục chưa thử trên Windows |
+| Nhớ đăng nhập trên máy | Đã chạy, đã kiểm thử tự động và trên giao diện |
 | Ảnh hiện trường có GPS, phụ lục ảnh | Đã chạy, đã kiểm thử bằng ảnh tự tạo. Chưa thử với ảnh từ điện thoại thật |
 | Dự án mở gần đây; mẫu kiểu hiển thị, mẫu khung in | Đã kiểm thử trên giao diện; dự án gần đây mới thử với vỏ Tauri giả lập, lệnh Rust có kiểm thử đơn vị |
 | Cột và nhãn, nối Excel, ô tìm theo xã/thửa/tên, mở GPX, hướng dẫn F1 | Đã chạy, đã kiểm thử tự động và trên giao diện (Chromium). GPX chưa thử với tệp từ máy định vị thật |

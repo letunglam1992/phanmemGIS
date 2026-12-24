@@ -22,7 +22,7 @@ export const docPhongPdf = async () => {
 const KHOA = "bvtd-ban-in";
 type Nho = { kho: KhoGiay; ngang: boolean; donVi: string; nguoiLap: string; nguoiKiem: string };
 
-function phamViLop(ds: LopDuLieu[], he: HeToaDo): [number, number, number, number] | null {
+export function phamViLop(ds: LopDuLieu[], he: HeToaDo): [number, number, number, number] | null {
   function* moi(): Generator<ToaDo> {
     for (const l of ds) {
       if (!l.he) continue;

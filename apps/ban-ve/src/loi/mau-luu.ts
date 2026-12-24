@@ -2,7 +2,7 @@
 import { khoaRieng } from "./tai-khoan";
 
 export interface MauLuu<T> { ten: string; gt: T }
-export const KHOA_MAU = { kieu: "bvtd-mau-kieu", banIn: "bvtd-mau-ban-in", soDo: "bvtd-mau-so-do" } as const;
+export const KHOA_MAU = { kieu: "bvtd-mau-kieu", banIn: "bvtd-mau-ban-in", soDo: "bvtd-mau-so-do", hoSo: "bvtd-mau-ho-so" } as const;
 export type LoaiMau = keyof typeof KHOA_MAU;
 const TOI_DA = 60;
 
