@@ -7,7 +7,7 @@
  */
 import { ACadVersion, CadDocument, Circle, Color, Layer, LineType, LineTypeSegment, LwPolyline, LwPolylineVertex, Point, TextEntity, TextStyle, XY, XYZ, DwgWriter } from "@node-projects/acad-ts";
 import { chuDxf, mauAci, tenLopDxf } from "./dxf";
-import { nhanDiem, TUY_CHON_BAN_VE, type LopXuat, type TuyChonBanVe } from "./chung";
+import { mauDoiTuong, nhanDiem, TUY_CHON_BAN_VE, type LopXuat, type TuyChonBanVe } from "./chung";
 import { khungBao, moiToaDo, vanhCua, type ToaDo } from "../kieu";
 
 export type PhienBanDwg = "2018" | "2013" | "2010" | "2007" | "2004" | "2000";
@@ -45,8 +45,11 @@ export function ghiDwg(dsLop: LopXuat[], tuyChon: Partial<TuyChonBanVe> = {}, ph
   const net = { dut: kieuNet(doc, "DASHED", "__ __ __", [2, -1]), cham: kieuNet(doc, "DOT", ". . . .", [0, -0.5]) };
   const ms = doc.modelSpace!;
   const daDung = new Set<string>();
-  const them = (e: { layer: Layer }, lop: Layer) => {
+  /** Màu riêng của đối tượng đang ghi; null = theo lớp. */
+  let mau: Color | null = null;
+  const them = (e: { layer: Layer; color: Color }, lop: Layer) => {
     e.layer = lop;
+    if (mau) e.color = mau;
     ms.entities.add(e as never);
   };
   const chu = (lop: Layer, x: number, y: number, s: string, cao: number, xoay = 0) => {
@@ -70,10 +73,13 @@ export function ghiDwg(dsLop: LopXuat[], tuyChon: Partial<TuyChonBanVe> = {}, ph
   };
   for (const l of dsLop) {
     const lop = new Layer(tenLopDxf(l.ten, daDung));
-    lop.color = new Color(mauAci(l.mau));
+    const aci = mauAci(l.mau);
+    lop.color = new Color(aci);
     if (l.kieuNet === "dut" || l.kieuNet === "cham") lop.lineType = net[l.kieuNet];
     doc.layers!.add(lop);
     for (const d of l.doiTuong) {
+      const c = mauAci(mauDoiTuong(l, d));
+      mau = c === aci ? null : new Color(c);
       switch (d.loai) {
         case "diem": {
           const [x, y] = d.toaDo[0]!;

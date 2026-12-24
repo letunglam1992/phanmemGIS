@@ -59,14 +59,17 @@ describe("bản đồ 75 xã: bấm xem lô, diện tích theo xã", () => {
     expect(canCatRanh("Hình giao ranh xã nào thì có trong xã đó, giữ nguyên hình (không cắt theo ranh)")).toBe(true);
   });
   it("Excel: dòng cộng và cột cộng là công thức, đúng số", async () => {
-    const u8 = await xuatThongKeXa([{ ten: "Lớp thử", nguon: "tệp thử", cachTinh: "", ghiChu: [], loai: [{ khoa: "A", nhan: "Loại A", mau: "#f00", tong: 30000 }, { khoa: "B", nhan: "Loại B", mau: "#00f", tong: 5000 }], dong: [{ ma: "1", ten: "Xã Một", theo: { A: 10000, B: 5000 }, so: 2, xa: 20000 }, { ma: "2", ten: "Xã Hai", theo: { A: 20000 }, so: 1, xa: 40000 }] }], new Date(0));
+    const u8 = await xuatThongKeXa([{ ten: "Lớp thử", nguon: "tệp thử", cachTinh: "", cotDoi: "Đã trừ phần chồng", ghiChu: [], loai: [{ khoa: "A", nhan: "Loại A", mau: "#f00", tong: 30000 }, { khoa: "B", nhan: "Loại B", mau: "#00f", tong: 5000 }], dong: [{ ma: "1", ten: "Xã Một", theo: { A: 10000, B: 5000 }, so: 2, xa: 20000, doi: 12000 }, { ma: "2", ten: "Xã Hai", theo: { A: 20000 }, so: 1, xa: 40000, doi: 18000 }] }], new Date(0));
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(u8.slice().buffer);
     const ws = wb.worksheets[0]!;
     expect(ws.getCell("E5").value).toEqual({ formula: "SUM(C5:D5)", result: 1.5 });
     expect(ws.getCell("C7").value).toEqual({ formula: "SUM(C5:C6)", result: 3 });
     expect(ws.getCell("E7").value).toEqual({ formula: "SUM(E5:E6)", result: 3.5 });
+    expect(ws.getCell("F4").value).toBe("Đã trừ phần chồng");
     expect(ws.getCell("F7").value).toEqual({ formula: "SUM(F5:F6)", result: 3 });
+    expect(ws.getCell("G7").value).toEqual({ formula: "SUM(G5:G6)", result: 3 });
+    expect(ws.getCell("H7").value).toEqual({ formula: "SUM(H5:H6)", result: 6 });
   });
 });
 

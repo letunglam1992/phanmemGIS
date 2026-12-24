@@ -347,7 +347,7 @@ export async function veToanTinhIn(lop: LopToanTinh[], khung: O4, res: number, v
     doi.dong();
   }
 }
-/** Diện tích theo loại của từng xã; `ranh`: ranh xã theo mã (WGS-84), dùng cho gói phải cắt theo ranh. */
+/** Diện tích theo loại của từng xã; `ranh`: ranh xã theo mã (WGS-84), để cắt lô theo ranh hoặc tính phần lô nằm trong xã. */
 export async function thongKeToanTinh(lop: LopToanTinh[], chiXa: Set<string> | null, ranh: Map<string, ToaDo[][][]>, tienDo: (xong: number, tong: number) => void, huy: AbortSignal): Promise<Map<LopToanTinh, ThongKeXa[]>> {
   const doi = new DoiVe(1), dung = () => doi.dong();
   huy.addEventListener("abort", dung);
@@ -358,7 +358,7 @@ export async function thongKeToanTinh(lop: LopToanTinh[], chiXa: Set<string> | n
     let xong = 0;
     tienDo(0, viec.length);
     await Promise.all(viec.map(async ({ g, ls, ma }) => {
-      const kq = await doi.giao<ThongKeXa[]>({ viec: "thongKe", goi: goiVe(g), ma, lop: ls.map((x) => x.l), ranh: canCatRanh(g.quyTacGan) ? ranh.get(ma)! : null });
+      const kq = await doi.giao<ThongKeXa[]>({ viec: "thongKe", goi: goiVe(g), ma, lop: ls.map((x) => x.l), ranh: ranh.get(ma)!, cat: canCatRanh(g.quyTacGan) });
       kq.forEach((k, i) => ra.get(ls[i]!)!.push(k));
       tienDo(++xong, viec.length);
     }));

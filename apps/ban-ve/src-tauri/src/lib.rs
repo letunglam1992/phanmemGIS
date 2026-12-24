@@ -75,18 +75,6 @@ async fn luu_tep_chon_noi(app: tauri::AppHandle, da_luu: tauri::State<'_, TepDaL
 #[derive(Default)]
 struct TepDaLuu(std::sync::Mutex<std::collections::HashSet<PathBuf>>);
 
-/// "Lưu": ghi lại đúng tệp đã chọn trước đó (tiêu đề `duong-dan`, mã hóa URL). Từ chối đường dẫn chưa qua hộp thoại.
-#[tauri::command]
-async fn ghi_lai_tep(da_luu: tauri::State<'_, TepDaLuu>, request: Request<'_>) -> Result<String, String> {
-    let du_lieu = than(&request)?;
-    let dich = PathBuf::from(tieu_de(&request, "duong-dan")?);
-    if !da_luu.0.lock().map_err(|e| e.to_string())?.contains(&dich) {
-        return Err("Tệp này chưa được mở hoặc chọn qua hộp thoại Lưu thành trong phiên làm việc — dùng Lưu thành.".into());
-    }
-    ghi_qua_tam(&dich, &du_lieu)?;
-    Ok(dich.display().to_string())
-}
-
 /// Gọi Cloudflare Workers AI (REST `accounts/{id}/ai/run/{model}`) thay cho webview — API Cloudflare không mở CORS.
 /// Chỉ tới api.cloudflare.com; mã tài khoản 32 ký tự hex, tên model dạng `@cf/...`. Khóa không ghi ra nhật ký.
 #[tauri::command]
@@ -211,9 +199,58 @@ async fn doc_doan_goi(thu_muc: String, ten: String, tu: u64, dai: u64) -> Result
     Ok(Response::new(b))
 }
 
-/// Tệp đang ghi dần (sao lưu): tệp tạm, nơi đích đã chọn. Chỉ một tệp mỗi lúc.
+/// Các tệp đang ghi dần (dự án lớn, sao lưu): nơi đích → tệp tạm đang mở. Đích chỉ bị thay khi đã ghi đủ.
 #[derive(Default)]
-struct TepGhiDan(std::sync::Mutex<Option<(fs::File, PathBuf, PathBuf)>>);
+struct TepGhiDan(std::sync::Mutex<std::collections::HashMap<PathBuf, (fs::File, PathBuf)>>);
+
+impl TepGhiDan {
+    fn mo(&self, dich: PathBuf) -> Result<String, String> {
+        let mut g = self.0.lock().map_err(|e| e.to_string())?;
+        if g.contains_key(&dich) {
+            return Err(format!("{} đang được ghi, chờ xong rồi lưu lại.", dich.display()));
+        }
+        // tên tạm giữ cả đuôi thật: a.bvtd và a.gpkg cùng lúc không đụng nhau
+        let mut ten = dich.file_name().ok_or("Tên tệp không hợp lệ")?.to_os_string();
+        ten.push("-tam");
+        let tam = dich.with_file_name(ten);
+        let f = fs::File::create(&tam).map_err(|e| format!("Không ghi được {}: {e}", tam.display()))?;
+        let ra = dich.display().to_string();
+        g.insert(dich, (f, tam));
+        Ok(ra)
+    }
+    fn ghi(&self, dich: &std::path::Path, b: &[u8]) -> Result<(), String> {
+        use std::io::Write;
+        let mut g = self.0.lock().map_err(|e| e.to_string())?;
+        let (f, tam) = g.get_mut(dich).ok_or("Chưa chọn nơi lưu tệp")?;
+        f.write_all(b).map_err(|e| format!("Không ghi được {}: {e}", tam.display()))
+    }
+    /// `giu`: ghi xong, đổi tên tệp tạm thành tệp đích; không thì bỏ tệp tạm (tệp đích cũ còn nguyên).
+    fn dong(&self, dich: &std::path::Path, giu: bool) -> Result<(), String> {
+        let Some((f, tam)) = self.0.lock().map_err(|e| e.to_string())?.remove(dich) else {
+            return if giu { Err("Tệp chưa được mở để ghi".into()) } else { Ok(()) };
+        };
+        let dong = f.sync_all();
+        drop(f);
+        if !giu {
+            let _ = fs::remove_file(&tam);
+            return Ok(());
+        }
+        dong.and_then(|_| fs::rename(&tam, dich)).map_err(|e| {
+            let _ = fs::remove_file(&tam);
+            format!("Không ghi được {}: {e}", dich.display())
+        })
+    }
+}
+
+/// "Lưu": mở để ghi lại đúng tệp đã mở hoặc đã chọn trong phiên. Từ chối đường dẫn chưa qua hộp thoại.
+#[tauri::command]
+async fn mo_tep_ghi_lai(da_luu: tauri::State<'_, TepDaLuu>, tep: tauri::State<'_, TepGhiDan>, duong_dan: String) -> Result<String, String> {
+    let dich = PathBuf::from(duong_dan);
+    if !da_luu.0.lock().map_err(|e| e.to_string())?.contains(&dich) {
+        return Err("Tệp này chưa được mở hoặc chọn qua hộp thoại Lưu thành trong phiên làm việc — dùng Lưu thành.".into());
+    }
+    tep.mo(dich)
+}
 
 /// Hộp thoại "Lưu thành" cho tệp lớn; mở tệp tạm cạnh nơi đích để ghi dần bằng `ghi_tiep`.
 #[tauri::command]
@@ -235,36 +272,25 @@ async fn mo_tep_ghi_dan(app: tauri::AppHandle, ten: String, loai: String) -> Res
     .await
     .map_err(|e| e.to_string())?;
     let Some(dich) = chon else { return Ok(None) };
-    let tam = dich.with_extension("bvtd-tam");
-    let f = fs::File::create(&tam).map_err(|e| format!("Không ghi được {}: {e}", tam.display()))?;
-    *app.state::<TepGhiDan>().0.lock().map_err(|e| e.to_string())? = Some((f, tam, dich.clone()));
-    Ok(Some(dich.display().to_string()))
+    app.state::<TepGhiDan>().mo(dich).map(Some)
 }
 
+/// Ghi thêm một đoạn vào tệp đang mở (tiêu đề `duong-dan`, mã hóa URL).
 #[tauri::command]
 async fn ghi_tiep(tep: tauri::State<'_, TepGhiDan>, request: Request<'_>) -> Result<(), String> {
-    use std::io::Write;
     let b = than(&request)?;
-    let mut g = tep.0.lock().map_err(|e| e.to_string())?;
-    let (f, tam, _) = g.as_mut().ok_or("Chưa chọn nơi lưu tệp")?;
-    f.write_all(&b).map_err(|e| format!("Không ghi được {}: {e}", tam.display()))
+    tep.ghi(&PathBuf::from(tieu_de(&request, "duong-dan")?), &b)
 }
 
-/// `giu`: ghi xong, đổi tên tệp tạm thành tệp đích; không thì bỏ tệp tạm (tệp đích cũ còn nguyên).
+/// Đóng tệp đang ghi; ghi xong (`giu`) thì tệp đó được "Lưu" ghi lại trong phiên này.
 #[tauri::command]
-async fn dong_tep_ghi_dan(tep: tauri::State<'_, TepGhiDan>, giu: bool) -> Result<(), String> {
-    let Some((f, tam, dich)) = tep.0.lock().map_err(|e| e.to_string())?.take() else { return Ok(()) };
-    let dong = f.sync_all();
-    drop(f);
-    if !giu {
-        let _ = fs::remove_file(&tam);
-        return Ok(());
+async fn dong_tep_ghi_dan(da_luu: tauri::State<'_, TepDaLuu>, tep: tauri::State<'_, TepGhiDan>, duong_dan: String, giu: bool) -> Result<(), String> {
+    let dich = PathBuf::from(duong_dan);
+    tep.dong(&dich, giu)?;
+    if giu {
+        da_luu.0.lock().map_err(|e| e.to_string())?.insert(dich);
     }
-    dong.map_err(|e| format!("Không ghi được {}: {e}", tam.display()))?;
-    fs::rename(&tam, &dich).map_err(|e| {
-        let _ = fs::remove_file(&tam);
-        format!("Không ghi được {}: {e}", dich.display())
-    })
+    Ok(())
 }
 
 /// Ghi tệp vào thư mục tạm rồi mở bằng phần mềm Windows gắn với loại tệp (vd. .kmz → Google Earth Pro).
@@ -369,7 +395,7 @@ pub fn run() {
         .manage(TepGhiDan::default())
         .manage(dong_cua_so::TrangThaiDong::default())
         .on_window_event(dong_cua_so::su_kien)
-        .invoke_handler(tauri::generate_handler![luu_tep_chon_noi, ghi_lai_tep, goi_cloudflare_ai, mo_bang_ung_dung_mac_dinh, mo_tep_da_luu, chuyen_dwg, chon_thu_muc_ghi, ghi_vao_thu_muc, chon_thu_muc_goi, chon_tep_du_an, doc_tep_du_an, liet_ke_goi, doc_doan_goi, mo_tep_ghi_dan, ghi_tiep, dong_tep_ghi_dan, cap_nhat::cap_nhat_kiem_tra, cap_nhat::cap_nhat_cai_dat, goi_mang::goi_mang_danh_muc, goi_mang::goi_mang_tai, goi_mang::goi_mang_dung, goi_mang::goi_mang_don, dong_cua_so::dat_chua_luu, dong_cua_so::da_nhan_hoi_dong, dong_cua_so::dong_phan_mem])
+        .invoke_handler(tauri::generate_handler![luu_tep_chon_noi, mo_tep_ghi_lai, goi_cloudflare_ai, mo_bang_ung_dung_mac_dinh, mo_tep_da_luu, chuyen_dwg, chon_thu_muc_ghi, ghi_vao_thu_muc, chon_thu_muc_goi, chon_tep_du_an, doc_tep_du_an, liet_ke_goi, doc_doan_goi, mo_tep_ghi_dan, ghi_tiep, dong_tep_ghi_dan, cap_nhat::cap_nhat_kiem_tra, cap_nhat::cap_nhat_cai_dat, goi_mang::goi_mang_danh_muc, goi_mang::goi_mang_tai, goi_mang::goi_mang_dung, goi_mang::goi_mang_don, dong_cua_so::dat_chua_luu, dong_cua_so::da_nhan_hoi_dong, dong_cua_so::dong_phan_mem])
         .run(tauri::generate_context!())
         .expect("Không khởi động được ứng dụng");
 }
@@ -377,6 +403,27 @@ pub fn run() {
 #[cfg(test)]
 mod kiem_thu {
     use super::*;
+
+    #[test]
+    fn ghi_dan_giu_tep_cu_toi_khi_xong() {
+        let d = thu_muc_tam("thu-dan").unwrap();
+        let (a, b) = (d.join("a.bvtd"), d.join("b.bvtd"));
+        fs::write(&a, b"cu").unwrap();
+        let t = TepGhiDan::default();
+        t.mo(a.clone()).unwrap();
+        t.mo(b.clone()).unwrap();
+        assert!(t.mo(a.clone()).is_err()); // đang ghi dở, không mở chồng
+        t.ghi(&a, b"mo").unwrap();
+        t.ghi(&b, b"khac").unwrap();
+        t.ghi(&a, b"i").unwrap();
+        assert_eq!(fs::read(&a).unwrap(), b"cu");
+        t.dong(&a, true).unwrap();
+        t.dong(&b, false).unwrap();
+        assert_eq!(fs::read(&a).unwrap(), b"moi");
+        assert_eq!(fs::read_dir(&d).unwrap().count(), 1); // hủy: không để lại tệp nào
+        assert!(t.ghi(&a, b"x").is_err() && t.dong(&a, true).is_err());
+        let _ = fs::remove_dir_all(&d);
+    }
 
     #[test]
     fn ghi_qua_tam_loi_thi_don_tep_tam() {

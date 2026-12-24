@@ -14,7 +14,7 @@ export type ViecVe =
   | { viec: "lo"; goi: GoiVe; xa: string[]; lop: LopVeTinh; diem: ToaDo; saiSo: number }
   /** các loại có mặt trong khung (chú giải bản in) */
   | { viec: "loai"; goi: GoiVe; ma: string; lop: LopVeTinh; /** null: cả xã nằm trong khung */ khung: [number, number, number, number] | null }
-  | { viec: "thongKe"; goi: GoiVe; ma: string; lop: LopVeTinh[]; ranh: ToaDo[][][] | null };
+  | { viec: "thongKe"; goi: GoiVe; ma: string; lop: LopVeTinh[]; ranh: ToaDo[][][]; /** false: cộng nguyên lô, ranh chỉ để tính phần nằm trong xã */ cat: boolean };
 /** `phan`: tọa độ gốc trong hệ của gói; `dienTich` m² trên mặt phẳng chiếu của hệ đó (0: điểm, đường). */
 export interface LoTim { ma: string; lop: string; i: number; thuocTinh: Record<string, string | number>; phan: ToaDo[][][]; dienTich: number }
 export type AnhNho = { lop: string; anh: ImageBitmap | null; x: number; y: number };
@@ -110,10 +110,10 @@ async function loaiCo(v: Extract<ViecVe, { viec: "loai" }>): Promise<string[]> {
 }
 async function thongKe(v: Extract<ViecVe, { viec: "thongKe" }>): Promise<ThongKeXa[]> {
   // diện tích phụ thuộc hình trong gói, khai báo lớp và ranh dùng để cắt: cả ba nằm trong khóa
-  const ranh = v.ranh ? bam(JSON.stringify(v.ranh)) : "nguyen", khoa = (l: LopVeTinh) => `tk1:${v.goi.phien}:${l.ma}:${dauLop(l)}:${ranh}:${v.ma}`;
+  const ranh = `${v.cat ? "cat" : "nguyen"}${bam(JSON.stringify(v.ranh))}`, khoa = (l: LopVeTinh) => `tk2:${v.goi.phien}:${l.ma}:${dauLop(l)}:${ranh}:${v.ma}`;
   const co = await Promise.all(v.lop.map((l) => docAnhXa(v.goi.chuDe, khoa(l)).catch(() => undefined)));
   if (co.every((c) => c && "kq" in c)) return co.map((c) => c!.kq as ThongKeXa);
-  const kq = thongKeXa(v.ma, giaiMaPhang(await docKhoiXa(v.goi.chuDe, v.ma)), v.lop, v.ranh && ranhTrongHe(v.ranh, v.goi.he));
+  const kq = thongKeXa(v.ma, giaiMaPhang(await docKhoiXa(v.goi.chuDe, v.ma)), v.lop, ranhTrongHe(v.ranh, v.goi.he), v.cat);
   await Promise.all(kq.map((k, i) => ghiAnhXa(v.goi.chuDe, khoa(v.lop[i]!), { tep: null, x: 0, y: 0, kq: k }).catch(() => undefined)));
   return kq;
 }

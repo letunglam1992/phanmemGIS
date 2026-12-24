@@ -99,4 +99,6 @@ export const gpkgNen: GhiGpkg = {
   xong: (p) => goiGhi("gpkgXong", [p]),
   bo: (p) => goiGhi("gpkgBo", [p]),
 };
+/** Nén một khối của dự án đang lưu; khối chuyển hẳn sang luồng ghi, không sao chép. */
+export const nenKhoiNen = (tho: Uint8Array) => goiNen("nenKhoi", [tho], [tho.buffer as ArrayBuffer], "ghi");
 export const moDuAnNen = (u8: Uint8Array) => goiGhi("moDuAn", [u8]);

@@ -67,7 +67,7 @@ import { layGdalTrinhDuyet, type LopGdal } from "../loi/nhap/gdal-mapinfo";
 import { LoiNhap } from "../loi/nhap/tep";
 import { tachVanBan, type O } from "../loi/nhap/bang";
 import type { KetQuaNhapCad } from "../loi/nhap/cad";
-import { coNoiDung, DUOI_DU_AN } from "../loi/du-an";
+import { coNoiDung, DUOI_DU_AN, ghiDuAnDan } from "../loi/du-an";
 import { hamDoi, laHeDiaLy, tenHe, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import { TUY_CHON_BAN_VE } from "../loi/xuat/chung";
 import { doiHeDoiTuong } from "../loi/phan-tich/chuan-bi";
@@ -83,9 +83,9 @@ import { tachTheoDuong, thayBangThuaCon } from "../loi/phan-tich/tach-thua";
 import { TRUONG_DIEN_TICH, voiKichThuoc } from "../loi/phan-tich/xu-ly";
 import { dungHinh, loiHinh } from "../loi/phan-tich/hinh-hoc";
 import { dienTichDoiTuong, doiToaDo, khungBao, moiToaDo, taoId, taoLop, veDinhGoc, type DoiTuong, type DuAn, type LopDuLieu, type NguonLop, type ToaDo } from "../loi/kieu";
-import { ghiLaiTep, laBanCai, moBangUngDung, taiXuong } from "../tai-xuong";
+import { laBanCai, moBangUngDung, moTepLuu, taiXuong, type TepGhiDan } from "../tai-xuong";
 import { BieuTuong } from "./BieuTuong";
-import { goiGhi, goiNen, huyViecNen, moDuAnNen } from "../nen/may-nen";
+import { goiGhi, goiNen, huyViecNen, moDuAnNen, nenKhoiNen } from "../nen/may-nen";
 import { HopRung } from "./HopRung";
 import { HopAiToaDo } from "./HopAiToaDo";
 import { ThanhLichSu } from "./ThanhLichSu";
@@ -618,18 +618,20 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
     if (dangLuu.current) return false;
     dangLuu.current = true;
     datDang("Đang lưu dự án…");
+    let tep: TepGhiDan | null = null;
     try {
-      const u8 = await goiGhi("luuDuAn", [duAn]);
       const ten = t.tep.ten ?? `${duAn.ten.replace(/[\\/:*?"<>|]+/g, "_")}.${DUOI_DU_AN}`;
-      const noi = !hoiNoi && t.tep.noi ? await ghiLaiTep(u8, t.tep.noi) : null;
-      const noiMoi = noi ?? (await taiXuong(u8, ten, "application/octet-stream"));
-      if (noiMoi) {
-        kho.danhDauDaLuu(t, duAn, { ten: noiMoi.split(/[\\/]/).pop() ?? ten, noi: noiMoi });
-        if (laBanCai()) themGanDay(duAn.ten, noiMoi);
-        bao("thong-tin", `Đã lưu dự án: ${noiMoi} (${duAn.lop.length} lớp, có mã kiểm tra toàn vẹn SHA-256).`);
-      }
-      return !!noiMoi;
+      tep = await moTepLuu(ten, hoiNoi ? null : (t.tep.noi ?? null));
+      if (!tep) return false;
+      const { ghi } = tep;
+      await ghiDuAnDan(duAn, ghi, { nen: nenKhoiNen, ghiNho: (d) => goiGhi("luuDuAn", [d]), tienDo: (x) => datDang(`Đang lưu dự án… ${Math.round(x * 100)}%`) });
+      const noiMoi = await tep.xong();
+      kho.danhDauDaLuu(t, duAn, { ten: noiMoi.split(/[\\/]/).pop() ?? ten, noi: noiMoi });
+      if (laBanCai()) themGanDay(duAn.ten, noiMoi);
+      bao("thong-tin", `Đã lưu dự án: ${noiMoi} (${duAn.lop.length} lớp, có mã kiểm tra toàn vẹn SHA-256).`);
+      return true;
     } catch (e) {
+      await tep?.huy().catch(() => undefined);
       bao("loi", `Lưu dự án không thành công: ${thongDiepLoi(e)}`);
       return false;
     } finally {
@@ -1325,7 +1327,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
             {dsLo.length > 0 && !la3d && <TheLo ds={dsLo} onDong={() => datDsLo([])} onBatXa={(c) => datYeuCauXa({ ma: c.lo.ma, ten: c.tenXa, duoiLop: "", lan: Date.now() })} onThem={themLo} />}
             {la3d && (
               <Suspense fallback={<div className="tt giua">Đang nạp địa cầu 3D…</div>}>
-                <DiaCau3D ref={ban3d} duAn={duAn} nen={nen} ketQua={phien?.ketQua ?? []} heKetQua={phien?.he ?? null} onChon={(c) => (datChon(c), c && (datLopChon(c.lopId), datTab("thuoc-tinh")))} onConTro={datConTro} onCanhBao={(s) => bao("canh-bao", s)} />
+                <DiaCau3D ref={ban3d} chon={chon} duAn={duAn} nen={nen} ketQua={phien?.ketQua ?? []} heKetQua={phien?.he ?? null} onChon={(c) => (datChon(c), c && (datLopChon(c.lopId), datTab("thuoc-tinh")))} onConTro={datConTro} onCanhBao={(s) => bao("canh-bao", s)} />
               </Suspense>
             )}
             {lopChuaHe > 0 && (

@@ -7,7 +7,7 @@
  * - Bảng thuộc tính → ExtendedData (giữ tên trường gốc) và mô tả HTML có tọa độ gốc (VN-2000) để đối chiếu.
  */
 import { zipSync, strToU8 } from "fflate";
-import { rgb } from "./chung";
+import { mauDoiTuong, rgb, type LopXuat } from "./chung";
 import { cacPhanVung, type DoiTuong, type ToaDo } from "../kieu";
 
 export interface LopKml {
@@ -16,6 +16,8 @@ export interface LopKml {
   doDuc: number;
   doDucNen: number;
   netDay: number;
+  /** Màu theo loại của lớp, như trên bản đồ. */
+  mauTheo?: LopXuat["mauTheo"];
   /** Đối tượng ở WGS-84 [kinh, vĩ]. */
   doiTuong: DoiTuong[];
   /** Đối tượng ở hệ gốc (cùng thứ tự) — để ghi tọa độ gốc vào mô tả; có thể bỏ. */
@@ -57,12 +59,20 @@ export function ghiKml(tenTaiLieu: string, dsLop: LopKml[]): string {
   o.push('<?xml version="1.0" encoding="UTF-8"?>');
   o.push('<kml xmlns="http://www.opengis.net/kml/2.2">');
   o.push(`<Document><name>${xmlThoat(tenTaiLieu)}</name>`);
-  dsLop.forEach((l, i) => {
-    o.push(
-      `<Style id="lop${i}"><IconStyle><color>${mauKml(l.mau, l.doDuc)}</color><scale>0.8</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle>` +
-        `<LabelStyle><scale>0.8</scale></LabelStyle><LineStyle><color>${mauKml(l.mau, l.doDuc)}</color><width>${l.netDay}</width></LineStyle>` +
-        `<PolyStyle><color>${mauKml(l.mau, l.doDucNen)}</color><fill>${l.doDucNen > 0 ? 1 : 0}</fill><outline>1</outline></PolyStyle></Style>`,
-    );
+  const kieu = (id: string, l: LopKml, diem: string, nen: string | null) =>
+    `<Style id="${id}"><IconStyle><color>${mauKml(diem, l.doDuc)}</color><scale>0.8</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle>` +
+    `<LabelStyle><scale>0.8</scale></LabelStyle><LineStyle><color>${mauKml(nen === null || diem === l.mau ? l.mau : diem, l.doDuc)}</color><width>${l.netDay}</width></LineStyle>` +
+    `<PolyStyle><color>${mauKml(nen ?? l.mau, l.doDucNen)}</color><fill>${nen !== null && l.doDucNen > 0 ? 1 : 0}</fill><outline>1</outline></PolyStyle></Style>`;
+  const kieuCua = dsLop.map((l, i) => {
+    o.push(kieu(`lop${i}`, l, l.mau, l.mau));
+    if (!l.mauTheo) return () => `lop${i}`;
+    // mỗi màu của bảng phân loại một kiểu; loại chỉ vẽ viền không tô nền
+    const da = new Map<string, string>(), mt = l.mauTheo;
+    for (const d of l.doiTuong) {
+      const goc = mt.bang[String(d.thuocTinh[mt.truong] ?? "")] ?? mt.khac ?? l.mau;
+      if (!da.has(goc)) da.set(goc, `lop${i}m${da.size}`), o.push(kieu(da.get(goc)!, l, mauDoiTuong(l, d), goc === "none" ? null : goc));
+    }
+    return (d: DoiTuong) => da.get(mt.bang[String(d.thuocTinh[mt.truong] ?? "")] ?? mt.khac ?? l.mau)!;
   });
   dsLop.forEach((l, i) => {
     o.push(`<Folder><name>${xmlThoat(l.ten)}</name>`);
@@ -93,7 +103,7 @@ export function ghiKml(tenTaiLieu: string, dsLop: LopKml[]): string {
           if (d.phanThem?.length) hinh = `<MultiGeometry>${hinh}</MultiGeometry>`;
           break;
       }
-      o.push(`<Placemark>${ten ? `<name>${xmlThoat(ten)}</name>` : ""}<description>${moTa(d, l.goc?.[j], l.tenHeGoc)}</description><styleUrl>#lop${i}</styleUrl>${ed ? `<ExtendedData>${ed}</ExtendedData>` : ""}${hinh}</Placemark>`);
+      o.push(`<Placemark>${ten ? `<name>${xmlThoat(ten)}</name>` : ""}<description>${moTa(d, l.goc?.[j], l.tenHeGoc)}</description><styleUrl>#${kieuCua[i]!(d)}</styleUrl>${ed ? `<ExtendedData>${ed}</ExtendedData>` : ""}${hinh}</Placemark>`);
     });
     o.push("</Folder>");
   });

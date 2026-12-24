@@ -223,6 +223,9 @@ export const HAM = {
   async luuDuAn(da: DuAn) {
     return (await import("../loi/du-an")).ghiDuAn(da);
   },
+  async nenKhoi(tho: Uint8Array) {
+    return (await import("../loi/du-an")).nenKhoi(tho);
+  },
   async moDuAn(u8: Uint8Array) {
     return (await import("../loi/du-an")).docDuAn(u8);
   },
@@ -238,10 +241,10 @@ export const HAM = {
     const doi = (l: LopBanVe, den: HeToaDo | null) => (den && l.he && chuoiProj(l.he) !== chuoiProj(den) ? doiHeDoiTuong(l.doiTuong, l.he, den) : l.doiTuong);
     if (dang === "kml" || dang === "kmz") {
       const { ghiKml, ghiKmz } = await import("../loi/xuat/kml");
-      const ds = lop.map((l) => ({ ten: l.ten, mau: l.kieu.mau, doDuc: l.kieu.doDuc, doDucNen: l.kieu.doDucNen, netDay: l.kieu.netDay, doiTuong: doi(l, WGS84), goc: l.doiTuong, tenHeGoc: tenHe(l.he) }));
+      const ds = lop.map((l) => ({ ten: l.ten, mau: l.kieu.mau, doDuc: l.kieu.doDuc, doDucNen: l.kieu.doDucNen, netDay: l.kieu.netDay, mauTheo: l.kieu.mauTheo, doiTuong: doi(l, WGS84), goc: l.doiTuong, tenHeGoc: tenHe(l.he) }));
       return dang === "kmz" ? ghiKmz(ten, ds) : new TextEncoder().encode(ghiKml(ten, ds));
     }
-    const ds = lop.map((l) => ({ ten: l.ten, mau: l.kieu.mau, level: l.level, doDucNen: l.kieu.doDucNen, netDay: l.kieu.netDay, kieuNet: l.kieu.kieuNet, doiTuong: doi(l, heDich) }));
+    const ds = lop.map((l) => ({ ten: l.ten, mau: l.kieu.mau, level: l.level, doDucNen: l.kieu.doDucNen, netDay: l.kieu.netDay, kieuNet: l.kieu.kieuNet, mauTheo: l.kieu.mauTheo, doiTuong: doi(l, heDich) }));
     if (dang === "dgn") return (await import("../loi/xuat/dgn")).ghiDgn(ds, { ...tc, khongDau });
     if (dang === "dxf") return new TextEncoder().encode((await import("../loi/xuat/dxf")).ghiDxf(ds, tc));
     return (await import("../loi/xuat/dwg")).ghiDwg(ds, tc, "2000");

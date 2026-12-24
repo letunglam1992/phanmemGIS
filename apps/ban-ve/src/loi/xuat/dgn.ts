@@ -9,12 +9,14 @@
  *   VN-2000 (Bắc ≈ 2 300 000 m) nằm trong giới hạn số nguyên 32 bit của UOR.
  * - Phần tử: điểm → đoạn thẳng độ dài 0 (kiểu 3, cách GDAL ghi điểm), đường → Line String (4), vùng → Shape (6);
  *   quá 101 đỉnh → Complex Chain (12) / Complex Shape (14) gồm các Line String nối tiếp; chữ → Text (17).
+ * - Màu: ghi kèm bảng màu (kiểu 5, level 1) chứa đúng mã màu của từng loại, tối đa 247 màu khác nhau, nhiều hơn thì lấy màu gần nhất.
+ * - Khung nhìn: cả 8 view trong TCB đặt vừa dữ liệu, mở ra thấy ngay bản vẽ (không phải Fit View).
  * - Chữ ngoài ASCII ghi dạng Unicode của DGN V7 (tiền tố 0xFF 0xFD + UTF-16LE). Phông số 0 của MicroStation không có
  *   glyph tiếng Việt: chọn `khongDau` để ghi nhãn không dấu, hoặc đổi phông trong MicroStation sau khi mở.
  * Kiểm chứng: đọc lại bằng bộ đọc packages/gis (test/xuat-cad.test.ts) và bằng GDAL/OGR (driver DGN) — docs/03-kiem-thu.md.
  */
 import { SEED_2D_BASE64 } from "./seed-dgn";
-import { nhanDiem, rgb, TUY_CHON_BAN_VE, type LopXuat, type TuyChonBanVe } from "./chung";
+import { mauDoiTuong, nhanDiem, rgb, TUY_CHON_BAN_VE, type LopXuat, type TuyChonBanVe } from "./chung";
 import { khungBao, moiToaDo, vanhCua, type ToaDo } from "../kieu";
 
 export class LoiGhiDgn extends Error {}
@@ -61,10 +63,12 @@ function ghiInt32(u8: Uint8Array, o: number, v: number) {
 const MAU_MS: [number, number, number][] = [
   [255, 255, 255], [0, 0, 255], [0, 255, 0], [255, 0, 0], [255, 255, 0], [255, 0, 255], [255, 127, 0], [0, 255, 255],
 ];
-export function mauMicroStation(hex: string): number {
+/** Chỉ số màu gần nhất trong `bang` (mặc định 8 màu đầu của MicroStation). Gần đen → 0: nền bản vẽ đen, màu 0 luôn đọc được. */
+export function mauMicroStation(hex: string, bang = MAU_MS): number {
   const [r, g, b] = rgb(hex);
+  if (Math.max(r, g, b) < 24) return 0;
   let tot = 3, kc = Infinity;
-  MAU_MS.forEach(([r2, g2, b2], i) => {
+  bang.forEach(([r2, g2, b2], i) => {
     const d = (r - r2) ** 2 + (g - g2) ** 2 + (b - b2) ** 2;
     if (d < kc) {
       kc = d;
@@ -72,6 +76,31 @@ export function mauMicroStation(hex: string): number {
     }
   });
   return tot;
+}
+
+/** Bảng màu của tệp: 8 màu đầu như MicroStation, các ô sau là đúng mã màu dùng trong bản vẽ; chỗ thừa lặp lại 8 màu đầu. */
+class BangMau {
+  private bang = [...MAU_MS];
+  private so = new Map<string, number>();
+  chiSo(hex: string): number {
+    let i = this.so.get(hex);
+    if (i !== undefined) return i;
+    i = mauMicroStation(hex, this.bang);
+    const m = rgb(hex);
+    // gần đen giữ màu 0, còn lại chưa có trong bảng thì thêm đúng mã màu
+    if (Math.max(...m) >= 24 && this.bang.length < 255 && this.bang[i]!.some((v, k) => v !== m[k])) i = this.bang.push(m) - 1;
+    this.so.set(hex, i);
+    return i;
+  }
+  /** Phần tử kiểu 5 level 1: cờ màn hình, màu nền (đen), rồi màu 0 đến 254. */
+  phanTu(): Uint8Array {
+    const raw = new Uint8Array(806);
+    raw.set([1, 5, 401 & 0xff, 401 >> 8]);
+    raw[30] = 387 & 0xff;
+    raw[31] = 387 >> 8;
+    for (let i = 0; i < 255; i++) raw.set(this.bang[i] ?? MAU_MS[i % 8]!, 41 + i * 3);
+    return raw;
+  }
 }
 
 interface PhanTuTho {
@@ -118,6 +147,24 @@ export function ghiDgn(dsLop: LopXuat[], tuyChon: Partial<TuyChonDgn> = {}): Uin
   tcb.set(vaxTuIeee(-cy * uorTrenM), 1248);
   tcb.set(vaxTuIeee(0), 1256);
 
+  // Khung nhìn vừa dữ liệu, giữ tỷ lệ cửa sổ của tệp mẫu; số đo UOR không vượt giới hạn 32 bit
+  {
+    const le = tc.coKyHieu + tc.chieuCaoChu * 2, TI_LE = 2103866 / 1629608;
+    let cao = Math.max(kb[3] - kb[1] + 2 * le, (kb[2] - kb[0] + 2 * le) / TI_LE, 1) * 1.05;
+    cao = Math.min(cao, 4_294_000_000 / uorTrenM / TI_LE);
+    const dx = Math.round(cao * TI_LE * uorTrenM), dy = Math.round(cao * uorTrenM);
+    const [tx, ty] = sangUor((kb[0] + kb[2]) / 2, (kb[1] + kb[3]) / 2);
+    for (let v = 0; v < 8; v++) {
+      const p = 46 + v * 118;
+      tcb.fill(0xff, p + 2, p + 10); // bật mọi level
+      [Math.max(-2_147_000_000, Math.round(tx - dx / 2)), Math.max(-2_147_000_000, Math.round(ty - dy / 2)), 0, dx, dy, 0].forEach((n, i) => ghiInt32(tcb, p + 10 + i * 4, n));
+      for (let i = 0; i < 9; i++) tcb.set(vaxTuIeee(i % 4 ? 0 : 1), p + 34 + i * 8);
+      tcb.set(vaxTuIeee(1279 / dx), p + 106);
+      ghiInt32(tcb, p + 114, 0);
+    }
+  }
+
+  const bangMau = new BangMau();
   const phanTu: Uint8Array[] = [];
 
   const loi = (lop: number, kieu: number, rawBytes: number, mau: number, netDay: number, kieuNet: number, pt: { min: ToaDo; max: ToaDo }): Uint8Array => {
@@ -234,10 +281,10 @@ export function ghiDgn(dsLop: LopXuat[], tuyChon: Partial<TuyChonDgn> = {}): Uin
   const so = (v: number) => v.toFixed(tc.soThapPhan);
   dsLop.forEach((l, i) => {
     const lop = Math.min(63, Math.max(1, l.level ?? i + 1));
-    const mau = mauMicroStation(l.mau);
     const nd = Math.max(0, Math.min(31, Math.round((l.netDay ?? 1) - 1)));
     const kn = l.kieuNet === "dut" ? 2 : l.kieuNet === "cham" ? 1 : 0;
     for (const d of l.doiTuong) {
+      const mau = bangMau.chiSo(mauDoiTuong(l, d));
       switch (d.loai) {
         case "diem": {
           const [x, y] = d.toaDo[0]!;
@@ -272,6 +319,7 @@ export function ghiDgn(dsLop: LopXuat[], tuyChon: Partial<TuyChonDgn> = {}): Uin
     }
   });
 
+  dau.push(bangMau.phanTu());
   const tong = dau.reduce((a, p) => a + p.length, 0) + phanTu.reduce((a, p) => a + p.length, 0) + 2;
   const kq = new Uint8Array(tong);
   let p = 0;

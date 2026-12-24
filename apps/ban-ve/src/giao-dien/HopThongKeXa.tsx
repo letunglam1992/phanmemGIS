@@ -11,21 +11,31 @@ import { taiRanh } from "./ranh-xa";
 import { thongKeToanTinh, type LopToanTinh } from "./toan-tinh-ban-do";
 
 const ha = (v: number) => (v ? (v / 1e4).toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "");
-export function lapBang({ g, l }: LopToanTinh, kq: ThongKeXa[], xa: Map<string, { ten: string; vung: ToaDo[][][] }>): BangThongKe {
+export function lapBang({ g, l }: LopToanTinh, kq: ThongKeXa[], xa: Map<string, { ten: string; vung: ToaDo[][][] }>, phamVi: string[] = [...xa.keys()]): BangThongKe {
   const cat = canCatRanh(g.quyTacGan), f = hamDoi(WGS84, g.he), tong = new Map<string, number>();
   const dtXa = (v: ToaDo[][][]) => v.reduce((s, p) => s + dienTichVanh(p[0]!.map(f)) - p.slice(1).reduce((a, r) => a + dienTichVanh(r.map(f)), 0), 0);
   const dong = kq.map((k) => {
     const theo = Object.fromEntries(Object.entries(k.loai).map(([a, v]) => [a, v[1]]));
     for (const [a, v] of Object.entries(theo)) tong.set(a, (tong.get(a) ?? 0) + v);
-    return { ma: k.ma, ten: xa.get(k.ma)!.ten, theo, so: Object.values(k.loai).reduce((s, v) => s + v[0], 0), xa: dtXa(xa.get(k.ma)!.vung) };
+    return { ma: k.ma, ten: xa.get(k.ma)!.ten, theo, so: Object.values(k.loai).reduce((s, v) => s + v[0], 0), xa: dtXa(xa.get(k.ma)!.vung), doi: (cat ? k.hop : k.trong) ?? 0 };
   }).filter((d) => d.so).sort((a, b) => a.ten.localeCompare(b.ten, "vi"));
   const loai = [...tong].map(([khoa, t]) => ({ khoa, nhan: l.bang[khoa]?.nhan ?? "Khác", mau: l.bang[khoa]?.mau ?? l.mauKhac ?? "#9e9e9e", tong: t })).sort((a, b) => b.tong - a.tong);
+  // xã không có dòng nào trong bảng: nói rõ vì sao, để không hiểu nhầm là sót
+  const coDong = new Set(dong.map((d) => d.ma)), theoMa = new Map(kq.map((k) => [k.ma, k])), vang = phamVi.filter((m) => !coDong.has(m));
+  const ke = (ds: string[], vi: string) => {
+    const t = ds.map((m) => xa.get(m)!.ten).sort((a, b) => a.localeCompare(b, "vi"));
+    return t.length ? [`${t.length} xã, phường ${vi}: ${t.slice(0, 20).join(", ")}${t.length > 20 ? ` và ${t.length - 20} xã, phường khác` : ""}.`] : [];
+  };
   const loi = kq.reduce((s, k) => s + k.soLoi, 0);
   return {
-    ten: l.ten, loai, dong, nguon: `${g.tenChuDe ?? "Dữ liệu rừng"}, tệp ${g.nguon.tep}, gói lập ngày ${g.ngayTao.slice(0, 10).split("-").reverse().join("/")}`,
+    ten: l.ten, loai, dong, cotDoi: cat ? "Đã trừ phần chồng" : "Nằm trong ranh xã", nguon: `${g.tenChuDe ?? "Dữ liệu rừng"}, tệp ${g.nguon.tep}, gói lập ngày ${g.ngayTao.slice(0, 10).split("-").reverse().join("/")}`,
     cachTinh: `Diện tích trên mặt phẳng chiếu của hệ ${tenHe(g.he)}, ${cat ? "chỉ tính phần nằm trong ranh từng xã" : "cộng nguyên diện tích từng lô theo tên xã ghi trong dữ liệu"}.`,
     ghiChu: [
-      "Số đo trên bản đồ, không phải số liệu kiểm kê hay thống kê được công bố. Các lô vẽ chồng lên nhau thì phần chồng bị cộng nhiều lần: so cột Cộng với cột Diện tích xã.",
+      "Số đo trên bản đồ, không phải số liệu kiểm kê hay thống kê được công bố. Các lô vẽ chồng lên nhau thì phần chồng bị cộng nhiều lần ở cột Cộng.",
+      cat ? "Cột Đã trừ phần chồng: phần nhiều lô vẽ đè lên nhau chỉ tính một lần, trong ranh xã." : "Cột Nằm trong ranh xã: phần các lô nằm trong ranh xã, phường. Cột Cộng gồm cả phần lô vẽ ra ngoài ranh xã ghi trong dữ liệu.",
+      ...ke(vang.filter((m) => !theoMa.has(m)), "không có đối tượng nào trong gói dữ liệu này"),
+      ...ke(vang.filter((m) => theoMa.get(m)?.khongVung), "chỉ có điểm hoặc đường trong gói, không có vùng để tính diện tích"),
+      ...ke(vang.filter((m) => theoMa.get(m)?.khongVung === false), "không có vùng nào thuộc lớp này"),
       "Diện tích xã tính từ lớp ranh 75 xã, phường đóng sẵn trong phần mềm, cùng hệ tọa độ.",
       ...(loi ? [`${loi} phần của các lô vẽ sai hình (tự cắt) không cắt được theo ranh xã, đã tính nguyên diện tích.`] : []),
     ],
@@ -51,7 +61,7 @@ export function HopThongKeXa({ lop, bao, onDong }: { lop: LopToanTinh[]; bao(muc
     datDang("Đang tính…");
     try {
       const r = await thongKeToanTinh(coDt, maXa ? new Set([maXa]) : null, new Map([...xa].map(([k, v]) => [k, v.vung])), (a, b) => datDang(`Đang tính ${a}/${b} phần…`), h.signal);
-      if (!h.signal.aborted) datKq(coDt.map((x) => lapBang(x, r.get(x)!, xa))), datXem(0);
+      if (!h.signal.aborted) datKq(coDt.map((x) => lapBang(x, r.get(x)!, xa, maXa ? [maXa] : undefined))), datXem(0);
     } catch (e) {
       if (!h.signal.aborted) datLoi(thongDiepLoi(e));
     } finally {
@@ -81,10 +91,10 @@ export function HopThongKeXa({ lop, bao, onDong }: { lop: LopToanTinh[]; bao(muc
       {b && (b.dong.length ? <>
         <div className="cuon-ngang cao-vua">
           <table className="bang" data-thong-ke={b.dong.length}>
-            <thead><tr><th>Xã, phường (ha)</th><th>Cộng</th><th>Diện tích xã</th>{b.loai.map((l) => <th key={l.khoa}><span className="o-mau" style={l.mau === "none" ? { background: "transparent", border: "1px solid #999" } : { background: l.mau }} /> {l.nhan}</th>)}</tr></thead>
+            <thead><tr><th>Xã, phường (ha)</th><th>Cộng</th><th>{b.cotDoi}</th><th>Diện tích xã</th>{b.loai.map((l) => <th key={l.khoa}><span className="o-mau" style={l.mau === "none" ? { background: "transparent", border: "1px solid #999" } : { background: l.mau }} /> {l.nhan}</th>)}</tr></thead>
             <tbody>
-              {b.dong.map((d) => <tr key={d.ma}><td>{d.ten}</td><td className="so"><b>{ha(Object.values(d.theo).reduce((s, v) => s + v, 0))}</b></td><td className="so">{ha(d.xa)}</td>{b.loai.map((l) => <td key={l.khoa} className="so">{ha(d.theo[l.khoa] ?? 0)}</td>)}</tr>)}
-              {b.dong.length > 1 && <tr data-cong><td><b>Cộng</b></td><td className="so"><b>{ha(b.loai.reduce((s, l) => s + l.tong, 0))}</b></td><td className="so"><b>{ha(b.dong.reduce((s, d) => s + d.xa, 0))}</b></td>{b.loai.map((l) => <td key={l.khoa} className="so"><b>{ha(l.tong)}</b></td>)}</tr>}
+              {b.dong.map((d) => <tr key={d.ma}><td>{d.ten}</td><td className="so"><b>{ha(Object.values(d.theo).reduce((s, v) => s + v, 0))}</b></td><td className="so" data-doi>{ha(d.doi)}</td><td className="so">{ha(d.xa)}</td>{b.loai.map((l) => <td key={l.khoa} className="so">{ha(d.theo[l.khoa] ?? 0)}</td>)}</tr>)}
+              {b.dong.length > 1 && <tr data-cong><td><b>Cộng</b></td><td className="so"><b>{ha(b.loai.reduce((s, l) => s + l.tong, 0))}</b></td><td className="so"><b>{ha(b.dong.reduce((s, d) => s + d.doi, 0))}</b></td><td className="so"><b>{ha(b.dong.reduce((s, d) => s + d.xa, 0))}</b></td>{b.loai.map((l) => <td key={l.khoa} className="so"><b>{ha(l.tong)}</b></td>)}</tr>}
             </tbody>
           </table>
         </div>

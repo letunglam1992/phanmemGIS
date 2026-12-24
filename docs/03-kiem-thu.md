@@ -226,6 +226,15 @@ Cùng máy ảo và dữ liệu như mục trên.
 - 3D (Chromium, dựng hình bằng phần mềm): có và không có địa hình, ẩn hiện lớp, phóng gần, về 2D rồi quay lại.
 - **Chưa kiểm**: trên Windows; máy có card đồ họa.
 
+## DGN có màu, lưu ghi dần, 3D, diện tích đã trừ chồng, bản 1.1.3 (24/12/2026)
+- `test/dot-24.test.ts`: DGN (bảng màu trong tệp, mã màu từng vùng, 8 khung nhìn chứa trọn dữ liệu, trên 255 màu), DXF, DWG, KML màu theo loại; quét diện tích hợp; cột đối chiếu và ghi chú xã vắng; bỏ nhãn tọa độ; ghi dự án từng khối.
+- Đối chiếu ngoài phần mềm: DGN của 2.817 vùng thật (Vân Sơn) đọc bằng GDAL, màu từng vùng khớp (đen thành trắng/đen theo nền, đúng ý định); DXF mở bằng ezdxf không lỗi. Diện tích so với shapely: quy hoạch tỉnh Mộc Sơn 3.644,78 ha, Vân Sơn 3.694,20 ha, Thảo Nguyên 4.641,62 ha sau trừ chồng; rừng Vân Sơn 3.893,14 ha trong ranh: khớp từng số.
+- Lệch có lý do: Yên Châu 1.181,32 ha (shapely 1.201,62 ha) do một vùng tự cắt, phần cạnh quấn hai lần phần mềm coi là ngoài vùng, như khi xét chồng lấn.
+- Giao diện (Chromium, giả lập bản cài): lưu 1,5 triệu đỉnh ghi 10 đoạn, Hủy không ghi gì, đầy ổ thì bỏ tệp tạm và báo lỗi, lưu lần sau không hỏi, tệp mở lại giống từng đối tượng. 3D: hai lớp đè nhau đúng thứ tự khi bật và tắt địa hình, viền tô sáng đúng thửa.
+- Rust: 13 kiểm thử, có ghi dần hai tệp cùng lúc, hủy không để lại tệp tạm.
+- Thời gian diện tích 75 xã lần đầu ở máy thử 4 nhân, hai việc chạy song song: quy hoạch tỉnh 14 giây, rừng 33 giây; lần sau dưới 2 giây.
+- **Chưa kiểm**: DGN mới trong MicroStation V8i; bộ nhớ khi lưu 20 xã trên Windows.
+
 ## Thanh trên gọn, bảng dưới kéo được, bản 1.1.2 (24/12/2026)
 - `test/dot-23.test.ts`: chiều cao bảng khi kéo sát đáy, kéo quá 70% cửa sổ, chiều cao nhớ từ màn hình lớn mở ở màn hình nhỏ.
 - Giao diện (Chromium): ở 1920 px, thanh trên cao 125,8 px (tiêu đề 30, tên nhóm 18, dải nút 43, hàng công cụ 30); đủ 33 nút, không nút nào tràn ở 1366, 1600 và 1920 px. Bảng dưới: kéo, thu sát đáy, mở lại bằng bốn cách, bàn phím, nhớ chiều cao sau khi mở lại trang.

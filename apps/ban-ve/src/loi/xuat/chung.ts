@@ -2,7 +2,7 @@
  * Dữ liệu chung cho các bộ xuất bản vẽ (DXF, DGN, KML): danh sách lớp với đối tượng ĐÃ ở hệ tọa độ đích.
  * Bộ gọi chịu trách nhiệm đổi hệ (he-toa-do.ts) — bộ xuất ghi đúng số liệu nhận được, chỉ làm tròn theo `soThapPhan`.
  */
-import type { DoiTuong } from "../kieu";
+import type { DoiTuong, KieuHienThi } from "../kieu";
 
 export interface LopXuat {
   ten: string;
@@ -12,6 +12,8 @@ export interface LopXuat {
   doDucNen?: number;
   netDay?: number;
   kieuNet?: "lien" | "dut" | "cham";
+  /** Màu theo loại của lớp (như trên bản đồ); không có thì mọi đối tượng dùng `mau`. */
+  mauTheo?: KieuHienThi["mauTheo"];
   doiTuong: DoiTuong[];
 }
 
@@ -38,6 +40,13 @@ export function rgb(hex: string): [number, number, number] {
   if (!m) return [255, 0, 0];
   const n = parseInt(m[1]!, 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/** Màu của một đối tượng theo bảng phân loại của lớp; loại chỉ vẽ viền ("none") dùng màu nét của lớp. */
+export function mauDoiTuong(l: Pick<LopXuat, "mau" | "mauTheo">, d: DoiTuong): string {
+  const mt = l.mauTheo;
+  const m = mt ? (mt.bang[String(d.thuocTinh[mt.truong] ?? "")] ?? mt.khac ?? l.mau) : l.mau;
+  return m === "none" ? l.mau : m;
 }
 
 /** Nhãn hiển thị cho điểm: tên, hoặc STT, hoặc rỗng. */

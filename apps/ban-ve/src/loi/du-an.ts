@@ -90,13 +90,14 @@ function ghiHinh(g: GhiSo, d: DoiTuong): MucKhoi | null {
   return { ...con, c, g: phan.map((p) => p.map((v) => v.length)) };
 }
 
-async function ghiKhoi(da: DuAn): Promise<Uint8Array> {
-  const manh: Uint8Array[] = [strToU8(`${CHU_KY_3}\n`)];
-  const them = async (tho: Uint8Array) => {
-    const nen = gzipSync(tho, { level: 6 });
-    manh.push(u32(nen.length), await bam32(tho), nen);
-    await nghi();
-  };
+/** Khối đã nén: u32 độ dài phần nén | SHA-256 của phần chưa nén | phần nén. */
+export async function nenKhoi(tho: Uint8Array): Promise<Uint8Array> {
+  const bam = await bam32(tho), nen = gzipSync(tho, { level: 6 });
+  return noiManh([u32(nen.length), bam, nen]);
+}
+type GhiManh = (b: Uint8Array) => Promise<void> | void;
+/** Ghi từng khối ngay khi xong: bộ nhớ chỉ giữ vài khối, không giữ cả tệp. `nen` chạy song song (luồng nền) trong lúc dựng khối kế tiếp. */
+async function ghiKhoi(da: DuAn, ghi: GhiManh, nen: typeof nenKhoi, tienDo?: (phan: number) => void): Promise<void> {
   const khoi: { l: number; tu: number; den: number }[] = [];
   da.lop.forEach((lop, l) => {
     let tu = 0, n = 0;
@@ -105,12 +106,24 @@ async function ghiKhoi(da: DuAn): Promise<Uint8Array> {
       if (n >= DINH_MOI_KHOI || i === lop.doiTuong.length - 1) khoi.push({ l, tu, den: i + 1 }), (tu = i + 1), (n = 0);
     });
   });
-  await them(strToU8(JSON.stringify({ ...da, suaLuc: new Date().toISOString(), lop: da.lop.map((l) => ({ ...l, doiTuong: [] })), soKhoi: khoi.length, soDoiTuong: da.lop.map((l) => l.doiTuong.length) })));
+  await ghi(strToU8(`${CHU_KY_3}\n`));
+  await ghi(await nen(strToU8(JSON.stringify({ ...da, suaLuc: new Date().toISOString(), lop: da.lop.map((l) => ({ ...l, doiTuong: [] })), soKhoi: khoi.length, soDoiTuong: da.lop.map((l) => l.doiTuong.length) }))));
+  const cho: Promise<Uint8Array>[] = [];
+  let xong = 0;
+  const xa = async () => {
+    await ghi(await cho[0]!);
+    cho.shift();
+    tienDo?.(++xong / khoi.length);
+  };
   for (const k of khoi) {
     const g = new GhiSo(), dt = da.lop[k.l]!.doiTuong.slice(k.tu, k.den).map((d) => ghiHinh(g, d) ?? d), json = strToU8(JSON.stringify({ l: k.l, dt }));
-    await them(noiManh([u32(json.length), json, g.b.subarray(0, g.n)]));
+    const p = nen(noiManh([u32(json.length), json, g.b.subarray(0, g.n)]));
+    p.catch(() => undefined); // lỗi được báo ở lượt chờ của khối này
+    cho.push(p);
+    if (cho.length > 2) await xa();
+    await nghi();
   }
-  return noiManh(manh);
+  while (cho.length) await xa();
 }
 /** Khối đối tượng của BVTD3 → đối tượng, tọa độ đúng từng số như lúc ghi. */
 function docHinh(tho: Uint8Array): { l: number; dt: DoiTuong[] } {
@@ -177,11 +190,24 @@ async function docKhoi(u8: Uint8Array, ban3: boolean): Promise<DuAn> {
   return da;
 }
 
-/** `nguong`: số đỉnh từ đó ghi theo khối (chỉ đổi khi kiểm thử). */
-export async function ghiDuAn(da: DuAn, nguong = NGUONG_KHOI): Promise<Uint8Array> {
+const laDuAnLon = (da: DuAn, nguong: number) => {
   let dinh = 0;
   for (const l of da.lop) for (const d of l.doiTuong) dinh += soDinhCua(d) + 5;
-  if (dinh >= nguong) return ghiKhoi(da);
+  return dinh >= nguong;
+};
+/** Ghi dự án qua `ghi`: dự án lớn ghi dần từng khối, dự án nhỏ ghi một lần. `nen`, `ghiNho`: bộ gọi đưa vào để chạy ở luồng nền. */
+export async function ghiDuAnDan(da: DuAn, ghi: GhiManh, tc: { nen?: typeof nenKhoi; ghiNho?: (da: DuAn) => Promise<Uint8Array>; tienDo?: (phan: number) => void; nguong?: number } = {}): Promise<void> {
+  const nguong = tc.nguong ?? NGUONG_KHOI;
+  if (laDuAnLon(da, nguong)) await ghiKhoi(da, ghi, tc.nen ?? nenKhoi, tc.tienDo);
+  else await ghi(await (tc.ghiNho ?? ((d) => ghiDuAn(d, nguong)))(da));
+}
+/** `nguong`: số đỉnh từ đó ghi theo khối (chỉ đổi khi kiểm thử). */
+export async function ghiDuAn(da: DuAn, nguong = NGUONG_KHOI): Promise<Uint8Array> {
+  if (laDuAnLon(da, nguong)) {
+    const manh: Uint8Array[] = [];
+    await ghiKhoi(da, (b) => void manh.push(b), nenKhoi);
+    return noiManh(manh);
+  }
   const duLieu = strToU8(JSON.stringify({ ...da, suaLuc: new Date().toISOString() }));
   const bam = await sha256(duLieu);
   const dau = strToU8(`${CHU_KY}\n${bam}\n`);

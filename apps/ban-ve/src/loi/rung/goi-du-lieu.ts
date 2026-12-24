@@ -406,8 +406,23 @@ export const CHU_DE_MAC_DINH = "rung-qh-ht";
 export const chuDeCua = (c: ChiMucGoiRung) => c.chuDe ?? CHU_DE_MAC_DINH;
 
 /** Các lớp của gói; gói phiên bản 1 → QH 3 loại rừng + Hiện trạng rừng (mã qh, ht như trước). */
+/** Chữ trên bản vẽ là cặp tọa độ ("448306.61,2368109.50", "xy=474800.83,2378584.66"), không phải tên hay loại đất. */
+export const laNhanToaDo = (s: string) => /^\s*(xy\s*=\s*)?\d{5,7}([.,]\d+)?\s*[,;\s]\s*\d{6,7}([.,]\d+)?\s*$/i.test(s);
+const TIEN_NHAN = " — nhãn thường gặp: ";
+/** Chú giải của gói đã phát hành còn lẫn nhãn tọa độ: bỏ nhãn đó khi hiển thị. */
+export function sachNhanToaDo(nhan: string): string {
+  const [dau, duoi] = nhan.split(TIEN_NHAN);
+  if (!duoi) return nhan;
+  const giu = duoi.split("; ").filter((s) => !laNhanToaDo(s));
+  return giu.length ? dau + TIEN_NHAN + giu.join("; ") : dau!;
+}
+const lopDaSach = new WeakMap<MoTaLopGoi[], MoTaLopGoi[]>();
 export function lopCuaGoi(c: ChiMucGoiRung): MoTaLopGoi[] {
-  if (c.lop?.length) return c.lop;
+  if (c.lop?.length) {
+    let r = lopDaSach.get(c.lop);
+    if (!r) lopDaSach.set(c.lop, (r = c.lop.map((l) => (Object.values(l.bang).some((v) => sachNhanToaDo(v.nhan) !== v.nhan) ? { ...l, bang: Object.fromEntries(Object.entries(l.bang).map(([k, v]) => [k, { ...v, nhan: sachNhanToaDo(v.nhan) }])) } : l))));
+    return r;
+  }
   return [
     { ma: "qh", ten: "Quy hoạch 3 loại rừng", tenNgan: "QH 3 loại rừng", truongMau: "nhom_3lr", bang: NHOM_QUY_HOACH },
     { ma: "ht", ten: "Hiện trạng rừng", tenNgan: "Hiện trạng rừng", truongMau: "nhom_hien_trang", bang: NHOM_HIEN_TRANG },

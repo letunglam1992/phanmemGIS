@@ -2,15 +2,20 @@
  * Diện tích theo loại của từng xã, tính từ hình gốc trong gói, trên mặt phẳng chiếu của hệ gói.
  * - Gói mà lô chỉ thuộc một xã theo trường địa danh (rừng): cộng nguyên diện tích lô.
  * - Gói mà lô nằm vắt qua nhiều xã, giữ nguyên hình (quy hoạch, mỏ): chỉ tính phần nằm trong ranh xã.
- * Lô chồng lên nhau thì diện tích cộng hai lần: có cột đối chiếu với diện tích xã để thấy.
+ * Lô chồng lên nhau thì diện tích cộng hai lần: gói cắt theo ranh có thêm `hop` (hợp các lô, phần chồng tính một lần);
+ * gói cộng nguyên lô có thêm `trong` (phần các lô nằm trong ranh xã).
  */
 import { hamDoi, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import { dungHinh, giaoHinh, hopHinh, lamHopLe, loiHinh, type Hinh } from "../loi/phan-tich/hinh-hoc";
 import { dienTichVanh, khungBao, type DoiTuong, type ToaDo } from "../loi/kieu";
 import { COT_HINH, HINH_DUONG, type XaPhang } from "../loi/rung/goi-du-lieu";
+import { dienTichQuet } from "./dien-tich-quet";
 import { mauLo, type LopVeTinh } from "./toan-tinh";
 
-export interface ThongKeXa { ma: string; lop: string; /** khóa phân loại → [số lô, m²] */ loai: Record<string, [number, number]>; soLoi: number }
+export interface ThongKeXa { ma: string; lop: string; /** khóa phân loại → [số lô, m²] */ loai: Record<string, [number, number]>; soLoi: number;
+  /** m² sau khi trừ phần chồng (gói cắt theo ranh) */ hop?: number;
+  /** m² nằm trong ranh xã (gói cộng nguyên lô) */ trong?: number;
+  /** xã có đối tượng trong gói nhưng toàn điểm, đường */ khongVung: boolean }
 /** Gói có lô giữ nguyên hình ở mọi xã chạm tới (phải cắt theo ranh khi tính cho từng xã). */
 export const canCatRanh = (quyTacGan: string) => /không cắt theo ranh|giữ nguyên hình/i.test(quyTacGan);
 
@@ -95,11 +100,18 @@ function hinhDung(d: DoiTuong): Hinh | null {
   return s;
 }
 
-/** `ranh` null: cộng nguyên lô. */
-export function thongKeXa(ma: string, x: XaPhang, lop: LopVeTinh[], ranh: RanhTinh | null): ThongKeXa[] {
+/** `ranh` null: cộng nguyên lô. `cat` false: `loai` cộng nguyên lô, ranh chỉ dùng tính `trong`. */
+export function thongKeXa(ma: string, x: XaPhang, lop: LopVeTinh[], ranh: RanhTinh | null, cat = !!ranh): ThongKeXa[] {
   const dt = new Float64Array(x.soLo).fill(NaN);
-  let soLoi = 0;
-  const cua = (i: number) => {
+  let soLoi = 0, khongVung = x.soLo > 0;
+  for (let i = 0; khongVung && i < x.soLo; i++) khongVung = !(dienTichLo(x, i) > 0);
+  /** gói cộng nguyên lô: phần của lô i nằm trong ranh xã, từng lô một (chỉ lô chạm ranh mới phải cắt) */
+  const phanTrong = (i: number) => {
+    if (!Number.isNaN(dt[i]!)) return dt[i]!;
+    const phan = phanLo(x, i), k = khungBao(phan.flatMap((p) => p[0]!))!;
+    return (dt[i] = chamRanh(ranh!, k) ? dienTichQuet(phan, ranh!.vanh).cong : trongRanh(ranh!, phan[0]![0]![0]!) ? dienTichLo(x, i) : 0);
+  };
+  const trongXa = (i: number) => {
     if (!Number.isNaN(dt[i]!)) return dt[i]!;
     let s = dienTichLo(x, i);
     if (ranh && s > 0) {
@@ -121,14 +133,18 @@ export function thongKeXa(ma: string, x: XaPhang, lop: LopVeTinh[], ranh: RanhTi
   };
   return lop.map((l) => {
     const mau = mauLo(x, l), cot = x.cot[l.truongMau], loai: ThongKeXa["loai"] = {};
+    const ds: number[] = [];
+    let trong = 0;
     mau.forEach((m, i) => {
       if (m === null) return;
-      const s = cua(i);
+      const s = cat ? trongXa(i) : dienTichLo(x, i);
       if (!(s > 0)) return;
+      if (cat) ds.push(i);
+      else if (ranh) trong += phanTrong(i);
       const k = String(cot?.[i] ?? ""), khoa = k in l.bang ? k : "\u0000khac", v = (loai[khoa] ??= [0, 0]);
       v[0]++;
       v[1] += s;
     });
-    return { ma, lop: l.ma, loai, soLoi };
+    return { ma, lop: l.ma, loai, soLoi, khongVung, ...(!ranh ? {} : cat ? { hop: dienTichQuet(ds.flatMap((i) => phanLo(x, i)), ranh.vanh).hop } : { trong }) };
   });
 }

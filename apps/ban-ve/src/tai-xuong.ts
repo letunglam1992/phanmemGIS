@@ -30,28 +30,8 @@ const MO_TA: Record<string, string> = {
   gisluu: "Sao lưu GIS Sơn La",
 };
 
-type TayCamTep = { name: string; createWritable(): Promise<{ write(b: Blob): Promise<void>; close(): Promise<void> }> };
+type TayCamTep = { name: string; createWritable(): Promise<{ write(b: Blob): Promise<void>; close(): Promise<void>; abort?(): Promise<void> }> };
 const tayCamDaLuu = new Map<string, TayCamTep>();
-
-/**
- * "Lưu" không hỏi lại: ghi đè đúng tệp đã chọn bằng `taiXuong` trước đó (`noi` = giá trị taiXuong trả về).
- * Bản cài: lệnh Rust chỉ nhận tệp đã chọn qua hộp thoại trong phiên. Trình duyệt: dùng lại tay cầm tệp; không có → null.
- */
-export async function ghiLaiTep(bytes: Uint8Array, noi: string): Promise<string | null> {
-  if (laBanCai()) {
-    const { invoke } = await import("@tauri-apps/api/core");
-    const r = await invoke<string>("ghi_lai_tep", bytes as never, { headers: { "duong-dan": encodeURIComponent(noi) } });
-    ghiVaoNhatKy(r, bytes.length);
-    return r;
-  }
-  const t = tayCamDaLuu.get(noi);
-  if (!t) return null;
-  const ghi = await t.createWritable();
-  await ghi.write(new Blob([bytes as Uint8Array<ArrayBuffer>]));
-  await ghi.close();
-  ghiVaoNhatKy(t.name, bytes.length);
-  return t.name;
-}
 
 /** Ghi vào danh sách "Tải xuống gần đây". Bản cài biết đường dẫn đầy đủ; trình duyệt chỉ biết tên tệp. */
 const ghiVaoNhatKy = (r: string, co: number) => ghiNhatKyTai({ ten: r.split(/[\\/]/).pop() || r, noi: laBanCai() ? r : null, co });
@@ -94,26 +74,30 @@ async function chonNoiVaGhi(bytes: Uint8Array, ten: string, mime: string): Promi
   return ten;
 }
 
-/** Tệp ghi dần từng đoạn (sao lưu vài trăm MB): không gom cả tệp vào bộ nhớ. */
+/** Tệp ghi dần từng đoạn (dự án lớn, sao lưu vài trăm MB): không gom cả tệp vào bộ nhớ. */
 export interface TepGhiDan { noi: string; ghi(b: Uint8Array): Promise<void>; xong(): Promise<string>; huy(): Promise<void> }
-export async function taiXuongDan(ten: string): Promise<TepGhiDan | null> {
-  const duoi = (/\.([a-z0-9]+)$/i.exec(ten)?.[1] ?? "").toLowerCase();
+
+/** `noi`: ghi lại đúng tệp này, không hỏi (tệp đã mở hoặc đã chọn trong phiên). */
+async function ghiDanBanCai(ten: string, noi: string | null): Promise<TepGhiDan | null> {
+  const duoi = (/\.([a-z0-9]+)$/i.exec(ten)?.[1] ?? "").toLowerCase(), { invoke } = await import("@tauri-apps/api/core");
+  const dich = noi ? await invoke<string>("mo_tep_ghi_lai", { duongDan: noi }) : await invoke<string | null>("mo_tep_ghi_dan", { ten, loai: MO_TA[duoi] ?? "Tệp" });
+  if (!dich) return null;
   let co = 0;
-  if (laBanCai()) {
-    const { invoke } = await import("@tauri-apps/api/core");
-    const noi = await invoke<string | null>("mo_tep_ghi_dan", { ten, loai: MO_TA[duoi] ?? "Tệp" });
-    if (!noi) return null;
-    return {
-      noi,
-      ghi: async (b) => ((co += b.length), void (await invoke("ghi_tiep", b as never))),
-      xong: async () => {
-        await invoke("dong_tep_ghi_dan", { giu: true });
-        ghiVaoNhatKy(noi, co);
-        return noi;
-      },
-      huy: async () => void (await invoke("dong_tep_ghi_dan", { giu: false })),
-    };
-  }
+  return {
+    noi: dich,
+    ghi: async (b) => ((co += b.length), void (await invoke("ghi_tiep", b as never, { headers: { "duong-dan": encodeURIComponent(dich) } }))),
+    xong: async () => {
+      await invoke("dong_tep_ghi_dan", { duongDan: dich, giu: true });
+      ghiVaoNhatKy(dich, co);
+      return dich;
+    },
+    huy: async () => void (await invoke("dong_tep_ghi_dan", { duongDan: dich, giu: false })),
+  };
+}
+
+export async function taiXuongDan(ten: string): Promise<TepGhiDan | null> {
+  if (laBanCai()) return ghiDanBanCai(ten, null);
+  let co = 0;
   const phan: Blob[] = [];
   return {
     noi: ten,
@@ -130,6 +114,39 @@ export async function taiXuongDan(ten: string): Promise<TepGhiDan | null> {
       return ten;
     },
     huy: async () => void (phan.length = 0),
+  };
+}
+
+/**
+ * Mở tệp để lưu dự án: hỏi nơi lưu TRƯỚC khi ghi. `noi` là tệp đã lưu trước đó thì ghi lại, không hỏi.
+ * Tệp cũ còn nguyên cho tới khi ghi xong (bản cài ghi qua tệp tạm, trình duyệt ghi qua bản nháp). null: người dùng Hủy.
+ */
+export async function moTepLuu(ten: string, noi: string | null): Promise<TepGhiDan | null> {
+  if (laBanCai()) return ghiDanBanCai(ten, noi);
+  const w = window as unknown as { showSaveFilePicker?: (o: unknown) => Promise<TayCamTep> };
+  let tay = noi ? tayCamDaLuu.get(noi) : undefined;
+  if (!tay && typeof w.showSaveFilePicker === "function") {
+    try {
+      const duoi = (/\.([a-z0-9]+)$/i.exec(ten)?.[1] ?? "").toLowerCase();
+      tay = await w.showSaveFilePicker({ suggestedName: ten, types: duoi ? [{ description: MO_TA[duoi] ?? "Tệp", accept: { "application/octet-stream": [`.${duoi}`] } }] : undefined });
+    } catch (e) {
+      if ((e as Error).name === "AbortError") return null;
+      // trình duyệt chặn (khung nhúng): tải xuống thường
+    }
+  }
+  if (!tay) return taiXuongDan(ten);
+  const t = tay, g = await t.createWritable();
+  let co = 0;
+  return {
+    noi: t.name,
+    ghi: async (b) => ((co += b.length), void (await g.write(new Blob([b as Uint8Array<ArrayBuffer>])))),
+    xong: async () => {
+      await g.close();
+      tayCamDaLuu.set(t.name, t);
+      ghiVaoNhatKy(t.name, co);
+      return t.name;
+    },
+    huy: async () => void (await g.abort?.()),
   };
 }
 

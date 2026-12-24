@@ -17,7 +17,7 @@ import SnapIfNeededOverlayOp from "jsts/org/locationtech/jts/operation/overlay/s
 import OverlayOp from "jsts/org/locationtech/jts/operation/overlay/OverlayOp.js";
 import BufferOp from "jsts/org/locationtech/jts/operation/buffer/BufferOp.js";
 import IsValidOp from "jsts/org/locationtech/jts/operation/valid/IsValidOp.js";
-import { giaiMaXa, maHoaXa, dongGoi, type ChiMucGoiRung, type LoRung, type XaTrongGoi } from "../src/loi/rung/goi-du-lieu";
+import { giaiMaXa, laNhanToaDo, maHoaXa, dongGoi, type ChiMucGoiRung, type LoRung, type XaTrongGoi } from "../src/loi/rung/goi-du-lieu";
 import { hamDoi, WGS84, type HeToaDo } from "../src/loi/he-toa-do";
 import type { ToaDo } from "../src/loi/kieu";
 
@@ -148,10 +148,10 @@ dsVung.forEach((v, k) => {
       }
     });
   const mau = v.pt.mau;
-  const nh = v.nhan.join(" | ");
-  if (nh) {
+  const nh = v.nhan.join(" | "), nhMau = v.nhan.filter((s) => !laNhanToaDo(s)).join(" | ");
+  if (nhMau) {
     const m = hopNhan.get(mau) ?? hopNhan.set(mau, new Map()).get(mau)!;
-    m.set(nh, (m.get(nh) ?? 0) + 1);
+    m.set(nhMau, (m.get(nhMau) ?? 0) + 1);
   }
   const co = {
     nguon_stt: v.pt.stt,

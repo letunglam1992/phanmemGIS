@@ -9,13 +9,16 @@
  * - Tọa độ ghi đúng giá trị nhận được (x = Đông, y = Bắc), làm tròn đến `soThapPhan` chữ số.
  */
 import { bangMauAci } from "@gpmb/gis";
-import { nhanDiem, rgb, TUY_CHON_BAN_VE, type LopXuat, type TuyChonBanVe } from "./chung";
+import { mauDoiTuong, nhanDiem, rgb, TUY_CHON_BAN_VE, type LopXuat, type TuyChonBanVe } from "./chung";
 import { khungBao, moiToaDo, vanhCua, type ToaDo } from "../kieu";
 
 const ACI = bangMauAci();
 
+const daTra = new Map<string, number>();
 /** Màu ACI (1–255) gần nhất với màu hex. */
 export function mauAci(hex: string): number {
+  const co = daTra.get(hex);
+  if (co) return co;
   const [r, g, b] = rgb(hex);
   let tot = 7, kc = Infinity;
   for (let i = 1; i < 256; i++) {
@@ -26,6 +29,9 @@ export function mauAci(hex: string): number {
       tot = i;
     }
   }
+  // gần đen: màu 7, AutoCAD tự đổi trắng hoặc đen theo nền
+  if (Math.max(r, g, b) < 24) tot = 7;
+  daTra.set(hex, tot);
   return tot;
 }
 
@@ -136,8 +142,14 @@ export function ghiDxf(dsLop: LopXuat[], tuyChon: Partial<TuyChonBanVe> = {}): s
   // ENTITIES
   g(0, "SECTION");
   g(2, "ENTITIES");
+  /** Màu riêng của đối tượng đang ghi; null = theo lớp. */
+  let mau: string | null = null;
+  const lopMau = (ten: string) => {
+    g(8, ten);
+    if (mau) g(62, mau);
+  };
   const polyline = (tenLop: string, td: ToaDo[], kin: boolean) => {
-    g(0, "POLYLINE"); g(8, tenLop); g(66, "1"); g(10, 0); g(20, 0); g(30, 0); g(70, kin ? "1" : "0");
+    g(0, "POLYLINE"); lopMau(tenLop); g(66, "1"); g(10, 0); g(20, 0); g(30, 0); g(70, kin ? "1" : "0");
     for (const [x, y] of td) {
       g(0, "VERTEX"); g(8, tenLop); g(10, x); g(20, y); g(30, 0);
     }
@@ -145,17 +157,19 @@ export function ghiDxf(dsLop: LopXuat[], tuyChon: Partial<TuyChonBanVe> = {}): s
   };
   const text = (tenLop: string, x: number, y: number, chu: string, cao: number, xoay = 0) => {
     if (!chu) return;
-    g(0, "TEXT"); g(8, tenLop); g(10, x); g(20, y); g(30, 0); g(40, cao); g(1, chuDxf(chu));
+    g(0, "TEXT"); lopMau(tenLop); g(10, x); g(20, y); g(30, 0); g(40, cao); g(1, chuDxf(chu));
     if (xoay) g(50, xoay);
   };
   for (const l of lop) {
     for (const d of l.doiTuong) {
+      const c = mauAci(mauDoiTuong(l, d));
+      mau = c === l.aci ? null : String(c);
       switch (d.loai) {
         case "diem": {
           const [x, y] = d.toaDo[0]!;
-          g(0, "POINT"); g(8, l.tenDxf); g(10, x); g(20, y); g(30, 0);
+          g(0, "POINT"); lopMau(l.tenDxf); g(10, x); g(20, y); g(30, 0);
           if (tc.coKyHieu > 0) {
-            g(0, "CIRCLE"); g(8, l.tenDxf); g(10, x); g(20, y); g(30, 0); g(40, tc.coKyHieu);
+            g(0, "CIRCLE"); lopMau(l.tenDxf); g(10, x); g(20, y); g(30, 0); g(40, tc.coKyHieu);
           }
           const dx = tc.coKyHieu + tc.chieuCaoChu * 0.3;
           if (tc.hienNhan) text(l.tenDxf, x + dx, y + dx, nhanDiem(d), tc.chieuCaoChu);
