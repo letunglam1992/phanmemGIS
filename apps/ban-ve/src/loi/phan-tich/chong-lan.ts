@@ -129,8 +129,46 @@ export interface KetQuaChongLan {
   /** Tỷ lệ diện tích giao so với vùng A, B (0–1). */
   tyLeA?: number;
   tyLeB?: number;
+  /** Chỗ chồng là dải hẹp dọc ranh: không nơi nào rộng quá ngưỡng khoảng cách, thường do hai bản vẽ số hóa lệch nhau. */
+  daiHep?: boolean;
   hinh: HinhKetQua | null;
   moTa: string;
+}
+
+/** Diện tích chồng giữa hai lớp. Diện tích đo phần nằm trong vùng khoanh (nếu có khoanh). */
+export interface ChongTheoLop {
+  lopA: string;
+  tenA: string;
+  lopB: string;
+  tenB: string;
+  /** Số chỗ chồng (cặp đối tượng). */
+  soCap: number;
+  /** Số vùng bị chồng / tổng số vùng của lớp. */
+  soA: number;
+  tongSoA: number;
+  soB: number;
+  tongSoB: number;
+  /** Tổng diện tích các vùng của lớp. */
+  tongA: number;
+  tongB: number;
+  /** Phần diện tích các vùng của lớp nằm chồng lên lớp kia; mỗi vùng chỉ tính một lần cho mỗi chỗ. */
+  chongA: number;
+  chongB: number;
+  /** Mặt bằng bị chồng, mỗi chỗ tính một lần; null = quá nhiều cặp nên không tính. */
+  chong: number | null;
+}
+/** Một vùng bị các vùng của một lớp khác chồng lên. */
+export interface ChongTheoDoiTuong {
+  dt: ThamChieu;
+  lopKhac: string;
+  tenLopKhac: string;
+  /** Số vùng của lớp kia chồng lên. */
+  so: number;
+  dienTich: number;
+  tyLe: number;
+  conLai: number;
+  /** Mã các kết quả liên quan. */
+  ketQua: string[];
 }
 
 export interface TuyChonPhanTich {
@@ -162,6 +200,10 @@ export interface ThongKe {
   /** Diện tích mặt bằng bị chồng lấn, mỗi chỗ chỉ tính một lần; null = quá nhiều cặp nên không tính. */
   dienTichKhongTrung: number | null;
   tongChieuDaiTrung: number;
+  /** Số chỗ và diện tích của các dải hẹp dọc ranh (đã nằm trong các tổng trên). */
+  daiHep: { so: number; dienTich: number };
+  theoLop: ChongTheoLop[];
+  theoDoiTuong: ChongTheoDoiTuong[];
   canhBao: string[];
   thoiGianMs: number;
 }
@@ -175,6 +217,8 @@ interface MucChiMuc {
   lop: LopPhanTich;
   dt: DoiTuong;
   dien: number;
+  /** Hình đầy đủ khi `g` đã bị cắt theo vùng khoanh. */
+  day?: Geometry;
 }
 
 const coord = ([x, y]: ToaDo) => new Coordinate(x, y);
@@ -207,6 +251,8 @@ function sangHinhJsts(dt: DoiTuong) {
 
 const giao = (a: Geometry, b: Geometry) => giaoHinh(a as unknown as Hinh, b as unknown as Hinh) as unknown as Geometry;
 const dem = (g: Geometry, d: number) => J.buffer(g, d);
+/** Không nơi nào của vùng rộng quá `rong`. Bán kính lọt trong ≥ diện tích / chu vi nên phần lớn vùng không cần dựng vùng đệm. */
+const laDaiHep = (g: Geometry, rong: number) => rong > 0 && g.getArea() / g.getLength() <= rong / 2 && dem(g, -rong / 2 - 1e-6).isEmpty();
 const loaiHinh = (g: Geometry) => g.getGeometryType();
 
 function tachHinh(g: Geometry | null): HinhKetQua | null {
@@ -297,7 +343,7 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
           soKin++;
         } else duongHo.push({ lop: lop.ten, nhan: dt.nhan || dt.id, ho });
       }
-      let g = sangHinh(dt);
+      let g = sangHinh(dt), day: Geometry | undefined;
       if (!g) continue;
       if (dt.loai === "vung" && !J.hopLe(g)) {
         const sach = lamHopLe(dt) as unknown as Geometry | null;
@@ -310,9 +356,10 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
         if (!phamVi.getEnvelopeInternal().intersects(g.getEnvelopeInternal())) continue;
         const c = giao(g, phamVi);
         if (c.isEmpty()) continue;
+        if (dt.loai === "vung" && g.getArea() - c.getArea() > 1e-6) day = g;
         g = c;
       }
-      const m: MucChiMuc = { stt: ds.length, g, lop, dt, dien: dt.loai === "vung" ? g.getArea() : g.getLength() };
+      const m: MucChiMuc = { stt: ds.length, g, lop, dt, dien: dt.loai === "vung" ? g.getArea() : g.getLength(), day };
       ds.push(m);
       const env = g.getEnvelopeInternal().copy();
       env.expandBy(tol);
@@ -378,15 +425,18 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
   function vungVung(a: MucChiMuc, b: MucChiMuc) {
     const g = giao(a.g, b.g);
     const dtGiao = g.isEmpty() ? 0 : g.getArea();
-    const dA = a.dien, dB = b.dien;
     if (dtGiao > tc.nguongDienTich) {
-      const conA = dA - dtGiao, conB = dB - dtGiao;
-      const tyLeA = dtGiao / dA, tyLeB = dtGiao / dB;
-      const chung = { dienTich: dtGiao, tyLeA, tyLeB, hinh: tachHinh(g) };
-      if (conA <= tc.nguongDienTich && conB <= tc.nguongDienTich) them(a, b, "CHONG_LAN_HOAN_TOAN", { ...chung, moTa: `Hai vùng trùng nhau, diện tích chung ${so(dtGiao)} m²` });
-      else if (conA <= tc.nguongDienTich) them(a, b, "NAM_TRONG", { ...chung, moTa: `Vùng A nằm trọn trong vùng B (${so(dtGiao)} m², bằng ${so(tyLeB * 100, 1)}% vùng B)` });
-      else if (conB <= tc.nguongDienTich) them(a, b, "NAM_TRONG", { ...chung, moTa: `Vùng B nằm trọn trong vùng A (${so(dtGiao)} m², bằng ${so(tyLeA * 100, 1)}% vùng A)` });
-      else them(a, b, "CHONG_LAN_MOT_PHAN", { ...chung, moTa: `Chồng lấn ${so(dtGiao)} m² (${so(tyLeA * 100, 1)}% vùng A, ${so(tyLeB * 100, 1)}% vùng B)` });
+      // Bị vùng khoanh cắt: diện tích tính phần trong vùng khoanh, còn kết luận "nằm trọn", "trùng nhau" phải xét hình đầy đủ
+      const cat = !!(a.day || b.day), gA = a.day ?? a.g, gB = b.day ?? b.g;
+      const chungDay = cat ? giao(gA, gB).getArea() : dtGiao;
+      const conA = (a.day ? gA.getArea() : a.dien) - chungDay, conB = (b.day ? gB.getArea() : b.dien) - chungDay;
+      const tyLeA = dtGiao / a.dien, tyLeB = dtGiao / b.dien, daiHep = laDaiHep(g, tol);
+      const chung = { dienTich: dtGiao, tyLeA, tyLeB, hinh: tachHinh(g), ...(daiHep ? { daiHep } : {}) };
+      const duoi = `${cat ? "; diện tích, tỷ lệ tính phần trong vùng khoanh" : ""}${daiHep ? `; dải hẹp dọc ranh, rộng không quá ${so(tol, 3)} m` : ""}`;
+      if (conA <= tc.nguongDienTich && conB <= tc.nguongDienTich) them(a, b, "CHONG_LAN_HOAN_TOAN", { ...chung, moTa: `Hai vùng trùng nhau, diện tích chung ${so(dtGiao)} m²${duoi}` });
+      else if (conA <= tc.nguongDienTich) them(a, b, "NAM_TRONG", { ...chung, moTa: `Vùng A nằm trọn trong vùng B (${so(dtGiao)} m², bằng ${so(tyLeB * 100, 1)}% vùng B)${duoi}` });
+      else if (conB <= tc.nguongDienTich) them(a, b, "NAM_TRONG", { ...chung, moTa: `Vùng B nằm trọn trong vùng A (${so(dtGiao)} m², bằng ${so(tyLeA * 100, 1)}% vùng A)${duoi}` });
+      else them(a, b, "CHONG_LAN_MOT_PHAN", { ...chung, moTa: `Chồng lấn ${so(dtGiao)} m² (${so(tyLeA * 100, 1)}% vùng A, ${so(tyLeB * 100, 1)}% vùng B)${duoi}` });
       return;
     }
     // không chồng lấn diện tích đáng kể: xét ranh
@@ -486,17 +536,66 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
     if (k.loai === "CHONG_LAN_HOAN_TOAN" || k.loai === "NAM_TRONG" || k.loai === "CHONG_LAN_MOT_PHAN") tongDT += k.dienTich ?? 0;
     if (k.loai === "TRUNG_RANH" || k.loai === "TRUNG_DUONG") tongDai += k.chieuDai ?? 0;
   }
-  const vungChong = ketQua.filter((k) => k.dienTich && k.hinh?.loai === "vung").flatMap((k) => k.hinh!.phan);
-  let khongTrung: number | null = vungChong.length ? null : 0;
-  if (vungChong.length && vungChong.length <= GIOI_HAN_HOP) {
-    try {
-      khongTrung = hopHinh(vungChong.map((v) => gf.createPolygon(gf.createLinearRing(vanhKin(v.ngoai)), v.lo.map((l) => gf.createLinearRing(vanhKin(l)))) as unknown as Hinh)).getArea();
-    } catch {
-      khongTrung = null;
-    }
-  }
+  const coVung = ketQua.filter(coDienTich);
+  const daiHep = { so: 0, dienTich: 0 };
+  for (const k of coVung) if (k.daiHep) (daiHep.so++, (daiHep.dienTich += k.dienTich!));
+  const khongTrung = dienTichHop(coVung);
+  const boDienTich = tc.boQua.filter((l) => l === "CHONG_LAN_HOAN_TOAN" || l === "NAM_TRONG" || l === "CHONG_LAN_MOT_PHAN");
+  if (boDienTich.length) canhBao.push(`Đang bỏ qua loại kết quả ${boDienTich.map((l) => `"${TEN_KET_QUA[l]}"`).join(", ")}: các tổng diện tích không gồm phần này`);
+  const { theoLop, theoDoiTuong } = tongHop(coVung, ds, dsLop, khongTrung);
   const muc = { cao: 0, "trung-binh": 1, thap: 2 };
   ketQua.sort((x, y) => muc[MUC_DO[x.loai]] - muc[MUC_DO[y.loai]] || (y.dienTich ?? 0) - (x.dienTich ?? 0));
   const t1 = typeof performance !== "undefined" ? performance.now() : Date.now();
-  return { ketQua, thongKe: { soCap, theoLoai, soDoiTuongLienQuan: lienQuan.size, tongDienTichChongLan: tongDT, dienTichKhongTrung: khongTrung, tongChieuDaiTrung: tongDai, canhBao, thoiGianMs: Math.round(t1 - t0) } };
+  return { ketQua, thongKe: { soCap, theoLoai, soDoiTuongLienQuan: lienQuan.size, tongDienTichChongLan: tongDT, dienTichKhongTrung: khongTrung, tongChieuDaiTrung: tongDai, daiHep, theoLop, theoDoiTuong, canhBao, thoiGianMs: Math.round(t1 - t0) } };
+}
+
+/** Kết quả có diện tích chồng lấn (không kể phần giao dưới ngưỡng của hai vùng chung ranh). */
+export const coDienTich = (k: KetQuaChongLan) => !!k.dienTich && k.hinh?.loai === "vung";
+
+/** Diện tích phần bị chồng, mỗi chỗ tính một lần; null = quá nhiều phần hoặc không hợp được. */
+function dienTichHop(ds: KetQuaChongLan[]): number | null {
+  if (ds.length < 2) return ds[0]?.dienTich ?? 0;
+  const phan = ds.flatMap((k) => k.hinh!.phan);
+  if (phan.length > GIOI_HAN_HOP) return null;
+  try {
+    return hopHinh(phan.map((v) => gf.createPolygon(gf.createLinearRing(vanhKin(v.ngoai)), v.lo.map((l) => gf.createLinearRing(vanhKin(l)))) as unknown as Hinh)).getArea();
+  } catch {
+    return null;
+  }
+}
+
+/** Cộng kết quả từng cặp thành: mỗi vùng bị một lớp khác chồng bao nhiêu, và mỗi cặp lớp chồng nhau bao nhiêu. */
+function tongHop(coVung: KetQuaChongLan[], ds: MucChiMuc[], dsLop: LopPhanTich[], tatCa: number | null): Pick<ThongKe, "theoLop" | "theoDoiTuong"> {
+  const tong = new Map(dsLop.map((l) => [l.id, { so: 0, dien: 0 }]));
+  for (const m of ds) if (m.dt.loai === "vung") { const t = tong.get(m.lop.id)!; t.so++; t.dien += m.dien; }
+  const nhomDt = new Map<string, { dt: ThamChieu; khac: ThamChieu; kq: KetQuaChongLan[] }>(), nhomLop = new Map<string, KetQuaChongLan[]>();
+  const gom = (dt: ThamChieu, khac: ThamChieu, k: KetQuaChongLan) => {
+    const kh = `${dt.lopId}|${dt.doiTuongId}|${khac.lopId}`, n = nhomDt.get(kh);
+    if (n) n.kq.push(k);
+    else nhomDt.set(kh, { dt, khac, kq: [k] });
+  };
+  for (const k of coVung) {
+    gom(k.a, k.b, k);
+    gom(k.b, k.a, k);
+    const kh = `${k.a.lopId}|${k.b.lopId}`, n = nhomLop.get(kh);
+    if (n) n.push(k);
+    else nhomLop.set(kh, [k]);
+  }
+  const theoDoiTuong = [...nhomDt.values()].map(({ dt, khac, kq }): ChongTheoDoiTuong => {
+    const dienTich = Math.min(dienTichHop(kq) ?? kq.reduce((s, k) => s + k.dienTich!, 0), dt.doLon);
+    return { dt, lopKhac: khac.lopId, tenLopKhac: khac.tenLop, so: kq.length, dienTich, tyLe: dienTich / dt.doLon, conLai: dt.doLon - dienTich, ketQua: kq.map((k) => k.id) };
+  });
+  const cong = new Map<string, { so: number; dien: number }>();
+  for (const x of theoDoiTuong) {
+    const kh = `${x.dt.lopId}|${x.lopKhac}`, c = cong.get(kh) ?? cong.set(kh, { so: 0, dien: 0 }).get(kh)!;
+    c.so++;
+    c.dien += x.dienTich;
+  }
+  const theoLop = [...nhomLop.values()].map((kq): ChongTheoLop => {
+    const { a, b } = kq[0]!, cA = cong.get(`${a.lopId}|${b.lopId}`)!, cB = cong.get(`${b.lopId}|${a.lopId}`)!, tA = tong.get(a.lopId)!, tB = tong.get(b.lopId)!;
+    return { lopA: a.lopId, tenA: a.tenLop, lopB: b.lopId, tenB: b.tenLop, soCap: kq.length, soA: cA.so, tongSoA: tA.so, soB: cB.so, tongSoB: tB.so, tongA: tA.dien, tongB: tB.dien, chongA: cA.dien, chongB: cB.dien, chong: nhomLop.size === 1 ? tatCa : dienTichHop(kq) };
+  });
+  theoLop.sort((x, y) => y.chongA - x.chongA);
+  theoDoiTuong.sort((x, y) => y.dienTich - x.dienTich);
+  return { theoLop, theoDoiTuong };
 }

@@ -7,8 +7,9 @@ import type { ThaoTacBang } from "./sua-dinh-ban-do";
 import type { PhienPhanTich } from "./HopChongLan";
 import { docSo } from "../loi/nhap/bang";
 import { laHeDiaLy, tenHe } from "../loi/he-toa-do";
-import { MUC_DO, TEN_KET_QUA, type KetQuaChongLan, type LoaiKetQua } from "../loi/phan-tich/chong-lan";
-import { xuatBangToaDo, xuatBaoCaoExcel, xuatBaoCaoPdf } from "../loi/xuat/bao-cao";
+import { TabKetQua } from "./BangChongLan";
+import type { KetQuaChongLan } from "../loi/phan-tich/chong-lan";
+import { xuatBangToaDo } from "../loi/xuat/bao-cao";
 import { cacPhanVung, doiVanh, taoId, vanhCua, type DoiTuong, type DuAn, type LopDuLieu } from "../loi/kieu";
 import { TabBang } from "./TabBang";
 import { TabLoiHinh } from "./TabLoiHinh";
@@ -25,6 +26,7 @@ interface Props {
   lop: LopDuLieu | null;
   chon: DoiTuongChon | null;
   phien: PhienPhanTich | null;
+  phienCu: boolean;
   kqChon: string | null;
   kiemTra: PhienKiemTra | null;
   onChonLoi(i: number): void;
@@ -44,6 +46,7 @@ interface Props {
   onChonDoiTuong(c: DoiTuongChon): void;
   onChonKetQua(k: KetQuaChongLan): void;
   onXoaKetQua(): void;
+  onChayLai(): void;
   chupBanDo(): Promise<Uint8Array>;
   bao(muc: "thong-tin" | "canh-bao" | "loi", s: string): void;
 }
@@ -244,74 +247,5 @@ function TabThuocTinh({ duAn, chon }: Props) {
       </tbody>
     </table>
     </div>
-  );
-}
-
-function TabKetQua({ duAn, phien, kqChon, onChonKetQua, onXoaKetQua, chupBanDo, bao }: Props) {
-  const [loc, datLoc] = useState<LoaiKetQua | "">("");
-  const [dang, datDang] = useState(false);
-  if (!phien) return <div className="trong tt">Chưa chạy kiểm tra. Bấm "Chồng lấn" hoặc "So sánh" trên thanh công cụ.</div>;
-  const ds = loc ? phien.ketQua.filter((k) => k.loai === loc) : phien.ketQua;
-  const tk = phien.thongKe;
-  const tt = { tenDuAn: duAn.ten, he: phien.he, nguong: phien.tuyChon.nguong, nguongDienTich: phien.tuyChon.nguongDienTich, phamVi: phien.moTaPhamVi, dsLop: phien.dsLop, ngay: new Date(phien.luc).toLocaleString("vi-VN") };
-  const xuat = async (loai: "xlsx" | "pdf") => {
-    datDang(true);
-    try {
-      let u8: Uint8Array;
-      if (loai === "xlsx") u8 = await xuatBaoCaoExcel(phien.ketQua, tk, tt);
-      else {
-        const lay = async (f: string) => new Uint8Array(await (await fetch(new URL(`./phong/${f}`, document.baseURI))).arrayBuffer());
-        const anh = await chupBanDo().catch(() => undefined);
-        u8 = await xuatBaoCaoPdf(phien.ketQua, tk, tt, { thuong: await lay("LiberationSerif-Regular.ttf"), dam: await lay("LiberationSerif-Bold.ttf") }, anh);
-      }
-      const noi = await taiXuong(u8, `${tenTep(duAn.ten)}_kiem-tra-chong-lan.${loai}`, loai === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      if (noi) bao("thong-tin", `Đã xuất báo cáo ${loai.toUpperCase()}: ${noi}`);
-    } catch (e) {
-      bao("loi", `Xuất báo cáo không thành công: ${thongDiepLoi(e)}`);
-    } finally {
-      datDang(false);
-    }
-  };
-  return (
-    <>
-      <div className="thanh-nho">
-        <span className="tt">
-          {phien.ketQua.length} kết quả (đã xét {tk.soCap} cặp gần nhau) · {tk.soDoiTuongLienQuan} đối tượng liên quan · diện tích bị chồng lấn <b>{tk.dienTichKhongTrung === null ? "chưa tính" : chuDienTich(tk.dienTichKhongTrung)}</b> (mỗi chỗ tính một lần; cộng theo từng cặp: {chuDienTich(tk.tongDienTichChongLan)}) · tổng chiều dài trùng {so(tk.tongChieuDaiTrung)} m · {tk.thoiGianMs} ms · hệ {tenHe(phien.he)} · ngưỡng {phien.tuyChon.nguong} m
-        </span>
-        <span className="gian" />
-        <select value={loc} onChange={(e) => datLoc(e.target.value as LoaiKetQua | "")} aria-label="Lọc loại">
-          <option value="">Mọi loại ({phien.ketQua.length})</option>
-          {(Object.keys(tk.theoLoai) as LoaiKetQua[]).map((k) => <option key={k} value={k}>{TEN_KET_QUA[k]} ({tk.theoLoai[k]})</option>)}
-        </select>
-        <button className="nho" disabled={dang} onClick={() => void xuat("xlsx")} data-nut="bao-cao-excel">Xuất Excel</button>
-        <button className="nho" disabled={dang} onClick={() => void xuat("pdf")} data-nut="bao-cao-pdf">Xuất PDF</button>
-        <button className="nho" onClick={onXoaKetQua}>Xóa kết quả</button>
-      </div>
-      {tk.canhBao.length > 0 && <div className="ds-loi">{tk.canhBao.map((c, i) => <div key={i} className="canh-bao">{c}</div>)}</div>}
-      {!phien.ketQua.length ? (
-        <div className="trong tt">Không phát hiện chồng lấn, trùng ranh, giao cắt hay điểm trùng trong phạm vi và ngưỡng đã chọn.</div>
-      ) : (
-        <table className="bang">
-          <thead><tr><th>#</th><th>Mức</th><th>Loại</th><th>Đối tượng A</th><th>Đối tượng B</th><th>Diện tích (m²)</th><th>Tỷ lệ A/B</th><th>Chiều dài (m)</th><th>K/c (m)</th><th>Mô tả</th></tr></thead>
-          <tbody>
-            {ds.slice(0, 2000).map((k, i) => (
-              <tr key={k.id} className={`${MUC_DO[k.loai]}${k.id === kqChon ? " chon" : ""}`} onClick={() => onChonKetQua(k)}>
-                <td>{i + 1}</td>
-                <td><span className={`muc ${MUC_DO[k.loai]}`}>{{ cao: "Cần xử lý", "trung-binh": "Xem xét", thap: "Thông tin" }[MUC_DO[k.loai]]}</span></td>
-                <td>{TEN_KET_QUA[k.loai]}</td>
-                <td title={k.a.tenTep}>{k.a.tenLop} · {k.a.nhan}</td>
-                <td title={k.b.tenTep}>{k.b.tenLop} · {k.b.nhan}</td>
-                <td>{so(k.dienTich)}</td>
-                <td>{k.tyLeA !== undefined ? `${so(k.tyLeA * 100, 1)}% / ${so((k.tyLeB ?? 0) * 100, 1)}%` : ""}</td>
-                <td>{so(k.chieuDai, 3)}</td>
-                <td>{so(k.khoangCach, 3)}</td>
-                <td>{k.moTa}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {ds.length > 2000 && <div className="tt">Hiển thị 2.000/{ds.length} dòng — báo cáo Excel có đủ.</div>}
-    </>
   );
 }

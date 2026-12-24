@@ -87,7 +87,9 @@ Dải trên cùng: mỗi tab là một dự án riêng, có lớp dữ liệu, h
 - **Chuyển tab**: bấm vào tab, Ctrl+Tab hoặc Ctrl+PageDown, Ctrl+PageUp. Đang đọc tệp hay đang lưu thì chờ xong mới chuyển được.
 - **Đóng tab**: nút × trên tab, bấm chuột giữa, Ctrl+W hoặc nút Đóng. Còn thay đổi chưa lưu thì phần mềm hỏi.
 - **Đổi tên dự án**: sửa ở ô dưới chữ GIS Sơn La, hoặc bấm đúp vào tab.
-- **Chép lớp sang tab khác**: chọn lớp ở bảng trái, bấm **Chép sang tab…**. Lớp gốc giữ nguyên. Kiểm tra chồng lấn chỉ xét các lớp trong cùng một tab, nên chép về một tab trước khi so.
+- **Chép lớp sang tab khác**: chọn lớp ở bảng trái, bấm **Chép sang tab…**. Lớp gốc giữ nguyên. So chồng lấn thì không cần chép: hộp So sánh, Chồng lấn chọn được lớp của các tab khác.
+- **Đổi thứ tự tab**: giữ chuột trái trên tab và kéo ngang. Lần sau mở lại vẫn theo thứ tự này.
+- **Xem hai tab cạnh nhau**: nút hình hai khung cạnh nút 3D. Nửa trái là tab đang mở, nửa phải là tab chọn trong ô phía trên, chỉ để xem. Tích **Cùng di chuyển** thì kéo, phóng một bên, bên kia đi theo; dấu chữ thập chỉ cùng vị trí ở bản đồ bên kia. Bấm vào đối tượng ở nửa phải để xem thông tin. **Đổi bên** đưa tab bên phải sang trái để sửa. Chỉ có ở bản đồ 2D.
 - Tắt phần mềm hoặc máy gặp sự cố: lần mở sau có nút **Mở lại cả … tab** của lần trước.
 
 ## 4b. Tọa độ từ ảnh (AI)
@@ -106,6 +108,15 @@ Sửa trực tiếp X/Y từng đỉnh (ghi nhật ký, hoàn tác được), th
 
 ## 6. So sánh bản vẽ / Kiểm tra chồng lấn
 Phạm vi: tất cả lớp, hai bản vẽ, các lớp chọn, trong cùng lớp, vùng khoanh trên bản đồ. Ngưỡng dung sai (m), bỏ qua loại đối tượng.
+**Chọn lớp để so**: tất cả lớp, hai lớp (A và B), hoặc các lớp được tích; lấy được cả lớp của tab khác. **Tính trên hệ**: hệ phẳng dùng để tính mét vuông, là hệ làm việc hoặc hệ của một lớp đang so; các lớp khác hệ thì phải chọn.
+**Xem diện tích chồng** (tab Chồng lấn ở bảng dưới):
+- **Theo lớp**: tổng diện tích, phần bị chồng, tỷ lệ, phần còn lại của từng lớp. Một vùng bị nhiều vùng cùng chồng lên chỉ tính một lần.
+- **Theo đối tượng**: từng thửa, từng lô bị chồng bao nhiêu, còn lại bao nhiêu. Bấm một dòng để phóng tới chỗ chồng lớn nhất.
+- **Từng cặp**: mặc định chỉ liệt kê chỗ có diện tích chồng; chọn "Mọi loại" để thấy cả chung ranh, chạm điểm, giao cắt.
+- Số mét vuông ghi ngay trên phần chồng ở bản đồ khi phóng đủ gần.
+- **Dải hẹp dọc ranh**: chỗ chồng không nơi nào rộng quá ngưỡng khoảng cách, thường do hai bản vẽ lệch nhau rất nhỏ. Phần mềm đánh dấu và cộng riêng để tham khảo, vẫn tính trong tổng.
+- **Đưa lên bản đồ**: tạo lớp "Phần chồng lấn" có diện tích, tên hai đối tượng, để in, xuất CAD, GIS. **Xuất Excel, PDF** có bảng theo lớp, theo đối tượng (Excel).
+- Có khoanh vùng thì diện tích chỉ tính phần trong vùng khoanh. Sửa bản vẽ sau khi kiểm tra thì có dòng báo số liệu đã cũ, bấm **Kiểm tra lại**.
 Kết quả (phép toán hình học JSTS trên hệ làm việc): chồng lấn một phần (diện tích, tỷ lệ), nằm trọn trong, trùng ranh (chiều dài), chạm góc, đường cắt/đi qua vùng, điểm trùng/sát, khoảng cách nhỏ hơn dung sai.
 **Ranh vẽ bằng đường (Polyline** – Google Earth, CAD): nếu điểm cuối trùng điểm đầu (sai lệch ≤ ngưỡng khoảng cách) thì được coi là vùng để ra **diện tích** chồng lấn (tùy chọn "Coi đường khép kín là vùng", mặc định bật; kết quả ghi rõ). Đường hở: chỉ tính chiều dài đi qua vùng, phần mềm báo đường hở bao nhiêu mét — khép kín đường hoặc vẽ thành vùng (Polygon) để tính diện tích.
 Lớp "Ranh giới xã" (Bản đồ theo xã) mặc định không được chọn vào phân tích (ranh xã chứa mọi lô của xã → hàng nghìn kết quả "nằm trọn"); tích chọn nếu cần.

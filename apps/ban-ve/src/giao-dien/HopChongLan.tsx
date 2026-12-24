@@ -1,10 +1,11 @@
 /** Thiết lập và chạy kiểm tra chồng lấn hình học (JSTS) giữa các lớp. Kết quả hiện ở bảng "Kết quả kiểm tra". */
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { TEN_KET_QUA, TUY_CHON_MAC_DINH, type KetQuaChongLan, type LoaiKetQua, type ThongKe, type TuyChonPhanTich } from "../loi/phan-tich/chong-lan";
 import { LoiChuanBi, chonHePhanTich } from "../loi/phan-tich/chuan-bi";
 import { goiNen } from "../nen/may-nen";
-import { hamDoi, tenHe, WGS84, type HeToaDo } from "../loi/he-toa-do";
+import { chuoiProj, laHeDiaLy, tenHe, type HeToaDo } from "../loi/he-toa-do";
 import type { DuAn, LopDuLieu, ToaDo } from "../loi/kieu";
+import { TEP_PHAN_CHONG } from "../loi/phan-tich/lop-phan-chong";
 import { Hop } from "./Hop";
 
 export interface PhienPhanTich {
@@ -14,11 +15,19 @@ export interface PhienPhanTich {
   tuyChon: TuyChonPhanTich;
   moTaPhamVi: string;
   dsLop: { ten: string; tenTep?: string; soDoiTuong: number }[];
+  /** Dữ liệu đã dùng, để biết kết quả còn đúng với bản vẽ hiện tại hay không. */
+  nguon: { tab: string; lop: LopDuLieu }[];
   luc: string;
 }
 
 interface Props {
   duAn: DuAn;
+  tab: string;
+  /** Các tab khác đang mở. */
+  tabKhac: { id: string; duAn: DuAn }[];
+  /** "hai-lop": mở từ nút So sánh. */
+  kieu?: PhamVi;
+  onChonHe(): void;
   phamViLonLat: ToaDo[] | null;
   onKhoanh(): void;
   onXong(p: PhienPhanTich): void;
@@ -26,17 +35,28 @@ interface Props {
 }
 
 type PhamVi = "tat-ca" | "hai-lop" | "chon-lop";
+interface LopSo { id: string; tab: string; tenTab: string; lop: LopDuLieu }
+/** Kết quả còn khớp dữ liệu hiện tại: lớp chưa bị sửa hình, đổi hệ, xóa; tab nguồn còn mở. */
+export const phienConDung = (p: PhienPhanTich, dsTab: readonly { id: string; duAn: DuAn }[]) =>
+  p.nguon.every(({ tab, lop }) => dsTab.find((t) => t.id === tab)?.duAn.lop.some((l) => l.id === lop.id && l.doiTuong === lop.doiTuong && JSON.stringify(l.he) === JSON.stringify(lop.he)));
+/** Lớp tham chiếu hoặc kết quả: có trong danh sách nhưng không tự chọn. */
+const laPhu = (l: LopDuLieu) => /^rung-xa:[^:]+:ranh$/.test(l.tenTep ?? "") || l.tenTep === TEP_PHAN_CHONG;
 
-export function HopChongLan({ duAn, phamViLonLat, onKhoanh, onXong, onDong }: Props) {
-  const lopVe = duAn.lop.filter((l) => l.doiTuong.some((d) => d.loai !== "chu"));
+export function HopChongLan({ duAn, tab, tabKhac, kieu, phamViLonLat, onChonHe, onKhoanh, onXong, onDong }: Props) {
+  const coHinh = (l: LopDuLieu) => l.doiTuong.some((d) => d.loai !== "chu");
+  // Lớp của tab khác: mã kèm mã tab, vì hai tab mở từ cùng một tệp có lớp trùng mã.
+  const [dsSo] = useState((): LopSo[] => [
+    ...duAn.lop.filter(coHinh).map((lop) => ({ id: lop.id, tab, tenTab: "", lop })),
+    ...tabKhac.flatMap((t) => t.duAn.lop.filter(coHinh).map((lop) => ({ id: `${t.id}/${lop.id}`, tab: t.id, tenTab: t.duAn.ten || "(chưa đặt tên)", lop }))),
+  ]);
+  const lopVe = dsSo.filter((x) => x.tab === tab), lopKhac = dsSo.filter((x) => x.tab !== tab);
   // Lớp ranh xã (Bản đồ theo xã) chứa mọi lô của xã → so với lớp lô sinh hàng nghìn kết quả "nằm trọn": mặc định không chọn.
-  const laRanhXa = (l: LopDuLieu) => /^rung-xa:[^:]+:ranh$/.test(l.tenTep ?? "");
-  const coRanh = lopVe.some(laRanhXa);
-  const lopChinh = lopVe.filter((l) => !laRanhXa(l));
-  const [pv, datPv] = useState<PhamVi>(lopVe.length === 2 ? "hai-lop" : coRanh && lopChinh.length >= 2 ? "chon-lop" : "tat-ca");
-  const [a, datA] = useState(lopVe[0]?.id ?? "");
-  const [b, datB] = useState(lopVe[1]?.id ?? "");
-  const [chon, datChon] = useState<Set<string>>(() => new Set(lopVe.filter((l) => l.hien && !laRanhXa(l)).map((l) => l.id)));
+  const lopChinh = lopVe.filter((x) => !laPhu(x.lop)), khacChinh = lopKhac.filter((x) => !laPhu(x.lop));
+  const deNghi = lopChinh.length >= 2 ? lopChinh : [...lopChinh, ...khacChinh];
+  const [pv, datPv] = useState<PhamVi>(kieu ?? (lopChinh.length > 2 ? (lopChinh.length < lopVe.length ? "chon-lop" : "tat-ca") : "hai-lop"));
+  const [a, datA] = useState((deNghi[0] ?? dsSo[0])?.id ?? "");
+  const [b, datB] = useState((deNghi[1] ?? dsSo[1])?.id ?? "");
+  const [chon, datChon] = useState<Set<string>>(() => new Set(lopChinh.filter((x) => x.lop.hien).map((x) => x.id)));
   const [duongKin, datDuongKin] = useState(true);
   const [nguong, datNguong] = useState(String(TUY_CHON_MAC_DINH.nguong));
   const [nguongDt, datNguongDt] = useState(String(TUY_CHON_MAC_DINH.nguongDienTich));
@@ -46,18 +66,30 @@ export function HopChongLan({ duAn, phamViLonLat, onKhoanh, onXong, onDong }: Pr
   const [loi, datLoi] = useState<string | null>(null);
   const [dang, datDang] = useState(false);
 
-  const dsId = pv === "tat-ca" ? lopVe.map((l) => l.id) : pv === "hai-lop" ? [a, b] : [...chon];
+  // Hai lớp: giữ đúng thứ tự A, B đã chọn; lớp A trong kết quả là lớp A ở đây.
+  const ds = pv === "tat-ca" ? lopVe : pv === "hai-lop" ? [a, b].flatMap((id) => dsSo.find((x) => x.id === id) ?? []) : dsSo.filter((x) => chon.has(x.id));
   const so = (s: string) => Number(s.replace(",", "."));
+
+  // Hệ phẳng để tính: hệ làm việc của dự án, hoặc hệ phẳng của chính các lớp đang so. Khác nhau thì người dùng chọn.
+  const dsHe: { he: HeToaDo; ten: string }[] = [];
+  const themHe = (he: HeToaDo | null, ten: string) => { if (he && !laHeDiaLy(he) && !dsHe.some((x) => chuoiProj(x.he) === chuoiProj(he))) dsHe.push({ he, ten: `${tenHe(he)} (${ten})` }); };
+  themHe(duAn.heLamViec, "Hệ làm việc");
+  for (const x of ds) themHe(x.lop.he, `hệ của lớp ${x.lop.ten}`);
+  const [heChon, datHeChon] = useState("");
+  const cungHe = new Set(ds.map((x) => (x.lop.he ? chuoiProj(x.lop.he) : ""))).size === 1;
+  const he = dsHe.find((x) => chuoiProj(x.he) === heChon)?.he ?? (duAn.heLamViec && !laHeDiaLy(duAn.heLamViec) ? duAn.heLamViec : cungHe ? (dsHe[0]?.he ?? null) : null);
 
   const chay = () => {
     datLoi(null);
-    const ds = lopVe.filter((l) => dsId.includes(l.id));
     if (pv === "hai-lop" && a === b) return datLoi("Chọn hai lớp khác nhau.");
     if (ds.length < (cungLop ? 1 : 2)) return datLoi("Cần ít nhất hai lớp (hoặc một lớp khi bật so sánh trong cùng lớp).");
     if (!(so(nguong) >= 0) || !(so(nguongDt) >= 0)) return datLoi("Ngưỡng phải là số không âm.");
+    const dsLop = ds.map((x) => ({ ...x.lop, id: x.id, ten: x.tenTab ? `${x.lop.ten} [${x.tenTab}]` : x.lop.ten }));
+    const thieu = dsLop.filter((l) => !l.he);
+    if (!thieu.length && !he) return datLoi(dsHe.length ? 'Các lớp khác hệ tọa độ: chọn hệ ở ô "Tính trên hệ".' : 'Các lớp đang ở kinh, vĩ độ: bấm "Chọn hệ làm việc…" để có hệ phẳng tính diện tích.');
     // Kiểm tra hệ ngay (báo lỗi tức thì), phần nặng (đổi hệ + phân tích) chạy ở luồng nền.
     try {
-      chonHePhanTich(ds, duAn.heLamViec);
+      chonHePhanTich(dsLop, he);
     } catch (e) {
       return datLoi(e instanceof LoiChuanBi ? e.message : String(e));
     }
@@ -70,14 +102,15 @@ export function HopChongLan({ duAn, phamViLonLat, onKhoanh, onXong, onDong }: Pr
       duongKinLaVung: duongKin,
     };
     datDang(true);
-    goiNen("phanTichLop", [ds, duAn.heLamViec, tuyChonNen, dungKhoanh && phamViLonLat ? phamViLonLat : null])
+    goiNen("phanTichLop", [dsLop, he, tuyChonNen, dungKhoanh && phamViLonLat ? phamViLonLat : null])
       .then((r) => {
         const { phamVi, ...conLai } = r;
         onXong({
           ...conLai,
           tuyChon: { ...tuyChonNen, phamVi },
-          moTaPhamVi: `${pv === "hai-lop" ? "Hai lớp" : pv === "chon-lop" ? "Các lớp đã chọn" : "Tất cả lớp"}${phamVi ? ", trong vùng khoanh trên bản đồ" : ""}${cungLop ? ", gồm cả trong cùng lớp" : ""}`,
-          dsLop: ds.map((l) => ({ ten: l.ten, tenTep: l.tenTep, soDoiTuong: l.doiTuong.length })),
+          moTaPhamVi: `${pv === "hai-lop" ? `So "${dsLop[0]!.ten}" (A) với "${dsLop[1]!.ten}" (B)` : pv === "chon-lop" ? "Các lớp đã chọn" : "Tất cả lớp"}${phamVi ? ", trong vùng khoanh trên bản đồ" : ""}${cungLop ? ", gồm cả trong cùng lớp" : ""}`,
+          dsLop: dsLop.map((l) => ({ ten: l.ten, tenTep: l.tenTep, soDoiTuong: l.doiTuong.length })),
+          nguon: ds.map((x) => ({ tab: x.tab, lop: x.lop })),
           luc: new Date().toISOString(),
         });
       })
@@ -87,6 +120,7 @@ export function HopChongLan({ duAn, phamViLonLat, onKhoanh, onXong, onDong }: Pr
       });
   };
 
+  const nhom = [{ id: tab, ten: "Tab đang mở", ds: lopVe }, ...tabKhac.map((t) => ({ id: t.id, ten: `Tab "${t.duAn.ten}"`, ds: lopKhac.filter((x) => x.tab === t.id) }))].filter((g) => g.ds.length);
   return (
     <Hop tieuDe="Kiểm tra chồng lấn, trùng ranh, giao cắt" rong={820} onDong={onDong}
       chan={<>
@@ -98,23 +132,31 @@ export function HopChongLan({ duAn, phamViLonLat, onKhoanh, onXong, onDong }: Pr
         <div className="cot">
           <fieldset>
             <legend>Phạm vi so sánh</legend>
-            <label className="chk"><input type="radio" checked={pv === "tat-ca"} onChange={() => datPv("tat-ca")} /> Tất cả lớp có hình ({lopVe.length})</label>
+            <label className="chk"><input type="radio" checked={pv === "tat-ca"} onChange={() => datPv("tat-ca")} /> Tất cả lớp có hình{tabKhac.length ? " của tab này" : ""} ({lopVe.length})</label>
             <label className="chk"><input type="radio" checked={pv === "hai-lop"} onChange={() => datPv("hai-lop")} /> Hai bản vẽ / hai lớp</label>
             {pv === "hai-lop" && (
               <div className="luoi-2 nho">
-                <label>Lớp A<select value={a} title={lopVe.find((l) => l.id === a)?.ten} data-truong="lop-a" onChange={(e) => datA(e.target.value)}>{lopVe.map((l) => <option key={l.id} value={l.id}>{l.ten}</option>)}</select></label>
-                <label>Lớp B<select value={b} title={lopVe.find((l) => l.id === b)?.ten} data-truong="lop-b" onChange={(e) => datB(e.target.value)}>{lopVe.map((l) => <option key={l.id} value={l.id}>{l.ten}</option>)}</select></label>
+                {([["A", a, datA, "lop-a"], ["B", b, datB, "lop-b"]] as const).map(([n, v, dat, ma]) => (
+                  <label key={n}>Lớp {n}
+                    <select value={v} title={dsSo.find((x) => x.id === v)?.lop.ten} data-truong={ma} onChange={(e) => dat(e.target.value)}>
+                      {nhom.map((g) => (tabKhac.length ? <optgroup key={g.id} label={g.ten}>{g.ds.map((x) => <option key={x.id} value={x.id}>{x.lop.ten}</option>)}</optgroup> : g.ds.map((x) => <option key={x.id} value={x.id}>{x.lop.ten}</option>)))}
+                    </select>
+                  </label>
+                ))}
               </div>
             )}
             <label className="chk"><input type="radio" checked={pv === "chon-lop"} onChange={() => datPv("chon-lop")} /> Các lớp được chọn</label>
             {pv === "chon-lop" && (
               <div className="ds-chon">
-                {lopVe.map((l) => (
-                  <label key={l.id} className="chk">
-                    <input type="checkbox" checked={chon.has(l.id)} onChange={(e) => { const s = new Set(chon); e.target.checked ? s.add(l.id) : s.delete(l.id); datChon(s); }} />
-                    <span className="o-mau" style={{ background: l.kieu.mau }} /> {l.ten} <small>({tenHe(l.he)})</small>
-                  </label>
-                ))}
+                {nhom.map((g) => <Fragment key={g.id}>
+                  {tabKhac.length > 0 && <b className="ten-nhom">{g.ten}</b>}
+                  {g.ds.map(({ id, lop: l }) => (
+                    <label key={id} className="chk">
+                      <input type="checkbox" checked={chon.has(id)} onChange={(e) => { const s = new Set(chon); e.target.checked ? s.add(id) : s.delete(id); datChon(s); }} />
+                      <span className="o-mau" style={{ background: l.kieu.mau }} /> {l.ten} <small>({tenHe(l.he)})</small>
+                    </label>
+                  ))}
+                </Fragment>)}
               </div>
             )}
             <label className="chk" title="Ranh vẽ bằng polyline (Google Earth, CAD) có điểm cuối trùng điểm đầu (sai lệch ≤ ngưỡng khoảng cách) được tính như vùng để ra diện tích chồng lấn"><input type="checkbox" checked={duongKin} onChange={(e) => datDuongKin(e.target.checked)} data-truong="duong-kin" /> Coi đường khép kín là vùng (tính diện tích)</label>
@@ -123,6 +165,18 @@ export function HopChongLan({ duAn, phamViLonLat, onKhoanh, onXong, onDong }: Pr
               <input type="checkbox" checked={dungKhoanh} disabled={!phamViLonLat} onChange={(e) => datDungKhoanh(e.target.checked)} /> Chỉ trong vùng đã khoanh trên bản đồ {phamViLonLat ? `(${phamViLonLat.length} đỉnh)` : "(chưa khoanh)"}
             </label>
             <button className="nho" onClick={onKhoanh}>Khoanh vùng trên bản đồ…</button>
+          </fieldset>
+          <fieldset>
+            <legend>Hệ tọa độ để tính diện tích</legend>
+            {dsHe.length ? (
+              <label>Tính trên hệ
+                <select value={he ? chuoiProj(he) : ""} onChange={(e) => datHeChon(e.target.value)} data-truong="he-tinh">
+                  {!he && <option value="">Chọn hệ…</option>}
+                  {dsHe.map((x) => <option key={chuoiProj(x.he)} value={chuoiProj(x.he)}>{x.ten}</option>)}
+                </select>
+              </label>
+            ) : <><small>Các lớp đang so ở kinh, vĩ độ hoặc chưa khai báo hệ, chưa có hệ phẳng để tính mét vuông.</small><button className="nho" onClick={onChonHe}>Chọn hệ làm việc…</button></>}
+            <small>Lớp khác hệ được đổi về hệ này trên bản sao, dữ liệu gốc giữ nguyên. Diện tích đo trên mặt phẳng chiếu của hệ này.</small>
           </fieldset>
         </div>
         <div className="cot">
@@ -142,7 +196,6 @@ export function HopChongLan({ duAn, phamViLonLat, onKhoanh, onXong, onDong }: Pr
               ))}
             </div>
           </fieldset>
-          <p className="tt">Hệ phân tích: {duAn.heLamViec ? tenHe(duAn.heLamViec) : "hệ chung của các lớp (khác hệ thì cần chọn Hệ làm việc của dự án)"}. Mọi phép tính diện tích, khoảng cách làm trên hệ phẳng (mét).</p>
         </div>
       </div>
     </Hop>

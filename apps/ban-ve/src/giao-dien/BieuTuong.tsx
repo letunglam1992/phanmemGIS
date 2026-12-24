@@ -6,6 +6,7 @@
 import type { ReactNode } from "react";
 
 const P: Record<string, ReactNode> = {
+  haiMan: <><rect x="3" y="4.5" width="18" height="15" rx="1.5" /><path d="M12 4.5v15" /><path d="M5.5 15l2-3 2 2M14.500 15l2-3 2 2" /></>,
   "bt-chon": <path d="M5 3.5l13 6.2-5.6 1.6 3.6 6.4-2.6 1.5-3.6-6.4L6 17z" />,
   "bt-chon-het": <><rect x="4" y="4" width="16" height="16" rx="1" strokeDasharray="3 2.4" /><path d="M8 12.5l2.8 2.8L16 9.5" /></>,
   "bt-duong": <><path d="M4 18l5-9 5 5 6-9" /><circle cx="4" cy="18" r="1.2" /><circle cx="20" cy="5" r="1.2" /></>,

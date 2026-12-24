@@ -43,9 +43,24 @@ export interface MucTuLuu extends BanTuLuu {
   khoa: string;
   /** Tab đã đóng trước khi thoát. */
   dong?: boolean;
+  /** Vị trí trên dải tab ở lần chạy đó. */
+  thuTu?: number;
 }
-/** Các tab chưa đóng của lần chạy trước, theo thứ tự đã mở. */
-export const tabLanTruoc = (ds: MucTuLuu[]) => ds.filter((m) => !m.dong).sort((a, b) => a.khoa.localeCompare(b.khoa));
+/** Các tab chưa đóng của lần chạy trước, theo thứ tự trên dải tab (bản cũ không ghi thứ tự: theo lúc mở). */
+export const tabLanTruoc = (ds: MucTuLuu[]) => ds.filter((m) => !m.dong).sort((a, b) => (a.thuTu ?? 1e6) - (b.thuTu ?? 1e6) || a.khoa.localeCompare(b.khoa));
+const DAU_THU_TU = "thu-tu:";
+/** Ghi thứ tự tab của lần chạy này; chỉ giữ thứ tự của ba lần chạy gần nhất. */
+async function ghiThuTu(ds: string[]): Promise<void> {
+  const db = await moCsdl();
+  try {
+    const kho = db.transaction("tu-luu", "readwrite").objectStore("tu-luu");
+    await xin(kho.put(ds, DAU_THU_TU + LAN));
+    const khoa = (await xin(kho.getAllKeys(IDBKeyRange.bound(DAU_THU_TU, `${DAU_THU_TU}\uffff`)))).map(String).sort();
+    khoa.slice(0, -3).forEach((k) => kho.delete(k));
+  } finally {
+    db.close();
+  }
+}
 
 /** Các bản được giữ lại, mới nhất trước. `lan` là lần chạy đang ghi (null: lúc mới mở phần mềm). */
 export function chonGiu<T extends Pick<BanGhiTuLuu, "luc" | "lan" | "dong">>(ds: T[], lan: string | null): T[] {
@@ -70,7 +85,9 @@ export async function dsTuLuu(): Promise<MucTuLuu[]> {
     try {
       const ds = await docBanGhi(db), co = new Set((await xin(db.transaction("tu-luu").objectStore("tu-luu").getAllKeys())).map(String));
       const duoc = ds.filter(({ b }) => coNoiDung(b.duAn) && goiCua(b).every((k) => co.has(k))).map(({ khoa, b }) => ({ khoa, duAn: b.duAn, luc: b.luc, lan: b.lan, dong: b.dong }));
-      return chonGiu(duoc, null).map(({ khoa, duAn, luc, dong }) => ({ khoa, duAn, luc, dong }));
+      const giu = chonGiu(duoc, null), thuTu = new Map<string, number>();
+      for (const lan of new Set(giu.map((x) => x.lan ?? ""))) ((await xin(db.transaction("tu-luu").objectStore("tu-luu").get(DAU_THU_TU + lan))) as string[] | undefined)?.forEach((id, i) => thuTu.set(DAU_TAB + id, i));
+      return giu.map(({ khoa, duAn, luc, dong }) => ({ khoa, duAn, luc, dong, thuTu: thuTu.get(khoa) }));
     } finally {
       db.close();
     }
@@ -287,6 +304,16 @@ export function useDuAn() {
     return con;
   }, [ds, datMo, ve, tuLuu, ghiNhatKy]);
 
+  /** Chuyển tab tới vị trí khác trên dải tab. */
+  const doiCho = useCallback((id: string, den: number) => {
+    const i = ds.findIndex((t) => t.id === id);
+    if (i < 0 || den < 0 || den >= ds.length || i === den) return;
+    ds.splice(den, 0, ...ds.splice(i, 1));
+    ve();
+  }, [ds, ve]);
+  const thuTu = ds.map((t) => t.id).join("|");
+  useEffect(() => void ghiThuTu(thuTu.split("|")).catch(() => {}), [thuTu]);
+
   // Tab ở phía sau (vừa rời đi, hoặc việc nền vừa ghi vào): tự lưu ngay. Tab đang làm: tự lưu sau thay đổi cuối.
   useEffect(() => ds.forEach((t) => t.id !== idMo && tuLuu(t)));
   useEffect(() => {
@@ -310,6 +337,7 @@ export function useDuAn() {
     chonTab,
     moTab,
     dongTab,
+    doiCho,
     nhatKy,
     ghiNhatKy,
     coHoanTac: tab.lichSu.coHoanTac,

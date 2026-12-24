@@ -81,7 +81,10 @@ export function hopHinh(ds: Hinh[]): Hinh {
   try {
     return (UnaryUnionOp.union as unknown as (g: Hinh) => Hinh)(gom) ?? rong();
   } catch {
-    return ds.reduce((a, b) => phep(a, b, OverlayOp.UNION as number));
+    // Lỗi topo do số thực ở một chỗ: hợp dần từng nửa để chỗ lỗi được thử lại có bắt điểm. Hợp lần lượt từng hình thì
+    // hình tích lũy lớn dần, vài nghìn hình mất nhiều phút.
+    const g = ds.length >> 1;
+    return phep(hopHinh(ds.slice(0, g)), hopHinh(ds.slice(g)), OverlayOp.UNION as number);
   }
 }
 

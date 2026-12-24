@@ -14,11 +14,11 @@ const { ketQua, thongKe } = phanTichChongLan([lopA, lopB]);
 const tt: ThongTinBaoCao = { tenDuAn: "Dự án mẫu", he: { loai: "VN2000", kinhTuyenTruc: 104, mui: 3 }, nguong: 0.05, nguongDienTich: 0.01, phamVi: "Toàn bộ", dsLop: [{ ten: "Ranh dự án", soDoiTuong: 1 }, { ten: "Thửa đất", soDoiTuong: 1 }], ngay: "20/12/2026" };
 
 describe("báo cáo", () => {
-  it("Excel: 3 trang, số liệu dạng số", async () => {
+  it("Excel: 5 trang, số liệu dạng số", async () => {
     const u8 = await xuatBaoCaoExcel(ketQua, thongKe, tt);
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(u8.buffer as ArrayBuffer);
-    expect(wb.worksheets.map((w) => w.name)).toEqual(["Tổng hợp", "Chi tiết", "Tọa độ phần chồng lấn"]);
+    expect(wb.worksheets.map((w) => w.name)).toEqual(["Tổng hợp", "Theo lớp", "Theo đối tượng", "Chi tiết", "Tọa độ phần chồng lấn"]);
     const ct = wb.getWorksheet("Chi tiết")!;
     expect(ct.getRow(2).getCell(10).value).toBeCloseTo(25, 6);
     expect(ct.getRow(2).getCell(6).value).toBe("Khu 1");

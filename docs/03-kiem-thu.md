@@ -167,3 +167,10 @@ VN-2000 KTT 104°, quanh X 2 356 000 / Y 432 000. Tình huống: chồng một p
 - Tab, chạy trên giao diện: ba tệp mở thành ba tab; khung nhìn, hoàn tác, kết quả kiểm tra lỗi riêng từng tab; chép lớp sang tab; mở `.bvtd` ở tab mới; đóng tab đã sửa thì hỏi lưu; đăng xuất khi ba tab chưa lưu thì lưu đủ ba tệp; mở lại các tab sau khi tải lại trang; đọc được bản tự lưu của phiên bản trước; sao lưu rồi khôi phục giữ đủ các tab.
 - `test/dot-17.test.ts` (5 kiểm thử): quy tắc giữ bản tự lưu, thứ tự mở lại, cài đặt nơi mở tệp.
 - **Chưa kiểm**: trên Windows (Ctrl+Tab, Ctrl+W trong WebView2, hộp hỏi lưu nhiều tab khi bấm X).
+
+## Chồng lấn ra diện tích, xem hai tab cạnh nhau (24/12/2026)
+- Đối chiếu với Shapely 2.2 (GEOS): 320 hình ngẫu nhiên có lỗ, nhiều phần, 1.297 cặp chồng, có và không có vùng khoanh. Diện tích từng cặp lệch dưới 10⁻⁸ m²; tổng theo đối tượng, theo lớp lệch lớn nhất 0,0045 m²; không sót cặp nào, kết luận "nằm trọn" khớp.
+- Lỗi đã sửa: (1) lớp A, B trong kết quả có thể ngược với lớp đã chọn; (2) có khoanh vùng thì vùng bị cắt có thể bị kết luận nhầm là nằm trọn hoặc trùng nhau; (3) phép hợp gặp lỗi số thực thì hợp lần lượt từng hình, vài nghìn chỗ chồng mất nhiều phút (nay khoảng 20 giây với 2.906 cặp chồng dày đặc).
+- `test/dot-18.test.ts` (13 kiểm thử). Hai lớp 2.500 thửa lệch nửa ô: khoảng 6 giây (trước 3,6 giây, thêm phần tổng hợp).
+- Giao diện (Chromium): so lớp giữa hai tab, ba cách xem, xuất Excel, PDF, đưa phần chồng thành lớp, báo số liệu cũ khi đóng tab nguồn; hai bản đồ cùng di chuyển, tách riêng, đổi bên; kéo đổi thứ tự tab, mở lại đúng thứ tự.
+- **Chưa kiểm**: trên Windows; bản đồ thật.

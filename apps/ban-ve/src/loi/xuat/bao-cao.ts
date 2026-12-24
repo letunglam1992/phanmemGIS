@@ -141,6 +141,8 @@ export async function xuatBaoCaoExcel(kq: KetQuaChongLan[], tk: ThongKe, tt: Tho
     ["Số đối tượng liên quan", tk.soDoiTuongLienQuan],
     ["Diện tích bị chồng lấn, mỗi chỗ tính một lần (m²)", tk.dienTichKhongTrung === null ? "Chưa tính (quá nhiều cặp)" : Number(tk.dienTichKhongTrung.toFixed(4))],
     ["Cộng diện tích giao theo từng cặp (m²) — chỗ nhiều vùng cùng chồng được cộng nhiều lần", Number(tk.tongDienTichChongLan.toFixed(4))],
+    ["Trong đó dải hẹp dọc ranh, rộng không quá ngưỡng khoảng cách (cộng theo cặp, m²)", Number(tk.daiHep.dienTich.toFixed(4))],
+    ["Số dải hẹp dọc ranh", tk.daiHep.so],
     ["Tổng chiều dài trùng ranh / trùng đường (m)", Number(tk.tongChieuDaiTrung.toFixed(3))],
   ];
   dong.forEach(([k, v], i) => {
@@ -165,6 +167,34 @@ export async function xuatBaoCaoExcel(kq: KetQuaChongLan[], tk: ThongKe, tt: Tho
   for (const c of tk.canhBao) ws.getCell(++h, 1).value = `Lưu ý: ${c}`;
   ws.getColumn(1).width = 44;
   ws.getColumn(2).width = 60;
+
+  if (tk.theoLop.length) {
+    const tl = wb.addWorksheet("Theo lớp");
+    tieuDeBang(tl, 1, ["STT", "Lớp A", "Lớp B", "Số chỗ chồng", "Số vùng A bị chồng", "Tổng số vùng A", "Tổng diện tích A (m²)", "Phần A bị chồng (m²)", "% A", "Phần A còn lại (m²)", "Số vùng B bị chồng", "Tổng số vùng B", "Tổng diện tích B (m²)", "Phần B bị chồng (m²)", "% B", "Phần B còn lại (m²)", "Mặt bằng bị chồng, mỗi chỗ tính một lần (m²)"]);
+    tk.theoLop.forEach((x, i) => {
+      const h = i + 2, r = tl.getRow(h);
+      r.values = [i + 1, x.tenA, x.tenB, x.soCap, x.soA, x.tongSoA, x.tongA, x.chongA, { formula: `H${h}/G${h}`, result: x.chongA / x.tongA }, { formula: `G${h}-H${h}`, result: x.tongA - x.chongA },
+        x.soB, x.tongSoB, x.tongB, x.chongB, { formula: `N${h}/M${h}`, result: x.chongB / x.tongB }, { formula: `M${h}-N${h}`, result: x.tongB - x.chongB }, x.chong ?? "Chưa tính (quá nhiều cặp)"];
+      for (const c of [7, 8, 10, 13, 14, 16, 17]) r.getCell(c).numFmt = "#,##0.00";
+      r.getCell(9).numFmt = r.getCell(15).numFmt = "0.00%";
+      r.eachCell((c) => (c.border = VIEN));
+    });
+    tl.columns.forEach((c, i) => (c.width = [5, 28, 28, 10, 11, 10, 18, 18, 9, 18, 11, 10, 18, 18, 9, 18, 22][i]));
+    tl.getRow(1).height = 48;
+    tl.views = [{ state: "frozen", xSplit: 3, ySplit: 1 }];
+    const dt = wb.addWorksheet("Theo đối tượng");
+    tieuDeBang(dt, 1, ["STT", "Lớp", "Đối tượng", "Chồng với lớp", "Số vùng chồng lên", "Diện tích (m²)", "Bị chồng (m²)", "%", "Còn lại (m²)"]);
+    tk.theoDoiTuong.forEach((x, i) => {
+      const h = i + 2, r = dt.getRow(h);
+      r.values = [i + 1, x.dt.tenLop, x.dt.nhan || x.dt.doiTuongId, x.tenLopKhac, x.so, x.dt.doLon, x.dienTich, { formula: `G${h}/F${h}`, result: x.tyLe }, { formula: `F${h}-G${h}`, result: x.conLai }];
+      for (const c of [6, 7, 9]) r.getCell(c).numFmt = "#,##0.00";
+      r.getCell(8).numFmt = "0.00%";
+      r.eachCell((c) => (c.border = VIEN));
+    });
+    dt.columns.forEach((c, i) => (c.width = [6, 28, 22, 28, 11, 16, 16, 9, 16][i]));
+    dt.views = [{ state: "frozen", ySplit: 1 }];
+    dt.autoFilter = "A1:I1";
+  }
 
   const ct = wb.addWorksheet("Chi tiết");
   const cot = ["STT", "Mức", "Loại kết quả", "Lớp A", "Tệp A", "Đối tượng A", "Lớp B", "Tệp B", "Đối tượng B", "Diện tích giao (m²)", "% vùng A", "% vùng B", "Chiều dài (m)", "Khoảng cách (m)", "Số điểm giao", "Mô tả"];
@@ -275,6 +305,15 @@ export async function xuatBaoCaoPdf(kq: KetQuaChongLan[], tk: ThongKe, tt: Thong
       y -= 12;
     }
   }
+  for (const x of tk.theoLop.slice(0, 12)) {
+    const s = `"${x.tenA}" và "${x.tenB}": chồng nhau ${x.chong === null ? "(chưa tính mặt bằng)" : `${so(x.chong)} m²`}, tại ${x.soCap} chỗ. Lớp thứ nhất có ${x.soA}/${x.tongSoA} vùng bị chồng ${so(x.chongA)} m² (${so((x.chongA / x.tongA) * 100)}%), còn lại ${so(x.tongA - x.chongA)} m²; lớp thứ hai có ${x.soB}/${x.tongSoB} vùng bị chồng ${so(x.chongB)} m² (${so((x.chongB / x.tongB) * 100)}%), còn lại ${so(x.tongB - x.chongB)} m².`;
+    for (const d of ngat(s, f, 10, W - L * 2)) {
+      if (y < 40) trangMoi();
+      viet(d, L, 10);
+      y -= 14;
+    }
+  }
+  if (tk.theoLop.length > 12) (viet(`Còn ${tk.theoLop.length - 12} cặp lớp khác, xem báo cáo Excel.`, L, 10), (y -= 14));
   if (anhBanDo) {
     const img = await pdf.embedPng(anhBanDo);
     const tl = Math.min((W - L * 2) / img.width, (y - 40) / img.height, 1);

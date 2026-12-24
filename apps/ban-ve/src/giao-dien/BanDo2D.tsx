@@ -8,6 +8,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import OlMap from "ol/Map";
 import View from "ol/View";
+import Overlay from "ol/Overlay";
 import TileLayer from "ol/layer/Tile";
 import VectorLayer from "ol/layer/Vector";
 import VectorImageLayer from "ol/layer/VectorImage";
@@ -30,6 +31,7 @@ import type { DuAn, LopDuLieu, ToaDo } from "../loi/kieu";
 import { cacPhanVung, chieuDai, dienTichVanh } from "../loi/kieu";
 import { hamDoi, laHeDiaLy, sangWgs84, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import type { KetQuaChongLan } from "../loi/phan-tich/chong-lan";
+import { chuDienTich } from "../loi/cai-dat";
 import { apDung } from "../loi/nhap/anh";
 import { chieuPhang, lamPhang, type HinhPhang } from "../nen/chieu";
 import { goiNen } from "../nen/may-nen";
@@ -76,6 +78,10 @@ export interface ApiBanDo {
   /** Khung nhìn hiện tại [minLon, minLat, maxLon, maxLat]. */
   khungNhin(): [number, number, number, number];
   /** Tâm khung nhìn (kinh, vĩ độ) và mức zoom. */
+  /** Khung nhìn của bản đồ, để bản đồ thứ hai dùng chung. */
+  khungXem(): View;
+  /** Dấu chữ thập chỉ vị trí con trỏ ở bản đồ bên kia; null = ẩn. */
+  datDauTro(lonLat: [number, number] | null): void;
   tamNhin(): { lon: number; lat: number; z: number };
 }
 
@@ -87,6 +93,8 @@ interface Props {
   /** Mốc ảnh vệ tinh lịch sử (Esri Wayback) thay cho ảnh hiện hành — chỉ khi nền là "ve-tinh". */
   anhLichSu?: { url: string; ngay: string } | null;
   cheDo: CheDo;
+  /** Dùng chung khung nhìn với bản đồ khác; null = khung nhìn riêng, giữ nguyên chỗ đang xem. */
+  khungChung?: View | null;
   /** Hiện bản đồ của cả 75 xã (chỉ để xem); null = tắt. */
   toanTinh?: ChonToanTinh | null;
   onToanTinh?(t: TienDoToanTinh | null): void;
@@ -207,6 +215,7 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
   const lopTam = useRef<VectorLayer<VectorSource> | null>(null);
   const props = useRef(p);
   props.current = p;
+  const dauTro = useRef<Overlay | null>(null);
   const chonRef = useRef(p.chon);
   chonRef.current = p.chon;
   const toanTinh = useRef<BanDoToanTinh | null>(null);
@@ -273,6 +282,13 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
     });
     return () => map.setTarget(undefined);
   }, []);
+
+  useEffect(() => {
+    if (p.khungChung === undefined) return;
+    const map = banDo.current!, v = map.getView();
+    if (p.khungChung) map.setView(p.khungChung);
+    else map.setView(new View({ center: v.getCenter(), zoom: v.getZoom(), maxZoom: 23 }));
+  }, [p.khungChung]);
 
   // Nền
   useEffect(() => {
@@ -389,6 +405,7 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
         const ft = new Feature(geom);
         ft.setId(k.id);
         ft.set("loai", k.loai);
+        if (k.dienTich && k.hinh.loai === "vung") ft.set("dt", k.hinh.phan.length === 1 ? k.dienTich : dienTichVanh(ph.ngoai) - ph.lo.reduce((s, v) => s + dienTichVanh(v), 0));
         src.addFeature(ft);
       }
     }
@@ -400,6 +417,8 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
       return new Style({
         stroke: new Stroke({ color: chon ? "#00e5ff" : mau, width: chon ? 4 : 3 }),
         fill: new Fill({ color: mauRgba(mau, chon ? 0.55 : 0.4) }),
+        // chỉ hiện khi chữ nằm lọt trong phần chồng (overflow mặc định tắt)
+        text: ft.get("dt") ? new Text({ text: chuDienTich(ft.get("dt") as number), font: "600 12px 'Be Vietnam Pro', sans-serif", fill: new Fill({ color: "#fff" }), stroke: new Stroke({ color: "rgba(90,0,20,.9)", width: 3.5 }) }) : undefined,
         image: new CircleStyle({ radius: chon ? 9 : 7, stroke: new Stroke({ color: chon ? "#00e5ff" : mau, width: 3 }), fill: new Fill({ color: "rgba(0,0,0,0.2)" }) }),
       });
     });
@@ -639,6 +658,17 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
         });
         map.renderSync();
       });
+    },
+    khungXem: () => banDo.current!.getView(),
+    datDauTro(c) {
+      if (!dauTro.current) {
+        if (!c) return;
+        const e = document.createElement("div");
+        e.className = "dau-tro";
+        dauTro.current = new Overlay({ element: e, positioning: "center-center", stopEvent: false });
+        banDo.current!.addOverlay(dauTro.current);
+      }
+      dauTro.current.setPosition(c ? fromLonLat(c) : undefined);
     },
     tamNhin() {
       const v = banDo.current!.getView();

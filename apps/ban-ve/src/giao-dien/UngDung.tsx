@@ -26,7 +26,8 @@ import { HopNhapCad, HopNhapMapInfo } from "./HopNhapKhac";
 import { HopAnh, type ThietLapAnh } from "./HopAnh";
 import { HopXuat } from "./HopXuat";
 import { HopHeToaDo } from "./HopHeToaDo";
-import { HopChongLan, type PhienPhanTich } from "./HopChongLan";
+import { BanDoPhu } from "./BanDoPhu";
+import { HopChongLan, phienConDung, type PhienPhanTich } from "./HopChongLan";
 import { BangDuoi, type Tab } from "./BangDuoi";
 import { HopKiemTra, HopXuLy, type PhienKiemTra } from "./HopPhanTich";
 import { HopXuatGis } from "./HopXuatGis";
@@ -98,7 +99,7 @@ type HopMo =
   | { loai: "anh"; tenTep: string; u8: Uint8Array; mime: string; thietLap?: ThietLapAnh }
   | { loai: "xuat"; dinhDang: "cad" | "kml" }
   | { loai: "he"; lopId: string }
-  | { loai: "chong-lan" }
+  | { loai: "chong-lan"; kieu?: "hai-lop" }
   | { loai: "kiem-tra" }
   | { loai: "xu-ly" }
   | { loai: "xuat-gis" }
@@ -333,24 +334,31 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
     if (b) bao("canh-bao", "Chờ việc đang chạy xong rồi chuyển, mở hoặc đóng tab.");
     return b;
   };
+  // Xem hai tab cạnh nhau: nửa trái là tab đang mở, nửa phải chỉ để xem
+  const [haiMan, datHaiMan] = useState(false), [idPhai, datIdPhai] = useState<string | null>(null), [cungDi, datCungDi] = useState(true);
+  const banPhu = useRef<ApiBanDo | null>(null);
+  const tabConLai = kho.dsTab.filter((t) => t.id !== kho.tab.id);
+  const tabPhai = haiMan && !la3d ? (tabConLai.find((t) => t.id === idPhai) ?? tabConLai.find((t) => !t.trong) ?? tabConLai[0]) : undefined;
   const catGiaoDien = () => {
     if (kho.idDangMo() !== kho.tab.id) return; // mở liền nhiều dự án trong một lượt: khung nhìn không còn là của tab này
     kho.tab.giaoDien = { phien, kqChon, phamVi, kiemTra, loiChon, chon, lopChon, tam: ban2d.current!.tamNhin() } satisfies GiaoDienTab;
   };
   /** Đưa phần giao diện của tab vừa hiện ra; tab chưa xem lần nào thì phóng tới toàn bộ dữ liệu. */
-  const hienGiaoDien = (t: TabDuAn | undefined) => {
+  const hienGiaoDien = (t: TabDuAn | undefined, giuKhung = false) => {
     const g = t?.giaoDien as GiaoDienTab | undefined;
     datPhien(g?.phien ?? null); datKqChon(g?.kqChon ?? null); datPhamVi(g?.phamVi ?? null); datKiemTra(g?.kiemTra ?? null); datLoiChon(g?.loiChon ?? null);
     datChon(g?.chon ?? null); datLopChon(g?.lopChon ?? null);
     datCheDo("chon"); datKetQuaDo(null); datVeThua(null); datBtTap(null); datBtLoi(null);
+    if (giuKhung) return;
     if (g) setTimeout(() => ban2d.current?.phongToiLonLat(g.tam.lon, g.tam.lat, g.tam.z), 30);
     if (!g || la3d) setTimeout(() => (g || ban2d.current?.phongToi(), ban3d.current?.phongToi()), 120);
   };
   const chonTab = (id: string) => {
     if (id === kho.tab.id || banTab()) return;
     catGiaoDien();
+    if (id === tabPhai?.id) datIdPhai(kho.tab.id); // chọn tab đang ở nửa phải: hai bên đổi chỗ
     kho.chonTab(id);
-    hienGiaoDien(kho.dsTab.find((t) => t.id === id));
+    hienGiaoDien(kho.dsTab.find((t) => t.id === id), !!tabPhai && cungDi);
   };
   /** Mở dự án ở tab mới (tab đang mở còn trống thì dùng luôn). */
   const moTab = (da: DuAn, moTa: string, o: Parameters<typeof kho.moTab>[2] = {}): string | null => {
@@ -939,7 +947,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
             </span>
           </div>
         </div>
-        <ThanhTab ds={kho.dsTab} dang={kho.tab.id} onChon={chonTab} onDong={dongTabHoi} onMoi={tabMoi} onDoiTen={() => oTen.current?.select()} />
+        <ThanhTab ds={kho.dsTab} dang={kho.tab.id} onChon={chonTab} onDong={dongTabHoi} onMoi={tabMoi} onDoiTen={() => oTen.current?.select()} onDoiCho={kho.doiCho} />
         <div className="nhom-phu" role="group" aria-label="Phần mềm">
           <TaiXuongGanDay />
           <button className="nut-phu" onClick={() => datHop({ loai: "tai-khoan" })} title={`Tài khoản: ${tk.hoTen} (${tk.ten}). Đổi mật khẩu, đăng xuất`} aria-label="Tài khoản" data-nut="tai-khoan"><BieuTuong ten="nguoi" co={18} /></button>
@@ -970,7 +978,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
           {nut("In bản đồ", "mayIn", () => datHop({ loai: "ban-in", khungNhin: ban2d.current!.khungNhin() }), { tat: !soDoiTuong && !toanTinh?.lop.length, tieuDe: "Xuất trang in PDF A4–A0 đúng tỷ lệ: lưới tọa độ, thước, mũi tên Bắc, chú giải, khung tên", ma: "ban-in" })}
           {nut("Tọa độ", "bangToaDo", () => void xuatToaDo(), { tat: !soDoiTuong, tieuDe: "Xuất bảng tọa độ các lớp đang hiện ra Excel", ma: "xuat-toa-do" })}
           {nut("Chuyển hệ", "doiHe", () => lopChon && datHop({ loai: "he", lopId: lopChon }), { tat: !lopHienTai, tieuDe: lopHienTai ? `Khai báo / chuyển hệ tọa độ của lớp "${lopHienTai.ten}"` : "Chuyển hệ tọa độ — chọn một lớp ở bảng bên trái", ma: "chuyen-he" })}
-          {nut("So sánh", "soSanh", () => datHop({ loai: "chong-lan" }), { tat: duAn.lop.length < 1, tieuDe: "So sánh hình học hai/nhiều bản vẽ: chồng lấn, trùng ranh, giao cắt, điểm trùng", ma: "so-sanh" })}
+          {nut("So sánh", "soSanh", () => datHop({ loai: "chong-lan", kieu: "hai-lop" }), { tat: duAn.lop.length < 1, tieuDe: "So sánh hình học hai/nhiều bản vẽ: chồng lấn, trùng ranh, giao cắt, điểm trùng", ma: "so-sanh" })}
           {nut("Chồng lấn", "canhBao", () => datHop({ loai: "chong-lan" }), { tat: duAn.lop.length < 1, tieuDe: "Kiểm tra chồng lấn giữa các lớp", ma: "chong-lan" })}
           {nut("Kiểm tra lỗi", "kiemTraHinh", () => datHop({ loai: "kiem-tra" }), { tat: !soDoiTuong, tieuDe: "Tìm lỗi hình học của lớp: vùng tự cắt, trùng lặp, đỉnh trùng, gai, chồng trong lớp, khe hở; tạo lớp đã sửa", ma: "kiem-tra-hinh" })}
           {nut("Xử lý lớp", "xuLyLop", () => datHop({ loai: "xu-ly" }), { tat: !soDoiTuong, tieuDe: "Cắt theo ranh, giao hai lớp, trừ, gộp vùng, vùng đệm, đường khép kín thành vùng", ma: "xu-ly-lop" })}
@@ -1036,6 +1044,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
           <button className={`nut-vuong${moLichSu ? " chon" : ""}`} onClick={() => (moLichSu ? (datMoLichSu(false), datAnhLichSu(null)) : (datMoLichSu(true), datNen("ve-tinh"), datLa3d(false)))} title="Ảnh vệ tinh theo thời gian (mốc ảnh lịch sử, như Google Earth)" aria-label="Ảnh vệ tinh theo thời gian" data-nut="lich-su"><BieuTuong ten="lichSu" co={18} /></button>
           <button className={`nut-vuong${!la3d ? " chon" : ""}`} onClick={() => datLa3d(false)} title="Bản đồ 2D">2D</button>
           <button className={`nut-vuong${la3d ? " chon" : ""}`} onClick={() => (datLa3d(true), datCheDo("chon"))} title="Địa cầu 3D" data-nut="3d">3D</button>
+          <button className={`nut-vuong${tabPhai ? " chon" : ""}`} disabled={!tabConLai.length} aria-pressed={!!tabPhai} onClick={() => (la3d ? (datLa3d(false), datHaiMan(true)) : datHaiMan(!haiMan))} title={tabConLai.length ? "Xem hai tab cạnh nhau" : "Xem hai tab cạnh nhau (cần mở từ hai tab)"} aria-label="Xem hai tab cạnh nhau" data-nut="hai-man"><BieuTuong ten="haiMan" co={18} /></button>
           <button className="nut-vuong" onClick={() => (la3d ? ban3d.current?.phongToi() : ban2d.current?.phongToi())} title="Phóng tới toàn bộ dữ liệu" aria-label="Phóng tới toàn bộ dữ liệu"><BieuTuong ten="phongToan" co={18} /></button>
           <button className="nut-vuong" onClick={() => void chupBanDo()} title="Lưu ảnh bản đồ (PNG)" aria-label="Lưu ảnh bản đồ (PNG)"><BieuTuong ten="chup" co={18} /></button>
         </div>
@@ -1168,7 +1177,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
             <div className="bang-khoi-phuc" data-mat-mang>Máy đang mất mạng, ảnh nền này không tải được.
               <button onClick={() => (datMoLichSu(false), datAnhLichSu(null), datNen("ngoai-tuyen"))} data-nut="dung-ngoai-tuyen">Dùng ảnh nền ngoại tuyến</button></div>
           )}
-          <div className="khung-ban-do">
+          <div className={`khung-ban-do${tabPhai ? " hai-man" : ""}`}>
           {NHAN_CHE_DO[cheDo] && (
             <div className="goi-y-che-do">
               {veThua ? (veThua.so ? "Bấm từng góc thửa, bấm đúp để khép" : "Phóng tới khu đất, bấm từng góc thửa, bấm đúp để khép") : NHAN_CHE_DO[cheDo]}
@@ -1186,7 +1195,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
               <button className="nho" onClick={() => datKetQuaDo(null)} aria-label="Đóng">×</button>
             </div>
           )}
-            <div style={{ display: la3d ? "none" : "block", position: "absolute", inset: 0 }}>
+            <div style={{ display: la3d ? "none" : "block", position: "absolute", inset: 0, right: tabPhai ? "50%" : 0 }}>
               <BanDo2D
                 ref={ban2d}
                 duAn={duAn}
@@ -1214,12 +1223,14 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
                 onSuaDinh={suaDinh}
                 onChon={(c) => (datChon(c), c && (datLopChon(c.lopId), datTab("thuoc-tinh"), datAnBang(false)))}
                 onChonKetQua={(id) => (datKqChon(id), id && datTab("ket-qua"))}
-                onConTro={datConTro}
+                onConTro={(c) => (datConTro(c), banPhu.current?.datDauTro(c))}
                 onTyLe={datTyLe}
                 onDo={datKetQuaDo}
                 onVeXong={veXong}
               />
             </div>
+            {tabPhai && <BanDoPhu tab={tabPhai} dsTab={tabConLai} onTab={datIdPhai} chinh={() => ban2d.current} cungDi={cungDi} onCungDi={datCungDi} nen={nen} anhLichSu={moLichSu ? anhLichSu : null}
+              dangKy={(a) => (banPhu.current = a)} onDoi={() => chonTab(tabPhai.id)} onDong={() => datHaiMan(false)} onLoi={(x) => bao("loi", x)} />}
             {dsLo.length > 0 && !la3d && <TheLo ds={dsLo} onDong={() => datDsLo([])} onBatXa={(c) => datYeuCauXa({ ma: c.lo.ma, ten: c.tenXa, duoiLop: "", lan: Date.now() })} onThem={themLo} />}
             {la3d && (
               <Suspense fallback={<div className="tt giua">Đang nạp địa cầu 3D…</div>}>
@@ -1247,6 +1258,8 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
           lop={lopHienTai}
           chon={chon}
           phien={phien}
+          phienCu={!!phien && !phienConDung(phien, kho.dsTab)}
+          onChayLai={() => datHop({ loai: "chong-lan" })}
           kqChon={kqChon}
           tab={tab}
           onTab={(t) => (datTab(t), datAnBang(false))}
@@ -1319,7 +1332,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
           onKhoanh={() => (datHop(null), datLa3d(false), datCheDo("khoanh"))} onMoChongLan={() => datHop({ loai: "chong-lan" })} />
       )}
       {hop?.loai === "chong-lan" && (
-        <HopChongLan duAn={duAn} phamViLonLat={phamVi} onDong={() => datHop(null)} onKhoanh={() => (datHop(null), datLa3d(false), datCheDo("khoanh"))}
+        <HopChongLan duAn={duAn} tab={kho.tab.id} tabKhac={(tabPhai ? [tabPhai, ...tabConLai.filter((t) => t !== tabPhai)] : tabConLai) as TabDuAn[]} kieu={hop.kieu} onChonHe={() => datHop({ loai: "he-lam-viec" })} phamViLonLat={phamVi} onDong={() => datHop(null)} onKhoanh={() => (datHop(null), datLa3d(false), datCheDo("khoanh"))}
           onXong={(p) => {
             datPhien(p);
             datHop(null);
