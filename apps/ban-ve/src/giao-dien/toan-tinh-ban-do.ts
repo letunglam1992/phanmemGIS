@@ -289,30 +289,60 @@ export class BanDoToanTinh {
   }
 }
 
+type O4 = [number, number, number, number];
 /**
- * Vẽ các lớp của bản đồ 75 xã cho trang in: `ve(ô)` gọi cho từng ô Web Mercator 512 điểm ảnh.
+ * Vẽ các lớp của bản đồ 75 xã cho trang in: `ve(ô)` gọi cho từng ô Web Mercator 512 điểm ảnh, lớp dưới trước.
+ * Tỷ lệ nhỏ (mỗi điểm ảnh từ ~38 m) ghép từ ảnh từng xã đã vẽ sẵn trong máy; tỷ lệ lớn hơn vẽ từ hình gốc.
  * Trả thêm các loại có trong khung để làm chú giải.
  */
-export async function veToanTinhIn(lop: LopToanTinh[], khung: [number, number, number, number], res: number, ve: (anh: ImageBitmap, e: [number, number, number, number], doDuc: number) => void, tienDo?: (s: string) => void): Promise<{ l: MoTaLopGoi; loai: string[] }[]> {
-  const doi = new DoiVe(), canh = 512 * res;
+export async function veToanTinhIn(lop: LopToanTinh[], khung: O4, res: number, ve: (anh: CanvasImageSource, e: O4, doDuc: number) => void, tienDo?: (s: string) => void): Promise<{ l: MoTaLopGoi; loai: string[] }[]> {
+  const doi = new DoiVe(), canh = 512 * res, anhXa = new Map<LopToanTinh, AnhNho[]>();
   try {
-    const o: [number, number, number, number][] = [];
+    const o: O4[] = [];
     for (let x = khung[0]; x < khung[2]; x += canh) for (let y = khung[1]; y < khung[3]; y += canh) o.push([x, y, x + canh, y + canh]);
     if (o.length > 600) throw new Error("Phạm vi in quá lớn so với độ nét đã chọn. Giảm độ nét hoặc khổ giấy.");
-    const ra: { l: MoTaLopGoi; loai: string[] }[] = [];
+    const theoGoi = new Map<ChiMucGoiRung, LopToanTinh[]>();
+    for (const x of lop) (theoGoi.get(x.g) ?? theoGoi.set(x.g, []).get(x.g)!).push(x);
+    const dungAnh = (x: LopToanTinh) => res >= RES_NHO * 0.98 && !x.l.veChamNho;
+    const viecXa = [...theoGoi].flatMap(([g, ls]) => { const l = ls.filter(dungAnh); return l.length ? xaCham(g, khung).map((ma) => ({ g, l, ma })) : []; });
+    const canVe = lop.filter((x) => !dungAnh(x)).length * o.length, tong = viecXa.length + canVe;
     let xong = 0;
-    for (const { g, l } of lop) {
-      const le = l.veChamNho ? (BK_CHAM + 2) * res : 0;
-      await Promise.all(o.map(async (e, i) => {
-        const xa = xaCham(g, e, le);
-        const a = xa.length ? await doi.giao<ImageBitmap>({ viec: "o", goi: goiVe(g), xa, lop: l, khung: e, res, co: 512 }, i) : null;
-        if (a) ve(a, e, doDucLop(l)), a.close();
-        tienDo?.(`Đang vẽ bản đồ 75 xã ${++xong}/${o.length * lop.length} ô…`);
-      }));
-      ra.push({ l, loai: await doi.giao<string[]>({ viec: "loai", goi: goiVe(g), xa: xaCham(g, khung), lop: l, khung }, 0) });
-    }
-    return ra;
+    const bao = () => tienDo?.(`Đang vẽ bản đồ 75 xã ${++xong}/${tong}…`);
+    for (const x of lop) anhXa.set(x, []);
+    await Promise.all(viecXa.map(async ({ g, l, ma }) => {
+      (await doi.giao<AnhNho[]>({ viec: "nho", goi: goiVe(g), ma, lop: l.map((x) => x.l) })).forEach((a, i) => anhXa.get(l[i]!)!.push(a));
+      bao();
+    }));
+    const nx = Math.ceil((khung[2] - khung[0]) / canh);
+    await Promise.all(o.map(async (e, i) => {
+      // các lớp của một ô giao cùng lúc cho một luồng: xã đã giải mã dùng lại cho mọi lớp; vẽ lên giấy đúng thứ tự lớp
+      const cac = lop.map((x): Promise<CanvasImageSource | null> => {
+        if (dungAnh(x)) {
+          const co = anhXa.get(x)!.filter((a) => a.anh && a.x * RES_NHO < e[2] && (a.x + a.anh.width) * RES_NHO > e[0] && a.y * RES_NHO > e[1] && (a.y - a.anh.height) * RES_NHO < e[3]);
+          if (!co.length) return Promise.resolve(null);
+          const cv = Object.assign(document.createElement("canvas"), { width: 512, height: 512 }), c = cv.getContext("2d")!, s = RES_NHO / res;
+          c.imageSmoothingQuality = "high";
+          for (const a of co) c.drawImage(a.anh!, (a.x * RES_NHO - e[0]) / res, (e[3] - a.y * RES_NHO) / res, a.anh!.width * s, a.anh!.height * s);
+          return Promise.resolve(cv);
+        }
+        const xa = xaCham(x.g, e, x.l.veChamNho ? (BK_CHAM + 2) * res : 0);
+        return (xa.length ? doi.giao<ImageBitmap>({ viec: "o", goi: goiVe(x.g), xa, lop: x.l, khung: e, res, co: 512 }, Math.floor(i / Math.max(1, Math.ceil(nx / 3)))) : Promise.resolve(null)).then((a) => (bao(), a));
+      });
+      for (const [j, a] of (await Promise.all(cac)).entries()) {
+        if (!a) continue;
+        ve(a, e, doDucLop(lop[j]!.l));
+        if (a instanceof ImageBitmap) a.close();
+      }
+    }));
+    tienDo?.("Đang lập chú giải…");
+    return await Promise.all(lop.map(async (x) => {
+      const cham = xaCua(x.g).filter(({ k }) => k[0]! <= khung[2] && k[2]! >= khung[0] && k[1]! <= khung[3] && k[3]! >= khung[1]);
+      const tron = (k: number[]) => k[0]! >= khung[0] && k[1]! >= khung[1] && k[2]! <= khung[2] && k[3]! <= khung[3];
+      const kq = await Promise.all(cham.map(({ ma, k }) => doi.giao<string[]>({ viec: "loai", goi: goiVe(x.g), ma, lop: x.l, khung: tron(k) ? null : khung })));
+      return { l: x.l, loai: [...new Set(kq.flat())] };
+    }));
   } finally {
+    for (const ds of anhXa.values()) for (const a of ds) a.anh?.close();
     doi.dong();
   }
 }

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { khoaRieng, phienHienTai } from "../loi/tai-khoan";
 import { goiNen, huyViecNen } from "../nen/may-nen";
 import { hamDoi, laHeDiaLy, tenHe, WGS84, type HeToaDo } from "../loi/he-toa-do";
-import { khungBao, moiToaDo, type DuAn, type LopDuLieu, type ToaDo } from "../loi/kieu";
+import { khungBao, type DuAn, type LopDuLieu, type ToaDo } from "../loi/kieu";
 import { boCuc, KHO_GIAY, phamViKhung, soTyLe, TY_LE_CHUAN, tyLeVua, veCanvas, type AnhNenIn, type KhoGiay, type KhungTen, type TuyChonIn } from "../loi/xuat/ban-in";
 import { sangSo } from "../loi/bang-thuoc-tinh";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
@@ -12,6 +12,7 @@ import { canvasSangTep, dungAnhNen } from "./anh-nen-in";
 import { NGUON_NEN, type NenBanDo } from "./BanDo2D";
 import { ChonMau } from "./ChonMau";
 import { Hop } from "./Hop";
+import { khungCua } from "../loi/hinh-gon";
 import { doDucLop, veToanTinhIn, type LopToanTinh } from "./toan-tinh-ban-do";
 
 type MauIn = { kho: KhoGiay; ngang: boolean; luoi: string; nhan: boolean; chuGiai: boolean; coNen: boolean; dpi: number; khungTen: Pick<KhungTen, "donVi" | "nguoiLap" | "nguoiKiem" | "ghiChu"> };
@@ -27,7 +28,11 @@ export function phamViLop(ds: LopDuLieu[], he: HeToaDo): [number, number, number
     for (const l of ds) {
       if (!l.he) continue;
       const f = hamDoi(l.he, he);
-      for (const d of l.doiTuong) for (const t of moiToaDo(d)) yield f(t);
+      for (const d of l.doiTuong) {
+        // đổi hệ khung của từng đối tượng (4 góc, 4 điểm giữa cạnh), không đổi từng đỉnh: đủ để chọn tỷ lệ, tâm trang in
+        const [a, b, c, e] = khungCua(d), x = (a + c) / 2, y = (b + e) / 2;
+        for (const t of [[a, b], [x, b], [c, b], [c, y], [c, e], [x, e], [a, e], [a, y]] as ToaDo[]) yield f(t);
+      }
     }
   }
   return khungBao(moi());
@@ -88,7 +93,7 @@ export function HopBanIn({ duAn, toanTinh, nen, anhLichSu, khungNhin, bao, onDon
     if (!tc || dang) return;
     const p = ++lan.current;
     const t = setTimeout(() => {
-      goiNen("chuanBiIn", [lopVe, tc])
+      goiNen("chuanBiIn", [lopVe, tc, 0.2])
         .then((cb) => {
           const c = cv.current;
           if (!c || p !== lan.current) return;

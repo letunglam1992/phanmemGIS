@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { coNoiDung, dongNhatKy, duAnMoi, LichSu, type DongNhatKy } from "../loi/du-an";
 import { docCaiDat } from "../loi/cai-dat";
 import { khoaRieng } from "../loi/tai-khoan";
+import { dongGoi, gonDuAn, moGoi } from "../loi/hinh-gon";
 import type { DuAn } from "../loi/kieu";
 
 /** Dự án mới với hệ làm việc mặc định đã đặt ở Cài đặt (chưa đặt thì để trống như trước). */
@@ -87,7 +88,7 @@ export async function dsTuLuu(): Promise<MucTuLuu[]> {
       const duoc = ds.filter(({ b }) => coNoiDung(b.duAn) && goiCua(b).every((k) => co.has(k))).map(({ khoa, b }) => ({ khoa, duAn: b.duAn, luc: b.luc, lan: b.lan, dong: b.dong }));
       const giu = chonGiu(duoc, null), thuTu = new Map<string, number>();
       for (const lan of new Set(giu.map((x) => x.lan ?? ""))) ((await xin(db.transaction("tu-luu").objectStore("tu-luu").get(DAU_THU_TU + lan))) as string[] | undefined)?.forEach((id, i) => thuTu.set(DAU_TAB + id, i));
-      return giu.map(({ khoa, duAn, luc, dong }) => ({ khoa, duAn, luc, dong, thuTu: thuTu.get(khoa) }));
+      return giu.map(({ khoa, duAn, luc, dong }) => ({ khoa, duAn: moGoi(duAn), luc, dong, thuTu: thuTu.get(khoa) }));
     } finally {
       db.close();
     }
@@ -103,12 +104,12 @@ export async function docBanTuLuu(khoa: string): Promise<BanTuLuu | null> {
       const kho = () => db.transaction("tu-luu").objectStore("tu-luu");
       const b = (await xin(kho().get(khoa))) as BanGhiTuLuu | undefined;
       if (!b) return null;
-      if (!b.tachLop) return { duAn: b.duAn, luc: b.luc };
+      if (!b.tachLop) return { duAn: moGoi(b.duAn), luc: b.luc };
       const lop: DuAn["lop"] = [];
       for (const l of b.duAn.lop) {
         const goi = await Promise.all(Array.from({ length: b.goi?.[l.id] ?? 0 }, (_, n) => xin(kho().get(khoaGoi(b.phien, l.id, n)) as IDBRequest<DsDoiTuong | undefined>)));
         if (goi.some((g) => !g)) return null;
-        lop.push({ ...l, doiTuong: goi.flatMap((g) => g ?? []) });
+        lop.push({ ...l, doiTuong: goi.flatMap((g) => moGoi(g ?? [])) });
       }
       return { duAn: { ...b.duAn, lop }, luc: b.luc };
     } finally {
@@ -126,7 +127,7 @@ export async function datBanTuLuu(ds: BanTuLuu[], ten = khoaRieng(CSDL)): Promis
     await new Promise<void>((ok, loi) => {
       const tx = db.transaction("tu-luu", "readwrite"), k = tx.objectStore("tu-luu");
       k.clear();
-      ds.forEach((b, i) => k.put({ duAn: b.duAn, luc: b.luc, lan: LAN } satisfies BanGhiTuLuu, `${DAU_TAB}sao-luu-${LAN}-${String(ds.length - i).padStart(3, "0")}`));
+      ds.forEach((b, i) => k.put({ duAn: dongGoi(b.duAn), luc: b.luc, lan: LAN } satisfies BanGhiTuLuu, `${DAU_TAB}sao-luu-${LAN}-${String(ds.length - i).padStart(3, "0")}`));
       tx.oncomplete = () => ok();
       tx.onerror = tx.onabort = () => loi(tx.error ?? new Error("Không ghi được dự án (có thể hết dung lượng ổ đĩa)."));
     });
@@ -167,7 +168,7 @@ async function ghiMot(db: IDBDatabase, v: ViecGhi, boBanCu: boolean): Promise<vo
     goi[l.id] = Math.ceil(l.doiTuong.length / GOI_LUU);
     if (da.get(l.id)?.ds === l.doiTuong) continue;
     for (let n = 0; n < goi[l.id]!; n++) {
-      await giaoDich((k) => k.put(l.doiTuong.slice(n * GOI_LUU, (n + 1) * GOI_LUU), khoaGoi(phien, l.id, n)));
+      await giaoDich((k) => k.put(dongGoi(l.doiTuong.slice(n * GOI_LUU, (n + 1) * GOI_LUU)), khoaGoi(phien, l.id, n)));
       await nghi();
     }
     da.set(l.id, { ds: l.doiTuong, goi: goi[l.id]! });
@@ -263,7 +264,7 @@ export function useDuAn() {
     const t = ds.find((x) => x.id === id);
     if (!t) return;
     const buocMoi = t.lichSu.ghi(t.duAn, moTa, khoaGop);
-    t.duAn = { ...f(t.duAn), suaLuc: new Date().toISOString() };
+    t.duAn = gonDuAn({ ...f(t.duAn), suaLuc: new Date().toISOString() });
     t.trong = false;
     ve();
     if (buocMoi) ghiNhatKy("thong-tin", moTa);
@@ -282,7 +283,7 @@ export function useDuAn() {
   const chonTab = datMo;
   /** Mở dự án ở tab mới (tab đang mở còn trống thì dùng luôn). `chuaLuu`: nội dung chưa có trong tệp nào (bản tự lưu). */
   const moTab = useCallback((da: DuAn, moTa: string, o: { chuaLuu?: boolean; tep?: TabDuAn["tep"]; thay?: string; trong?: boolean } = {}): string => {
-    const moi = taoTab(da, { trong: !!o.trong, thay: o.thay, ...(o.chuaLuu ? { daLuu: null, daTuLuu: null } : {}), ...(o.tep ? { tep: o.tep } : {}) });
+    const moi = taoTab(gonDuAn(da), { trong: !!o.trong, thay: o.thay, ...(o.chuaLuu ? { daLuu: null, daTuLuu: null } : {}), ...(o.tep ? { tep: o.tep } : {}) });
     const i = ds.findIndex((t) => t.id === mo.current);
     if (ds[i]?.trong) ds[i] = moi;
     else ds.splice(i + 1, 0, moi);

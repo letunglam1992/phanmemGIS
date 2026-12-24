@@ -38,6 +38,7 @@ import { goiNen } from "../nen/may-nen";
 import { BanDoToanTinh, type ChonToanTinh, type LoChon, type TienDoToanTinh } from "./toan-tinh-ban-do";
 import { taiRanh } from "./ranh-xa";
 import { ganSuaDinh, type LopHien, type ThaoTacDinh } from "./sua-dinh-ban-do";
+import { doiTuongTai, laLopNang, NguonNang, VeLopNang } from "./lop-nang";
 import { ganBienTap, type BienTapApi, type CauHinhBienTap } from "./bien-tap-ban-do";
 
 export type NenBanDo = "ngoai-tuyen" | "ve-tinh" | "ban-do" | "dia-hinh" | "khong";
@@ -119,7 +120,7 @@ interface Props {
   giuRanh?: boolean;
   onSuaDinh?(t: ThaoTacDinh): void;
   /** Trạng thái và nơi nhận kết quả của chế độ "bien-tap". */
-  bienTap?: Omit<CauHinhBienTap, "lopHien">;
+  bienTap?: Omit<CauHinhBienTap, "lopHien" | "taiDiem">;
   /** Nhãn giá đất, tiền dự trù của thửa. */
   nhanGia?: { lonLat: ToaDo; chu: string }[];
   diemKhongChe: { id: string; lonLat: [number, number]; ten: string }[];
@@ -145,7 +146,16 @@ const BAT_TOI_DA = 60_000;
 /** Lớp nhỏ hơn ngưỡng này: chiếu ngay trên luồng giao diện (tránh trễ); lớn hơn: chiếu ở luồng nền. */
 const CHIEU_NGAY = 3000;
 type LopVe = VectorLayer<VectorSource> | VectorImageLayer<VectorSource>;
-type MucLop = { lop: LopDuLieu; layer: LopVe | null; anh: ImageLayer<ImageCanvasSource> | null; phien: number; thuTu: number };
+type MucLop = { lop: LopDuLieu; layer: LopVe | null; /** lớp nặng: vẽ thành ảnh ở luồng riêng, đối tượng chỉ dựng khi cần */ nang: NguonNang | null; anh: ImageLayer<ImageCanvasSource> | null; phien: number; thuTu: number };
+
+const nguonCua = (v: MucLop | undefined): VectorSource | null => (v?.nang ?? v?.layer?.getSource() ?? null) as VectorSource | null;
+const zCua = (v: MucLop) => 100 + v.thuTu * 2 + 1;
+/** Dựng đủ hình cho một ít đối tượng, chiếu ngay. */
+function dungIt(lop: LopDuLieu, ds: LopDuLieu["doiTuong"]) {
+  const ra: Feature<Geometry>[] = [];
+  if (ds.length) dungDoiTuong(lop.id, ds, chieuPhang(lop.he!, lamPhang(ds)), 0, ds.length, ra, lop.kieu.mauTheo?.truong);
+  return ra;
+}
 
 /** Dựng đối tượng OpenLayers [tu, den) từ hình đã chiếu (mảng phẳng, không tạo mảng con cho từng đỉnh). */
 function dungDoiTuong(lopId: string, ds: LopDuLieu["doiTuong"], h: HinhPhang, tu: number, den: number, ra: Feature<Geometry>[], truongMau?: string) {
@@ -198,9 +208,7 @@ function vaDoiTuong(v: MucLop, lop: LopDuLieu): boolean {
     const f = src.getFeatureById(id);
     if (f) src.removeFeature(f);
   }
-  const ra: Feature<Geometry>[] = [];
-  if (them.length) dungDoiTuong(lop.id, them, chieuPhang(lop.he!, lamPhang(them)), 0, them.length, ra, lop.kieu.mauTheo?.truong);
-  src.addFeatures(ra);
+  src.addFeatures(dungIt(lop, them));
   return true;
 }
 const GOI_VE = 15_000;
@@ -211,8 +219,13 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
   const banDo = useRef<OlMap | null>(null);
   const lopNen = useRef<TileLayer<XYZ> | null>(null);
   const lopDuLieu = useRef(new Map<string, MucLop>());
-  const lopKetQua = useRef<VectorLayer<VectorSource> | null>(null);
+  const lopKetQua = useRef<LopVe | null>(null), lopKqChon = useRef<VectorLayer<VectorSource> | null>(null);
   const lopTam = useRef<VectorLayer<VectorSource> | null>(null);
+  const veNang = useRef<VeLopNang | null>(null);
+  /** Trên lớp nặng: nhãn các đối tượng trong khung nhìn, và đối tượng đang chọn. */
+  const lopNhan = useRef(new Map<string, VectorLayer<VectorSource>>());
+  const lopChon = useRef<VectorLayer<VectorSource> | null>(null);
+  const dsNang = () => [...lopDuLieu.current.values()].filter((v) => v.nang && v.lop.hien).map((v) => ({ lop: v.lop, source: v.nang! as VectorSource, z: zCua(v) }));
   const props = useRef(p);
   props.current = p;
   const dauTro = useRef<Overlay | null>(null);
@@ -226,8 +239,8 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
   useEffect(() => {
     const nen = new TileLayer<XYZ>({ zIndex: 0 });
     lopNen.current = nen;
-    const kq = new VectorLayer({ source: new VectorSource(), zIndex: 900 });
-    lopKetQua.current = kq;
+    const kq = new VectorLayer({ source: new VectorSource(), zIndex: 901, style: (ft, res) => kieuKetQua(ft, res, true) });
+    lopKqChon.current = kq;
     const tam = new VectorLayer({ source: new VectorSource(), zIndex: 950 });
     lopTam.current = tam;
     const map = new OlMap({
@@ -253,24 +266,16 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
       // Ranh xã là nền tham chiếu nằm trên cùng: chỉ chọn khi dưới con trỏ không có đối tượng nào khác
       const ranhXa = new Set(props.current.duAn.lop.filter((l) => /^rung-xa:[^:]+:ranh$/.test(l.tenTep ?? "")).map((l) => l.id));
       let ranh: DoiTuongChon | null = null;
-      map.forEachFeatureAtPixel(
-        e.pixel,
-        (ft, layer) => {
-          if (thay) return;
-          if (layer === kq) {
-            props.current.onChonKetQua(String(ft.getId()));
-            thay = true;
-            return;
-          }
-          const lopId = ft.get("lopId") as string | undefined;
-          if (lopId && ranhXa.has(lopId)) ranh ??= { lopId, dtId: String(ft.getId()) };
-          else if (lopId) {
-            props.current.onChon({ lopId, dtId: String(ft.getId()) });
-            thay = true;
-          }
-        },
-        { hitTolerance: 5 },
-      );
+      for (const t of doiTuongTai(map, e.pixel, dsNang())) {
+        if (t.kq !== undefined) props.current.onChonKetQua(t.kq);
+        else if (!t.lopId) continue;
+        else if (ranhXa.has(t.lopId)) {
+          ranh ??= { lopId: t.lopId, dtId: t.id };
+          continue;
+        } else props.current.onChon({ lopId: t.lopId, dtId: t.id });
+        thay = true;
+        break;
+      }
       if (!thay) props.current.onChon(ranh);
       const tt = toanTinh.current;
       if (!props.current.toanTinh || !tt) return;
@@ -280,8 +285,38 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
         .then((ds) => lan === lanLo.current && props.current.onLoToanTinh?.(ds))
         .catch((err: Error) => err.message !== "Đã bỏ" && props.current.onLoiVe?.(`Không đọc được lô tại điểm bấm: ${err.message}`));
     });
-    return () => map.setTarget(undefined);
+    veNang.current = new VeLopNang(map, (t) => props.current.onLoiVe?.(t));
+    lopChon.current = new VectorLayer({ source: new VectorSource() });
+    map.addLayer(lopChon.current);
+    map.on("moveend", () => datNhan());
+    return () => (veNang.current?.go(), map.setTarget(undefined));
   }, []);
+  /** Nhãn của lớp nặng: chỉ dựng cho đối tượng trong khung nhìn, khi đã phóng gần (như lớp lớn). */
+  const datNhan = () => {
+    const map = banDo.current!, res = map.getView().getResolution() ?? 1, co = lopNhan.current, kh = map.getSize() ? map.getView().calculateExtent(map.getSize()) : null;
+    const can = new Map(kh && res < 4 ? [...lopDuLieu.current.values()].filter((v) => v.nang && v.lop.hien && v.lop.kieu.hienNhan).map((v) => [v.lop.id, v]) : []);
+    for (const [id, l] of co) if (!can.has(id)) map.removeLayer(l), co.delete(id);
+    for (const [id, v] of can) {
+      let l = co.get(id);
+      if (!l) {
+        l = new VectorLayer({ source: new VectorSource(), style: (ft, r) => { const c = kieuDoiTuong(ft, r, v.lop, null, true); return Array.isArray(c) ? c.slice(1) : []; } });
+        map.addLayer(l);
+        co.set(id, l);
+      }
+      l.setZIndex(veNang.current!.zNhom(id) + 0.5);
+      const src = l.getSource()!;
+      src.clear(true);
+      src.addFeatures(v.nang!.trongKhung(kh!, BAT_TOI_DA) ?? []);
+    }
+  };
+  const datChonNang = () => {
+    const c = chonRef.current, v = c ? lopDuLieu.current.get(c.lopId) : undefined, l = lopChon.current!, src = l.getSource()!, f = v?.nang && v.lop.hien ? v.nang.getFeatureById(c!.dtId) : null;
+    src.clear();
+    if (!f || !v) return;
+    l.setZIndex(veNang.current!.zNhom(v.lop.id) + 0.3);
+    l.setStyle((ft, res) => kieuDoiTuong(ft, res, v.lop, chonRef.current, true));
+    src.addFeature(f);
+  };
 
   useEffect(() => {
     if (p.khungChung === undefined) return;
@@ -340,7 +375,8 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
     };
     p.duAn.lop.forEach((lop, i) => {
       let v = hien.get(lop.id);
-      const doiHinh = !v || v.lop.doiTuong !== lop.doiTuong || v.lop.he !== lop.he || v.lop.anh !== lop.anh || v.lop.kieu.mauTheo?.truong !== lop.kieu.mauTheo?.truong;
+      const nang = laLopNang(lop);
+      const doiHinh = !v || !!v.nang !== nang || v.lop.doiTuong !== lop.doiTuong || v.lop.he !== lop.he || v.lop.anh !== lop.anh || v.lop.kieu.mauTheo?.truong !== lop.kieu.mauTheo?.truong;
       if (v?.layer && lop.doiTuong.length >= LOP_LON && doiHinh && v.lop.he === lop.he && v.lop.kieu.mauTheo?.truong === lop.kieu.mauTheo?.truong && vaDoiTuong(v, lop)) {
         // lớp lớn, chỉ vài đối tượng đổi (sửa đỉnh, vẽ thêm, hoàn tác): thay đúng các đối tượng đó, không dựng lại cả lớp
       } else if (!v || doiHinh) {
@@ -349,10 +385,10 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
         const anh = lop.anh && lop.he ? lopAnh(lop) : null;
         if (anh) map.addLayer(anh);
         const phien = (v?.phien ?? 0) + 1;
-        const muc: MucLop = { lop, layer: null, anh, phien, thuTu: i };
+        const muc: MucLop = { lop, layer: null, nang: nang ? new NguonNang(lop, (ds) => dungIt(lop, ds)) : null, anh, phien, thuTu: i };
         hien.set(lop.id, muc);
         v = muc;
-        if (lop.he && lop.doiTuong.length) {
+        if (lop.he && lop.doiTuong.length && !nang) {
           const he = lop.he, ds = lop.doiTuong;
           const gan = async (h: HinhPhang) => {
             const conHieuLuc = () => hien.get(lop.id)?.phien === phien; // lớp đã đổi/xóa trong lúc chiếu → bỏ
@@ -381,48 +417,82 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
       v.thuTu = i;
       apKieu(v);
     });
+    // lớp nặng liền nhau (không có lớp thường đang hiện xen giữa) vẽ chung một lớp ảnh
+    const nhom: { lop: LopDuLieu; z: number }[][] = [];
+    let lien = false;
+    for (const lop of p.duAn.lop) {
+      const v = hien.get(lop.id)!;
+      if (!lop.hien || (!v.nang && !v.anh && !lop.doiTuong.length)) continue;
+      if (!v.nang) lien = false;
+      else {
+        if (!lien) nhom.push([]);
+        lien = true;
+        nhom[nhom.length - 1]!.push({ lop, z: zCua(v) });
+      }
+    }
+    try {
+      veNang.current!.dat(nhom);
+    } catch (e) {
+      props.current.onLoiVe?.(`Không vẽ được lớp: ${(e as Error).message}`);
+    }
+    // nhãn dựng lại theo kiểu, dữ liệu mới
+    for (const l of lopNhan.current.values()) map.removeLayer(l);
+    lopNhan.current.clear();
+    datNhan();
+    datChonNang();
   }, [p.duAn.lop]);
 
   // Đổi đối tượng chọn → vẽ lại kiểu
+  const chonCu = useRef<string | undefined>(undefined);
   useEffect(() => {
-    for (const v of lopDuLieu.current.values()) v.layer?.changed();
+    // chỉ vẽ lại lớp có đối tượng vừa chọn, vừa bỏ chọn
+    for (const id of new Set([chonCu.current, p.chon?.lopId])) if (id) lopDuLieu.current.get(id)?.layer?.changed();
+    chonCu.current = p.chon?.lopId;
+    datChonNang();
   }, [p.chon]);
 
-  // Kết quả phân tích
+  // Kết quả phân tích: dựng theo gói, hàng chục nghìn kết quả không làm đứng giao diện
   useEffect(() => {
-    const src = lopKetQua.current!.getSource()!;
-    src.clear();
-    if (!p.heKetQua) return;
-    const f = hamDoi(p.heKetQua, WGS84);
-    const m = (d: ToaDo) => fromLonLat(f(d));
-    for (const k of p.ketQua) {
-      if (!k.hinh) continue;
-      for (const ph of k.hinh.phan) {
-        let geom: Geometry;
-        if (k.hinh.loai === "vung") geom = new Polygon([ph.ngoai, ...ph.lo].map((v) => v.map(m)));
-        else if (k.hinh.loai === "duong") geom = new LineString(ph.ngoai.map(m));
-        else geom = new Point(m(ph.ngoai[0]!));
-        const ft = new Feature(geom);
-        ft.setId(k.id);
-        ft.set("loai", k.loai);
-        if (k.dienTich && k.hinh.loai === "vung") ft.set("dt", k.hinh.phan.length === 1 ? k.dienTich : dienTichVanh(ph.ngoai) - ph.lo.reduce((s, v) => s + dienTichVanh(v), 0));
-        src.addFeature(ft);
+    const map = banDo.current!, src = new VectorSource(), f = p.heKetQua ? hamDoi(p.heKetQua, WGS84) : null, m = (d: ToaDo) => fromLonLat(f!(d));
+    const lop: LopVe = p.ketQua.length > KQ_LON ? new VectorImageLayer({ source: src, imageRatio: 1.3, zIndex: 900 }) : new VectorLayer({ source: src, zIndex: 900 });
+    lop.setStyle((ft, res) => kieuKetQua(ft, res, false));
+    if (lopKetQua.current) map.removeLayer(lopKetQua.current);
+    lopKetQua.current = lop;
+    map.addLayer(lop);
+    if (!f) return;
+    let huy = false;
+    const dung = (tu: number) => {
+      if (huy) return;
+      const ra: Feature<Geometry>[] = [], het = performance.now() + 30;
+      let i = tu;
+      for (; i < p.ketQua.length && (i % 64 || performance.now() < het); i++) {
+        const k = p.ketQua[i]!;
+        for (const ph of k.hinh?.phan ?? []) {
+          let geom: Geometry;
+          if (k.hinh!.loai === "vung") geom = new Polygon([ph.ngoai, ...ph.lo].map((v) => v.map(m)));
+          else if (k.hinh!.loai === "duong") geom = new LineString(ph.ngoai.map(m));
+          else geom = new Point(m(ph.ngoai[0]!));
+          const ft = new Feature(geom);
+          // không dùng setId: một kết quả có thể nhiều phần
+          ft.set("kq", k.id, true);
+          ft.set("loai", k.loai, true);
+          if (k.dienTich && k.hinh!.loai === "vung") ft.set("dt", k.hinh!.phan.length === 1 ? k.dienTich : dienTichVanh(ph.ngoai) - ph.lo.reduce((s, v) => s + dienTichVanh(v), 0), true);
+          ra.push(ft);
+        }
       }
-    }
-    lopKetQua.current!.setStyle((ft) => {
-      const chon = ft.getId() === props.current.ketQuaChon;
-      const loai = ft.get("loai") as string;
-      const cao = loai.startsWith("CHONG_LAN") || loai === "NAM_TRONG";
-      const mau = cao ? "#ff1744" : loai === "GAN_KE" || loai === "GAN_TRUNG_DIEM" ? "#ff9100" : "#ffea00";
-      return new Style({
-        stroke: new Stroke({ color: chon ? "#00e5ff" : mau, width: chon ? 4 : 3 }),
-        fill: new Fill({ color: mauRgba(mau, chon ? 0.55 : 0.4) }),
-        // chỉ hiện khi chữ nằm lọt trong phần chồng (overflow mặc định tắt)
-        text: ft.get("dt") ? new Text({ text: chuDienTich(ft.get("dt") as number), font: "600 12px 'Be Vietnam Pro', sans-serif", fill: new Fill({ color: "#fff" }), stroke: new Stroke({ color: "rgba(90,0,20,.9)", width: 3.5 }) }) : undefined,
-        image: new CircleStyle({ radius: chon ? 9 : 7, stroke: new Stroke({ color: chon ? "#00e5ff" : mau, width: 3 }), fill: new Fill({ color: "rgba(0,0,0,0.2)" }) }),
-      });
-    });
-  }, [p.ketQua, p.heKetQua, p.ketQuaChon]);
+      src.addFeatures(ra);
+      if (i < p.ketQua.length) setTimeout(dung, 0, i);
+      else datKqChon();
+    };
+    dung(0);
+    return () => void (huy = true);
+  }, [p.ketQua, p.heKetQua]);
+  const datKqChon = () => {
+    const src = lopKqChon.current!.getSource()!, id = props.current.ketQuaChon;
+    src.clear();
+    if (id !== null) src.addFeatures(lopKetQua.current!.getSource()!.getFeatures().filter((f) => f.get("kq") === id));
+  };
+  useEffect(datKqChon, [p.ketQuaChon, p.ketQua]);
 
   // Lớp tạm: phạm vi khoanh, điểm khống chế
   useEffect(() => {
@@ -470,12 +540,12 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
     const map = banDo.current!;
     if (p.cheDo === "chon") return;
     if (p.cheDo === "bien-tap") {
-      const bt = ganBienTap(map, () => ({ ...props.current.bienTap!, lopHien: () => [...lopDuLieu.current.values()].flatMap((v): LopHien[] => (v.layer && v.lop.hien ? [{ lop: v.lop, source: v.layer.getSource()! as VectorSource }] : [])) }));
+      const bt = ganBienTap(map, () => ({ ...props.current.bienTap!, lopHien: () => [...lopDuLieu.current.values()].flatMap((v): LopHien[] => { const source = v.lop.hien ? nguonCua(v) : null; return source ? [{ lop: v.lop, source }] : []; }), taiDiem: (px) => doiTuongTai(map, px, dsNang()) }));
       boBienTap.current = bt;
       return () => ((boBienTap.current = null), bt.go());
     }
     if (p.cheDo === "sua-dinh") {
-      const lay = (v: MucLop | undefined) => (v?.layer && v.lop.hien ? { lop: v.lop, source: v.layer.getSource()! } : null);
+      const lay = (v: MucLop | undefined) => { const source = v?.lop.hien ? nguonCua(v) : null; return source ? { lop: v!.lop, source } : null; };
       return ganSuaDinh(map, {
         lopSua: () => lay(lopDuLieu.current.get(props.current.lopSua ?? "")),
         lopBat: () => (props.current.batDiem ? [...lopDuLieu.current.values()].map(lay).filter((x) => !!x) : []),
@@ -557,16 +627,23 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
     };
     const dat = () => {
       go();
-      const lon = p.batDiem && p.cheDo !== "chon" && p.cheDo !== "sua-dinh" && p.cheDo !== "bien-tap" ? [...lopDuLieu.current.values()].filter((v) => v.lop.hien && v.layer && v.lop.doiTuong.length >= LOP_LON) : [];
+      const lon = p.batDiem && p.cheDo !== "chon" && p.cheDo !== "sua-dinh" && p.cheDo !== "bien-tap" ? [...lopDuLieu.current.values()].filter((v) => v.lop.hien && (v.nang || (v.layer && v.lop.doiTuong.length >= LOP_LON))) : [];
       if (!lon.length) return props.current.onBatLon?.(null);
       const kh = map.getView().calculateExtent(map.getSize()), ds: Feature<Geometry>[] = [];
       let dinh = 0;
-      for (const v of lon)
+      for (const v of lon) {
+        if (v.nang) {
+          const x = v.nang.trongKhung(kh, BAT_TOI_DA - dinh);
+          if (!x) return props.current.onBatLon?.("xa");
+          for (const f of x) (dinh += (f.getGeometry() as Point).getFlatCoordinates().length / 2), ds.push(f);
+          continue;
+        }
         for (const f of v.layer!.getSource()!.getFeaturesInExtent(kh) as Feature<Geometry>[]) {
           dinh += (f.getGeometry() as Point).getFlatCoordinates().length / 2;
           if (dinh > BAT_TOI_DA) return props.current.onBatLon?.("xa");
           ds.push(f);
         }
+      }
       hut = new Snap({ features: new Collection(ds), pixelTolerance: 12 });
       map.addInteraction(hut);
       props.current.onBatLon?.("co");
@@ -589,7 +666,7 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
       for (const [id, v] of lopDuLieu.current) {
         if (lopId && id !== lopId) continue;
         if (!v.lop.hien && !lopId) continue;
-        const e = v.layer?.getSource()?.getExtent();
+        const e = nguonCua(v)?.getExtent();
         if (e && !extentRong(e) && Number.isFinite(e[0])) ext = ext ? [Math.min(ext[0]!, e[0]!), Math.min(ext[1]!, e[1]!), Math.max(ext[2]!, e[2]!), Math.max(ext[3]!, e[3]!)] : e;
         if (v.anh && v.lop.anh && v.lop.he) {
           const f = sangWgs84(v.lop.he);
@@ -603,12 +680,12 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
       return !!ext;
     },
     phongToiDoiTuong(lopId, dtId) {
-      const ft = lopDuLieu.current.get(lopId)?.layer?.getSource()?.getFeatureById(dtId);
+      const ft = nguonCua(lopDuLieu.current.get(lopId))?.getFeatureById(dtId);
       const g = ft?.getGeometry();
       if (g) banDo.current!.getView().fit(g.getExtent(), { padding: [80, 80, 80, 80], maxZoom: 20, duration: 300 });
     },
     phongToiKetQua(kq) {
-      const ds = lopKetQua.current!.getSource()!.getFeatures().filter((f) => f.getId() === kq.id);
+      const ds = lopKetQua.current!.getSource()!.getFeatures().filter((f) => f.get("kq") === kq.id);
       if (!ds.length) return;
       const e = boundingExtent(ds.flatMap((f) => {
         const x = f.getGeometry()!.getExtent();
@@ -708,6 +785,28 @@ function kieuNen(k: LopDuLieu["kieu"], loai: string, daChon: boolean, mauRieng?:
     m.set(khoa, st);
   }
   return st;
+}
+/** Nhiều kết quả hơn ngưỡng này thì vẽ dạng ảnh. */
+const KQ_LON = 5000;
+const boKieuKq = new Map<string, Style>(), chuKq = new WeakMap<object, Style>();
+function kieuKetQua(ft: FeatureLike, res: number, chon: boolean): Style | Style[] {
+  const loai = ft.get("loai") as string, khoa = `${loai}|${chon ? 1 : 0}`;
+  let st = boKieuKq.get(khoa);
+  if (!st) {
+    const cao = loai.startsWith("CHONG_LAN") || loai === "NAM_TRONG", mau = cao ? "#ff1744" : loai === "GAN_KE" || loai === "GAN_TRUNG_DIEM" ? "#ff9100" : "#ffea00";
+    st = new Style({
+      stroke: new Stroke({ color: chon ? "#00e5ff" : mau, width: chon ? 4 : 3 }),
+      fill: new Fill({ color: mauRgba(mau, chon ? 0.55 : 0.4) }),
+      image: new CircleStyle({ radius: chon ? 9 : 7, stroke: new Stroke({ color: chon ? "#00e5ff" : mau, width: 3 }), fill: new Fill({ color: "rgba(0,0,0,0.2)" }) }),
+    });
+    boKieuKq.set(khoa, st);
+  }
+  const dt = ft.get("dt") as number | undefined, e = dt ? ft.getGeometry()!.getExtent() : null;
+  // chữ diện tích chỉ hiện khi lọt trong phần chồng: phần hẹp hơn 24 điểm ảnh thì khỏi dựng chữ
+  if (!e || (e[2]! - e[0]!) / res < 24) return st;
+  let ch = chuKq.get(ft);
+  if (!ch) chuKq.set(ft, (ch = new Style({ text: new Text({ text: chuDienTich(dt!), font: "600 12px 'Be Vietnam Pro', sans-serif", fill: new Fill({ color: "#fff" }), stroke: new Stroke({ color: "rgba(90,0,20,.9)", width: 3.5 }) }) })));
+  return [st, ch];
 }
 const NEN_CHU = new Fill({ color: "#fff" });
 const VIEN_CHU = new Stroke({ color: "rgba(0,0,0,0.85)", width: 3 });

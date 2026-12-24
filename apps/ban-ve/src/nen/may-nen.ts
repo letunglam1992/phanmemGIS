@@ -3,14 +3,19 @@
  * Lỗi nghiệp vụ (LoiNhap, LoiChuanBi, LoiMapInfo) được dựng lại đúng lớp để giao diện xử lý như cũ.
  */
 import type { HamNen } from "./ham-nen";
+import type { DoiTuong } from "../loi/kieu";
 import { LoiNhap } from "../loi/nhap/tep";
 import { LoiMapInfo } from "../loi/nhap/mapinfo";
 import { LoiChuanBi } from "../loi/phan-tich/chuan-bi";
+import { dongGoi, moGoi } from "../loi/hinh-gon";
 
 type Cho = { ok: (v: unknown) => void; loi: (e: Error) => void; dau?: { kq: { doiTuong: unknown[] } }; conGoi?: number };
-let w: Worker | null = null;
+/** `chinh`: tính toán, nút Hủy dừng được. `ghi`: lưu dự án, xuất tệp; chạy riêng để không phải chờ và không bị hủy theo việc tính toán. */
+type Kenh = "chinh" | "ghi";
+const may: Record<Kenh, { w: Worker | null; cho: Map<number, Cho>; hen?: ReturnType<typeof setTimeout> }> = { chinh: { w: null, cho: new Map() }, ghi: { w: null, cho: new Map() } };
 let dem = 0;
-const cho = new Map<number, Cho>();
+/** Luồng ghi rảnh quá lâu thì đóng để trả bộ nhớ. */
+const NGHI_GHI = 20_000;
 
 function dungLoi(l: { ten: string; thongBao: string }): Error {
   if (l.ten === "LoiNhap") return new LoiNhap(l.thongBao);
@@ -19,10 +24,11 @@ function dungLoi(l: { ten: string; thongBao: string }): Error {
   return new Error(l.thongBao);
 }
 
-function layWorker(): Worker | null {
+function layWorker(kenh: Kenh): Worker | null {
   if (typeof Worker === "undefined" || typeof window === "undefined") return null;
-  if (!w) {
-    w = new Worker(new URL("./nen.worker.ts", import.meta.url), { type: "module", name: "ban-ve-nen" });
+  const m = may[kenh], cho = m.cho;
+  if (!m.w) {
+    const w = (m.w = new Worker(new URL("./nen.worker.ts", import.meta.url), { type: "module", name: "ban-ve-nen" }));
     w.onmessage = (e: MessageEvent<{ id: number; kq?: unknown; loi?: { ten: string; thongBao: string }; soGoi?: number; goi?: unknown[] }>) => {
       const c = cho.get(e.data.id);
       if (!c) return;
@@ -40,39 +46,49 @@ function layWorker(): Worker | null {
       }
       cho.delete(e.data.id);
       if (e.data.loi) c.loi(dungLoi(e.data.loi));
-      else c.ok(e.data.kq);
+      else c.ok(moGoi(e.data.kq));
+      if (kenh === "ghi" && !cho.size) m.hen = setTimeout(() => dongMay(kenh), NGHI_GHI);
     };
     w.onerror = (e) => {
       // Luồng nền sập (thường do hết bộ nhớ với tệp quá lớn): báo mọi lệnh đang chờ, lần sau tạo luồng mới.
       const loi = new Error(`Luồng xử lý nền dừng đột ngột${e.message ? ` (${e.message})` : ""} — thường do tệp quá lớn so với bộ nhớ. Thử mở từng tệp, hoặc tách bản đồ thành phần nhỏ hơn.`);
       for (const c of cho.values()) c.loi(loi);
       cho.clear();
-      w?.terminate();
-      w = null;
+      dongMay(kenh);
     };
   }
-  return w;
+  clearTimeout(m.hen);
+  return m.w;
+}
+function dongMay(kenh: Kenh) {
+  may[kenh].w?.terminate();
+  may[kenh].w = null;
 }
 
 /** Dừng mọi việc nền đang chạy (nút Hủy). */
 export function huyViecNen() {
+  const { w, cho } = may.chinh;
   if (!w) return;
-  w.terminate();
-  w = null;
+  dongMay("chinh");
   const loi = new Error("Đã hủy theo yêu cầu.");
   for (const c of cho.values()) c.loi(loi);
   cho.clear();
 }
 
-export async function goiNen<K extends keyof HamNen>(ham: K, doiSo: Parameters<HamNen[K]>, chuyenGiao: Transferable[] = []): Promise<Awaited<ReturnType<HamNen[K]>>> {
-  const wk = layWorker();
+export async function goiNen<K extends keyof HamNen>(ham: K, doiSo: Parameters<HamNen[K]>, chuyenGiao: Transferable[] = [], kenh: Kenh = "chinh"): Promise<Awaited<ReturnType<HamNen[K]>>> {
+  const wk = layWorker(kenh);
   if (!wk) {
     const { HAM } = await import("./ham-nen");
     return (await (HAM[ham] as (...a: unknown[]) => unknown)(...doiSo)) as Awaited<ReturnType<HamNen[K]>>;
   }
   return new Promise<Awaited<ReturnType<HamNen[K]>>>((ok, loi) => {
     const id = ++dem;
-    cho.set(id, { ok: ok as (v: unknown) => void, loi });
-    wk.postMessage({ id, ham, doiSo }, chuyenGiao);
+    may[kenh].cho.set(id, { ok: ok as (v: unknown) => void, loi });
+    wk.postMessage({ id, ham, doiSo: dongGoi(doiSo) }, chuyenGiao);
   });
 }
+/** Lưu dự án, xuất tệp: luồng riêng, không bị nút Hủy của việc tính toán dừng theo. */
+export const goiGhi = <K extends keyof HamNen>(ham: K, doiSo: Parameters<HamNen[K]>) => goiNen(ham, doiSo, [], "ghi");
+/** Cầu nối GeoJSON cho `xuatGis`, dựng ở luồng ghi. */
+export const gisTam = (ds: DoiTuong[], doiTen?: Map<string, string>) => goiGhi("gisTam", [ds, doiTen ? [...doiTen] : null]);
+export const moDuAnNen = (u8: Uint8Array) => goiGhi("moDuAn", [u8]);

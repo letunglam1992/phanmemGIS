@@ -93,10 +93,11 @@ interface HinhIn {
 export interface KieuIn { mau: string; doDuc: number; doDucNen: number; net: number; kieuNet: "lien" | "dut" | "cham"; co: number }
 export interface LopIn { ten: string; nhom: (KieuIn & { ten: string })[]; hinh: HinhIn[]; theoMau: boolean }
 
-const BOT = 0.01; // mm: bỏ đỉnh cách đỉnh trước dưới 0,01 mm giấy (dưới độ phân giải máy in)
+const BOT = 0.03; // mm: bỏ đỉnh cách đỉnh vừa giữ dưới 0,03 mm giấy (nhỏ hơn một chấm của máy in 600 dpi, 0,042 mm); chỉ ở trang in
 
 /** Đưa các lớp đang hiện về mm giấy, bỏ đối tượng ngoài khung. */
-export function chuanBiIn(dsLop: LopDuLieu[], tc: TuyChonIn): { lop: LopIn[]; canhBao: string[]; soDoiTuong: number; soNgoai: number } {
+/** `bot`: mm giấy; hình xem trước dùng bước thưa hơn (nhỏ hơn một điểm màn hình) cho nhẹ. */
+export function chuanBiIn(dsLop: LopDuLieu[], tc: TuyChonIn, bot = BOT): { lop: LopIn[]; canhBao: string[]; soDoiTuong: number; soNgoai: number } {
   if (laHeDiaLy(tc.he)) throw new Error("Trang in cần hệ phẳng (mét) — chọn Hệ làm việc là VN-2000 hoặc UTM.");
   if (!(tc.tyLe > 0) || !Number.isFinite(tc.tyLe)) throw new Error("Tỷ lệ in không hợp lệ.");
   const { khung } = boCuc(tc), pv = phamViKhung(tc), m = 1000 / tc.tyLe;
@@ -131,16 +132,16 @@ export function chuanBiIn(dsLop: LopDuLieu[], tc: TuyChonIn): { lop: LopIn[]; ca
         continue;
       }
       const giay = ([x, y]: ToaDo): ToaDo => [khung.x + (x - pv[0]) * m, khung.y + (y - pv[1]) * m];
-      const gon = (v: ToaDo[]) => {
+      const gon = (v: ToaDo[], b = bot): ToaDo[] => {
         const r: ToaDo[] = [];
         for (const t of v) {
           const p = giay(t), q = r[r.length - 1];
-          if (!q || Math.abs(p[0] - q[0]) > BOT || Math.abs(p[1] - q[1]) > BOT) r.push(p);
+          if (!q || Math.abs(p[0] - q[0]) > b || Math.abs(p[1] - q[1]) > b) r.push(p);
         }
-        return r;
+        return r.length < 3 && b > BOT ? gon(v, BOT) : r;
       };
       const vung = d.loai === "vung";
-      const v = d.loai === "diem" || d.loai === "chu" ? [[giay(goc[0]!)]] : vung ? vg.map(gon) : [gon(goc)];
+      const v = d.loai === "diem" || d.loai === "chu" ? [[giay(goc[0]!)]] : vung ? vg.map((r) => gon(r)) : [gon(goc)];
       const h: HinhIn = { loai: d.loai, v, nhom: layNhom(d) };
       if (d.nhan && (d.loai === "chu" || (tc.nhan && k.hienNhan))) {
         const p = vung ? diemTrongVung(v[0]!, v.slice(1), [khung.x, khung.y, khung.x + khung.w, khung.y + khung.h]) : d.loai === "duong" ? giuaDuong(v[0]!) : v[0]![0]!;

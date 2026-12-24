@@ -4,7 +4,8 @@
  * Đổi hệ tạo BẢN SAO tọa độ; dữ liệu gốc của lớp không đổi.
  */
 import { chuoiProj, hamDoi, laHeDiaLy, tenHe, type HeToaDo } from "../he-toa-do";
-import { doiToaDo, type DoiTuong, type LopDuLieu } from "../kieu";
+import { doiToaDoDs } from "../hinh-gon";
+import type { DoiTuong, LopDuLieu } from "../kieu";
 import type { LopPhanTich } from "./chong-lan";
 
 export class LoiChuanBi extends Error {}
@@ -22,8 +23,7 @@ export function chonHePhanTich(dsLop: LopDuLieu[], heDuAn: HeToaDo | null): HeTo
 }
 
 export function doiHeDoiTuong(ds: DoiTuong[], tu: HeToaDo, den: HeToaDo): DoiTuong[] {
-  const f = hamDoi(tu, den);
-  return ds.map((d) => doiToaDo(d, f));
+  return doiToaDoDs(ds, hamDoi(tu, den));
 }
 
 export function chuanBiPhanTich(dsLop: LopDuLieu[], heDuAn: HeToaDo | null): { he: HeToaDo; lop: LopPhanTich[] } {

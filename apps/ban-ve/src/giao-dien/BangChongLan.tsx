@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import type { PhienPhanTich } from "./HopChongLan";
 import { MUC_DO, TEN_KET_QUA, coDienTich, type KetQuaChongLan, type LoaiKetQua, type ThamChieu } from "../loi/phan-tich/chong-lan";
 import { lopPhanChong } from "../loi/phan-tich/lop-phan-chong";
-import { xuatBaoCaoExcel, xuatBaoCaoPdf } from "../loi/xuat/bao-cao";
+import { goiGhi } from "../nen/may-nen";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { chuDienTich } from "../loi/cai-dat";
 import { tenHe } from "../loi/he-toa-do";
@@ -53,11 +53,11 @@ export function TabKetQua(p: Props) {
   const xuat = (loai: "xlsx" | "pdf") => nut(async () => {
     const tt = { tenDuAn: p.duAn.ten, he: phien.he, nguong: phien.tuyChon.nguong, nguongDienTich: phien.tuyChon.nguongDienTich, phamVi: phien.moTaPhamVi, dsLop: phien.dsLop, ngay: new Date(phien.luc).toLocaleString("vi-VN") };
     let u8: Uint8Array;
-    if (loai === "xlsx") u8 = await xuatBaoCaoExcel(phien.ketQua, tk, tt);
+    if (loai === "xlsx") u8 = await goiGhi("baoCaoChongLan", ["xlsx", phien.ketQua, tk, tt, null]);
     else {
       const lay = async (f: string) => new Uint8Array(await (await fetch(new URL(`./phong/${f}`, document.baseURI))).arrayBuffer());
       const anh = await p.chupBanDo().catch(() => undefined);
-      u8 = await xuatBaoCaoPdf(phien.ketQua, tk, tt, { thuong: await lay("LiberationSerif-Regular.ttf"), dam: await lay("LiberationSerif-Bold.ttf") }, anh);
+      u8 = await goiGhi("baoCaoChongLan", ["pdf", phien.ketQua, tk, tt, { thuong: await lay("LiberationSerif-Regular.ttf"), dam: await lay("LiberationSerif-Bold.ttf") }, anh]);
     }
     const noi = await taiXuong(u8, `${p.duAn.ten.replace(/[\\/:*?"<>|]+/g, "_")}_kiem-tra-chong-lan.${loai}`, loai === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     if (noi) bao("thong-tin", `Đã xuất báo cáo ${loai.toUpperCase()}: ${noi}`);

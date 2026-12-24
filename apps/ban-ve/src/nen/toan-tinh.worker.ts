@@ -3,7 +3,7 @@ import { docAnhXa, docKhoiXa, ghiAnhXa } from "../giao-dien/kho-rung";
 import { giaiMaPhang } from "../loi/rung/goi-du-lieu";
 import type { HeToaDo } from "../loi/he-toa-do";
 import type { ToaDo } from "../loi/kieu";
-import { dienTichLo, phanLo, ranhTrongHe, thongKeXa } from "./thong-ke-xa";
+import { dienTichLo, phanLo, ranhTrongHe, thongKeXa, type ThongKeXa } from "./thong-ke-xa";
 import { dungXaVe, loTai, loaiTrongKhung, mauLo, RES_NHO, veXa, type LopVeTinh, type XaVe } from "./toan-tinh";
 
 export interface GoiVe { chuDe: string; phien: string; he: HeToaDo }
@@ -13,7 +13,7 @@ export type ViecVe =
   /** lô tại một điểm (Web Mercator) */
   | { viec: "lo"; goi: GoiVe; xa: string[]; lop: LopVeTinh; diem: ToaDo; saiSo: number }
   /** các loại có mặt trong khung (chú giải bản in) */
-  | { viec: "loai"; goi: GoiVe; xa: string[]; lop: LopVeTinh; khung: [number, number, number, number] }
+  | { viec: "loai"; goi: GoiVe; ma: string; lop: LopVeTinh; /** null: cả xã nằm trong khung */ khung: [number, number, number, number] | null }
   | { viec: "thongKe"; goi: GoiVe; ma: string; lop: LopVeTinh[]; ranh: ToaDo[][][] | null };
 /** `phan`: tọa độ gốc trong hệ của gói; `dienTich` m² trên mặt phẳng chiếu của hệ đó (0: điểm, đường). */
 export interface LoTim { ma: string; lop: string; i: number; thuocTinh: Record<string, string | number>; phan: ToaDo[][][]; dienTich: number }
@@ -62,6 +62,8 @@ async function veNho(v: Extract<ViecVe, { viec: "nho" }>): Promise<AnhNho[]> {
     // ghi hỏng (hết chỗ đĩa) thì lần sau vẽ lại
     await ghiAnhXa(v.goi.chuDe, khoa, kq).catch(() => undefined);
     ra.push({ lop: l.ma, x: kq.x, y: kq.y, anh });
+    // ghi luôn các loại có trong xã: chú giải bản in sau này không phải giải mã lại
+    await loaiCo({ viec: "loai", goi: v.goi, ma: v.ma, lop: l, khung: null });
   }
   return ra;
 }
@@ -83,13 +85,37 @@ async function timLo(v: Extract<ViecVe, { viec: "lo" }>): Promise<LoTim | null> 
   }
   return null;
 }
+/** Kết quả tính sẵn theo xã: có trong máy thì dùng lại, không thì tính rồi ghi (ghi hỏng thì lần sau tính lại). */
+async function nhoLai<T>(chuDe: string, khoa: string, tinh: () => Promise<T>): Promise<T> {
+  const co = await docAnhXa(chuDe, khoa).catch(() => undefined);
+  if (co && "kq" in co) return co.kq as T;
+  const kq = await tinh();
+  await ghiAnhXa(chuDe, khoa, { tep: null, x: 0, y: 0, kq }).catch(() => undefined);
+  return kq;
+}
+/** Dấu của khai báo lớp: đổi bảng loại, điều kiện lọc thì kết quả cũ không dùng nữa. */
+const dauLop = (l: LopVeTinh) => bam(JSON.stringify([l.truongMau, Object.keys(l.bang), l.loc ?? null]));
+const bam = (s: string) => {
+  let a = 0x811c9dc5, b = 0x1000193;
+  for (let i = 0; i < s.length; i++) (a = Math.imul(a ^ s.charCodeAt(i), 0x01000193)), (b = Math.imul(b + s.charCodeAt(i), 0x5bd1e995) ^ (b >>> 13));
+  return `${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
+};
+const VO_CUNG = [-Infinity, -Infinity, Infinity, Infinity];
 async function loaiCo(v: Extract<ViecVe, { viec: "loai" }>): Promise<string[]> {
-  const co = new Set<string>();
-  for (const ma of v.xa) {
-    const xa = await layXa(v.goi, ma);
-    if (xa.x) loaiTrongKhung(xa.x, mauCua(xa, v.lop), v.lop, v.khung).forEach((k) => co.add(k));
-  }
-  return [...co];
+  const tinh = async () => {
+    const xa = await layXa(v.goi, v.ma);
+    return xa.x ? [...loaiTrongKhung(xa.x, mauCua(xa, v.lop), v.lop, v.khung ?? VO_CUNG)] : [];
+  };
+  return v.khung ? tinh() : nhoLai(v.goi.chuDe, `loai1:${v.goi.phien}:${v.lop.ma}:${dauLop(v.lop)}:${v.ma}`, tinh);
+}
+async function thongKe(v: Extract<ViecVe, { viec: "thongKe" }>): Promise<ThongKeXa[]> {
+  // diện tích phụ thuộc hình trong gói, khai báo lớp và ranh dùng để cắt: cả ba nằm trong khóa
+  const ranh = v.ranh ? bam(JSON.stringify(v.ranh)) : "nguyen", khoa = (l: LopVeTinh) => `tk1:${v.goi.phien}:${l.ma}:${dauLop(l)}:${ranh}:${v.ma}`;
+  const co = await Promise.all(v.lop.map((l) => docAnhXa(v.goi.chuDe, khoa(l)).catch(() => undefined)));
+  if (co.every((c) => c && "kq" in c)) return co.map((c) => c!.kq as ThongKeXa);
+  const kq = thongKeXa(v.ma, giaiMaPhang(await docKhoiXa(v.goi.chuDe, v.ma)), v.lop, v.ranh && ranhTrongHe(v.ranh, v.goi.he));
+  await Promise.all(kq.map((k, i) => ghiAnhXa(v.goi.chuDe, khoa(v.lop[i]!), { tep: null, x: 0, y: 0, kq: k }).catch(() => undefined)));
+  return kq;
 }
 
 let chuoi: Promise<unknown> = Promise.resolve();
@@ -102,7 +128,7 @@ self.onmessage = (e: MessageEvent<{ id: number; v: ViecVe }>) => {
         w.postMessage({ id, kq }, kq.flatMap((a) => (a.anh ? [a.anh] : [])));
       } else if (v.viec === "lo") w.postMessage({ id, kq: await timLo(v) });
       else if (v.viec === "loai") w.postMessage({ id, kq: await loaiCo(v) });
-      else if (v.viec === "thongKe") w.postMessage({ id, kq: thongKeXa(v.ma, giaiMaPhang(await docKhoiXa(v.goi.chuDe, v.ma)), v.lop, v.ranh && ranhTrongHe(v.ranh, v.goi.he)) });
+      else if (v.viec === "thongKe") w.postMessage({ id, kq: await thongKe(v) });
       else {
         const kq = await veO(v);
         w.postMessage({ id, kq }, [kq]);

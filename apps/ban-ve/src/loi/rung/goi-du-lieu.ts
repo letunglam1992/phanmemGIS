@@ -10,7 +10,8 @@
  * không có tên chủ rừng, người nhận khoán, ngày sinh hay thông tin cá nhân nào khác.
  */
 import { deflateSync, inflateSync, unzipSync, zipSync } from "fflate";
-import { hinhTuPhan, type DoiTuong, type ToaDo } from "../kieu";
+import { dienTichVanh, hinhTuPhan, type DoiTuong, type ToaDo } from "../kieu";
+import { taoGon, taoKho } from "../hinh-gon";
 import type { HeToaDo } from "../he-toa-do";
 
 /** Trường được giữ trong gói (danh sách cho phép; trường nào không có ở đây thì không vào gói). */
@@ -262,12 +263,13 @@ export interface XaPhang {
   /** vành j là vành ngoài (mở đầu một phần), không phải lỗ */
   vanhNgoai: boolean[];
   cot: Record<string, (string | number | null)[]>;
+  truong: string[];
 }
 export function giaiMaPhang(khoi: Uint8Array): XaPhang {
   const b = inflateSync(khoi);
   if (CHU_KY.some((c, i) => b[i] !== c)) throw new Error("Khối dữ liệu xã không đúng định dạng (thiếu chữ ký GRX1).");
   const dai = new DataView(b.buffer, b.byteOffset, b.byteLength).getUint32(4, true);
-  const { soLo, cot, luoi = 100 } = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + dai))) as { soLo: number; cot: XaPhang["cot"]; luoi?: number };
+  const { soLo, truong, cot, luoi = 100 } = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + dai))) as { soLo: number; truong: string[]; cot: XaPhang["cot"]; luoi?: number };
   let p = 8 + dai, n = 0, px = 0, py = 0;
   // mỗi đỉnh ít nhất 2 byte → số byte còn lại là cận trên của số tọa độ
   const toaDo = new Float64Array(b.length - p), ketThuc: number[] = [], vanhNgoai: boolean[] = [], loDau = new Uint32Array(soLo + 1);
@@ -300,7 +302,7 @@ export function giaiMaPhang(khoi: Uint8Array): XaPhang {
   }
   loDau[soLo] = ketThuc.length;
   if (p !== b.length) throw new Error("Khối dữ liệu xã thừa/thiếu byte — gói có thể bị hỏng.");
-  return { soLo, toaDo: toaDo.slice(0, n), ketThuc: Uint32Array.from(ketThuc), loDau, vanhNgoai, cot };
+  return { soLo, toaDo: toaDo.slice(0, n), ketThuc: Uint32Array.from(ketThuc), loDau, vanhNgoai, cot, truong };
 }
 
 /** Bỏ điểm cuối lặp điểm đầu (quy ước DoiTuong vùng). */
@@ -334,6 +336,70 @@ export function loSangDoiTuong(dsLo: LoRung[], tienTo: string, truongNhan: strin
     if (phan.length) ra.push({ id: `${tienTo}-${i}`, loai: "vung", ...hinhTuPhan(phan), thuocTinh: { ...l.thuocTinh }, ...(nhan ? { nhan } : {}) });
   });
   return ra;
+}
+
+/**
+ * Các lớp của một xã ở dạng gọn, cùng nội dung với `loSangDoiTuong(locLo(giaiMaXa(khoi), l), …)`: các lớp của một gói dùng chung một kho tọa độ
+ * và chung thuộc tính nên thêm lớp không tốn thêm bộ nhớ hình.
+ */
+export function lopXaGon(khoi: Uint8Array, lop: { l: MoTaLopGoi; tienTo: string }[]): DoiTuong[][] {
+  const x = giaiMaPhang(khoi), t = x.toaDo;
+  const so = new Float64Array(t.length), dau: number[] = [0];
+  let p = 0;
+  const them = (j: number, bo: boolean) => {
+    const a = j ? x.ketThuc[j - 1]! : 0;
+    let b = x.ketThuc[j]!;
+    if (bo && b - a > 2 && t[a] === t[b - 2] && t[a + 1] === t[b - 1]) b -= 2;
+    so.set(t.subarray(a, b), p);
+    p += b - a;
+    dau.push(p);
+  };
+  const dai = (j: number) => (x.ketThuc[j]! - (j ? x.ketThuc[j - 1]! : 0)) / 2;
+  const dtVanh = (j: number) => {
+    const a = j ? x.ketThuc[j - 1]! : 0, b = x.ketThuc[j]!, r: ToaDo[] = [];
+    for (let q = a; q < b; q += 2) r.push([t[q]!, t[q + 1]!]);
+    return dienTichVanh(boLap(r));
+  };
+  type Muc = { loai: DoiTuong["loai"]; v: number; lo: number; phan?: number[] };
+  const thuocTinh: Record<string, string | number>[] = [], hinh: Muc[][] = [];
+  for (let i = 0; i < x.soLo; i++) {
+    const tt: Record<string, string | number> = {};
+    for (const k of x.truong) {
+      const v = x.cot[k]![i];
+      if (v !== null && v !== undefined) tt[k] = v;
+    }
+    thuocTinh.push(tt);
+    const v0 = x.loDau[i]!, v1 = x.loDau[i + 1]!, ra: Muc[] = [];
+    hinh.push(ra);
+    if (v1 - v0 === 1 && dai(v0) === 1) {
+      ra.push({ loai: "diem", v: dau.length - 1, lo: 0 });
+      them(v0, false);
+      continue;
+    }
+    if (tt[COT_HINH] === HINH_DUONG) {
+      for (let j = v0; j < v1; j++) if (dai(j) >= 2) ra.push({ loai: "duong", v: dau.length - 1, lo: 0 }), them(j, false);
+      continue;
+    }
+    let phan: number[][] = [];
+    for (let j = v0; j < v1; j++) x.vanhNgoai[j] ? phan.push([j]) : phan[phan.length - 1]!.push(j);
+    phan = phan.filter((v) => dai(v[0]!) >= 3);
+    if (!phan.length) continue;
+    if (phan.length > 1) phan = phan.map((v) => ({ v, s: dtVanh(v[0]!) })).sort((a, b) => b.s - a.s).map((z) => z.v);
+    ra.push({ loai: "vung", v: dau.length - 1, lo: phan[0]!.length - 1, ...(phan.length > 1 ? { phan: phan.slice(1).map((v) => v.length - 1) } : {}) });
+    for (const v of phan) for (const j of v) them(j, true);
+  }
+  const k = taoKho(so.slice(0, p), Uint32Array.from(dau));
+  return lop.map(({ l, tienTo }) => {
+    const nhanTheo = l.truongNhan ?? ["tk", "khoanh", "lo_rs"], ra: DoiTuong[] = [];
+    let i = -1;
+    thuocTinh.forEach((tt, q) => {
+      if (l.loc && l.loc.giaTri.includes(tt[l.loc.truong] as string | number) === !!l.loc.nguoc) return;
+      i++;
+      const nhan = nhanTheo.map((f) => tt[f]).filter((v) => v !== undefined && v !== "").join("/");
+      hinh[q]!.forEach((h, n) => ra.push(taoGon({ id: `${tienTo}-${i}${n ? `-${n}` : ""}`, loai: h.loai, thuocTinh: tt, ...(nhan ? { nhan } : {}) }, { k, v: h.v, lo: h.lo, ...(h.phan ? { phan: h.phan } : {}) })));
+    });
+    return ra;
+  });
 }
 
 export const CHU_DE_MAC_DINH = "rung-qh-ht";

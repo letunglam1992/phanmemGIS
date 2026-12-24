@@ -12,11 +12,15 @@ import { dungHinh, loiHinh } from "../loi/phan-tich/hinh-hoc";
 import { chonHePhanTich, doiHeDoiTuong } from "../loi/phan-tich/chuan-bi";
 import { kiemTraHinh, suaHinh, type TuyChonKiemTra } from "../loi/phan-tich/kiem-tra-hinh";
 import { duongThanhVung, tachPhan, xuLyKhongGian, type TuyChonXuLy } from "../loi/phan-tich/xu-ly";
-import { chuoiProj, laHeDiaLy } from "../loi/he-toa-do";
+import { chuoiProj, laHeDiaLy, tenHe } from "../loi/he-toa-do";
 import type { KetQuaThua } from "../loi/gia-dat/tinh-tien";
 import type { BangDo, DangTep } from "../loi/xuat/toa-do-thua";
 import type { ThongTinTien } from "../loi/xuat/tien-dat-xuat";
-import { cacPhanVung, dienTichDoiTuong, type DoiTuong, type LopDuLieu } from "../loi/kieu";
+import { cacPhanVung, dienTichDoiTuong, type DoiTuong, type DuAn, type LopDuLieu } from "../loi/kieu";
+import type { MoTaLopGoi } from "../loi/rung/goi-du-lieu";
+import type { TuyChonBanVe } from "../loi/xuat/chung";
+import type { ThongTinBaoCao } from "../loi/xuat/bao-cao";
+import type { KetQuaChongLan, ThongKe } from "../loi/phan-tich/chong-lan";
 import { chieuPhang } from "./chieu";
 import type { PhieuVao } from "./phieu-nen";
 import type { DuAnDanhMuc } from "../loi/danh-muc";
@@ -186,10 +190,10 @@ export const HAM = {
   async soDoPdf(ds: Khu[], tc: TuyChonSoDo, phong: { thuong: Uint8Array; dam: Uint8Array }) {
     return (await import("../loi/xuat/so-do")).xuatSoDoPdf(ds, tc, phong);
   },
-  /** Hình các lớp đã đưa về giấy, để vẽ xem trước / ảnh báo cáo. */
-  async chuanBiIn(lop: LopDuLieu[], tc: TuyChonIn) {
+  /** Hình các lớp đã đưa về giấy, để vẽ xem trước / ảnh báo cáo. `bot`: bước bỏ đỉnh (mm giấy), chỉ đặt khi xem trước. */
+  async chuanBiIn(lop: LopDuLieu[], tc: TuyChonIn, bot?: number) {
     const { chuanBiIn } = await import("../loi/xuat/ban-in");
-    return chuanBiIn(lop, tc);
+    return chuanBiIn(lop, tc, bot);
   },
   /** Chuẩn bị (đưa các lớp về hệ phân tích chung) rồi phân tích chồng lấn — cả hai chạy nền.
    *  Phạm vi khoanh trên bản đồ gửi dạng kinh/vĩ độ, đổi sang hệ phân tích tại đây. */
@@ -211,6 +215,45 @@ export const HAM = {
     const { xuatBaoCaoRung } = await import("../loi/rung/bao-cao-rung");
     return xuatBaoCaoRung(kq, ch, tt, hh);
   },
+  /** Các lớp của một xã trong gói đã nạp, tọa độ ở dạng gọn, các lớp chung một kho hình. */
+  async giaiXa(chuDe: string, ma: string, lop: { l: MoTaLopGoi; tienTo: string }[]) {
+    const [{ docKhoiXa }, { lopXaGon }] = await Promise.all([import("../giao-dien/kho-rung"), import("../loi/rung/goi-du-lieu")]);
+    return lopXaGon(await docKhoiXa(chuDe, ma), lop);
+  },
+  async luuDuAn(da: DuAn) {
+    return (await import("../loi/du-an")).ghiDuAn(da);
+  },
+  async moDuAn(u8: Uint8Array) {
+    return (await import("../loi/du-an")).docDuAn(u8);
+  },
+  async bangToaDo(ds: LopDuLieu[], soThapPhan: number) {
+    return (await import("../loi/xuat/bao-cao")).xuatBangToaDo(ds, soThapPhan);
+  },
+  async baoCaoChongLan(dang: "xlsx" | "pdf", kq: KetQuaChongLan[], tk: ThongKe, tt: ThongTinBaoCao, phong: { thuong: Uint8Array; dam: Uint8Array } | null, anh?: Uint8Array) {
+    const b = await import("../loi/xuat/bao-cao");
+    return dang === "xlsx" ? b.xuatBaoCaoExcel(kq, tk, tt) : b.xuatBaoCaoPdf(kq, tk, tt, phong!, anh);
+  },
+  /** Bản vẽ CAD hoặc KML/KMZ. `heDich` null: giữ số liệu gốc của lớp (KML luôn đưa về WGS-84). */
+  async banVe(dang: DangBanVe, ten: string, lop: LopBanVe[], heDich: HeToaDo | null, tc: TuyChonBanVe, khongDau = false): Promise<Uint8Array> {
+    const doi = (l: LopBanVe, den: HeToaDo | null) => (den && l.he && chuoiProj(l.he) !== chuoiProj(den) ? doiHeDoiTuong(l.doiTuong, l.he, den) : l.doiTuong);
+    if (dang === "kml" || dang === "kmz") {
+      const { ghiKml, ghiKmz } = await import("../loi/xuat/kml");
+      const ds = lop.map((l) => ({ ten: l.ten, mau: l.kieu.mau, doDuc: l.kieu.doDuc, doDucNen: l.kieu.doDucNen, netDay: l.kieu.netDay, doiTuong: doi(l, WGS84), goc: l.doiTuong, tenHeGoc: tenHe(l.he) }));
+      return dang === "kmz" ? ghiKmz(ten, ds) : new TextEncoder().encode(ghiKml(ten, ds));
+    }
+    const ds = lop.map((l) => ({ ten: l.ten, mau: l.kieu.mau, level: l.level, doDucNen: l.kieu.doDucNen, netDay: l.kieu.netDay, kieuNet: l.kieu.kieuNet, doiTuong: doi(l, heDich) }));
+    if (dang === "dgn") return (await import("../loi/xuat/dgn")).ghiDgn(ds, { ...tc, khongDau });
+    if (dang === "dxf") return new TextEncoder().encode((await import("../loi/xuat/dxf")).ghiDxf(ds, tc));
+    return (await import("../loi/xuat/dwg")).ghiDwg(ds, tc, "2000");
+  },
+  /** Đổi hệ (nếu cần) rồi ghi GeoJSON làm cầu nối vào GDAL. */
+  async gisTam(ds: DoiTuong[], doiTen: [string, string][] | null) {
+    return (await import("../loi/xuat/gis")).geojsonByte(ds, doiTen ? new Map(doiTen) : undefined);
+  },
+  doiHe(ds: DoiTuong[], tu: HeToaDo, den: HeToaDo) {
+    return doiHeDoiTuong(ds, tu, den);
+  },
 };
+export type DangBanVe = "dgn" | "dxf" | "dwg" | "kml" | "kmz";
+export type LopBanVe = Pick<LopDuLieu, "ten" | "he" | "kieu" | "doiTuong"> & { level?: number };
 export type HamNen = typeof HAM;
-

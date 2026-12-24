@@ -8,6 +8,7 @@
  */
 import { fromLonLat } from "ol/proj";
 import { sangWgs84, type HeToaDo } from "../loi/he-toa-do";
+import { soVanhCua, viCua } from "../loi/hinh-gon";
 import { vanhCua, type DoiTuong, type ToaDo } from "../loi/kieu";
 
 export interface HinhPhang {
@@ -22,6 +23,14 @@ const cacVanh = (d: DoiTuong): ToaDo[][] => (d.loai === "vung" ? vanhCua(d) : [d
 export function lamPhang(doiTuong: DoiTuong[]): HinhPhang {
   let soSo = 0, soVanh = 0;
   for (const d of doiTuong) {
+    const vi = d.loai === "vung" ? viCua(d) : undefined;
+    if (vi) {
+      const n = soVanhCua(vi);
+      soVanh += n;
+      soSo += vi.k.dau[vi.v + n]! - vi.k.dau[vi.v]!;
+      for (let q = 0; q < n; q++) if (vi.k.dau[vi.v + q + 1]! > vi.k.dau[vi.v + q]!) soSo += 2;
+      continue;
+    }
     const ds = cacVanh(d);
     soVanh += ds.length;
     for (const v of ds) soSo += (v.length + (d.loai === "vung" && v.length ? 1 : 0)) * 2;
@@ -32,6 +41,17 @@ export function lamPhang(doiTuong: DoiTuong[]): HinhPhang {
   let i = 0, j = 0;
   doiTuong.forEach((d, k) => {
     vanhDau[k] = j;
+    const vi = d.loai === "vung" ? viCua(d) : undefined;
+    if (vi) {
+      const { so, dau, chia, gocX, gocY } = vi.k;
+      for (let q = vi.v, het = vi.v + soVanhCua(vi); q < het; q++) {
+        const a = dau[q]!, b = dau[q + 1]!;
+        for (let p = a; p < b; p += 2) (toaDo[i++] = (so[p]! + gocX) / chia), (toaDo[i++] = (so[p + 1]! + gocY) / chia);
+        if (b > a) (toaDo[i++] = (so[a]! + gocX) / chia), (toaDo[i++] = (so[a + 1]! + gocY) / chia);
+        ketThuc[j++] = i;
+      }
+      return;
+    }
     for (const v of cacVanh(d)) {
       for (const t of v) (toaDo[i++] = t[0]), (toaDo[i++] = t[1]);
       if (d.loai === "vung" && v.length) (toaDo[i++] = v[0]![0]), (toaDo[i++] = v[0]![1]);

@@ -8,9 +8,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { taoLop, type DoiTuong, type LopDuLieu, type ToaDo } from "../loi/kieu";
 import { WGS84 } from "../loi/he-toa-do";
-import { chuDeCua, CHU_DE_MAC_DINH, lopCuaGoi, locLo, loSangDoiTuong, type ChiMucGoiRung, type LoRung, type MoTaLopGoi } from "../loi/rung/goi-du-lieu";
-import { docCacGoiRung, docXaRung, napGoiRung, SU_KIEN_GOI, xoaGoiRung } from "./kho-rung";
+import { chuDeCua, CHU_DE_MAC_DINH, lopCuaGoi, type ChiMucGoiRung, type MoTaLopGoi } from "../loi/rung/goi-du-lieu";
+import { docCacGoiRung, napGoiRung, SU_KIEN_GOI, xoaGoiRung } from "./kho-rung";
 import { taiRanh } from "./ranh-xa";
+import { hoiBoNho } from "./bo-nho";
+import { goiGhi } from "../nen/may-nen";
 import type { ChonToanTinh, TienDoToanTinh } from "./toan-tinh-ban-do";
 import { TheGap } from "./TheGap";
 import { BieuTuong } from "./BieuTuong";
@@ -128,11 +130,11 @@ export function BangRungXa(p: Props) {
   /** Dựng các lớp `ds` (và ranh nếu `coRanh`) của một xã; thứ tự lớp bắt đầu từ `thuTu`. */
   const dungLop = async (x: XaHop, ds: { g: ChiMucGoiRung; l: MoTaLopGoi }[], coRanh: boolean, thuTu: number) => {
       const moi: LopDuLieu[] = [];
-      const daGiai = new Map<string, LoRung[]>();
+      const theoGoi = new Map<string, MoTaLopGoi[]>(), dtCua = new Map<MoTaLopGoi, DoiTuong[]>();
+      for (const { g, l } of ds) (theoGoi.get(chuDeCua(g)) ?? theoGoi.set(chuDeCua(g), []).get(chuDeCua(g))!).push(l);
+      for (const [cd, ls] of theoGoi) (await goiGhi("giaiXa", [cd, x.ma, ls.map((l) => ({ l, tienTo: `rx${x.ma}${cd}${l.ma}` }))])).forEach((d, i) => dtCua.set(ls[i]!, d));
       for (const { g, l } of ds) {
-        const cd = chuDeCua(g);
-        if (!daGiai.has(cd)) daGiai.set(cd, await docXaRung(cd, x.ma));
-        const dt = loSangDoiTuong(locLo(daGiai.get(cd)!, l), `rx${x.ma}${cd}${l.ma}`, l.truongNhan);
+        const dt = dtCua.get(l)!;
         if (!dt.length) continue;
         const lop = taoLop(`${l.tenNgan} · ${tenGon(x.ten)}`, "mapinfo", g.he, dt, thuTu + moi.length);
         lop.tenTep = tenTepLop(g, l, x.ma);
@@ -184,6 +186,7 @@ export function BangRungXa(p: Props) {
     if (!goi?.length) return;
     const lopChon = lopDangChon(x, chon);
     if (!lopChon.length && !dangChon("ranh")) return p.onBao("loi", "Chọn ít nhất một lớp để hiện.");
+    if (!hoiBoNho(p.lop, `Bật thêm ${x.ten}`)) return;
     datDang(`Đang mở ${x.ten}…`);
     try {
       const moi = await dungLop(x, lopChon, dangChon("ranh"), p.thuTuLop);
@@ -201,6 +204,7 @@ export function BangRungXa(p: Props) {
     p.onXongYeuCau();
     if (dangBat(y.ma)) return p.onBao("thong-tin", `Bản đồ ${y.ten} đang bật sẵn.`);
     const x = dsXa.find((v) => v.ma === y.ma) ?? { ma: y.ma, ten: y.ten, so: {} };
+    if (!hoiBoNho(p.lop, `Bật thêm ${y.ten}`)) return;
     void (async () => {
       datDang(`Đang mở ${y.ten}…`);
       try {
@@ -243,6 +247,7 @@ export function BangRungXa(p: Props) {
       if (ids.length) p.onGoLop(ids, `Bản đồ theo xã: bỏ lớp ${ten} (${xaBat.length} xã)`);
       return;
     }
+    if (!hoiBoNho(p.lop, `Thêm lớp ${ten} cho ${xaBat.length} xã`)) return datChon(chon);
     datDang(`Đang thêm lớp ${ten}…`);
     try {
       const moi: LopDuLieu[] = [];

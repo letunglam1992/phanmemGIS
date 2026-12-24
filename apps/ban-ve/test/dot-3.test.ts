@@ -66,11 +66,11 @@ describe("đối chiếu hàng loạt", () => {
   });
 });
 
-describe("dự án lớn ghi theo khối (BVTD2)", () => {
+describe("dự án lớn ghi theo khối (BVTD3)", () => {
   const da = { ...duAnMoi("Lớn"), lop: [taoLop("1", "ve" as never, HE, Array.from({ length: 30_000 }, (_, i) => ({ ...v(`a${i}`, o(i + 0.1234567, 0, 1), { ten: `Thửa ${i}` }), ...(i % 7 ? {} : { lo: [o(i + 0.2, 0.2, 0.1)] }) }))), taoLop("Rỗng", "ve" as never, null, []), taoLop("2", "ve" as never, HE, [v("z", o(0, 0, 5))])] };
   it("đọc lại đúng từng đối tượng, nhiều khối", async () => {
     const u8 = await ghiDuAn(da, 1000);
-    expect(new TextDecoder().decode(u8.subarray(0, 6))).toBe("BVTD2\n");
+    expect(new TextDecoder().decode(u8.subarray(0, 6))).toBe("BVTD3\n");
     const { suaLuc: _a, ...lai } = await docDuAn(u8), { suaLuc: _b, ...goc } = JSON.parse(JSON.stringify(da));
     expect(lai).toEqual(goc);
   });

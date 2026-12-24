@@ -9,7 +9,7 @@ import { docSo } from "../loi/nhap/bang";
 import { laHeDiaLy, tenHe } from "../loi/he-toa-do";
 import { TabKetQua } from "./BangChongLan";
 import type { KetQuaChongLan } from "../loi/phan-tich/chong-lan";
-import { xuatBangToaDo } from "../loi/xuat/bao-cao";
+import { goiGhi } from "../nen/may-nen";
 import { cacPhanVung, doiVanh, taoId, vanhCua, type DoiTuong, type DuAn, type LopDuLieu } from "../loi/kieu";
 import { TabBang } from "./TabBang";
 import { TabLoiHinh } from "./TabLoiHinh";
@@ -159,7 +159,7 @@ function TabToaDo({ lop, chon, suaLop, onSuaDinh, giuRanh, onGiuRanh, onChonDoiT
   const xoaDt = (d: DoiTuong) => suaLop(lop.id, `Xóa đối tượng "${d.nhan ?? d.id}" khỏi lớp "${lop.ten}"`, (l) => ({ ...l, doiTuong: l.doiTuong.filter((x) => x.id !== d.id) }));
   const xuat = async () => {
     try {
-      const noi = await taiXuong(await xuatBangToaDo([lop], tp), `${tenTep(lop.ten)}_toa-do.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      const noi = await taiXuong(await goiGhi("bangToaDo", [[lop], tp]), `${tenTep(lop.ten)}_toa-do.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       if (noi) bao("thong-tin", `Đã xuất bảng tọa độ: ${noi}`);
     } catch (e) {
       bao("loi", `Xuất Excel không thành công: ${thongDiepLoi(e)}`);

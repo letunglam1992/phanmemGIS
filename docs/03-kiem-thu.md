@@ -187,3 +187,26 @@ VN-2000 KTT 104°, quanh X 2 356 000 / Y 432 000. Tình huống: chồng một p
 - Trọn bộ hồ sơ: xuất đủ 16 tài liệu và danh mục từ dự án luyện tập kèm gói rừng 75 xã; đã mở Word, Excel, PDF, GeoPackage, Shapefile, KMZ. DGN, DWG, DXF dùng lại hàm xuất đã kiểm trước đây.
 - Lỗi đã sửa khi thử: ô tìm không nhận tiêu điểm; hộp Thống kê thu hồi bị dựng hai lần khi đang chạy bài hướng dẫn; thanh công cụ tràn ở màn hình 1440.
 - **Chưa kiểm**: trên Windows (gồm ghi thẳng vào thư mục bằng bản cài; trên Chromium đã ghi vào thư mục giả lập).
+
+## Dữ liệu lớn, bản 1.1 (24/12/2026)
+Đo trên Chromium, máy ảo 4 nhân, 15 GB RAM, không có GPU; cùng dữ liệu, cùng thao tác với bản 1.0.22. "Đứng" là lần giao diện không phản hồi lâu nhất.
+
+| Việc | Bản 1.0.22 | Bản 1.1 |
+|---|---|---|
+| Kéo bản đồ khi bật 12 xã (phản hồi trung bình) | 616 ms | 34–41 ms |
+| Bật nhiều xã | sập ở xã thứ 16 | mở đủ 75 xã, 995.063 đối tượng |
+| Lưu dự án 2 xã lớn | 23 s, đứng 23 s, 75 MB | 5,5 s, đứng 0,2 s, 33 MB |
+| Xuất DGN 2 xã lớn | 7,3 s, đứng 5,8 s | 6,9 s, đứng 0,16 s |
+| In PDF A3 2 xã lớn | 17 s, 202 MB | 14,5 s, 16 MB, đứng 0,25 s |
+| Xuất GeoPackage 2 xã lớn | 50 s | 57 s, chạy nền, đứng 0,27 s |
+| Bảng tọa độ Excel 20.000 thửa | 8,1 s, đứng cả lúc xuất | 9,1 s, đứng 0,12 s |
+| Chồng lấn 20.000 × 20.000 thửa (79.435 kết quả) | 37 s, đứng 6,2 s | 38 s, đứng 0,87 s |
+| Mở 60 tệp | 22 s, 60 hộp thoại | 16 s, 1 hộp thoại |
+| In A3 toàn tỉnh | 78 s | lần đầu 37 s, lần sau 3 s |
+| Diện tích 75 xã | 56 s | lần đầu 55 s, lần sau dưới 1 s, số liệu trùng nhau |
+
+- `test/dot-21.test.ts`: hình dạng gọn trùng dữ liệu gốc từng số, BVTD3, đọc tệp BVTD2 do bản 1.0 ghi, đổi hệ, khai báo chung cho loạt tệp (tệp lệch hệ hoặc ghi hệ chưa đọc được thì phải hỏi riêng).
+- So ảnh bản đồ Phường Mộc Châu với bản 1.0.22: khác dưới 0,6% điểm ảnh, nằm ở mép nét; bấm vào cùng chỗ chọn đúng cùng một lô.
+- GeoPackage xuất từ lớp nặng: đọc lại bằng SQLite đủ 12 lớp, 41.218 đối tượng.
+- Sửa đỉnh, hoàn tác, chọn, nhãn trên lớp 120.000 đỉnh: đã thử trên giao diện.
+- **Chưa kiểm**: trên Windows; máy 8 GB RAM; máy có card đồ họa.

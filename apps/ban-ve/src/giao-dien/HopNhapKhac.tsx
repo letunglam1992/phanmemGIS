@@ -5,39 +5,30 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { goiNen } from "../nen/may-nen";
 import { tachTheoLop, type KetQuaNhapCad } from "../loi/nhap/cad";
-import { docLopMif } from "../loi/nhap/gdal-mapinfo";
+import { heCuaMif, kiemTraMau, lopTuCad, lopTuMif, type DocMif, type MauNhapCad, type MauNhapMapInfo } from "../loi/nhap/lop-tu-tep";
 import { TEN_MA_HOA, type MaHoaMapInfo } from "../loi/nhap/mapinfo";
 import type { LopGdal } from "../loi/nhap/gdal-mapinfo";
-import { kiemTraBatThuong, tenHe, type HeToaDo } from "../loi/he-toa-do";
-import { taoLop, type LopDuLieu, type NguonLop } from "../loi/kieu";
+import { tenHe, type HeToaDo } from "../loi/he-toa-do";
+import type { LopDuLieu, NguonLop } from "../loi/kieu";
 import { ChonHe } from "./ChonHe";
 import { Hop } from "./Hop";
 
-const kiemTraMau = (lop: { doiTuong: { toaDo: [number, number][] }[] }, he: HeToaDo | null) => {
-  if (!he) return [];
-  const ds = new Set<string>();
-  for (const d of lop.doiTuong.slice(0, 300)) for (const c of kiemTraBatThuong(d.toaDo[0]!, he)) ds.add(c);
-  return [...ds].slice(0, 5);
-};
+/** Ô tích dùng khai báo này cho các tệp cùng loại còn chờ. */
+function OApDung(p: { so: number; co: boolean; dat(b: boolean): void; ghiChu: string }) {
+  if (!p.so) return null;
+  return <label className="chk ap-dung-het" title={p.ghiChu}><input type="checkbox" checked={p.co} onChange={(e) => p.dat(e.target.checked)} data-truong="ap-dung-het" /> Áp dụng cho {p.so} tệp còn lại <small className="tt">({p.ghiChu})</small></label>;
+}
 
-export function HopNhapCad(p: { tenTep: string; nguon: NguonLop; kq: KetQuaNhapCad; thuTuLop: number; heGoiY: HeToaDo | null; onXong(ds: LopDuLieu[]): void; onDong(): void }) {
+export function HopNhapCad(p: { tenTep: string; nguon: NguonLop; kq: KetQuaNhapCad; thuTuLop: number; heGoiY: HeToaDo | null; /** số tệp CAD còn chờ */ conLai: number; onXong(ds: LopDuLieu[], chung?: MauNhapCad): void; onDong(): void }) {
   const [he, datHe] = useState<HeToaDo | null>(p.heGoiY);
   const [tach, datTach] = useState(p.kq.thongTin.theoLop.size > 1 && p.kq.thongTin.theoLop.size <= 64);
   const [boChu, datBoChu] = useState(false);
   const theoLop = useMemo(() => tachTheoLop(p.kq.doiTuong), [p.kq]);
   const canhBaoHe = kiemTraMau(p.kq, he);
+  const [het, datHet] = useState(false);
   const nhap = () => {
-    const ds0 = boChu ? p.kq.doiTuong.filter((d) => d.loai !== "chu") : p.kq.doiTuong;
-    const nhom = tach ? [...tachTheoLop(ds0)] : [[p.tenTep.replace(/\.[^.]+$/, ""), ds0] as const];
-    const lop = nhom
-      .filter(([, ds]) => ds.length)
-      .map(([ten, ds], i) => {
-        const l = taoLop(tach ? `${p.tenTep.replace(/\.[^.]+$/, "")} · ${ten}` : ten, p.nguon, he, [...ds], p.thuTuLop + i);
-        l.tenTep = p.tenTep;
-        l.canhBao = [`Đơn vị bản vẽ: ${p.kq.thongTin.donVi}; ${p.kq.thongTin.soPhanTu} phần tử.`, ...p.kq.canhBao, ...(he ? [] : ["Chưa khai báo hệ tọa độ: lớp chưa hiển thị trên ảnh vệ tinh."])];
-        return l;
-      });
-    p.onXong(lop);
+    const m = { he, tach, boChu };
+    p.onXong(lopTuCad(p.tenTep, p.nguon, p.kq, m, p.thuTuLop), het ? m : undefined);
   };
   return (
     <Hop tieuDe={`Mở bản vẽ — ${p.tenTep}`} rong={720} onDong={p.onDong}
@@ -50,6 +41,7 @@ export function HopNhapCad(p: { tenTep: string; nguon: NguonLop; kq: KetQuaNhapC
       {canhBaoHe.length > 0 && <div className="ds-loi">{canhBaoHe.map((c, i) => <div key={i} className="canh-bao">{c}</div>)}</div>}
       <label className="chk"><input type="checkbox" checked={tach} onChange={(e) => datTach(e.target.checked)} /> Tách mỗi Level/Layer thành một lớp ({theoLop.size})</label>
       <label className="chk"><input type="checkbox" checked={boChu} onChange={(e) => datBoChu(e.target.checked)} /> Bỏ qua đối tượng chữ</label>
+      <OApDung so={p.conLai} co={het} dat={datHet} ghiChu="cùng hệ tọa độ và cách tách lớp; tệp có tọa độ không hợp với hệ này vẫn hỏi riêng" />
       {p.kq.canhBao.length > 0 && (
         <details open={p.kq.canhBao.some((c) => /^(CHƯA ĐỌC ĐƯỢC|Bỏ qua phần tử|TỆP .*CẮT CỤT|\d+ phần tử ở trang in)/.test(c))}>
           <summary>Ghi chú của bộ đọc ({p.kq.canhBao.length})</summary>
@@ -60,10 +52,10 @@ export function HopNhapCad(p: { tenTep: string; nguon: NguonLop; kq: KetQuaNhapC
   );
 }
 
-export function HopNhapMapInfo(p: { tenTep: string; lop: LopGdal[]; quaGdal: boolean; thuTuLop: number; onXong(ds: LopDuLieu[]): void; onDong(): void }) {
+export function HopNhapMapInfo(p: { tenTep: string; lop: LopGdal[]; quaGdal: boolean; thuTuLop: number; /** số tệp MapInfo, Shapefile còn chờ */ conLai: number; onXong(ds: LopDuLieu[], chung?: MauNhapMapInfo): void; onDong(): void }) {
   const [ma, datMa] = useState<MaHoaMapInfo | undefined>(undefined);
   // Đọc MIF/MID ở luồng nền (bản đồ rừng toàn tỉnh có thể hàng trăm nghìn vùng) — đọc lại khi đổi bảng mã.
-  const [doc, datDoc] = useState<{ l: LopGdal; r: ReturnType<typeof docLopMif> }[] | string | null>(null);
+  const [doc, datDoc] = useState<DocMif[] | string | null>(null);
   const [he, datHe] = useState<HeToaDo | null>(null);
   const [khoaHe, datKhoaHe] = useState(0);
   const nguoiChonHe = useRef(false);
@@ -75,7 +67,7 @@ export function HopNhapMapInfo(p: { tenTep: string; lop: LopGdal[]; quaGdal: boo
         if (huy) return;
         datDoc(d);
         if (!nguoiChonHe.current) {
-          datHe(d[0]?.l.heGoc ? d[0].l.heGoc.he : (d[0]?.r.coordSys?.he ?? null));
+          datHe(heCuaMif(d[0]));
           datKhoaHe((k) => k + 1);
         }
       })
@@ -86,22 +78,11 @@ export function HopNhapMapInfo(p: { tenTep: string; lop: LopGdal[]; quaGdal: boo
   }, [p.lop, p.tenTep, ma]);
   const dau = Array.isArray(doc) ? doc[0]?.r : undefined;
   const [cotNhan, datCotNhan] = useState<string>("");
+  const [het, datHet] = useState(false);
   const nhap = () => {
     if (!Array.isArray(doc)) return;
-    p.onXong(
-      doc.map(({ l, r }, i) => {
-        const lop = taoLop(p.lop.length > 1 ? l.tenLop : p.tenTep.replace(/\.[^.]+$/, ""), /\.shp$/i.test(p.tenTep) ? "shp" : "mapinfo", he, r.doiTuong.map((d) => (cotNhan && d.loai !== "chu" ? { ...d, nhan: String(d.thuocTinh[cotNhan] ?? "") } : d)), p.thuTuLop + i);
-        lop.tenTep = p.tenTep;
-        lop.kieu = { ...lop.kieu, hienNhan: !!cotNhan };
-        lop.canhBao = [
-          `${p.quaGdal ? "Đọc qua GDAL (chuyển sang MIF trong bộ nhớ)" : "Đọc MIF/MID trực tiếp"}; ${r.soBanGhi} bản ghi; bảng mã ${TEN_MA_HOA[r.maHoa]}.`,
-          ...(r.coordSys?.goc ? [`CoordSys trong tệp: ${r.coordSys.goc}`] : []),
-          ...(l.heGoc?.ghiChu ?? r.coordSys?.ghiChu ?? []),
-          ...r.canhBao,
-        ];
-        return lop;
-      }),
-    );
+    const m = { he, ma, cotNhan };
+    p.onXong(lopTuMif(p.tenTep, doc, m, p.quaGdal, p.thuTuLop), het ? m : undefined);
   };
   return (
     <Hop tieuDe={`Mở bản đồ MapInfo — ${p.tenTep}`} rong={980} onDong={p.onDong}
@@ -137,6 +118,7 @@ export function HopNhapMapInfo(p: { tenTep: string; lop: LopGdal[]; quaGdal: boo
                 {dau?.cot.map((c) => <option key={c.ten} value={c.ten}>{c.ten} ({c.kieu})</option>)}
               </select>
             </label>
+            <OApDung so={p.conLai} co={het} dat={datHet} ghiChu="tệp ghi sẵn hệ tọa độ thì theo hệ của tệp; tệp không rõ hệ hoặc tọa độ không hợp vẫn hỏi riêng" />
             {dau && dau.canhBao.length > 0 && <div className="ds-loi">{dau.canhBao.map((c, i) => <div key={i} className="canh-bao">{c}</div>)}</div>}
           </div>
           <div className="cot">

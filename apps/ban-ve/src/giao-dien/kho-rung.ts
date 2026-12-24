@@ -109,7 +109,8 @@ export async function docKhoiXa(chuDe: string, ma: string): Promise<Uint8Array> 
 export const docXaRung = async (chuDe: string, ma: string): Promise<LoRung[]> => giaiMaXa(await docKhoiXa(chuDe, ma));
 
 /** Ảnh thu nhỏ của từng xã (chế độ "Toàn bộ 75 xã"), vẽ một lần rồi giữ lại; xóa cùng gói. `tep` null: xã không có gì để vẽ. */
-export interface AnhXaLuu { tep: Blob | null; x: number; y: number }
+/** Ảnh thu nhỏ từng xã và các kết quả tính sẵn theo xã; xóa cùng gói. */
+export interface AnhXaLuu { tep: Blob | null; x: number; y: number; /** kết quả tính sẵn (loại có trong xã, diện tích theo loại) */ kq?: unknown }
 export const docAnhXa = (chuDe: string, khoa: string) => giaoDich<AnhXaLuu>("readonly", (k) => k.get(`anh:${chuDe}:${khoa}`) as IDBRequest<AnhXaLuu>);
 export const ghiAnhXa = (chuDe: string, khoa: string, a: AnhXaLuu) => giaoDich("readwrite", (k) => void k.put(a, `anh:${chuDe}:${khoa}`));
 

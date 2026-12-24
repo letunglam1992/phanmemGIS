@@ -24,6 +24,8 @@ export interface ThamSo { cach: number; r: number; vat: boolean; ho: number; kin
 export interface ThayDoi { moTa: string; lopId: string | null; thay: Map<string, DoiTuong[]>; them: DoiTuong[]; ghiChu?: boolean }
 export interface CauHinhBienTap {
   lopHien(): LopHien[];
+  /** Đối tượng dưới điểm bấm, lớp trên trước. */
+  taiDiem(pixel: number[]): { lopId: string | undefined; id: string }[];
   lopSua: LopDuLieu | null;
   /** Hệ phẳng của các điểm đang vẽ, nhập; null = chưa chọn hệ nên chưa vẽ được. */
   he: HeToaDo | null;
@@ -260,7 +262,7 @@ export function ganBienTap(map: OlMap, lay: () => CauHinhBienTap): BienTapApi {
       return veLai();
     }
     const thay: { lopId: string; id: string }[] = [], ly = new Map(c.lopHien().map((l) => [l.lop.id, l.lop]));
-    map.forEachFeatureAtPixel(e.pixel, (f) => { const lopId = f.get("lopId") as string | undefined; if (lopId) thay.push({ lopId, id: String(f.getId()) }); }, { hitTolerance: 5 });
+    for (const t of c.taiDiem(e.pixel)) if (t.lopId) thay.push({ lopId: t.lopId, id: t.id });
     const x = thay.find((t) => t.lopId === c.lopSua?.id) ?? thay.find((t) => { const l = ly.get(t.lopId); return l && !c.lyDo(l); });
     if (!x) {
       if (thay.length) return c.onBao(c.lyDo(ly.get(thay[0]!.lopId)!)!);
@@ -367,10 +369,8 @@ export function ganBienTap(map: OlMap, lay: () => CauHinhBienTap): BienTapApi {
     if (!c.he) return c.onBao("Chọn Hệ làm việc VN-2000 của dự án ở thanh phía trên trước khi vẽ, sửa.");
     if (BAM_HINH.has(c.congCu)) return bamHinh(at);
     if (c.congCu === "chep-tt") {
-      let x: { lopId: string; id: string } | null = null;
-      map.forEachFeatureAtPixel(e.pixel, (f) => { const lopId = f.get("lopId") as string | undefined; if (!lopId || (lopId === c.lopSua?.id && c.tap.has(String(f.getId())))) return; x = { lopId, id: String(f.getId()) }; return true; }, { hitTolerance: 5 });
-      const n = x as { lopId: string; id: string } | null;
-      return n ? c.onNguon(n.lopId, n.id) : c.onBao("Không có đối tượng nào khác ở chỗ bấm để lấy thuộc tính.");
+      const n = c.taiDiem(e.pixel).find((t) => t.lopId && !(t.lopId === c.lopSua?.id && c.tap.has(t.id)));
+      return n ? c.onNguon(n.lopId!, n.id) : c.onBao("Không có đối tượng nào khác ở chỗ bấm để lấy thuộc tính.");
     }
     cuoi = c.congCu === "keo-gian" && diem.length < 2 ? { p: vaoHe(at, c.he), c: at, kieu: null } : bat(at);
     const loi = themDiem(cuoi.p);

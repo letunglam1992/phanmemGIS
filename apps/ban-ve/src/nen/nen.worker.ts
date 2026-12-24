@@ -6,6 +6,7 @@ import { HAM, type HamNen } from "./ham-nen";
 import { LoiNhap } from "../loi/nhap/tep";
 import { LoiMapInfo } from "../loi/nhap/mapinfo";
 import { LoiChuanBi } from "../loi/phan-tich/chuan-bi";
+import { boDemGoi, dongGoi, moGoi } from "../loi/hinh-gon";
 
 const GOI = 20_000;
 
@@ -22,9 +23,10 @@ function layBoDem(x: unknown, ra: Set<ArrayBuffer>, sau = 0): Set<ArrayBuffer> {
 }
 
 self.onmessage = async (e: MessageEvent<{ id: number; ham: keyof HamNen; doiSo: unknown[] }>) => {
-  const { id, ham, doiSo } = e.data;
+  const { id, ham } = e.data;
   try {
-    const kq = await (HAM[ham as keyof HamNen] as (...a: unknown[]) => unknown)(...doiSo);
+    const doiSo = moGoi(e.data.doiSo);
+    const kq = dongGoi(await (HAM[ham as keyof HamNen] as (...a: unknown[]) => unknown)(...doiSo), true);
     const w = self as unknown as Worker;
     // Mảng đối tượng lớn (kq.kq.doiTuong của DGN/DXF/KML): gửi thành nhiều gói để luồng giao diện
     // giải tuần tự hóa từng phần, xen kẽ vẽ — không đứng hình vài giây khi nhận một khối lớn.
@@ -35,7 +37,7 @@ self.onmessage = async (e: MessageEvent<{ id: number; ham: keyof HamNen; doiSo: 
       for (let i = 0; i < ds.length; i += GOI) w.postMessage({ id, goi: ds.slice(i, i + GOI) });
       return;
     }
-    w.postMessage({ id, kq }, [...layBoDem(kq, new Set())]);
+    w.postMessage({ id, kq }, [...boDemGoi(kq, layBoDem(kq, new Set()))]);
   } catch (err) {
     const loi = err as Error;
     (self as unknown as Worker).postMessage({ id, loi: { ten: err instanceof LoiNhap ? "LoiNhap" : err instanceof LoiChuanBi ? "LoiChuanBi" : err instanceof LoiMapInfo ? "LoiMapInfo" : "Error", thongBao: loi?.message ?? String(err) } });

@@ -4,19 +4,17 @@
  */
 import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { useMemo, useState } from "react";
-import { ghiDgn } from "../loi/xuat/dgn";
-import { ghiDxf } from "../loi/xuat/dxf";
-import { ghiDwg, type PhienBanDwg } from "../loi/xuat/dwg";
-import { ghiKml, ghiKmz, type LopKml } from "../loi/xuat/kml";
-import { TUY_CHON_BAN_VE, type LopXuat, type TuyChonBanVe } from "../loi/xuat/chung";
+import { goiGhi } from "../nen/may-nen";
+import type { DangBanVe } from "../nen/ham-nen";
+import { TUY_CHON_BAN_VE, type TuyChonBanVe } from "../loi/xuat/chung";
 import { laHeDiaLy, tenHe, WGS84, type HeToaDo } from "../loi/he-toa-do";
-import { doiHeDoiTuong } from "../loi/phan-tich/chuan-bi";
 import type { DuAn, LopDuLieu } from "../loi/kieu";
 import { moBangUngDung, taiXuong } from "../tai-xuong";
 import { ChonHe } from "./ChonHe";
 import { Hop } from "./Hop";
 
-type DinhDang = "dgn" | "dxf" | "dwg" | "kml" | "kmz";
+type DinhDang = DangBanVe;
+const MIME: Record<DinhDang, string> = { kml: "application/vnd.google-earth.kml+xml", kmz: "application/vnd.google-earth.kmz", dgn: "application/octet-stream", dxf: "application/dxf", dwg: "application/acad" };
 
 interface Props {
   duAn: DuAn;
@@ -39,7 +37,6 @@ export function HopXuat(p: Props) {
   const [heDich, datHeDich] = useState<HeToaDo | null>(p.duAn.heLamViec);
   const [tc, datTc] = useState<TuyChonBanVe>({ ...TUY_CHON_BAN_VE });
   const [khongDau, datKhongDau] = useState(false);
-  const banDwg: PhienBanDwg = "2000"; // 2004–2018 của acad-ts ghi lỗi cấu trúc — xem loi/xuat/dwg.ts
   const [level, datLevel] = useState<Record<string, number>>(() => Object.fromEntries(p.duAn.lop.map((l, i) => [l.id, Math.min(63, i + 1)])));
   const [ten, datTen] = useState(tenTepAn(p.duAn.ten));
   const [mot, datMot] = useState(true);
@@ -63,33 +60,11 @@ export function HopXuat(p: Props) {
   const heRa: HeToaDo | null = laKml ? WGS84 : giuHe ? (dsLop[0]?.he ?? null) : heDich;
   const diaLyRa = heRa ? laHeDiaLy(heRa) : false;
 
-  const lopXuat = (l: LopDuLieu): LopXuat => ({
-    ten: l.ten,
-    mau: l.kieu.mau,
-    level: level[l.id],
-    doDucNen: l.kieu.doDucNen,
-    netDay: l.kieu.netDay,
-    kieuNet: l.kieu.kieuNet,
-    doiTuong: giuHe || !heDich || !l.he ? l.doiTuong : doiHeDoiTuong(l.doiTuong, l.he, heDich),
-  });
-  const lopKml = (l: LopDuLieu): LopKml => ({
-    ten: l.ten,
-    mau: l.kieu.mau,
-    doDuc: l.kieu.doDuc,
-    doDucNen: l.kieu.doDucNen,
-    netDay: l.kieu.netDay,
-    doiTuong: doiHeDoiTuong(l.doiTuong, l.he!, WGS84),
-    goc: l.doiTuong,
-    tenHeGoc: tenHe(l.he),
-  });
-
+  /** Đổi hệ và ghi tệp ở luồng nền: bản vẽ hàng triệu đỉnh không làm đứng giao diện. */
   const taoTep = async (ds: LopDuLieu[], tenGoc: string): Promise<{ bytes: Uint8Array; ten: string; mime: string }> => {
     const tcRa = { ...tc, soThapPhan: diaLyRa ? Math.max(tc.soThapPhan, 8) : tc.soThapPhan };
-    if (dd === "kml") return { bytes: new TextEncoder().encode(ghiKml(tenGoc, ds.map(lopKml))), ten: `${tenGoc}.kml`, mime: "application/vnd.google-earth.kml+xml" };
-    if (dd === "kmz") return { bytes: ghiKmz(tenGoc, ds.map(lopKml)), ten: `${tenGoc}.kmz`, mime: "application/vnd.google-earth.kmz" };
-    if (dd === "dgn") return { bytes: ghiDgn(ds.map(lopXuat), { ...tcRa, khongDau }), ten: `${tenGoc}.dgn`, mime: "application/octet-stream" };
-    if (dd === "dxf") return { bytes: new TextEncoder().encode(ghiDxf(ds.map(lopXuat), tcRa)), ten: `${tenGoc}.dxf`, mime: "application/dxf" };
-    return { bytes: ghiDwg(ds.map(lopXuat), tcRa, banDwg), ten: `${tenGoc}.dwg`, mime: "application/acad" };
+    const bytes = await goiGhi("banVe", [dd, tenGoc, ds.map((l) => ({ ten: l.ten, he: l.he, kieu: l.kieu, doiTuong: l.doiTuong, level: level[l.id] })), giuHe ? null : heDich, tcRa, khongDau]);
+    return { bytes, ten: `${tenGoc}.${dd}`, mime: MIME[dd] };
   };
 
   const xuat = async (moGe = false) => {

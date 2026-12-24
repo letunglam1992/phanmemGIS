@@ -55,6 +55,14 @@ Tham số chuyển VN-2000 ↔ WGS-84: mặc định 7 tham số theo Quyết đ
 
 Nhập tay: "Nhập tọa độ" → gõ hoặc dán các dòng `tên X Y`.
 
+### Mở nhiều tệp cùng lúc
+Chọn hoặc kéo thả nhiều tệp CAD, nhiều bản đồ MapInfo hoặc Shapefile: ở hộp của tệp đầu, tích **Áp dụng cho các tệp còn lại** rồi bấm nút mở. Phần mềm mở cả loạt theo hệ tọa độ, cách tách lớp, cột nhãn vừa chọn. Tệp ghi sẵn hệ tọa độ thì vẫn theo hệ của tệp. Tệp có tọa độ không hợp với hệ đã chọn, hoặc ghi một hệ mà phần mềm chưa đọc được, thì phần mềm hỏi riêng, không tự gán.
+
+### Dữ liệu rất lớn
+- Bật bản đồ của nhiều xã: khi dữ liệu gần hết bộ nhớ, phần mềm hỏi trước khi bật thêm. Chỉ cần xem cả tỉnh thì tích **Hiện toàn bộ 75 xã, phường**, nhẹ hơn nhiều.
+- Lưu, xuất chạy ở nền, vẫn di chuyển bản đồ được trong lúc chờ. Xuất GeoPackage từ 200 MB có thể mất khoảng một phút.
+- Dự án từ khoảng 1 triệu đỉnh lưu bằng bản 1.1 thì **bản 1.0 không mở được**. Cập nhật máy kia lên 1.1 trước khi chuyển tệp. Dự án nhỏ không bị ảnh hưởng; bản 1.1 mở được mọi tệp cũ.
+
 ## 3. Bảng lớp
 Mỗi lớp: hiện/ẩn, màu, độ đục nét/nền, độ dày, kiểu nét, nhãn, phóng tới, hệ tọa độ, dịch chuyển (tạo lớp mới, phải xác nhận), xóa (hỏi lại).
 **Mẫu kiểu hiển thị**: chỉnh màu, nét, nhãn cho một lớp rồi **Lưu thành mẫu**; lớp khác chỉ cần chọn mẫu. Hộp In bản đồ cũng có **Mẫu khung in** (khổ giấy, lưới, chú giải, khung tên).

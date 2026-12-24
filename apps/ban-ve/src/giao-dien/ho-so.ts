@@ -3,7 +3,6 @@
  * Mục nào không làm được thì ghi lý do vào danh mục, các mục khác vẫn chạy.
  */
 import { goiYCot } from "../loi/chon-cot";
-import { ghiDuAn } from "../loi/du-an";
 import { laHeDiaLy, tenHe, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import { khungBao, moiToaDo, type DuAn, type DoiTuong, type LopDuLieu } from "../loi/kieu";
 import { TUY_CHON_MAC_DINH } from "../loi/phan-tich/chong-lan";
@@ -12,15 +11,15 @@ import { duongThanhVung } from "../loi/phan-tich/xu-ly";
 import type { CotThua } from "../loi/phan-tich/thu-hoi";
 import { chuDeCua, type ChiMucGoiRung } from "../loi/rung/goi-du-lieu";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
-import { xuatBaoCaoExcel, xuatBaoCaoPdf } from "../loi/xuat/bao-cao";
 import { VI_TRI, xuatHienTrangWord, type ThongTinHT } from "../loi/xuat/bao-cao-hien-trang";
 import { tyLeVua, type KhoGiay } from "../loi/xuat/ban-in";
-import { TUY_CHON_BAN_VE, type LopXuat } from "../loi/xuat/chung";
+import { TUY_CHON_BAN_VE } from "../loi/xuat/chung";
 import { ghiDocx, type Khoi } from "../loi/xuat/docx";
 import type { DinhDangGis, GdalGhi } from "../loi/xuat/gis";
 import { timKe, type Khu } from "../loi/xuat/so-do";
 import { chuNguon, coChuGoiY, lapBangDo } from "../loi/xuat/toa-do-thua";
-import { goiNen } from "../nen/may-nen";
+import type { DangBanVe } from "../nen/ham-nen";
+import { gisTam, goiGhi, goiNen } from "../nen/may-nen";
 import { anhViTri } from "./anh-ban-do";
 import { docPhongPdf, phamViLop } from "./HopBanIn";
 import { anhNguon } from "./HopHienTrang";
@@ -102,12 +101,12 @@ export async function lapHoSo(y: YeuCauHoSo, tienDo: (s: string) => void, daHuy:
     const r = await goiNen("phanTichLop", [ds, he, tc, null]);
     return { r, tt: { tenDuAn: y.ten, he: r.he, nguong: tc.nguong, nguongDienTich: tc.nguongDienTich, phamVi: `Ranh "${ranh.ten}" với ${ds.length - 1} lớp`, dsLop: ds.map((l) => ({ ten: l.ten, ...(l.tenTep ? { tenTep: l.tenTep } : {}), soDoiTuong: l.doiTuong.length })), ngay: ngay.toLocaleString("vi-VN") } };
   });
-  const cad = (): LopXuat[] => lop.map((l, i) => ({ ten: l.ten, mau: l.kieu.mau, level: Math.min(63, i + 1), doDucNen: l.kieu.doDucNen, netDay: l.kieu.netDay, kieuNet: l.kieu.kieuNet, doiTuong: theoHe(l, he) }));
+  const cad = (dang: DangBanVe) => goiGhi("banVe", [dang, y.ten, lop.map((l, i) => ({ ten: l.ten, he: l.he, kieu: l.kieu, doiTuong: l.doiTuong, level: Math.min(63, i + 1) })), he, { ...TUY_CHON_BAN_VE }]);
   const coLop = () => { if (!lop.length) throw new BoQua("Chưa chọn lớp nào để đưa vào bản vẽ."); };
   const gis = async (dd: DinhDangGis) => {
     coLop();
     const { layGdalTrinhDuyet } = await import("../loi/nhap/gdal-mapinfo"), { xuatGis } = await import("../loi/xuat/gis");
-    const r = await xuatGis((await layGdalTrinhDuyet()) as unknown as GdalGhi, (t, u8) => new File([u8 as BlobPart], t), lop.map((l) => ({ ten: l.ten, he, doiTuong: theoHe(l, he) })), dd, goc);
+    const r = await xuatGis((await layGdalTrinhDuyet()) as unknown as GdalGhi, (t, u8) => new File([u8 as BlobPart], t), lop.map((l) => ({ ten: l.ten, he, doiTuong: theoHe(l, he) })), dd, goc, gisTam);
     return { u8: r.bytes, ghiChu: r.ghiChu.join(" ") };
   };
   const heGhi = `Hệ ${tenHe(he)}`;
@@ -125,8 +124,8 @@ export async function lapHoSo(y: YeuCauHoSo, tienDo: (s: string) => void, daHuy:
       const { k } = await thuHoi(), r = await goiNen("nhapGpmb", [k.dong]), t = r.thieu, thieu = [t.chu && `${t.chu} thửa chưa có chủ`, t.to && `${t.to} chưa có số tờ`, t.thua && `${t.thua} chưa có số thửa`, t.loai && `${t.loai} chưa có loại đất`].filter(Boolean).join(", ");
       return { u8: r.u8, ghiChu: thieu ? `Còn thiếu: ${thieu}` : `${k.dong.length} thửa` };
     }],
-    "cl-excel": ["Kiem-tra-chong-lan.xlsx", async () => { const { r, tt } = await chongLan(); return { u8: await xuatBaoCaoExcel(r.ketQua, r.thongKe, tt), ghiChu: `${r.ketQua.length} kết quả` }; }],
-    "cl-pdf": ["Kiem-tra-chong-lan.pdf", async () => { const { r, tt } = await chongLan(); return { u8: await xuatBaoCaoPdf(r.ketQua, r.thongKe, tt, await phong()), ghiChu: `${r.ketQua.length} kết quả` }; }],
+    "cl-excel": ["Kiem-tra-chong-lan.xlsx", async () => { const { r, tt } = await chongLan(); return { u8: await goiGhi("baoCaoChongLan", ["xlsx", r.ketQua, r.thongKe, tt, null]), ghiChu: `${r.ketQua.length} kết quả` }; }],
+    "cl-pdf": ["Kiem-tra-chong-lan.pdf", async () => { const { r, tt } = await chongLan(); return { u8: await goiGhi("baoCaoChongLan", ["pdf", r.ketQua, r.thongKe, tt, await phong()]), ghiChu: `${r.ketQua.length} kết quả` }; }],
     "toa-do": ["Toa-do-ranh.xlsx", async () => {
       await canRanhLanh();
       if (ranhHe.length > TOI_DA_THUA) throw new BoQua(`Lớp ranh có ${ranhHe.length} vùng, mỗi lần tối đa ${TOI_DA_THUA}.`);
@@ -146,17 +145,16 @@ export async function lapHoSo(y: YeuCauHoSo, tienDo: (s: string) => void, daHuy:
       const r = await goiNen("banIn", [lop, { kho: y.kho, ngang: y.ngang, tyLe: tl, tam: [(pv[0] + pv[2]) / 2, (pv[1] + pv[3]) / 2], he, tieuDe: y.ten.toUpperCase(), luoi: null, nhan: true, chuGiai: true, khungTen: { donVi: y.donVi, duAn: y.ten, nguoiLap: y.nguoiLap, nguoiKiem: y.nguoiKiem, ngay: ngay.toLocaleDateString("vi-VN"), ghiChu: "" } }, await phong(), null]);
       return { u8: r.pdf, ghiChu: `Khổ ${y.kho}, tỷ lệ 1:${tl.toLocaleString("vi-VN")}. ${r.canhBao.join(" ")}` };
     }],
-    dgn: ["Ban-ve.dgn", async () => { coLop(); return { u8: (await import("../loi/xuat/dgn")).ghiDgn(cad(), { ...TUY_CHON_BAN_VE }), ghiChu: heGhi }; }],
-    dwg: ["Ban-ve.dwg", async () => { coLop(); return { u8: (await import("../loi/xuat/dwg")).ghiDwg(cad(), { ...TUY_CHON_BAN_VE }, "2000"), ghiChu: heGhi }; }],
-    dxf: ["Ban-ve.dxf", async () => { coLop(); return { u8: new TextEncoder().encode((await import("../loi/xuat/dxf")).ghiDxf(cad(), { ...TUY_CHON_BAN_VE })), ghiChu: heGhi }; }],
+    dgn: ["Ban-ve.dgn", async () => { coLop(); return { u8: await cad("dgn"), ghiChu: heGhi }; }],
+    dwg: ["Ban-ve.dwg", async () => { coLop(); return { u8: await cad("dwg"), ghiChu: heGhi }; }],
+    dxf: ["Ban-ve.dxf", async () => { coLop(); return { u8: await cad("dxf"), ghiChu: heGhi }; }],
     kmz: ["Google-Earth.kmz", async () => {
       coLop();
-      const { ghiKmz } = await import("../loi/xuat/kml");
-      return { u8: ghiKmz(y.ten, lop.map((l) => ({ ten: l.ten, mau: l.kieu.mau, doDuc: l.kieu.doDuc, doDucNen: l.kieu.doDucNen, netDay: l.kieu.netDay, doiTuong: theoHe(l, WGS84), goc: l.doiTuong, tenHeGoc: tenHe(l.he) }))), ghiChu: "Hệ WGS-84" };
+      return { u8: await cad("kmz"), ghiChu: "Hệ WGS-84" };
     }],
     gpkg: ["Du-lieu-GIS.gpkg", () => gis("gpkg").then((r) => ({ ...r, ghiChu: `${heGhi}. ${r.ghiChu}` }))],
     shp: ["Du-lieu-GIS_shp.zip", () => gis("shp").then((r) => ({ ...r, ghiChu: `${heGhi}. ${r.ghiChu}` }))],
-    "du-an": ["Du-an.bvtd", async () => ({ u8: await ghiDuAn(duAn), ghiChu: `${duAn.lop.length} lớp, mở bằng GIS Sơn La` })],
+    "du-an": ["Du-an.bvtd", async () => ({ u8: await goiGhi("luuDuAn", [duAn]), ghiChu: `${duAn.lop.length} lớp, mở bằng GIS Sơn La` })],
   };
   const ds = (Object.keys(TAI_LIEU) as MaTaiLieu[]).filter((m) => y.chon.includes(m));
   for (const [i, ma] of ds.entries()) {

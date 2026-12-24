@@ -725,3 +725,4 @@ button.chon-thua[aria-current] { font-weight: 700; }
 .nho-dn { justify-self: start; font-size: 13px; }
 /* đang mở hộp thoại thì nền đã tối sẵn, chỉ viền sáng */
 .ung-dung:has(.man-che) .hd-khoanh { box-shadow: 0 0 0 4px rgb(255 143 0 / .3); }
+label.ap-dung-het { flex-wrap: wrap; border: 1px solid var(--vien); border-radius: 8px; padding: 8px 10px; background: var(--mat-2); }

@@ -4,10 +4,11 @@
  * - Shapefile: mỗi tệp một loại hình → tách _vung/_duong/_diem; tên trường tối đa 10 ký tự ASCII → đổi tên, kèm bảng đối chiếu.
  * - GeoJSON: theo RFC 7946 chỉ dùng WGS-84 → bộ gọi phải đổi hệ trước.
  */
-import { strToU8, zipSync } from "fflate";
+import { strFromU8, strToU8, zipSync } from "fflate";
+import { khungCua } from "../hinh-gon";
 import { chuoiProj, type HeToaDo } from "../he-toa-do";
 import { ghiWkt } from "../wkt";
-import { cacPhanVung, moiToaDo, type DoiTuong, type PhanVung, type ToaDo } from "../kieu";
+import { cacPhanVung, type DoiTuong, type PhanVung, type ToaDo } from "../kieu";
 
 export type DinhDangGis = "shp" | "gpkg" | "geojson" | "tab";
 /** Phần API GDAL dùng khi ghi. */
@@ -45,10 +46,14 @@ const vungGj = (p: PhanVung) => [kin(p.toaDo), ...(p.lo ?? []).map(kin)];
 
 /** GeoJSON (tọa độ giữ nguyên hệ của lớp) làm cầu nối vào GDAL. Cột chỉ là số khi MỌI giá trị là số — tránh mất số 0 đầu ("007"). */
 export function geojsonTam(ds: DoiTuong[], doiTen?: Map<string, string>): string {
+  return strFromU8(geojsonByte(ds, doiTen));
+}
+/** Như `geojsonTam`, ghi thẳng ra byte từng phần: bản đồ vài triệu đỉnh không phải ghép thành một chuỗi quá dài. */
+export function geojsonByte(ds: DoiTuong[], doiTen?: Map<string, string>): Uint8Array {
   const cot = new Map<string, boolean>();
   for (const d of ds) for (const [k, v] of Object.entries(d.thuocTinh)) if (v !== "" && v !== undefined) cot.set(k, (cot.get(k) ?? true) && typeof v === "number" && Number.isFinite(v));
   for (const d of ds) for (const k of Object.keys(d.thuocTinh)) if (!cot.has(k)) cot.set(k, false);
-  const f = ds.map((d) => {
+  const f = (d: DoiTuong) => {
     const p: Record<string, string | number | null> = {};
     for (const [k, laSo] of cot) {
       const v = d.thuocTinh[k];
@@ -57,14 +62,32 @@ export function geojsonTam(ds: DoiTuong[], doiTen?: Map<string, string>): string
     if (d.nhan) p[doiTen?.get("nhan") ?? "nhan"] = d.nhan;
     const g = d.loai === "vung" ? (d.phanThem?.length ? { type: "MultiPolygon", coordinates: cacPhanVung(d).map(vungGj) } : { type: "Polygon", coordinates: vungGj(d) }) : d.loai === "duong" ? { type: "LineString", coordinates: d.toaDo } : { type: "Point", coordinates: d.toaDo[0] };
     return JSON.stringify({ type: "Feature", properties: p, geometry: g });
+  };
+  const manh: Uint8Array[] = [strToU8('{"type":"FeatureCollection","features":[\n')];
+  let gom: string[] = [], dai = 0;
+  const xa = (het: boolean) => {
+    if (gom.length) manh.push(strToU8(gom.join(",\n") + (het ? "" : ",\n")));
+    gom = [];
+    dai = 0;
+  };
+  ds.forEach((d, k) => {
+    const t = f(d);
+    gom.push(t);
+    dai += t.length;
+    if (dai > 4_000_000 && k < ds.length - 1) xa(false);
   });
-  return `{"type":"FeatureCollection","features":[\n${f.join(",\n")}\n]}`;
+  xa(true);
+  manh.push(strToU8("\n]}"));
+  const kq = new Uint8Array(manh.reduce((s, m) => s + m.length, 0));
+  let p = 0;
+  for (const m of manh) kq.set(m, p), (p += m.length);
+  return kq;
 }
 
 /** TAB lưu tọa độ số nguyên 32 bit trong khung đã khai: khung mặc định của GDAL làm sai tới ~1 cm. Khai khung sát dữ liệu (nới 10% + 100 đơn vị). */
 function khungTab(ds: DoiTuong[]): string {
   const b = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const d of ds) for (const [x, y] of moiToaDo(d)) b[0] = Math.min(b[0]!, x), b[1] = Math.min(b[1]!, y), b[2] = Math.max(b[2]!, x), b[3] = Math.max(b[3]!, y);
+  for (const k of ds.map(khungCua)) b[0] = Math.min(b[0]!, k[0]), b[1] = Math.min(b[1]!, k[1]), b[2] = Math.max(b[2]!, k[2]), b[3] = Math.max(b[3]!, k[3]);
   const n = Math.max(b[2]! - b[0]!, b[3]! - b[1]!) * 0.1 + (Math.abs(b[2]!) > 360 ? 100 : 0.001);
   return [Math.floor((b[0]! - n) * 1000) / 1000, Math.floor((b[1]! - n) * 1000) / 1000, Math.ceil((b[2]! + n) * 1000) / 1000, Math.ceil((b[3]! + n) * 1000) / 1000].join(",");
 }
@@ -72,14 +95,14 @@ function khungTab(ds: DoiTuong[]): string {
 const cotCua = (ds: DoiTuong[]) => [...new Set([...ds.flatMap((d) => Object.keys(d.thuocTinh)), ...(ds.some((d) => d.nhan) ? ["nhan"] : [])])];
 
 /** `taoTep`: đưa tệp trong bộ nhớ thành đối tượng GDAL mở được (File trên trình duyệt, đường dẫn trên Node). */
-export async function xuatGis(gdal: GdalGhi, taoTep: (ten: string, u8: Uint8Array) => unknown, dsLop: LopGis[], dd: DinhDangGis, tenGoc: string): Promise<{ bytes: Uint8Array; ten: string; mime: string; ghiChu: string[] }> {
+export async function xuatGis(gdal: GdalGhi, taoTep: (ten: string, u8: Uint8Array) => unknown, dsLop: LopGis[], dd: DinhDangGis, tenGoc: string, tam: (ds: DoiTuong[], doiTen?: Map<string, string>) => Uint8Array | Promise<Uint8Array> = geojsonByte): Promise<{ bytes: Uint8Array; ten: string; mime: string; ghiChu: string[] }> {
   const ghiChu: string[] = [];
   const ra: Record<string, Uint8Array> = {};
   const doiChieu: string[] = [];
   const tenDung = new Set<string>();
   const srs = (h: HeToaDo) => ghiWkt(h) ?? chuoiProj(h);
   let i = 0;
-  let coGpkg = false;
+  let coGpkg = false, tepGpkg: string | null = null;
   for (const l of dsLop) {
     const nhom = new Map<string, DoiTuong[]>();
     for (const d of l.doiTuong) {
@@ -95,7 +118,7 @@ export async function xuatGis(gdal: GdalGhi, taoTep: (ten: string, u8: Uint8Arra
       tenDung.add(ten.toLowerCase());
       const doiTen = dd === "shp" ? tenTruongNgan(cotCua(ds), 10) : dd === "tab" ? tenTruongNgan(cotCua(ds), 31) : undefined;
       doiTen?.forEach((moi, cu) => moi !== cu && doiChieu.push(`${ten}.${dd}\t${moi}\t${cu}`));
-      const mo = await gdal.open(taoTep(`xg-${Date.now()}-${++i}.geojson`, strToU8(geojsonTam(ds, doiTen))));
+      const mo = await gdal.open(taoTep(`xg-${Date.now()}-${++i}.geojson`, await tam(ds, doiTen)));
       if (!mo.datasets.length) throw new Error(`GDAL không nhận dữ liệu lớp "${l.ten}": ${mo.errors.map((e) => e.message).join("; ")}`);
       const chung = ["-a_srs", srs(l.he), "-nln", ten, ...(dd === "gpkg" && ds.some((d) => d.phanThem?.length) ? ["-nlt", "PROMOTE_TO_MULTI"] : [])];
       const args = {
@@ -109,10 +132,13 @@ export async function xuatGis(gdal: GdalGhi, taoTep: (ten: string, u8: Uint8Arra
       await gdal.close(mo.datasets[0]);
       for (const t of out.all?.length ? out.all : [out]) {
         const duoi = /\.([a-z0-9]+)$/i.exec(t.local)?.[1];
-        if (duoi) ra[`${dd === "gpkg" ? "du-lieu" : ten}.${duoi.toLowerCase()}`] = await gdal.getFileBytes(t.local);
+        // GeoPackage gộp mọi lớp vào một tệp: chỉ lấy ra một lần khi đã ghi xong lớp cuối
+        if (dd === "gpkg") tepGpkg = duoi?.toLowerCase() === "gpkg" ? t.local : tepGpkg;
+        else if (duoi) ra[`${ten}.${duoi.toLowerCase()}`] = await gdal.getFileBytes(t.local);
       }
     }
   }
+  if (tepGpkg) ra["du-lieu.gpkg"] = await gdal.getFileBytes(tepGpkg);
   const tep = Object.keys(ra);
   if (!tep.length) throw new Error("Không có đối tượng nào để xuất.");
   if (doiChieu.length) {

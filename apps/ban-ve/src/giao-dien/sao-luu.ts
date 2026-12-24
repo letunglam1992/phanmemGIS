@@ -2,7 +2,7 @@
  * Sao lưu, chuyển máy: một tệp .gisluu (ZIP) gồm tài khoản đang dùng, cài đặt, dự án tự lưu, danh mục dự án, gói bản đồ.
  * Mật khẩu chỉ có dạng băm. Khóa AI không đưa vào trừ khi người dùng tích chọn. Không có dữ liệu của tài khoản khác trên máy.
  */
-import { docDuAn, ghiDuAn } from "../loi/du-an";
+import { goiGhi, moDuAnNen } from "../nen/may-nen";
 import type { DuAnDanhMuc } from "../loi/danh-muc";
 import type { ChiMucGoiRung } from "../loi/rung/goi-du-lieu";
 import { chuDeCua } from "../loi/rung/goi-du-lieu";
@@ -48,7 +48,7 @@ export async function saoLuu(tc: { goi: string[]; khoaAi: boolean }, bao: (s: st
       const b = await docBanTuLuu(m.khoa);
       if (!b) throw new Error(`Không đọc được bản tự lưu của dự án "${m.duAn.ten}".`);
       const ten = `du-an/${i + 1}.bvtd`;
-      await z.them(ten, await ghiDuAn(b.duAn));
+      await z.them(ten, await goiGhi("luuDuAn", [b.duAn]));
       duAn.push({ tep: ten, ten: b.duAn.ten, luc: b.luc, soLop: b.duAn.lop.length });
     }
     const dm = await docDanhMuc();
@@ -103,7 +103,7 @@ export async function khoiPhucSaoLuu(t: TepSaoLuu, c: ChonKhoiPhuc, bao: (s: str
   if (c.duAn) for (const x of t.cm.duAn) {
     const m = t.ml.get(x.tep);
     if (!m) throw new Error(`Tệp sao lưu thiếu dự án "${x.ten}".`);
-    da.push({ duAn: await docDuAn(await docMucZip(t.n, m)), luc: x.luc });
+    da.push({ duAn: await moDuAnNen(await docMucZip(t.n, m)), luc: x.luc });
   }
   for (const g of c.goi) if (!t.ml.has(`goi/${g}/chi-muc.json`)) throw new Error(`Tệp sao lưu thiếu gói ${g}.`);
   const xong: string[] = [];
