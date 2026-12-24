@@ -1,5 +1,6 @@
 /** Dữ liệu nằm ở xã, phường nào (đối chiếu ranh 75 xã, WGS-84). */
 import { hamDoi, WGS84, type HeToaDo } from "../he-toa-do";
+import { khungCua } from "../hinh-gon";
 import { doiToaDo, khungBao, moiToaDo, type DoiTuong, type ToaDo } from "../kieu";
 import { giaoHinh, lamHopLe, trongVanhKin, type Hinh } from "./hinh-hoc";
 
@@ -22,7 +23,7 @@ export function layMau(ds: DoiTuong[]): { ds: DoiTuong[]; gan: boolean } {
 
 /** Khung bao WGS-84 của lớp (nới `noi` độ, mặc định đủ để không sót ranh xã có thể chạm). */
 export function khungWgs84(ds: DoiTuong[], he: HeToaDo, noi = 0.002): [number, number, number, number] | null {
-  const f = hamDoi(he, WGS84), k = khungBao(ds.flatMap((d) => [...moiToaDo(d)]));
+  const f = hamDoi(he, WGS84), k = khungBao(ds.flatMap((d): ToaDo[] => ((q) => (q[0] === Infinity ? [] : [[q[0], q[1]], [q[2], q[3]]]))(khungCua(d))));
   if (!k || !k.every(Number.isFinite)) return null;
   const n = khungBao([[k[0], k[1]], [k[2], k[1]], [k[2], k[3]], [k[0], k[3]], [(k[0] + k[2]) / 2, k[1]], [(k[0] + k[2]) / 2, k[3]]].map((p) => f(p as ToaDo)))!;
   return n.every(Number.isFinite) ? [n[0] - noi, n[1] - noi, n[2] + noi, n[3] + noi] : null;

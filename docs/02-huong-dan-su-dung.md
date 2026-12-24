@@ -60,7 +60,7 @@ Chọn hoặc kéo thả nhiều tệp CAD, nhiều bản đồ MapInfo hoặc S
 
 ### Dữ liệu rất lớn
 - Bật bản đồ của nhiều xã: khi dữ liệu gần hết bộ nhớ, phần mềm hỏi trước khi bật thêm. Chỉ cần xem cả tỉnh thì tích **Hiện toàn bộ 75 xã, phường**, nhẹ hơn nhiều.
-- Lưu, xuất chạy ở nền, vẫn di chuyển bản đồ được trong lúc chờ. Xuất GeoPackage từ 200 MB có thể mất khoảng một phút.
+- Lưu, xuất chạy ở nền, vẫn di chuyển bản đồ được trong lúc chờ.
 - Dự án từ khoảng 1 triệu đỉnh lưu bằng bản 1.1 thì **bản 1.0 không mở được**. Cập nhật máy kia lên 1.1 trước khi chuyển tệp. Dự án nhỏ không bị ảnh hưởng; bản 1.1 mở được mọi tệp cũ.
 
 ## 3. Bảng lớp
@@ -82,7 +82,7 @@ Các lớp của cùng một xã (bật từ "Bản đồ theo xã") được go
 Công cụ: chọn (xem thuộc tính), đo dài, đo diện tích, vẽ điểm/đường/vùng, khoanh vùng phân tích. Nền: ảnh vệ tinh / địa hình / OSM / không nền. 2D ↔ 3D, phóng toàn bộ, lưu ảnh PNG.
 **Ô tìm** (góc phải trên bản đồ) nhận: vĩ độ, kinh độ; X Y theo hệ làm việc; tên xã; hoặc chữ có trong nhãn và bảng dữ liệu của các lớp đang hiện, như số thửa, tên chủ, mã mỏ. Gõ không dấu được. Bấm một dòng để phóng tới.
 **Bắt điểm** khi vẽ, đo dùng được cho lớp từ 20.000 đối tượng: phần mềm bắt vào phần đang nhìn thấy, ở xa quá thì nhắc phóng gần thêm. Sửa đỉnh, tách thửa trên lớp lớn cũng được.
-**Địa hình 3D**: ở chế độ 3D, tích "Địa hình núi, sông" để thấy núi, thung lũng; ranh và lớp trải lên mặt đất. Có thể phóng độ cao 1,5 đến 3 lần cho dễ nhìn. Dữ liệu độ cao mở, lưới khoảng 30 m, tải qua mạng; chỉ để xem, không dùng cho cao độ thiết kế hay tính khối lượng. Mất mạng thì hiện mặt phẳng, trừ khi máy đã có gói ảnh nền ngoại tuyến (dưới đây).
+**Địa hình 3D**: ở chế độ 3D, tích "Địa hình núi, sông" để thấy núi, thung lũng; ranh và lớp trải lên mặt đất. Có thể phóng độ cao 1,5 đến 3 lần cho dễ nhìn. Dữ liệu độ cao mở, lưới khoảng 30 m, tải qua mạng; chỉ để xem, không dùng cho cao độ thiết kế hay tính khối lượng. Mất mạng thì hiện mặt phẳng, trừ khi máy đã có gói ảnh nền ngoại tuyến (dưới đây). Bản đồ theo xã (rừng, quy hoạch) cũng hiện ở 3D, bấm vào lô để xem thông tin.
 **Dùng khi không có mạng**: bấm nút mũi tên tải xuống ở thẻ "Bản đồ theo xã", mục "Ảnh nền, độ cao dùng khi không có mạng", bấm **Tải về** (khoảng 82 MB, một lần) hoặc nạp tệp `.gisnen` chép từ máy khác. Sau đó chọn nền "Ảnh vệ tinh ngoại tuyến": xem 2D, 3D có núi và in bản đồ không cần mạng. Ảnh Sentinel-2 mỗi điểm 10 m, đủ nhận ra đường, sông, khu dân cư, không thấy rõ từng nhà. Chỉ phủ tỉnh Sơn La. Đang dùng nền trực tuyến mà mất mạng, phần mềm hiện dòng nhắc có nút chuyển.
 Đo đạc tính trên mặt phẳng của hệ làm việc (nếu đã chọn), nếu không tính trắc địa trên mặt cầu — kết quả ghi rõ cách tính.
 - **Phóng sâu**: ảnh vệ tinh Esri cho phóng tới mức 20; nơi máy chủ chưa có ô ảnh ở mức đó ("Map data not yet available"), phần mềm lấy ô ảnh mức thấp hơn (tới 6 mức) phóng to lên thay vì để ô xám.

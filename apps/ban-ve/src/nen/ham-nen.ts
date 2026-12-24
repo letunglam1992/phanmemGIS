@@ -247,6 +247,11 @@ export const HAM = {
     return (await import("../loi/xuat/dwg")).ghiDwg(ds, tc, "2000");
   },
   /** Đổi hệ (nếu cần) rồi ghi GeoJSON làm cầu nối vào GDAL. */
+  /** Ghi GeoPackage từng bước; các phiên nằm ở luồng này. */
+  async gpkgMo(mau: Uint8Array) { return (await import("../loi/xuat/gpkg")).gpkgPhien.mo(mau); },
+  async gpkgThem(phien: number, ten: string, bangMau: string, ds: DoiTuong[]) { return (await import("../loi/xuat/gpkg")).gpkgPhien.them(phien, ten, bangMau, ds); },
+  async gpkgXong(phien: number) { return (await import("../loi/xuat/gpkg")).gpkgPhien.xong(phien); },
+  async gpkgBo(phien: number) { return (await import("../loi/xuat/gpkg")).gpkgPhien.bo(phien); },
   async gisTam(ds: DoiTuong[], doiTen: [string, string][] | null) {
     return (await import("../loi/xuat/gis")).geojsonByte(ds, doiTen ? new Map(doiTen) : undefined);
   },

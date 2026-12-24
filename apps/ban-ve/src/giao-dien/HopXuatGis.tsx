@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { layGdalTrinhDuyet } from "../loi/nhap/gdal-mapinfo";
 import { xuatGis, type DinhDangGis, type GdalGhi } from "../loi/xuat/gis";
-import { gisTam, goiGhi } from "../nen/may-nen";
+import { gisTam, goiGhi, gpkgNen } from "../nen/may-nen";
 import { tenHe, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
 import type { DuAn } from "../loi/kieu";
@@ -35,7 +35,7 @@ export function HopXuatGis({ duAn, bao, onDong }: { duAn: DuAn; bao(muc: "thong-
       const gdal = (await layGdalTrinhDuyet()) as unknown as GdalGhi;
       const den = dd === "geojson" ? WGS84 : giu ? null : he!;
       const daDoi = den ? await Promise.all(lop.map((l) => goiGhi("doiHe", [l.doiTuong, l.he!, den]))) : [];
-      const r = await xuatGis(gdal, (ten, u8) => new File([u8 as BlobPart], ten), lop.map((l, i) => ({ ten: l.ten, he: den ?? l.he!, doiTuong: den ? daDoi[i]! : l.doiTuong })), dd, duAn.ten.replace(/[\\/:*?"<>|]+/g, "_"), gisTam);
+      const r = await xuatGis(gdal, (ten, u8) => new File([u8 as BlobPart], ten), lop.map((l, i) => ({ ten: l.ten, he: den ?? l.he!, doiTuong: den ? daDoi[i]! : l.doiTuong })), dd, duAn.ten.replace(/[\\/:*?"<>|]+/g, "_"), gisTam, gpkgNen);
       const noi = await taiXuong(r.bytes, r.ten, r.mime);
       if (noi) {
         bao("thong-tin", `Đã xuất ${dd.toUpperCase()}: ${noi} — ${lop.length} lớp, ${lop.reduce((s, l) => s + l.doiTuong.length, 0)} đối tượng.${r.ghiChu.length ? ` ${r.ghiChu.join(" ")}` : ""}`);

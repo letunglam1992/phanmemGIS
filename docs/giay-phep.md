@@ -12,6 +12,7 @@ Mã nguồn phần mềm: bản quyền Lê Tùng Lâm – Sở Nông nghiệp v
 | proj4js | 2.23.0 | MIT | Chuyển hệ tọa độ |
 | JSTS | 2.12.1 | EDL-1.0 hoặc EPL-1.0 | Phép toán hình học (chồng lấn) |
 | gdal3.js (GDAL biên dịch WebAssembly) | 2.8.1 | LGPL-2.1-or-later (GDAL: MIT) | MapInfo TAB, Shapefile, GPKG, GeoJSON. Nạp động như thư viện riêng (`/gdal/`), không sửa đổi — người dùng có thể thay tệp gdal3.js bằng bản khác theo LGPL |
+| SQLite (@sqlite.org/sqlite-wasm) | 3.55.0-build1 | Apache-2.0 (SQLite: phạm vi công cộng) | Ghi GeoPackage |
 | Tệp mẫu DGN V7 (seed_2d.dgn) của GDAL | — | MIT | Khung tệp DGN khi xuất |
 | exceljs | 4.4.0 | MIT | Excel |
 | pdf-lib, @pdf-lib/fontkit | 1.17.1 / 1.1.1 | MIT | PDF |

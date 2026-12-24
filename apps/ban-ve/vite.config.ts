@@ -77,6 +77,8 @@ export default defineConfig({
   base: "./",
   // Luồng nền (src/nen) dùng import động (exceljs, gdal3.js) → cần định dạng ES cho worker.
   worker: { format: "es" },
+  // sqlite-wasm tự tìm tệp .wasm cạnh mã của nó: không gộp sẵn khi chạy phát triển
+  optimizeDeps: { exclude: ["@sqlite.org/sqlite-wasm"] },
   clearScreen: false,
   server: { port: 5183, strictPort: true, fs: { allow: ["../.."] } },
   // acad-ts (đọc DWG) dùng tên lớp (constructor.name) để ghi DXF — giữ tên lớp khi nén mã, nếu không sẽ lỗi "… is not a DXF subclass".

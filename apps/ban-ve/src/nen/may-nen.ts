@@ -3,6 +3,7 @@
  * Lỗi nghiệp vụ (LoiNhap, LoiChuanBi, LoiMapInfo) được dựng lại đúng lớp để giao diện xử lý như cũ.
  */
 import type { HamNen } from "./ham-nen";
+import type { GhiGpkg } from "../loi/xuat/gis";
 import type { DoiTuong } from "../loi/kieu";
 import { LoiNhap } from "../loi/nhap/tep";
 import { LoiMapInfo } from "../loi/nhap/mapinfo";
@@ -91,4 +92,11 @@ export async function goiNen<K extends keyof HamNen>(ham: K, doiSo: Parameters<H
 export const goiGhi = <K extends keyof HamNen>(ham: K, doiSo: Parameters<HamNen[K]>) => goiNen(ham, doiSo, [], "ghi");
 /** Cầu nối GeoJSON cho `xuatGis`, dựng ở luồng ghi. */
 export const gisTam = (ds: DoiTuong[], doiTen?: Map<string, string>) => goiGhi("gisTam", [ds, doiTen ? [...doiTen] : null]);
+/** Ghi thẳng GeoPackage cho `xuatGis`, ở luồng ghi. */
+export const gpkgNen: GhiGpkg = {
+  mo: (mau) => goiGhi("gpkgMo", [mau]),
+  them: (p, ten, bangMau, ds) => goiGhi("gpkgThem", [p, ten, bangMau, ds]),
+  xong: (p) => goiGhi("gpkgXong", [p]),
+  bo: (p) => goiGhi("gpkgBo", [p]),
+};
 export const moDuAnNen = (u8: Uint8Array) => goiGhi("moDuAn", [u8]);

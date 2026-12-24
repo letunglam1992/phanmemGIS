@@ -32,8 +32,9 @@ class DoiVe {
   private may: { w: Worker; dang: Map<number, Viec>; cho: Viec[] }[] = [];
   private nho: Viec[] = [];
   private dem = 0;
-  constructor() {
-    const n = Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 2) - 2));
+  /** `chuaLai`: số nhân máy để lại cho giao diện. */
+  constructor(chuaLai = 2) {
+    const n = Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 2) - chuaLai));
     for (let i = 0; i < n; i++) this.may.push(this.tao());
   }
   private tao() {
@@ -348,7 +349,7 @@ export async function veToanTinhIn(lop: LopToanTinh[], khung: O4, res: number, v
 }
 /** Diện tích theo loại của từng xã; `ranh`: ranh xã theo mã (WGS-84), dùng cho gói phải cắt theo ranh. */
 export async function thongKeToanTinh(lop: LopToanTinh[], chiXa: Set<string> | null, ranh: Map<string, ToaDo[][][]>, tienDo: (xong: number, tong: number) => void, huy: AbortSignal): Promise<Map<LopToanTinh, ThongKeXa[]>> {
-  const doi = new DoiVe(), dung = () => doi.dong();
+  const doi = new DoiVe(1), dung = () => doi.dong();
   huy.addEventListener("abort", dung);
   try {
     const theoGoi = new Map<ChiMucGoiRung, LopToanTinh[]>();

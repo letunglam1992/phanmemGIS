@@ -19,7 +19,7 @@ import type { DinhDangGis, GdalGhi } from "../loi/xuat/gis";
 import { timKe, type Khu } from "../loi/xuat/so-do";
 import { chuNguon, coChuGoiY, lapBangDo } from "../loi/xuat/toa-do-thua";
 import type { DangBanVe } from "../nen/ham-nen";
-import { gisTam, goiGhi, goiNen } from "../nen/may-nen";
+import { gisTam, goiGhi, goiNen, gpkgNen } from "../nen/may-nen";
 import { anhViTri } from "./anh-ban-do";
 import { docPhongPdf, phamViLop } from "./HopBanIn";
 import { anhNguon } from "./HopHienTrang";
@@ -106,7 +106,7 @@ export async function lapHoSo(y: YeuCauHoSo, tienDo: (s: string) => void, daHuy:
   const gis = async (dd: DinhDangGis) => {
     coLop();
     const { layGdalTrinhDuyet } = await import("../loi/nhap/gdal-mapinfo"), { xuatGis } = await import("../loi/xuat/gis");
-    const r = await xuatGis((await layGdalTrinhDuyet()) as unknown as GdalGhi, (t, u8) => new File([u8 as BlobPart], t), lop.map((l) => ({ ten: l.ten, he, doiTuong: theoHe(l, he) })), dd, goc, gisTam);
+    const r = await xuatGis((await layGdalTrinhDuyet()) as unknown as GdalGhi, (t, u8) => new File([u8 as BlobPart], t), lop.map((l) => ({ ten: l.ten, he, doiTuong: theoHe(l, he) })), dd, goc, gisTam, gpkgNen);
     return { u8: r.bytes, ghiChu: r.ghiChu.join(" ") };
   };
   const heGhi = `Hệ ${tenHe(he)}`;

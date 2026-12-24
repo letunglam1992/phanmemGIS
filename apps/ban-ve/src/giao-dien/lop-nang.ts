@@ -264,6 +264,44 @@ export class VeLopNang {
   }
 }
 
+/* ------------------------------------------------------------------ ô ảnh cho địa cầu 3D */
+const NUA_VONG = 20037508.342789244;
+/** Vẽ một lớp nặng thành từng ô ảnh Web Mercator, dùng chung hình đã chiếu với bản đồ 2D. */
+export class OAnhNang {
+  private dk: DangKy;
+  private ma = ++demBanDo;
+  private daGo = false;
+  constructor(private lop: LopDuLieu) {
+    this.dk = dangKy(lop.doiTuong, lop.he!);
+  }
+  /** undefined: đang nhiều việc chờ, bộ gọi hỏi lại sau. */
+  ve(z: number, x: number, y: number, co: number): Promise<HTMLCanvasElement> | undefined {
+    if (this.dk.m.cho.length >= 8) return undefined;
+    const c = document.createElement("canvas"), rong = (2 * NUA_VONG) / 2 ** z, k: Khung = [x * rong - NUA_VONG, NUA_VONG - (y + 1) * rong, (x + 1) * rong - NUA_VONG, NUA_VONG - y * rong], pr = co / 256;
+    c.width = c.height = co;
+    if (this.daGo) return Promise.resolve(c);
+    // luồng vẽ vừa sập: đăng ký lại ở luồng mới
+    if (!may.includes(this.dk.m)) this.dk = dangKy(this.lop.doiTuong, this.lop.he!);
+    return xepViec(this.dk.m, { viec: "ve", so: ++dem, lop: this.dk.id, kieu: kieuVe(this.lop), khung: k, res: rong / 256, pr }, `${this.ma}|${z}/${x}/${y}`)
+      .then((a) => {
+        if (a) {
+          c.getContext("2d")!.drawImage(a.anh, ((a.khung[0] - k[0]) / rong) * co, ((k[3] - a.khung[3]) / rong) * co, ((a.khung[2] - a.khung[0]) / rong) * co, ((a.khung[3] - a.khung[1]) / rong) * co);
+          a.anh.close();
+        }
+        return c;
+      })
+      .catch((e: Error) => {
+        if (e.message === DA_BO) return c;
+        throw e;
+      });
+  }
+  go() {
+    if (this.daGo) return;
+    this.daGo = true;
+    boDangKy(this.lop.doiTuong, this.lop.he!);
+  }
+}
+
 /* ------------------------------------------------------------------ đối tượng của lớp nặng, chỉ dựng khi cần */
 /**
  * Nguồn đối tượng cho bấm chọn, nhãn, bắt điểm, biên tập: hình OpenLayers chỉ dựng cho đối tượng được hỏi tới, còn lại chỉ giữ khung bao.

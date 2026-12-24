@@ -3,7 +3,10 @@
  * Tọa độ trong tệp này: Web Mercator chuẩn hóa 0–1, gốc góc tây bắc.
  */
 import RBush from "ol/structs/RBush";
-import { cacPhanVung, type DoiTuong, type ToaDo } from "../loi/kieu";
+import { hamDoi, WGS84 } from "../loi/he-toa-do";
+import { khungCua } from "../loi/hinh-gon";
+import { cacPhanVung, type DoiTuong, type LopDuLieu, type ToaDo } from "../loi/kieu";
+import { trongVanhKin } from "../loi/phan-tich/hinh-hoc";
 
 export interface HinhDan { id: string; vung: boolean; vanh: Float64Array[]; nen: string | null; /** cạnh dài của khung bao */ co: number }
 export interface LopDan { muc: RBush<HinhDan>; net: string; doDuc: number; doDucNen: number; netDay: number; so: number }
@@ -75,6 +78,31 @@ export function timLopDan(l: LopDan, [x, y]: ToaDo, saiSo: number): string | nul
       }
     if (kc <= gan) (gan = kc), (kq = h.id), (coDuong = true);
     else if (trong && !coDuong) kq = h.id;
+  }
+  return kq;
+}
+/**
+ * Như `timLopDan` cho lớp nặng (vẽ ở luồng riêng, không có mục lục hình ở đây): xét thẳng trên hình gốc trong hệ của lớp.
+ * `lonLat`: điểm bấm WGS-84; `saiSo`: sai số cho đường, điểm (m). Đối tượng vẽ sau nằm trên.
+ */
+export function timLopNang(lop: Pick<LopDuLieu, "he" | "doiTuong">, lonLat: ToaDo, saiSo: number): string | null {
+  const f = hamDoi(WGS84, lop.he!), [x, y] = f(lonLat), [x1] = f([lonLat[0] + 1e-4, lonLat[1]]);
+  // số đơn vị của hệ trên một mét (hệ kinh vĩ độ tính bằng độ)
+  const s = (saiSo * Math.abs(x1 - x)) / (1e-4 * 111_320 * Math.cos((lonLat[1] * Math.PI) / 180));
+  let kq: string | null = null, gan = s, coDuong = false;
+  for (const d of lop.doiTuong) {
+    const k = khungCua(d);
+    if (!(k[0] - s <= x && k[2] + s >= x && k[1] - s <= y && k[3] + s >= y)) continue;
+    if (d.loai === "vung") {
+      if (!coDuong && cacPhanVung(d).some((p) => trongVanhKin([x, y], p.toaDo) && !(p.lo ?? []).some((l) => trongVanhKin([x, y], l)))) kq = d.id;
+      continue;
+    }
+    let kc = Math.hypot(d.toaDo[0]![0] - x, d.toaDo[0]![1] - y);
+    for (let i = 1; i < d.toaDo.length; i++) {
+      const [ax, ay] = d.toaDo[i - 1]!, dx = d.toaDo[i]![0] - ax, dy = d.toaDo[i]![1] - ay, l2 = dx * dx + dy * dy, u = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
+      kc = Math.min(kc, Math.hypot(ax + u * dx - x, ay + u * dy - y));
+    }
+    if (kc <= gan) (gan = kc), (kq = d.id), (coDuong = true);
   }
   return kq;
 }

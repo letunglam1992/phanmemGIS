@@ -210,3 +210,18 @@ VN-2000 KTT 104°, quanh X 2 356 000 / Y 432 000. Tình huống: chồng một p
 - GeoPackage xuất từ lớp nặng: đọc lại bằng SQLite đủ 12 lớp, 41.218 đối tượng.
 - Sửa đỉnh, hoàn tác, chọn, nhãn trên lớp 120.000 đỉnh: đã thử trên giao diện.
 - **Chưa kiểm**: trên Windows; máy 8 GB RAM; máy có card đồ họa.
+
+## Xuất GeoPackage, thống kê toàn tỉnh, 3D lớp nặng, bản 1.1.1 (24/12/2026)
+Cùng máy ảo và dữ liệu như mục trên.
+
+| Việc | Bản 1.1.0 | Bản 1.1.1 |
+|---|---|---|
+| Xuất GeoPackage 2 xã lớn (202 MB) | 55 s | 6 s |
+| Diện tích 75 xã, lần đầu | 55 s | 21 s (trong đó dùng thêm một luồng tính trên máy 4 nhân) |
+| 3D khi bật 2 xã lớn | bỏ qua các lớp vượt 3 triệu đỉnh | hiện đủ, bấm chọn được lô |
+
+- GeoPackage: so với tệp do bản 1.1.0 ghi, cả 41.218 dòng ở 12 lớp giống nhau từng byte (hình và thuộc tính), hệ tọa độ, trigger, bảng quản lý như nhau; `integrity_check` đạt. Khác ở ba chỗ: lớp có hình nhiều phần khai đúng `MULTIPOLYGON` (trước ghi `GEOMETRY`); ô chỉ mục không gian làm tròn khác, vẫn bao hết hình; khung bao của lớp ranh xã lệch ở chữ số cuối. Đã mở bằng thư viện GDAL (pyogrio); **chưa mở bằng QGIS, ArcGIS**.
+- Thống kê 75 xã: bảng Excel so với bản 1.1.0, 7.356 ô, số lệch lớn nhất 5×10⁻¹² ha.
+- `test/dot-22.test.ts`: GeoPackage ghi thẳng so với GDAL trên dữ liệu hỗn hợp (lỗ, nhiều phần, đường, điểm, nhiều hệ tọa độ, cột trống, cột ngày); dữ liệu phải để GDAL ghi; bấm chọn ở lớp nặng 3D; lô tự cắt khi thống kê.
+- 3D (Chromium, dựng hình bằng phần mềm): có và không có địa hình, ẩn hiện lớp, phóng gần, về 2D rồi quay lại.
+- **Chưa kiểm**: trên Windows; máy có card đồ họa.

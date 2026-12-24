@@ -5,8 +5,8 @@
  * Lô chồng lên nhau thì diện tích cộng hai lần: có cột đối chiếu với diện tích xã để thấy.
  */
 import { hamDoi, WGS84, type HeToaDo } from "../loi/he-toa-do";
-import { dungHinh, giaoHinh, hopHinh, lamHopLe, type Hinh } from "../loi/phan-tich/hinh-hoc";
-import { dienTichVanh, khungBao, type ToaDo } from "../loi/kieu";
+import { dungHinh, giaoHinh, hopHinh, lamHopLe, loiHinh, type Hinh } from "../loi/phan-tich/hinh-hoc";
+import { dienTichVanh, khungBao, type DoiTuong, type ToaDo } from "../loi/kieu";
 import { COT_HINH, HINH_DUONG, type XaPhang } from "../loi/rung/goi-du-lieu";
 import { mauLo, type LopVeTinh } from "./toan-tinh";
 
@@ -14,11 +14,29 @@ export interface ThongKeXa { ma: string; lop: string; /** khóa phân loại →
 /** Gói có lô giữ nguyên hình ở mọi xã chạm tới (phải cắt theo ranh khi tính cho từng xã). */
 export const canCatRanh = (quyTacGan: string) => /không cắt theo ranh|giữ nguyên hình/i.test(quyTacGan);
 
+/** Như `dienTichVanh`, đọc thẳng mảng số của gói. */
+function dtVanh(x: XaPhang, j: number): number {
+  const t = x.toaDo, a = j ? x.ketThuc[j - 1]! : 0, b = x.ketThuc[j]!;
+  if (b - a < 6) return 0;
+  const x0 = t[a]!, y0 = t[a + 1]!;
+  let s = 0;
+  for (let q = a; q < b; q += 2) {
+    const n = q + 2 === b ? a : q + 2;
+    s += (t[q]! - x0) * (t[n + 1]! - y0) - (t[n]! - x0) * (t[q + 1]! - y0);
+  }
+  return Math.abs(s) / 2;
+}
 /** Diện tích lô thứ i (vành ngoài trừ lỗ), m² trên mặt phẳng chiếu của gói. Điểm, đường: 0. */
 export function dienTichLo(x: XaPhang, i: number): number {
   if (x.cot[COT_HINH]?.[i] === HINH_DUONG) return 0;
   let s = 0;
-  for (const p of phanLo(x, i)) s += dienTichVanh(p[0]!) - p.slice(1).reduce((a, r) => a + dienTichVanh(r), 0);
+  // mỗi phần cộng riêng (vành ngoài trừ tổng các lỗ) rồi mới cộng vào lô
+  for (let j = x.loDau[i]!, het = x.loDau[i + 1]!; j < het; ) {
+    const ngoai = dtVanh(x, j++);
+    let lo = 0;
+    while (j < het && !x.vanhNgoai[j]) lo += dtVanh(x, j++);
+    s += ngoai - lo;
+  }
   return s;
 }
 /** Các phần [vành ngoài, ...lỗ] của lô i. */
@@ -61,15 +79,31 @@ const trongRanh = (r: RanhTinh, [x, y]: ToaDo) => {
   return c;
 };
 
+const daSua = new Map<string, Hinh | null>();
+/**
+ * Hình hợp lệ của một phần lô. Hình đã hợp lệ thì dùng ngay, chỉ dựng lại hình có lỗi (việc nặng nhất khi thống kê);
+ * lô quy hoạch nằm nguyên hình ở mọi xã nó chạm tới nên giữ lại kết quả đã dựng của các lô vừa gặp.
+ */
+function hinhDung(d: DoiTuong): Hinh | null {
+  const g = dungHinh(d);
+  if (!g || !loiHinh(g)) return g;
+  const khoa = [d.toaDo, ...(d.lo ?? [])].map((v) => `${v.length}:${v.join(";")}`).join("|"), co = daSua.get(khoa);
+  if (co !== undefined) return co;
+  const s = lamHopLe(d);
+  if (daSua.size >= 300) daSua.clear();
+  daSua.set(khoa, s);
+  return s;
+}
+
 /** `ranh` null: cộng nguyên lô. */
 export function thongKeXa(ma: string, x: XaPhang, lop: LopVeTinh[], ranh: RanhTinh | null): ThongKeXa[] {
   const dt = new Float64Array(x.soLo).fill(NaN);
   let soLoi = 0;
   const cua = (i: number) => {
     if (!Number.isNaN(dt[i]!)) return dt[i]!;
-    const phan = phanLo(x, i);
     let s = dienTichLo(x, i);
     if (ranh && s > 0) {
+      const phan = phanLo(x, i);
       const k = khungBao(phan.flatMap((p) => p[0]!))!;
       if (!chamRanh(ranh, k)) s = trongRanh(ranh, phan[0]![0]![0]!) ? s : 0;
       else {
@@ -77,7 +111,7 @@ export function thongKeXa(ma: string, x: XaPhang, lop: LopVeTinh[], ranh: RanhTi
         for (const p of phan) {
           if (p[0]!.length < 3) continue;
           const d = { id: "", loai: "vung" as const, toaDo: p[0]!, lo: p.slice(1), thuocTinh: {} };
-          const g = dungHinh(d) && lamHopLe(d);
+          const g = hinhDung(d);
           if (g) s += giaoHinh(g, ranh.g)?.getArea() ?? 0;
           else soLoi++, (s += dienTichVanh(p[0]!) - p.slice(1).reduce((a, r) => a + dienTichVanh(r), 0));
         }

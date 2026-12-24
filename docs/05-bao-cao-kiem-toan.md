@@ -68,13 +68,13 @@ Cách làm: dùng phần mềm trên trình duyệt (Chromium/Playwright), đố
 - Lớp trên 20 000 đối tượng: bắt điểm chỉ trong phần đang nhìn thấy (tối đa 60 000 đỉnh), bảng dữ liệu không tự dò vùng tự cắt (có báo).
 - "Toàn bộ 75 xã" chỉ có ở 2D. Bấm xem lô, tính diện tích theo xã và in PDF được; không sửa được hình, bản in dạng ảnh.
 - Ảnh nền ngoại tuyến 10 m/điểm, sườn núi dốc phía bắc có bóng tối do nắng mùa đông; dưới 1% diện tích còn mây mỏng.
-- 3D: tối đa 3 triệu đỉnh cho mọi lớp đang bật và 15 000 điểm, chữ mỗi lớp; lớp vượt mức thì không vẽ và có báo.
+- 3D: lớp nặng (bản đồ theo xã, lớp từ 50 000 đỉnh trở lên không có chữ) vẽ thành ảnh trải lên mặt đất, không giới hạn số đỉnh. Các lớp còn lại tối đa 3 triệu đỉnh và 15 000 điểm, chữ mỗi lớp; lớp vượt mức thì không vẽ và có báo.
 - Vùng nhiều phần nay là một đối tượng; dự án lưu từ bản cũ vẫn giữ cách tách cũ (cột `phan`). DXF/DWG/DGN xuất mỗi vành một đường khép kín vì định dạng ghi ra không có vùng nhiều phần.
 - DWG 2004 trở lên bị cắt cụt không nhận ra trước; việc đọc có thể lâu, bấm Hủy.
 - Shapefile giới hạn tên trường 10 ký tự; bảng đổi tên ở `ten-truong.txt`.
 - Từ bản 1.1, dự án từ khoảng 1 triệu đỉnh lưu dạng BVTD3: bản 1.0 trở về trước không mở được tệp này. Bản 1.1 đọc được BVTD1, BVTD2, BVTD3; dự án nhỏ vẫn ghi BVTD1.
 - Bật hình đầy đủ của cả 75 xã (995.063 đối tượng) cần khoảng 6 GB RAM; máy 8 GB nên dừng ở khoảng 50 xã. Phần mềm hỏi trước khi vượt mức.
-- Xuất GeoPackage 2 xã lớn (41.218 đối tượng, 202 MB) mất khoảng 57 giây ở nền, do thư viện GDAL.
+- GeoPackage ghi thẳng bằng SQLite. Lớp có tên cột trùng cột quản lý (`fid`, `geom`), hai cột chỉ khác chữ hoa thường, hoặc cột toàn giá trị ngày giờ thì cả tệp do GDAL ghi, chậm hơn nhiều với lớp lớn.
 - Trang in bỏ đỉnh cách nhau dưới 0,03 mm trên giấy (nhỏ hơn một chấm của máy in 600 dpi). Chỉ ở trang in; các tệp xuất khác giữ đủ đỉnh.
 - Gói quy hoạch Khu du lịch quốc gia Mộc Châu: đã bổ sung 440 vùng (khoảng 2 472 ha) đọc từ MPOLYGON, bản vẽ không ghi giai đoạn của các vùng này. Còn khoảng 3 080 ha dải tuyến đường bản vẽ không vẽ vùng đất.
 - DXF/DWG chưa đọc: MPOLYGON có cung (DWG), REGION có đường cong tự do, XLINE, RAY, 3DSOLID, WIPEOUT, ảnh nhúng, bảng ACAD_TABLE của DWG 2000 (có liệt kê khi mở). MPOLYGON trong DWG mới đối chiếu với tệp thật định dạng AutoCAD 2010; REGION có cung mới thử bằng mô hình tự dựng. SPLINE chỉ có điểm đi qua được dựng xấp xỉ (có cảnh báo).
