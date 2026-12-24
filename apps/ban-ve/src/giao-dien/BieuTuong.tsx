@@ -93,6 +93,9 @@ const P: Record<string, ReactNode> = {
   luoiO: <><rect x="3.500" y="3.500" width="7" height="7" rx="1.500" fill="currentColor" /><rect x="13.500" y="3.500" width="7" height="7" rx="1.500" fill="currentColor" /><rect x="3.500" y="13.500" width="7" height="7" rx="1.500" fill="currentColor" /><rect x="13.500" y="13.500" width="7" height="7" rx="1.500" fill="currentColor" /></>,
   tienDat: <><path d="M3.5 19.5l3.5-10h10l3.5 10z" /><circle cx="12" cy="14.5" r="2.4" /><path d="M12 9.5V3.5M9.5 5.5h5" /></>,
   hoSo: <><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M7.500 11.500h9M7.500 15h6" /></>,
+  them: <path d="M12 5v14M5 12h14" />,
+  tat: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
+  bieuDo: <><path d="M4 20.500h16" /><path d="M6.500 17v-5M12 17V5M17.500 17V9" strokeWidth="3" /></>,
   len: <path d="M6 15l6-6 6 6" />,
 };
 

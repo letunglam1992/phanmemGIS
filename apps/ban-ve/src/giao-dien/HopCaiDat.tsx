@@ -64,6 +64,13 @@ export function HopCaiDat({ cd, chuaCoHe, onLuu, onDong }: { cd: CaiDat; chuaCoH
             <select value={c.doDucNen} onChange={(e) => doi({ doDucNen: Number(e.target.value) })}>{[0, 0.1, 0.25, 0.4, 0.5, 0.75].map((n) => <option key={n} value={n}>{Math.round(n * 100)}%</option>)}</select>
           </label>
         </div>
+        <label>Mở thêm tệp bản vẽ, bản đồ
+          <select value={c.moTepVao} onChange={(e) => doi({ moTepVao: e.target.value as CaiDat["moTepVao"] })} data-truong="cd-mo-tep">
+            <option value="hoi">Hỏi mỗi lần</option>
+            <option value="tab-nay">Luôn thêm vào tab đang mở</option>
+            <option value="tab-moi">Luôn mở mỗi tệp một tab</option>
+          </select>
+        </label>
         {chk("hienNhan", "Hiện nhãn đối tượng của lớp mới")}
         {chk("nhanXa", "Báo dữ liệu nằm ở xã nào khi nhập")}
         {chk("tuBatXa", "Mở sẵn bảng \"Bản đồ theo xã\" khi khởi động")}

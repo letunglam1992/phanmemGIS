@@ -157,7 +157,7 @@ export function ganBienTap(map: OlMap, lay: () => CauHinhBienTap): BienTapApi {
       xoay: ["Tâm xoay", "Nhập góc (độ, dương là theo chiều kim đồng hồ), hoặc bấm điểm làm hướng gốc", "Hướng mới"], "ti-le": ["Tâm thu phóng", "Nhập tỷ lệ (2 là gấp đôi), hoặc bấm điểm làm chiều dài gốc", "Chiều dài mới"],
       "song-song": ["Bấm vào đường hoặc ranh vùng, lệch về phía cần tạo song song"], cat: ["Bấm vào phần đường hoặc ranh vùng cần cắt bỏ"], "keo-dai": ["Bấm gần đầu mút của đường, hoặc giữa cạnh của vùng cần kéo dài"], be: ["Bấm điểm bẻ trên đường"], "bo-goc": ["Bấm gần góc cần bo"],
     };
-    if (!c.he) return c.onNhac("Chưa có hệ tọa độ phẳng. Chọn Hệ làm việc VN-2000 của dự án ở bảng bên trái.");
+    if (!c.he) return c.onNhac("Chưa có hệ tọa độ phẳng. Chọn Hệ làm việc VN-2000 của dự án ở thanh phía trên.");
     if (c.congCu === "chon") return c.onNhac(goc3857 ? "Bấm góc đối diện của khung (trái sang phải: nằm trọn trong khung; phải sang trái: chạm khung)" : c.tap.size ? `${sl}Chọn lệnh, hoặc giữ Shift để chọn thêm, bỏ bớt` : "Bấm đối tượng để chọn, bấm chỗ trống để kéo khung chọn");
     if (CAN_CHON.has(c.congCu) && dangChon) return c.onNhac(goc3857 ? "Bấm góc đối diện của khung chọn" : `${c.tap.size ? sl : ""}Bấm các đối tượng cần chọn, Enter hoặc bấm chuột phải để tiếp tục`);
     const ds = s[c.congCu]!;
@@ -364,7 +364,7 @@ export function ganBienTap(map: OlMap, lay: () => CauHinhBienTap): BienTapApi {
     conTro = at;
     c.onBao(""); // sang bước mới: bỏ thông báo của bước trước
     if (c.congCu === "chon" || dangChon) return bamChon(e, dangChon || (e.originalEvent as MouseEvent).shiftKey);
-    if (!c.he) return c.onBao("Chọn Hệ làm việc VN-2000 của dự án ở bảng bên trái trước khi vẽ, sửa.");
+    if (!c.he) return c.onBao("Chọn Hệ làm việc VN-2000 của dự án ở thanh phía trên trước khi vẽ, sửa.");
     if (BAM_HINH.has(c.congCu)) return bamHinh(at);
     if (c.congCu === "chep-tt") {
       let x: { lopId: string; id: string } | null = null;

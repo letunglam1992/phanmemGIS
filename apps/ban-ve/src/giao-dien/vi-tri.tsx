@@ -17,6 +17,8 @@ const khungAnh = (l: LopDuLieu): DoiTuong[] => {
   return [{ id: "anh", loai: "vung", toaDo: g, thuocTinh: {} }];
 };
 
+/** Kết quả đã tính của từng bộ đối tượng: sang tab khác rồi quay lại không tính, không báo lại. */
+const daTinh = new WeakMap<object, { he: string; r: KQ }>();
 export function useViTriXa(lop: LopDuLieu[], bat: boolean, bao: (muc: "thong-tin" | "canh-bao" | "loi", s: string) => void) {
   const [kq, datKq] = useState<ReadonlyMap<string, KQ>>(new Map());
   /** kết quả gắn với đúng bộ đối tượng + hệ đã tính */
@@ -36,12 +38,18 @@ export function useViTriXa(lop: LopDuLieu[], bat: boolean, bao: (muc: "thong-tin
         const he = JSON.stringify(l.he), nguon = l.anh && !l.doiTuong.length ? l.anh : l.doiTuong, cu = da.current.get(l.id);
         if (cu && cu.dt === nguon && cu.he === he) continue;
         da.current.set(l.id, { dt: nguon, he });
+        const nho = daTinh.get(nguon);
+        if (nho?.he === he) {
+          datKq((x) => new Map(x).set(l.id, nho.r));
+          continue;
+        }
         try {
           const m = layMau(l.anh && !l.doiTuong.length ? khungAnh(l) : l.doiTuong), k = khungWgs84(m.ds, l.he!);
           const ranh = await layRanh();
           const gan = k ? xaGanKhung(ranh, k) : [];
           const r: KQ = { ...(gan.length ? await goiNen("viTriXa", [m.ds, l.he!, gan]) : { xa: [], ngoai: 1 }), gan: m.gan };
           if (da.current.get(l.id)?.dt !== nguon) continue;
+          daTinh.set(nguon, { he, r });
           datKq((x) => new Map(x).set(l.id, r));
           if (!cu) bao(r.xa.length ? "thong-tin" : "canh-bao", r.xa.length ? `"${l.ten}" nằm ở ${r.xa.slice(0, 4).map((x) => x.ten + pt(x.tyLe)).join(", ")}${r.xa.length > 4 ? ` và ${r.xa.length - 4} xã khác` : ""}.` : `"${l.ten}" nằm ngoài ranh 75 xã, phường của tỉnh — kiểm tra lại hệ tọa độ, kinh tuyến trục.`);
         } catch {

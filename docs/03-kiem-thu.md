@@ -161,3 +161,9 @@ VN-2000 KTT 104°, quanh X 2 356 000 / Y 432 000. Tình huống: chồng một p
 - `test/dot-16.test.ts` (8 kiểm thử): tìm mặt tiền theo tim đường, mép đường, thửa góc, nhiều cạnh; chia lớp từ mặt tiền tìm được; nhóm giá, chú giải bản in; bảng tọa độ trong phiếu.
 - Giao diện: từ vẽ đường, xác định vị trí, chia lớp đến xuất Word, tạo và cập nhật bản đồ giá, in PDF; xem Word qua LibreOffice.
 - **Chưa kiểm**: trên Windows; bản đồ rừng thật với cách xuất mới; mặt tiền với bản đồ địa chính thật.
+
+## Thanh công cụ sáu nhóm, mở nhiều dự án bằng tab (24/12/2026)
+- Bố cục ở bề rộng 1280, 1366, 1536, 1920, 2560 px (Chromium): đủ 32 nút, không cuộn ngang, không nhãn nào bị cắt.
+- Tab, chạy trên giao diện: ba tệp mở thành ba tab; khung nhìn, hoàn tác, kết quả kiểm tra lỗi riêng từng tab; chép lớp sang tab; mở `.bvtd` ở tab mới; đóng tab đã sửa thì hỏi lưu; đăng xuất khi ba tab chưa lưu thì lưu đủ ba tệp; mở lại các tab sau khi tải lại trang; đọc được bản tự lưu của phiên bản trước; sao lưu rồi khôi phục giữ đủ các tab.
+- `test/dot-17.test.ts` (5 kiểm thử): quy tắc giữ bản tự lưu, thứ tự mở lại, cài đặt nơi mở tệp.
+- **Chưa kiểm**: trên Windows (Ctrl+Tab, Ctrl+W trong WebView2, hộp hỏi lưu nhiều tab khi bấm X).

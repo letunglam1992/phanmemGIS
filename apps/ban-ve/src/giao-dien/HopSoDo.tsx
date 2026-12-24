@@ -143,7 +143,7 @@ export function HopSoDo({ duAn, lopChon, chon, ghiChu = "", bao, onDong }: { ghi
       <div className="ban-in">
         <div className="cot">
           <label>Lớp<select value={lopId} onChange={(e) => datLopId(e.target.value)} data-truong="sd-lop">{ds.map((l) => <option key={l.id} value={l.id}>{l.ten} — {tenHe(l.he)}</option>)}</select></label>
-          {!he && <p className="canh-bao">{lop?.he ? "Lớp ở hệ kinh, vĩ độ: chọn Hệ làm việc VN-2000 của dự án ở bảng bên trái để có tọa độ, chiều dài, diện tích bằng mét." : "Lớp chưa khai báo hệ tọa độ: khai báo ở mục Hệ tọa độ của lớp trước."}</p>}
+          {!he && <p className="canh-bao">{lop?.he ? "Lớp ở hệ kinh, vĩ độ: chọn Hệ làm việc VN-2000 của dự án ở thanh phía trên để có tọa độ, chiều dài, diện tích bằng mét." : "Lớp chưa khai báo hệ tọa độ: khai báo ở mục Hệ tọa độ của lớp trước."}</p>}
           <fieldset className="sd-ds">
             <legend>Thửa, khu đất ({daChon.length}/{vung.length} đã chọn)</legend>
             <input value={tim} onChange={(e) => datTim(e.target.value)} placeholder="Tìm số thửa, tên chủ…" aria-label="Tìm thửa" data-truong="sd-tim" />

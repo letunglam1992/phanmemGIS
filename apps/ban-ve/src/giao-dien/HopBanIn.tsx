@@ -148,7 +148,7 @@ export function HopBanIn({ duAn, toanTinh, nen, anhLichSu, khungNhin, bao, onDon
   if (!he)
     return (
       <Hop tieuDe="In bản đồ" onDong={onDong} rong={520} chan={<button onClick={onDong}>Đóng</button>}>
-        <p>Trang in đúng tỷ lệ cần một hệ phẳng (mét). Chọn <b>Hệ làm việc của dự án</b> là VN-2000 hoặc UTM ở bảng bên trái rồi mở lại.</p>
+        <p>Trang in đúng tỷ lệ cần một hệ phẳng (mét). Chọn <b>Hệ làm việc của dự án</b> là VN-2000 hoặc UTM ở thanh phía trên rồi mở lại.</p>
       </Hop>
     );
   const o = (k: keyof KhungTen, t: string) => <label>{t}<input value={kt[k]} onChange={(e) => datKt({ ...kt, [k]: e.target.value })} data-truong={`in-${k}`} /></label>;

@@ -1,5 +1,5 @@
-/** Thẻ thu gọn được ở bảng bên trái, và nhóm nút thanh công cụ (màn hình hẹp thì gom thành menu). */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+/** Thẻ thu gọn được ở bảng bên trái, và nhóm nút thanh công cụ. */
+import { useState, type ReactNode } from "react";
 import { BieuTuong } from "./BieuTuong";
 
 /** Trạng thái mở/thu gọn của một thẻ, nhớ cho lần mở phần mềm sau. */
@@ -40,54 +40,12 @@ export function nhanHaiDong(s: string): string {
   return kq;
 }
 
-export interface MucCongCu { ma: string; nhan: string; bieuTuong: string; tieuDe: string; chay(): void }
-
-const HEP = "(max-width: 1760px)";
-export function NhomCongCu(p: { ten: string; bieuTuong: string; muc: MucCongCu[] }) {
-  const [hep, datHep] = useState(() => matchMedia(HEP).matches);
-  const [cho, datCho] = useState<{ x: number; y: number } | null>(null);
-  const goc = useRef<HTMLDivElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const m = matchMedia(HEP), f = () => (datHep(m.matches), datCho(null));
-    m.addEventListener("change", f);
-    return () => m.removeEventListener("change", f);
-  }, []);
-  useEffect(() => {
-    if (!cho) return;
-    menu.current?.querySelector("button")?.focus();
-    const dong = () => datCho(null);
-    const ngoai = (e: PointerEvent) => !goc.current?.contains(e.target as Node) && dong();
-    const phim = (e: KeyboardEvent) => {
-      const ds = [...(menu.current?.querySelectorAll("button") ?? [])], i = ds.indexOf(document.activeElement as HTMLButtonElement);
-      if (e.key === "Escape") dong(), goc.current?.querySelector("button")?.focus();
-      else if (e.key === "ArrowDown" || e.key === "ArrowUp") e.preventDefault(), ds[(i + (e.key === "ArrowDown" ? 1 : -1) + ds.length) % ds.length]?.focus();
-    };
-    window.addEventListener("pointerdown", ngoai);
-    window.addEventListener("keydown", phim);
-    window.addEventListener("resize", dong);
-    return () => (window.removeEventListener("pointerdown", ngoai), window.removeEventListener("keydown", phim), window.removeEventListener("resize", dong));
-  }, [cho]);
-  const nut = (m: { ma: string; nhan: string; bieuTuong: string; tieuDe: string }, f: (e: React.MouseEvent<HTMLButtonElement>) => void, laMenu = false) => (
-    <button key={m.ma} className={`nut-cong-cu${laMenu && cho ? " chon" : ""}`} onClick={f} title={m.tieuDe} data-nut={m.ma} aria-haspopup={laMenu ? "menu" : undefined} aria-expanded={laMenu ? !!cho : undefined}>
-      <span className="bt"><BieuTuong ten={m.bieuTuong} co={19} />{laMenu && <BieuTuong ten="xuong" co={11} />}</span>
-      <span>{nhanHaiDong(m.nhan)}</span>
-    </button>
-  );
+/** Một nhóm nút trên thanh công cụ: dải tên nhóm ở trên, các nút ở dưới. */
+export function NhomCongCu({ ten, bieuTuong, so, children }: { ten: string; bieuTuong: string; /** số nút, để chia bề rộng */ so: number; children: ReactNode }) {
   return (
-    <div className="nhom" role="group" aria-label={p.ten} ref={goc}>
-      <div className="nhom-nut">
-        {!hep ? p.muc.map((m) => nut(m, m.chay))
-          : nut({ ma: `menu-${p.muc[0]!.ma}`, nhan: p.ten, bieuTuong: p.bieuTuong, tieuDe: p.muc.map((m) => m.nhan).join(", ") }, (e) => {
-            const r = e.currentTarget.getBoundingClientRect();
-            datCho(cho ? null : { x: Math.max(8, Math.min(r.left, innerWidth - 250)), y: (e.currentTarget.closest("header") ?? e.currentTarget).getBoundingClientRect().bottom + 4 });
-          }, true)}
-      </div>
-      {cho && (
-        <div className="menu-chuot menu-cong-cu" role="menu" aria-label={p.ten} ref={menu} style={{ left: cho.x, top: cho.y }}>
-          {p.muc.map((m) => <button key={m.ma} role="menuitem" title={m.tieuDe} onClick={() => (datCho(null), m.chay())} data-nut={m.ma}><BieuTuong ten={m.bieuTuong} co={18} /> {m.nhan}</button>)}
-        </div>
-      )}
+    <div className="nhom" role="group" aria-label={ten} style={{ flexGrow: so }}>
+      <div className="nhom-ten"><BieuTuong ten={bieuTuong} co={16} /><span>{ten}</span></div>
+      <div className="nhom-nut">{children}</div>
     </div>
   );
 }

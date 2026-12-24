@@ -10,7 +10,7 @@ import { khoaCua, nhanTaiKhoan, phienHienTai, type TaiKhoan } from "../loi/tai-k
 import { docChuZip, docMucZip, mucLucZip, moZipGhi, type MucZip, type NguonDoan } from "../loi/zip-doan";
 import { taiXuongDan } from "../tai-xuong";
 import { CSDL_DANH_MUC, docDanhMuc, ghiDanhMuc } from "./kho-danh-muc";
-import { CSDL, datBanTuLuu, docTuLuu, type BanTuLuu } from "./kho-du-an";
+import { CSDL, datBanTuLuu, docBanTuLuu, dsTuLuu, type BanTuLuu } from "./kho-du-an";
 import { docCacGoiRung, docKhoiXa, ghiGoiTheoXa } from "./kho-rung";
 
 export const DUOI_SAO_LUU = "gisluu";
@@ -44,7 +44,9 @@ export async function saoLuu(tc: { goi: string[]; khoaAi: boolean }, bao: (s: st
     await z.them("tai-khoan.json", chuZ(tk));
     await z.them("cai-dat.json", chuZ({ rieng, chung }));
     const duAn: ChiMucSaoLuu["duAn"] = [];
-    for (const [i, b] of (await docTuLuu()).entries()) {
+    for (const [i, m] of (await dsTuLuu()).entries()) {
+      const b = await docBanTuLuu(m.khoa);
+      if (!b) throw new Error(`Không đọc được bản tự lưu của dự án "${m.duAn.ten}".`);
       const ten = `du-an/${i + 1}.bvtd`;
       await z.them(ten, await ghiDuAn(b.duAn));
       duAn.push({ tep: ten, ten: b.duAn.ten, luc: b.luc, soLop: b.duAn.lop.length });

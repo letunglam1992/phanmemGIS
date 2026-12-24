@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Hop } from "./Hop";
 import { ChonHe } from "./ChonHe";
 import { taiRanh, type Ranh } from "./ranh-xa";
-import type { BanTuLuu } from "./kho-du-an";
+import { tabLanTruoc, type MucTuLuu } from "./kho-du-an";
 import type { HeToaDo } from "../loi/he-toa-do";
 import type { DuAnGanDay } from "../loi/mau-luu";
 import type { TaiKhoan } from "../loi/tai-khoan";
@@ -16,7 +16,7 @@ export interface DuAnTao {
   luuMacDinh: boolean;
 }
 export function HopBatDau({ tk, heMacDinh, tuLuu, ganDay, onMoGanDay, onBoGanDay, onTao, onMo, onKhoiPhuc, onDong }: {
-  tk: TaiKhoan; heMacDinh: HeToaDo | null; tuLuu: BanTuLuu[]; ganDay: DuAnGanDay[]; /** trả lỗi, "" khi hủy, null khi đã mở */ onMoGanDay(noi: string): Promise<string | null>; onBoGanDay(noi: string): DuAnGanDay[]; onTao(d: DuAnTao): void; onMo(): void; onKhoiPhuc(t: BanTuLuu): void; onDong(): void;
+  tk: TaiKhoan; heMacDinh: HeToaDo | null; tuLuu: MucTuLuu[]; ganDay: DuAnGanDay[]; /** trả lỗi, "" khi hủy, null khi đã mở */ onMoGanDay(noi: string): Promise<string | null>; onBoGanDay(noi: string): DuAnGanDay[]; onTao(d: DuAnTao): void; onMo(): void; onKhoiPhuc(ds: MucTuLuu[]): void; onDong(): void;
 }) {
   const [ten, datTen] = useState("");
   const [donVi, datDonVi] = useState(tk.donVi);
@@ -39,7 +39,8 @@ export function HopBatDau({ tk, heMacDinh, tuLuu, ganDay, onMoGanDay, onBoGanDay
       {tuLuu.length > 0 && (
         <div className="bd-tu-luu">
           <b>Làm tiếp dự án tự lưu gần nhất</b>
-          {tuLuu.map((t) => <button key={t.luc} onClick={() => onKhoiPhuc(t)} data-nut="bd-khoi-phuc"><b>{t.duAn.ten}</b> · {t.duAn.lop.length} lớp · {new Date(t.luc).toLocaleString("vi-VN")}</button>)}
+          {tuLuu.slice(0, 4).map((t) => <button key={t.khoa} onClick={() => onKhoiPhuc([t])} data-nut="bd-khoi-phuc"><b>{t.duAn.ten}</b> · {t.duAn.lop.length} lớp · {new Date(t.luc).toLocaleString("vi-VN")}</button>)}
+          {tabLanTruoc(tuLuu).length > 1 && <button onClick={() => onKhoiPhuc(tabLanTruoc(tuLuu))} data-nut="bd-khoi-phuc-het">Mở lại cả <b>{tabLanTruoc(tuLuu).length} tab</b> của lần trước</button>}
         </div>
       )}
       {gan.length > 0 && (

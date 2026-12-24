@@ -81,7 +81,7 @@ export function HopSaoLuu({ daVao, chuaLuu, onDong, onXong }: { daVao: boolean; 
     <Hop tieuDe={daVao ? "Sao lưu, chuyển máy" : "Khôi phục từ tệp sao lưu"} rong={620} onDong={dong} chan={<>{chanBao}<button onClick={dong} disabled={!!dang}>Đóng</button>{daVao && <button className="chinh" onClick={() => void ghi()} disabled={!!dang} data-nut="sl-chay">Sao lưu ra tệp</button>}</>}>
       {daVao && <fieldset>
         <legend>Sao lưu</legend>
-        <p className="tt">Một tệp gồm tài khoản đang dùng, cài đặt, danh mục dự án và hai dự án làm gần nhất. Dự án đã lưu thành tệp .bvtd thì chép riêng các tệp đó.</p>
+        <p className="tt">Một tệp gồm tài khoản đang dùng, cài đặt, danh mục dự án và các dự án tự lưu. Dự án đã lưu thành tệp .bvtd thì chép riêng các tệp đó.</p>
         {goi.map((g) => <label key={chuDeCua(g)} className="chk"><input type="checkbox" checked={!bo[chuDeCua(g)]} disabled={!!dang} onChange={(e) => datBo({ ...bo, [chuDeCua(g)]: !e.target.checked })} data-goi-sl={chuDeCua(g)} /> Kèm gói {tenGoi(g)}</label>)}
         {goi.length > 0 && <small>Kèm đủ gói rừng thì tệp nặng vài trăm MB. Đã có sẵn tệp .gpmbrung thì có thể bỏ tích.</small>}
         <label className="chk"><input type="checkbox" checked={khoaAi} disabled={!!dang} onChange={(e) => datKhoaAi(e.target.checked)} data-truong="sl-khoa-ai" /> Kèm khóa AI (Gemini, Cloudflare) đã nhập</label>

@@ -16,8 +16,10 @@ export interface CaiDat {
   nhanXa: boolean;
   tuBatXa: boolean;
   hienTaiXuong: boolean;
+  /** Mở tệp bản vẽ khi tab đang làm đã có dữ liệu, hoặc mở nhiều tệp một lúc. */
+  moTepVao: "hoi" | "tab-nay" | "tab-moi";
 }
-export const CAI_DAT_GOC: CaiDat = { heMacDinh: null, donViDt: "ca-hai", soLeM2: 2, soLeHa: 4, nen: "ve-tinh", netDay: 2, doDucNen: 0.25, hienNhan: true, nhanXa: true, tuBatXa: false, hienTaiXuong: true };
+export const CAI_DAT_GOC: CaiDat = { heMacDinh: null, donViDt: "ca-hai", soLeM2: 2, soLeHa: 4, nen: "ve-tinh", netDay: 2, doDucNen: 0.25, hienNhan: true, nhanXa: true, tuBatXa: false, hienTaiXuong: true, moTepVao: "hoi" };
 const KHOA = "bvtd-cai-dat";
 export const SU_KIEN_CAI_DAT = "bvtd-doi-cai-dat";
 
@@ -35,6 +37,7 @@ export function lamSachCaiDat(x: unknown): CaiDat {
     netDay: trong(o.netDay, 0.5, 10, g.netDay),
     doDucNen: trong(o.doDucNen, 0, 1, g.doDucNen),
     hienNhan: bool("hienNhan"), nhanXa: bool("nhanXa"), tuBatXa: bool("tuBatXa"), hienTaiXuong: bool("hienTaiXuong"),
+    moTepVao: o.moTepVao === "tab-nay" || o.moTepVao === "tab-moi" ? o.moTepVao : "hoi",
   };
 }
 let nho: CaiDat | null = null;

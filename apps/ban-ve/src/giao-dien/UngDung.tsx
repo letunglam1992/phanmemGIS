@@ -3,7 +3,8 @@ import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BanDo2D, type ApiBanDo, type CheDo, type DoiTuongChon, type KetQuaDo, type NenBanDo } from "./BanDo2D";
 import type { ApiDiaCau } from "./DiaCau3D";
-import { docTuLuu, duAnMoiTheoCaiDat, useDuAn, type BanTuLuu } from "./kho-du-an";
+import { docBanTuLuu, dsTuLuu, duAnMoiTheoCaiDat, tabLanTruoc, TOI_DA_TAB, useDuAn, type MucTuLuu, type TabDuAn } from "./kho-du-an";
+import { ThanhTab } from "./ThanhTab";
 import { ChonHe } from "./ChonHe";
 import { Hop } from "./Hop";
 import { CapNhat, useCapNhat } from "./CapNhat";
@@ -130,8 +131,16 @@ type HopMo =
   | { loai: "tai-khoan" }
   | { loai: "bat-dau" }
   | { loai: "dang-xuat" }
+  | { loai: "dong-tab"; id: string }
+  | { loai: "noi-mo"; kq: KetQuaNhom[] }
+  | { loai: "chep-tab"; lopId: string }
   | { loai: "ban-in"; khungNhin: [number, number, number, number] }
   | { loai: "thong-bao"; tieuDe: string; noiDung: string[] };
+
+/** Phần giao diện riêng của mỗi tab. */
+interface GiaoDienTab { phien: PhienPhanTich | null; kqChon: string | null; phamVi: ToaDo[] | null; kiemTra: PhienKiemTra | null; loiChon: number | null; chon: DoiTuongChon | null; lopChon: string | null; tam: { lon: number; lat: number; z: number } }
+/** Tệp chờ đưa vào bản đồ; `tabMoi`: mở một tab mang tên này trước. */
+type ChoMo = KetQuaNhom & { tabMoi?: string };
 
 const NHAN_CHE_DO: Partial<Record<CheDo, string>> = {
   "do-dai": "Đo khoảng cách: bấm các điểm, bấm đúp để kết thúc",
@@ -166,6 +175,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   const ban2d = useRef<ApiBanDo>(null);
   const ban3d = useRef<ApiDiaCau>(null);
   const tepVao = useRef<HTMLInputElement>(null);
+  const oTen = useRef<HTMLInputElement>(null);
   const [hop, datHop] = useState<HopMo>(vuaVao ? { loai: "bat-dau" } : null);
   const [tk, datTk] = useState(taiKhoan);
   const dangRa = useRef(false);
@@ -193,7 +203,9 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   const [tienDoTT, datTienDoTT] = useState<TienDoToanTinh | null>(null);
   const [yeuCauXa, datYeuCauXa] = useState<{ ma: string; ten: string; duoiLop: string; lan: number } | null>(null);
   useEffect(() => localStorage.setItem("bvtd-hien-ban-do-xa", moRungXa ? "1" : "0"), [moRungXa]);
-  const [hangDoi, datHangDoi] = useState<KetQuaNhom[]>([]);
+  const [hangDoi, datHangDoi] = useState<ChoMo[]>([]);
+  const [choNoi, datChoNoi] = useState<KetQuaNhom[] | null>(null);
+  const [nhoNoiMo, datNhoNoiMo] = useState(false);
   const [nen, datNen] = useState<NenBanDo>(() => docCaiDat().nen);
   const [la3d, datLa3d] = useState(false);
   useEffect(() => { if (!toanTinh || la3d) datDsLo([]); }, [toanTinh, la3d]);
@@ -226,7 +238,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   const [tab, datTab] = useState<Tab>("toa-do");
   const [anBang, datAnBang] = useState(false);
   const [napGoi, datNapGoi] = useState<string | null>(null);
-  const [tuLuu, datTuLuu] = useState<BanTuLuu[]>([]);
+  const [tuLuu, datTuLuu] = useState<MucTuLuu[]>([]);
   const [kiemTra, datKiemTra] = useState<PhienKiemTra | null>(null);
   const [loiChon, datLoiChon] = useState<number | null>(null);
   const [giuRanh, datGiuRanh] = useState(true);
@@ -237,9 +249,6 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   const [giay, datGiay] = useState(0);
   const [hoiDong, datHoiDong] = useState(false);
   const [thongBao, datThongBao] = useState<{ muc: "thong-tin" | "canh-bao" | "loi"; s: string } | null>(null);
-  const tenDuAnTep = useRef<string | null>(null);
-  /** nơi đã lưu (đường dẫn bản cài / tên tệp trình duyệt) — "Lưu" ghi lại không hỏi */
-  const noiDaLuu = useRef<string | null>(null);
 
   const bao = useCallback(
     (muc: "thong-tin" | "canh-bao" | "loi", s: string) => {
@@ -255,7 +264,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   }, [thongBao]);
 
   useEffect(() => {
-    void docTuLuu().then(datTuLuu);
+    void dsTuLuu().then(datTuLuu);
   }, []);
   // Tự nạp gói bản đồ mới từ thư mục đã đặt (bản cài), đợi giao diện dựng xong.
   useEffect(() => {
@@ -293,10 +302,11 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
     const t0 = Date.now(), t = setInterval(() => datGiay(Math.round((Date.now() - t0) / 1000)), 1000);
     return () => clearInterval(t);
   }, [dang]);
+  const coChuaLuu = kho.dsChuaLuu.length > 0;
   // Bản cài: báo cho Rust biết có thay đổi chưa lưu; bấm X thì Rust gửi "hoi-dong" → hộp Lưu / Không lưu / Hủy.
   useEffect(() => {
-    if (laBanCai()) void goiRust("dat_chua_luu", { chuaLuu: kho.chuaLuu });
-  }, [kho.chuaLuu]);
+    if (laBanCai()) void goiRust("dat_chua_luu", { chuaLuu: coChuaLuu });
+  }, [coChuaLuu]);
   useEffect(() => {
     if (!laBanCai()) return;
     let bo: (() => void) | undefined, daBo = false;
@@ -310,12 +320,59 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   }, []);
   // Trình duyệt hỏi lại khi đóng thẻ còn thay đổi chưa lưu ra tệp.
   useEffect(() => {
-    if (!kho.chuaLuu || laBanCai()) return;
+    if (!coChuaLuu || laBanCai()) return;
     const f = (e: BeforeUnloadEvent) => dangRa.current || e.preventDefault();
     window.addEventListener("beforeunload", f);
     return () => window.removeEventListener("beforeunload", f);
-  }, [kho.chuaLuu]);
-  const boKetQua = () => (datPhien(null), datKqChon(null), datPhamVi(null), datKiemTra(null), datLoiChon(null), datChon(null));
+  }, [coChuaLuu]);
+
+  /* ---------------------------------------------------------------- tab */
+  /** Đang có việc chạy hoặc hộp thoại chờ trả lời thì chưa sang tab khác được: kết quả phải về đúng dự án. */
+  const banTab = () => {
+    const b = !!dang || dangLuu.current || hangDoi.length > 0 || !!choNoi;
+    if (b) bao("canh-bao", "Chờ việc đang chạy xong rồi chuyển, mở hoặc đóng tab.");
+    return b;
+  };
+  const catGiaoDien = () => {
+    if (kho.idDangMo() !== kho.tab.id) return; // mở liền nhiều dự án trong một lượt: khung nhìn không còn là của tab này
+    kho.tab.giaoDien = { phien, kqChon, phamVi, kiemTra, loiChon, chon, lopChon, tam: ban2d.current!.tamNhin() } satisfies GiaoDienTab;
+  };
+  /** Đưa phần giao diện của tab vừa hiện ra; tab chưa xem lần nào thì phóng tới toàn bộ dữ liệu. */
+  const hienGiaoDien = (t: TabDuAn | undefined) => {
+    const g = t?.giaoDien as GiaoDienTab | undefined;
+    datPhien(g?.phien ?? null); datKqChon(g?.kqChon ?? null); datPhamVi(g?.phamVi ?? null); datKiemTra(g?.kiemTra ?? null); datLoiChon(g?.loiChon ?? null);
+    datChon(g?.chon ?? null); datLopChon(g?.lopChon ?? null);
+    datCheDo("chon"); datKetQuaDo(null); datVeThua(null); datBtTap(null); datBtLoi(null);
+    if (g) setTimeout(() => ban2d.current?.phongToiLonLat(g.tam.lon, g.tam.lat, g.tam.z), 30);
+    if (!g || la3d) setTimeout(() => (g || ban2d.current?.phongToi(), ban3d.current?.phongToi()), 120);
+  };
+  const chonTab = (id: string) => {
+    if (id === kho.tab.id || banTab()) return;
+    catGiaoDien();
+    kho.chonTab(id);
+    hienGiaoDien(kho.dsTab.find((t) => t.id === id));
+  };
+  /** Mở dự án ở tab mới (tab đang mở còn trống thì dùng luôn). */
+  const moTab = (da: DuAn, moTa: string, o: Parameters<typeof kho.moTab>[2] = {}): string | null => {
+    if (kho.dsTab.length >= TOI_DA_TAB && !kho.tab.trong) return bao("canh-bao", `Đang mở ${TOI_DA_TAB} tab, mức tối đa. Đóng bớt tab rồi mở tiếp.`), null;
+    catGiaoDien();
+    const id = kho.moTab(da, moTa, o);
+    hienGiaoDien(kho.dsTab.find((t) => t.id === id));
+    return id;
+  };
+  const tabMoi = () => {
+    if (kho.tab.trong) return bao("thong-tin", "Tab đang mở còn trống, dùng luôn được.");
+    if (!banTab()) moTab(duAnMoiTheoCaiDat(), "Mở tab mới", { trong: true });
+  };
+  const dongTab = (id: string) => {
+    const con = kho.dongTab(id);
+    if (id === kho.tab.id) hienGiaoDien(kho.dsTab.find((t) => t.id === con));
+  };
+  const dongTabHoi = (id: string) => {
+    if (banTab()) return;
+    if (kho.dsChuaLuu.some((t) => t.id === id)) datHop({ loai: "dong-tab", id });
+    else dongTab(id);
+  };
   const diemLoi = useMemo(() => {
     const l = loiChon === null ? null : kiemTra?.loi[loiChon];
     return l?.taiDiem && kiemTra ? [{ id: "loi", lonLat: hamDoi(kiemTra.he, WGS84)(l.taiDiem) as [number, number], ten: TEN_LOI[l.loai] }] : [];
@@ -377,6 +434,12 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   useEffect(() => {
     if (hop || !hangDoi.length) return;
     const [dau, ...con] = hangDoi;
+    if (dau!.tabMoi !== undefined) {
+      // mở tab trước, lần dựng sau mới đưa tệp vào (đúng dự án của tab)
+      const { tabMoi: ten = "", ...k } = dau!;
+      datHangDoi(moTab({ ...duAnMoiTheoCaiDat(), ten }, `Mở tab "${ten}"`, { trong: true }) ? [k as ChoMo, ...con] : []);
+      return;
+    }
     datHangDoi(con);
     const r = moKetQua(dau!);
     if (r && "lop" in r) {
@@ -388,28 +451,41 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
     }
   }, [hop, hangDoi, moKetQua, themLop, duAn.lop.length]);
 
+  /** Đưa các tệp đã đọc vào tab đang mở, hoặc mỗi tệp một tab. */
+  const nhanTep = (kq: KetQuaNhom[], noi: "tab-nay" | "tab-moi" | "chung") =>
+    datHangDoi((h) => [...h, ...kq.map((k, i): ChoMo => (noi === "tab-moi" || (noi === "chung" && !i) ? { ...k, tabMoi: noi === "chung" ? "Dự án mới" : k.tenTep.replace(/\.[^.]+$/, "") } : k))]);
+  useEffect(() => {
+    if (hop || !choNoi) return;
+    datHop({ loai: "noi-mo", kq: choNoi });
+    datChoNoi(null);
+  }, [hop, choNoi]);
+
   const moTep = useCallback(
     async (files: File[]) => {
       choToaDo.current = false;
       if (!files.length) return;
-      const duAnTep = files.find((f) => f.name.toLowerCase().endsWith(`.${DUOI_DU_AN}`));
-      if (duAnTep) {
-        try {
-          const u8 = new Uint8Array(await duAnTep.arrayBuffer());
-          const da = await docDuAn(u8);
-          const noi = await timNoiDuAn(duAnTep.name, u8);
-          if (coNoiDung(duAn) && !window.confirm(`Mở dự án "${da.ten}" sẽ đóng dự án hiện tại "${duAn.ten}". ${kho.chuaLuu ? "Dự án hiện tại có thay đổi CHƯA LƯU ra tệp; bản tự lưu của nó được giữ thêm một lần mở dự án." : ""} Tiếp tục?`)) return;
-          kho.thayDuAn(da, `Mở dự án ${duAnTep.name}`);
-          tenDuAnTep.current = duAnTep.name;
-          noiDaLuu.current = noi;
-          boKetQua();
-          datLopChon(null);
-          setTimeout(() => ban2d.current?.phongToi(), 80);
-          const khac = files.filter((f) => f !== duAnTep);
-          if (khac.length) bao("canh-bao", `Chỉ mở dự án ${duAnTep.name}. Chưa mở ${khac.map((f) => f.name).join(", ")}: mở lại các tệp này để thêm vào dự án.`);
-        } catch (e) {
-          bao("loi", thongDiepLoi(e));
+      const dsDuAn = files.filter((f) => f.name.toLowerCase().endsWith(`.${DUOI_DU_AN}`));
+      if (dsDuAn.length) {
+        if (banTab()) return;
+        for (const f of dsDuAn) {
+          try {
+            datDang(`Đang mở ${f.name}…`);
+            const u8 = new Uint8Array(await f.arrayBuffer());
+            const da = await docDuAn(u8);
+            const noi = await timNoiDuAn(f.name, u8);
+            const daMo = noi && kho.dsTab.find((t) => t.tep.noi === noi);
+            if (daMo) {
+              if (daMo.id !== kho.tab.id) catGiaoDien(), kho.chonTab(daMo.id), hienGiaoDien(daMo);
+              bao("thong-tin", `Dự án ${f.name} đang mở sẵn ở một tab.`);
+            } else if (!moTab(da, `Mở dự án ${f.name}`, { tep: { ten: f.name, noi } })) break;
+          } catch (e) {
+            bao("loi", `${f.name}: ${thongDiepLoi(e)}`);
+          } finally {
+            datDang(null);
+          }
         }
+        const khac = files.filter((f) => !dsDuAn.includes(f));
+        if (khac.length) bao("canh-bao", `Đã mở ${dsDuAn.length} dự án. Chưa mở ${khac.map((f) => f.name).join(", ")}: mở lại các tệp này để thêm vào dự án.`);
         return;
       }
       datDang(`Đang đọc ${files.length} tệp…`);
@@ -426,7 +502,11 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
         const r = await nhapNhomTep(can, layGdalTrinhDuyet, (ten, u8) => goiNen("nhapTep", [ten, u8], u8.byteOffset === 0 && u8.byteLength === u8.buffer.byteLength ? [u8.buffer as ArrayBuffer] : []));
         r.loi.forEach((l) => bao("loi", `${l.ten}: ${l.loi}`));
         if (r.loi.length) datHop({ loai: "thong-bao", tieuDe: "Không mở được một số tệp", noiDung: r.loi.map((l) => `${l.ten}: ${l.loi}`) });
-        datHangDoi((h) => [...h, ...r.ketQua]);
+        if (!r.ketQua.length) return;
+        // Tab còn trống và chỉ một tệp, hoặc đang mở tệp cho việc xuất tọa độ thửa: vào thẳng tab đang mở.
+        if (choToaDo.current || (!coNoiDung(duAn) && r.ketQua.length === 1)) nhanTep(r.ketQua, "tab-nay");
+        else if (docCaiDat().moTepVao === "hoi") datChoNoi(r.ketQua);
+        else nhanTep(r.ketQua, docCaiDat().moTepVao as "tab-nay" | "tab-moi");
       } catch (e) {
         bao("loi", e instanceof LoiNhap ? e.message : `Lỗi đọc tệp: ${thongDiepLoi(e)}`);
       } finally {
@@ -453,19 +533,18 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
 
   /* ---------------------------------------------------------------- dự án */
   /** Lưu: ghi lại đúng tệp đã lưu/chọn trước (không hỏi); chưa có thì như Lưu thành. */
-  const luuDuAn = async (hoiNoi = false): Promise<boolean> => {
+  const luuDuAn = async (hoiNoi = false, t: TabDuAn = kho.tab): Promise<boolean> => {
+    const duAn = t.duAn;
     if (dangLuu.current) return false;
     dangLuu.current = true;
     datDang("Đang lưu dự án…");
     try {
       const u8 = await ghiDuAn(duAn);
-      const ten = tenDuAnTep.current ?? `${duAn.ten.replace(/[\\/:*?"<>|]+/g, "_")}.${DUOI_DU_AN}`;
-      const noi = !hoiNoi && noiDaLuu.current ? await ghiLaiTep(u8, noiDaLuu.current) : null;
+      const ten = t.tep.ten ?? `${duAn.ten.replace(/[\\/:*?"<>|]+/g, "_")}.${DUOI_DU_AN}`;
+      const noi = !hoiNoi && t.tep.noi ? await ghiLaiTep(u8, t.tep.noi) : null;
       const noiMoi = noi ?? (await taiXuong(u8, ten, "application/octet-stream"));
       if (noiMoi) {
-        tenDuAnTep.current = noiMoi.split(/[\\/]/).pop() ?? ten;
-        noiDaLuu.current = noiMoi;
-        kho.danhDauDaLuu(duAn);
+        kho.danhDauDaLuu(t, duAn, { ten: noiMoi.split(/[\\/]/).pop() ?? ten, noi: noiMoi });
         if (laBanCai()) themGanDay(duAn.ten, noiMoi);
         bao("thong-tin", `Đã lưu dự án: ${noiMoi} (${duAn.lop.length} lớp, có mã kiểm tra toàn vẹn SHA-256).`);
       }
@@ -478,6 +557,11 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       datDang(null);
     }
   };
+  /** Lưu lần lượt mọi tab có thay đổi; dừng khi người dùng hủy hoặc có lỗi. */
+  const luuTatCa = async (): Promise<boolean> => {
+    for (const t of kho.dsChuaLuu) if (!(await luuDuAn(false, t))) return false;
+    return true;
+  };
   const xuatToaDo = async () => {
     const ds = duAn.lop.filter((l) => l.hien && l.doiTuong.length);
     if (!ds.length) return bao("canh-bao", "Không có lớp đang hiện nào có đối tượng để xuất tọa độ.");
@@ -489,31 +573,25 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       bao("loi", `Xuất bảng tọa độ không thành công: ${thongDiepLoi(e)}`);
     }
   };
-  const dongDuAn = () => {
-    if (coNoiDung(duAn) && !window.confirm(`Đóng dự án "${duAn.ten}"? ${kho.chuaLuu ? "Có thay đổi CHƯA LƯU ra tệp (bản tự lưu được giữ, mở lại phần mềm để khôi phục)." : ""}`)) return;
-    kho.thayDuAn(duAnMoiTheoCaiDat(), `Đóng dự án "${duAn.ten}"`);
-    tenDuAnTep.current = null;
-    noiDaLuu.current = null;
-    boKetQua();
-    datLopChon(null);
-  };
   /** Bản cài: mở dự án theo đường dẫn (chọn bằng hộp thoại Windows hoặc từ danh sách gần đây). */
   const moDuAnTai = async (noi: string | null): Promise<string | null> => {
     try {
       const p = noi ?? ((await goiRust("chon_tep_du_an")) as string | null);
       if (!p) return "";
       datDang("Đang mở dự án…");
+      const daMo = kho.dsTab.find((t) => t.tep.noi === p);
+      if (daMo) {
+        if (daMo.id !== kho.tab.id) catGiaoDien(), kho.chonTab(daMo.id), hienGiaoDien(daMo);
+        datHop(null);
+        bao("thong-tin", `Dự án "${daMo.duAn.ten}" đang mở sẵn ở tab này.`);
+        return null;
+      }
       const da = await docDuAn(new Uint8Array((await goiRust("doc_tep_du_an", { duongDan: p })) as ArrayBuffer));
-      if (coNoiDung(duAn) && !window.confirm(`Mở dự án "${da.ten}" sẽ đóng dự án hiện tại "${duAn.ten}". ${kho.chuaLuu ? "Dự án hiện tại có thay đổi CHƯA LƯU ra tệp; bản tự lưu của nó được giữ thêm một lần mở dự án." : ""} Tiếp tục?`)) return "";
       const ten = p.split(/[\\/]/).pop()!;
-      kho.thayDuAn(da, `Mở dự án ${ten}`);
+      // Rust đã ghi nhận tệp vừa đọc: "Lưu" ghi lại đúng tệp này
+      if (!moTab(da, `Mở dự án ${ten}`, { tep: { ten, noi: p } })) return "";
       themGanDay(da.ten, p);
-      tenDuAnTep.current = ten;
-      noiDaLuu.current = p; // Rust đã ghi nhận tệp vừa đọc: "Lưu" ghi lại đúng tệp này
-      boKetQua();
-      datLopChon(null);
       datHop(null);
-      setTimeout(() => ban2d.current?.phongToi(), 80);
       return null;
     } catch (e) {
       return thongDiepLoi(e);
@@ -523,7 +601,6 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   };
   const duAnMoiXN = () => datHop({ loai: "bat-dau" });
   const taoDuAn = (d: DuAnTao) => {
-    if (coNoiDung(duAn) && !window.confirm(`Tạo dự án mới và đóng "${duAn.ten}"? ${kho.chuaLuu ? "Có thay đổi CHƯA LƯU ra tệp (bản tự lưu được giữ, mở lại phần mềm để khôi phục)." : ""}`)) return;
     if (d.luuMacDinh) {
       const c = { ...caiDat, heMacDinh: d.he };
       luuCaiDat(c);
@@ -535,23 +612,24 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       for (const v of d.xa.vung) for (const [x, y] of v[0]!) ((x0 = Math.min(x0, x)), (y0 = Math.min(y0, y)), (x1 = Math.max(x1, x)), (y1 = Math.max(y1, y)));
       xa = { ten: d.xa.ten, tam: [(x0 + x1) / 2, (y0 + y1) / 2] };
     }
-    kho.thayDuAn({ ...duAnMoiTheoCaiDat(), ten: d.ten, heLamViec: d.he, thongTin: { donVi: d.donVi, xa } }, `Tạo dự án "${d.ten}"`);
-    tenDuAnTep.current = null;
-    noiDaLuu.current = null;
-    boKetQua();
-    datLopChon(null);
+    if (!moTab({ ...duAnMoiTheoCaiDat(), ten: d.ten, heLamViec: d.he, thongTin: { donVi: d.donVi, xa } }, `Tạo dự án "${d.ten}"`)) return;
     datHop(null);
-    if (xa) setTimeout(() => ban2d.current?.phongToiLonLat(xa.tam[0], xa.tam[1], 12), 60);
+    if (xa) setTimeout(() => ban2d.current?.phongToiLonLat(xa.tam[0], xa.tam[1], 12), 160);
   };
-  const khoiPhuc = (t: BanTuLuu): boolean => {
-    if (coNoiDung(duAn) && !window.confirm(`Khôi phục "${t.duAn.ten}" sẽ thay dự án đang mở "${duAn.ten}"${kho.chuaLuu ? " (có thay đổi CHƯA LƯU ra tệp)" : ""}. Tiếp tục?`)) return false;
-    kho.thayDuAn(t.duAn, `Khôi phục bản tự lưu "${t.duAn.ten}"`, true);
-    tenDuAnTep.current = null;
-    noiDaLuu.current = null;
-    boKetQua();
-    datTuLuu([]);
-    setTimeout(() => ban2d.current?.phongToi(), 80);
-    return true;
+  const khoiPhuc = async (ds: MucTuLuu[]): Promise<void> => {
+    if (banTab()) return;
+    datHop(null);
+    datDang("Đang khôi phục bản tự lưu…");
+    try {
+      for (const m of ds) {
+        const t = await docBanTuLuu(m.khoa);
+        if (!t) bao("loi", `Bản tự lưu của "${m.duAn.ten}" không còn hoặc thiếu dữ liệu.`);
+        else if (!moTab(t.duAn, `Khôi phục bản tự lưu "${t.duAn.ten}"`, { chuaLuu: true, thay: m.khoa })) return;
+        datTuLuu((x) => x.filter((y) => y.khoa !== m.khoa));
+      }
+    } finally {
+      datDang(null);
+    }
   };
   const dangXuat = async () => {
     dangRa.current = true;
@@ -805,11 +883,17 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       if (e.key === "F1") return e.preventDefault(), void (hop || datHop({ loai: "huong-dan" }));
       if ((e.target as HTMLElement).closest("input,textarea,select,[contenteditable]")) return;
       // Có hộp thoại đang mở: phím tắt không được đổi dự án ở phía sau (chỉ chặn hành vi riêng của trình duyệt).
-      if ([...document.querySelectorAll('[aria-modal="true"]')].some((x) => x.getClientRects().length)) return void ((e.ctrlKey || e.metaKey) && /^[zynos]$/i.test(e.key) && e.preventDefault());
+      if ([...document.querySelectorAll('[aria-modal="true"]')].some((x) => x.getClientRects().length)) return void ((e.ctrlKey || e.metaKey) && /^([zynostw]|Tab)$/i.test(e.key) && e.preventDefault());
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) (e.preventDefault(), ban2d.current?.boDiemCuoi() || kho.hoanTac());
       else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey))) (e.preventDefault(), kho.lamLai());
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") (e.preventDefault(), void luuDuAn(e.shiftKey));
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n" && !e.shiftKey) (e.preventDefault(), duAnMoiXN());
+      else if (e.ctrlKey && (e.key === "Tab" || e.key === "PageDown" || e.key === "PageUp")) {
+        e.preventDefault();
+        const ds = kho.dsTab, i = ds.findIndex((t) => t.id === kho.tab.id), lui = e.key === "PageUp" || (e.key === "Tab" && e.shiftKey);
+        chonTab(ds[(i + (lui ? ds.length - 1 : 1)) % ds.length]!.id);
+      } else if (e.ctrlKey && e.key.toLowerCase() === "t") (e.preventDefault(), tabMoi());
+      else if (e.ctrlKey && e.key.toLowerCase() === "w") (e.preventDefault(), dongTabHoi(kho.tab.id));
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "o") (e.preventDefault(), tepVao.current?.click());
       else if (e.key === "Escape" && cheDo !== "bien-tap") datCheDo("chon"); // biên tập: Esc lùi từng bước, xử lý ở ThanhBienTap
     };
@@ -844,67 +928,18 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
 
   return (
     <div className="ung-dung">
-      <header className="thanh-cong-cu">
+      <header className="thanh-dau">
         <div className="ten-ud">
           <img className="ten-ud-dau" src="/bieu-tuong.svg" alt="" />
           <div className="ten-ud-chu">
-          <b>GIS Sơn La</b>
-          <input className="ten-du-an" value={duAn.ten} onChange={(e) => capNhat("Đổi tên dự án", (da) => ({ ...da, ten: e.target.value }), "ten-du-an")} aria-label="Tên dự án" />
-          {kho.chuaLuu && <span className="chua-luu" title="Có thay đổi chưa lưu ra tệp .bvtd (Ctrl+S)">● chưa lưu</span>}
+            <b>GIS Sơn La</b>
+            <span>
+              <input ref={oTen} className="ten-du-an" value={duAn.ten} onChange={(e) => capNhat("Đổi tên dự án", (da) => ({ ...da, ten: e.target.value }), "ten-du-an")} aria-label="Tên dự án" title="Tên dự án của tab đang mở, bấm để sửa" />
+              {kho.chuaLuu && <span className="chua-luu" title="Có thay đổi chưa lưu ra tệp .bvtd (Ctrl+S)">● chưa lưu</span>}
+            </span>
           </div>
         </div>
-        <div className="nhom" role="group" aria-label="Dự án">
-          <div className="nhom-nut">
-            {nut("Mới", "moi", duAnMoiXN, { tieuDe: "Tạo dự án mới (Ctrl+N)", ma: "moi" })}
-            {nut("Mở", "moTep", () => tepVao.current?.click(), { tieuDe: "Mở dự án .bvtd hoặc dữ liệu: DGN, DXF, DWG, KML/KMZ, GPX, MapInfo TAB/MIF, Shapefile, Excel, CSV, TXT, ảnh (Ctrl+O)", ma: "mo-du-lieu" })}
-            {nut("Nhập tọa độ", "banPhim", () => datHop({ loai: "nhap-tay" }), { tieuDe: "Gõ hoặc dán bảng tọa độ", ma: "nhap-tay" })}
-            {nut("Tọa độ từ ảnh", "anhAi", () => datHop({ loai: "ai-toa-do" }), { tieuDe: "AI đọc bảng tọa độ X, Y trong ảnh chụp màn hình (Gemini / Cloudflare) rồi dựng vùng", ma: "ai-toa-do" })}
-            {nut("Lưu", "luu", () => void luuDuAn(), { tieuDe: noiDaLuu.current ? `Lưu vào ${noiDaLuu.current} (Ctrl+S)` : "Lưu dự án .bvtd (Ctrl+S)", ma: "luu" })}
-            {nut("Lưu thành", "luuThanh", () => void luuDuAn(true), { tieuDe: "Lưu dự án thành tệp khác (Ctrl+Shift+S)", ma: "luu-thanh" })}
-            {nut("Đóng", "dong", dongDuAn, { tat: !coNoiDung(duAn), tieuDe: "Đóng dự án đang mở", ma: "dong-du-an" })}
-          </div>
-        </div>
-        <div className="nhom" role="group" aria-label="Xuất">
-          <div className="nhom-nut">
-            {nut("Xuất CAD", "cad", () => datHop({ loai: "xuat", dinhDang: "cad" }), { tat: !soDoiTuong, tieuDe: "Xuất DGN (MicroStation), DXF, DWG", ma: "xuat-cad" })}
-            {nut("KML/KMZ", "quaCau", () => datHop({ loai: "xuat", dinhDang: "kml" }), { tat: !soDoiTuong, tieuDe: "Xuất KML/KMZ (Google Earth)", ma: "xuat-kml" })}
-            {nut("Xuất GIS", "xuatGis", () => datHop({ loai: "xuat-gis" }), { tat: !soDoiTuong, tieuDe: "Xuất Shapefile, GeoPackage, GeoJSON, MapInfo TAB kèm toàn bộ thuộc tính (QGIS, ArcGIS, MapInfo)", ma: "xuat-gis" })}
-            {nut("Google Earth", "traiDat", () => void moGoogleEarth(), { tat: !soDoiTuong, tieuDe: laBanCai() ? "Xuất KMZ các lớp đang hiện và mở bằng Google Earth Pro" : "Lưu KMZ các lớp đang hiện để mở bằng Google Earth Pro", ma: "google-earth" })}
-            {nut("In bản đồ", "mayIn", () => datHop({ loai: "ban-in", khungNhin: ban2d.current!.khungNhin() }), { tat: !soDoiTuong && !toanTinh?.lop.length, tieuDe: "Xuất trang in PDF A4–A0 đúng tỷ lệ: lưới tọa độ, thước, mũi tên Bắc, chú giải, khung tên", ma: "ban-in" })}
-            {nut("Tọa độ", "bangToaDo", () => void xuatToaDo(), { tat: !soDoiTuong, tieuDe: "Xuất bảng tọa độ các lớp đang hiện ra Excel", ma: "xuat-toa-do" })}
-            {nut("Chuyển hệ", "doiHe", () => lopChon && datHop({ loai: "he", lopId: lopChon }), { tat: !lopHienTai, tieuDe: lopHienTai ? `Khai báo / chuyển hệ tọa độ của lớp "${lopHienTai.ten}"` : "Chuyển hệ tọa độ — chọn một lớp ở bảng bên trái", ma: "chuyen-he" })}
-          </div>
-        </div>
-        <div className="nhom" role="group" aria-label="Kiểm tra">
-          <div className="nhom-nut">
-            {nut("So sánh", "soSanh", () => datHop({ loai: "chong-lan" }), { tat: duAn.lop.length < 1, tieuDe: "So sánh hình học hai/nhiều bản vẽ: chồng lấn, trùng ranh, giao cắt, điểm trùng", ma: "so-sanh" })}
-            {nut("Chồng lấn", "canhBao", () => datHop({ loai: "chong-lan" }), { tat: duAn.lop.length < 1, tieuDe: "Kiểm tra chồng lấn giữa các lớp", ma: "chong-lan" })}
-            {nut("Kiểm tra lỗi", "kiemTraHinh", () => datHop({ loai: "kiem-tra" }), { tat: !soDoiTuong, tieuDe: "Tìm lỗi hình học của lớp: vùng tự cắt, trùng lặp, đỉnh trùng, gai, chồng trong lớp, khe hở; tạo lớp đã sửa", ma: "kiem-tra-hinh" })}
-            {nut("Xử lý lớp", "xuLyLop", () => datHop({ loai: "xu-ly" }), { tat: !soDoiTuong, tieuDe: "Cắt theo ranh, giao hai lớp, trừ, gộp vùng, vùng đệm, đường khép kín thành vùng", ma: "xu-ly-lop" })}
-          </div>
-        </div>
-        <div className="nhom" role="group" aria-label="Chuyên đề">
-          <div className="nhom-nut">
-            {nut("Bản đồ theo xã", "rung", () => (datMoRungXa(!(moRungXa && moBangLop)), datMoBangLop(true)), { tieuDe: "Bật/tắt theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng (2023, 2025), quy hoạch tỉnh, mỏ khoáng sản, ranh giới xã (gói dữ liệu nạp sẵn trong máy)", ma: "rung-xa", chon: moRungXa && moBangLop })}
-            {nut("Hiện trạng dự án", "baoCao", () => datHop({ loai: "hien-trang" }), { tat: !soDoiTuong, tieuDe: "Đối chiếu ranh dự án với 3 loại rừng, hiện trạng rừng, quy hoạch tỉnh, mỏ khoáng sản… rồi xuất báo cáo Word, Excel", ma: "hien-trang" })}
-            {nut("Xử lý MapInfo", "caiDat", () => (datRungDaMo(true), datHop({ loai: "rung" })), { tieuDe: "Quản lý bản đồ rừng MapInfo: phân tích, tách 03 loại rừng, rừng tự nhiên/trồng, thống kê, xuất GeoPackage, tách gói theo xã", ma: "ban-do-rung" })}
-          </div>
-        </div>
-        <NhomCongCu ten="Tra cứu nhanh" bieuTuong="traCuu" muc={[
-          { ma: "phieu", nhan: "Kiểm tra vị trí", bieuTuong: "viTri", tieuDe: "Dán tọa độ hoặc chọn ranh: ra một trang về xã, loại rừng, quy hoạch, mỏ, dự án và khoảng cách gần nhất", chay: () => datHop({ loai: "phieu" }) },
-          { ma: "danh-muc", nhan: "Danh mục dự án", bieuTuong: "coSoDuLieu", tieuDe: "Tên, chủ đầu tư, diện tích, tình trạng và ranh từng dự án; ranh mới mở tự đối chiếu với danh mục", chay: () => datHop({ loai: "danh-muc" }) },
-          { ma: "tra-gia-dat", nhan: "Giá đất", bieuTuong: "tienDat", tieuDe: "Tra Bảng giá đất tỉnh theo xã, tuyến đường, vị trí (Nghị quyết 152/2025, 28/2026)", chay: () => datHop({ loai: "gia-dat", the: "tra" }) },
-          { ma: "tim-mo", nhan: "Tìm mỏ", bieuTuong: "traCuu", tieuDe: "Tìm mỏ khoáng sản toàn tỉnh theo tên, mã, loại, xã; xuất Excel", chay: () => datHop({ loai: "tim-mo" }) },
-        ]} />
-        <NhomCongCu ten="Lập hồ sơ" bieuTuong="hoSo" muc={[
-          { ma: "toa-do-thua", nhan: "Vẽ thửa, xuất tọa độ", bieuTuong: "suaDinh", tieuDe: "Vẽ thửa trên ảnh vệ tinh hoặc mở hình vẽ từ Google Maps, Google Earth; xuất tọa độ X, Y ra Excel, TXT, DGN, DWG, DXF, KML", chay: () => datHop({ loai: "toa-do-thua" }) },
-          { ma: "so-do", nhan: "Sơ đồ khu đất", bieuTuong: "vung", tieuDe: "Vẽ sơ đồ từng thửa, khu đất: số hiệu góc, chiều dài cạnh, bảng tọa độ, diện tích; xuất PDF, Word, nhiều thửa một lần", chay: () => datHop({ loai: "so-do" }) },
-          { ma: "thu-hoi", nhan: "Thống kê thu hồi", bieuTuong: "bangToaDo", tieuDe: "Cắt thửa đất theo ranh dự án: diện tích thu hồi, còn lại từng thửa, cộng theo chủ và loại đất; xuất Excel", chay: () => datHop({ loai: "thu-hoi", che: "thu-hoi" }) },
-          { ma: "chi-tieu", nhan: "Chỉ tiêu sử dụng đất", bieuTuong: "bangToaDo", tieuDe: "Đối chiếu cơ cấu sử dụng đất trong hồ sơ với diện tích đo trên bản vẽ; xuất Excel, Word", chay: () => datHop({ loai: "chi-tieu" }) },
-          { ma: "tinh-tien-dat", nhan: "Tính tiền đất", bieuTuong: "tienDat", tieuDe: "Dự trù tiền sử dụng đất, tiền thuê đất, lệ phí trước bạ, phí cấp Giấy chứng nhận cho thửa trên bản vẽ; xuất Excel, Word", chay: () => datHop({ loai: "gia-dat", the: "tinh" }) },
-          { ma: "so-ranh", nhan: "So hai ranh", bieuTuong: "soSanh", tieuDe: "So ranh dự án cũ và mới: phần thêm, phần bớt, thửa bị ảnh hưởng", chay: () => datHop({ loai: "thu-hoi", che: "so-ranh" }) },
-          { ma: "anh-hien-truong", nhan: "Ảnh hiện trường", bieuTuong: "chup", tieuDe: "Đặt ảnh chụp có GPS lên bản đồ, ghi chú, xuất phụ lục ảnh Word", chay: () => datHop({ loai: "anh-hien-truong" }) },
-        ]} />
+        <ThanhTab ds={kho.dsTab} dang={kho.tab.id} onChon={chonTab} onDong={dongTabHoi} onMoi={tabMoi} onDoiTen={() => oTen.current?.select()} />
         <div className="nhom-phu" role="group" aria-label="Phần mềm">
           <TaiXuongGanDay />
           <button className="nut-phu" onClick={() => datHop({ loai: "tai-khoan" })} title={`Tài khoản: ${tk.hoTen} (${tk.ten}). Đổi mật khẩu, đăng xuất`} aria-label="Tài khoản" data-nut="tai-khoan"><BieuTuong ten="nguoi" co={18} /></button>
@@ -915,13 +950,116 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
         <input ref={tepVao} type="file" multiple hidden onChange={(e) => (void moTep([...(e.target.files ?? [])]), (e.target.value = ""))}
           accept=".dgn,.dxf,.dwg,.kml,.kmz,.gpx,.tab,.map,.dat,.id,.ind,.mif,.mid,.shp,.shx,.dbf,.prj,.cpg,.gpkg,.geojson,.json,.xlsx,.xlsm,.xls,.csv,.txt,.png,.jpg,.jpeg,.tif,.tiff,.jgw,.pgw,.tfw,.wld,.bvtd" data-tep="mo" />
       </header>
+      <div className="thanh-cong-cu" role="toolbar" aria-label="Công cụ">
+        <NhomCongCu ten="Tệp" bieuTuong="moTep" so={7}>
+          {nut("Mới", "moi", duAnMoiXN, { tieuDe: "Tạo dự án mới (Ctrl+N)", ma: "moi" })}
+          {nut("Mở", "moTep", () => tepVao.current?.click(), { tieuDe: "Mở dự án .bvtd hoặc dữ liệu: DGN, DXF, DWG, KML/KMZ, GPX, MapInfo TAB/MIF, Shapefile, Excel, CSV, TXT, ảnh (Ctrl+O)", ma: "mo-du-lieu" })}
+          {nut("Nhập tọa độ", "banPhim", () => datHop({ loai: "nhap-tay" }), { tieuDe: "Gõ hoặc dán bảng tọa độ", ma: "nhap-tay" })}
+          {nut("Tọa độ từ ảnh", "anhAi", () => datHop({ loai: "ai-toa-do" }), { tieuDe: "AI đọc bảng tọa độ X, Y trong ảnh chụp màn hình (Gemini / Cloudflare) rồi dựng vùng", ma: "ai-toa-do" })}
+          {nut("Lưu", "luu", () => void luuDuAn(), { tieuDe: kho.tab.tep.noi ? `Lưu vào ${kho.tab.tep.noi} (Ctrl+S)` : "Lưu dự án .bvtd (Ctrl+S)", ma: "luu" })}
+          {nut("Lưu thành", "luuThanh", () => void luuDuAn(true), { tieuDe: "Lưu dự án thành tệp khác (Ctrl+Shift+S)", ma: "luu-thanh" })}
+          {nut("Đóng", "dong", () => dongTabHoi(kho.tab.id), { tat: !coNoiDung(duAn) && kho.dsTab.length < 2, tieuDe: "Đóng tab đang mở (Ctrl+W)", ma: "dong-du-an" })}
+        </NhomCongCu>
+        <NhomCongCu ten="Tọa độ &amp; hệ quy chiếu" bieuTuong="quaCau" so={4}>
+          {nut("Xuất CAD", "cad", () => datHop({ loai: "xuat", dinhDang: "cad" }), { tat: !soDoiTuong, tieuDe: "Xuất DGN (MicroStation), DXF, DWG", ma: "xuat-cad" })}
+          {nut("KML/KMZ", "quaCau", () => datHop({ loai: "xuat", dinhDang: "kml" }), { tat: !soDoiTuong, tieuDe: "Xuất KML/KMZ (Google Earth)", ma: "xuat-kml" })}
+          {nut("Xuất GIS", "xuatGis", () => datHop({ loai: "xuat-gis" }), { tat: !soDoiTuong, tieuDe: "Xuất Shapefile, GeoPackage, GeoJSON, MapInfo TAB kèm toàn bộ thuộc tính (QGIS, ArcGIS, MapInfo)", ma: "xuat-gis" })}
+          {nut("Google Earth", "traiDat", () => void moGoogleEarth(), { tat: !soDoiTuong, tieuDe: laBanCai() ? "Xuất KMZ các lớp đang hiện và mở bằng Google Earth Pro" : "Lưu KMZ các lớp đang hiện để mở bằng Google Earth Pro", ma: "google-earth" })}
+        </NhomCongCu>
+        <NhomCongCu ten="Xử lý GIS" bieuTuong="banhRang" so={7}>
+          {nut("In bản đồ", "mayIn", () => datHop({ loai: "ban-in", khungNhin: ban2d.current!.khungNhin() }), { tat: !soDoiTuong && !toanTinh?.lop.length, tieuDe: "Xuất trang in PDF A4–A0 đúng tỷ lệ: lưới tọa độ, thước, mũi tên Bắc, chú giải, khung tên", ma: "ban-in" })}
+          {nut("Tọa độ", "bangToaDo", () => void xuatToaDo(), { tat: !soDoiTuong, tieuDe: "Xuất bảng tọa độ các lớp đang hiện ra Excel", ma: "xuat-toa-do" })}
+          {nut("Chuyển hệ", "doiHe", () => lopChon && datHop({ loai: "he", lopId: lopChon }), { tat: !lopHienTai, tieuDe: lopHienTai ? `Khai báo / chuyển hệ tọa độ của lớp "${lopHienTai.ten}"` : "Chuyển hệ tọa độ — chọn một lớp ở bảng bên trái", ma: "chuyen-he" })}
+          {nut("So sánh", "soSanh", () => datHop({ loai: "chong-lan" }), { tat: duAn.lop.length < 1, tieuDe: "So sánh hình học hai/nhiều bản vẽ: chồng lấn, trùng ranh, giao cắt, điểm trùng", ma: "so-sanh" })}
+          {nut("Chồng lấn", "canhBao", () => datHop({ loai: "chong-lan" }), { tat: duAn.lop.length < 1, tieuDe: "Kiểm tra chồng lấn giữa các lớp", ma: "chong-lan" })}
+          {nut("Kiểm tra lỗi", "kiemTraHinh", () => datHop({ loai: "kiem-tra" }), { tat: !soDoiTuong, tieuDe: "Tìm lỗi hình học của lớp: vùng tự cắt, trùng lặp, đỉnh trùng, gai, chồng trong lớp, khe hở; tạo lớp đã sửa", ma: "kiem-tra-hinh" })}
+          {nut("Xử lý lớp", "xuLyLop", () => datHop({ loai: "xu-ly" }), { tat: !soDoiTuong, tieuDe: "Cắt theo ranh, giao hai lớp, trừ, gộp vùng, vùng đệm, đường khép kín thành vùng", ma: "xu-ly-lop" })}
+        </NhomCongCu>
+        <NhomCongCu ten="Bản đồ &amp; dự án" bieuTuong="banDo" so={5}>
+          {nut("Bản đồ theo xã", "rung", () => (datMoRungXa(!(moRungXa && moBangLop)), datMoBangLop(true)), { tieuDe: "Bật/tắt theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng (2023, 2025), quy hoạch tỉnh, mỏ khoáng sản, ranh giới xã (gói dữ liệu nạp sẵn trong máy)", ma: "rung-xa", chon: moRungXa && moBangLop })}
+          {nut("Hiện trạng dự án", "baoCao", () => datHop({ loai: "hien-trang" }), { tat: !soDoiTuong, tieuDe: "Đối chiếu ranh dự án với 3 loại rừng, hiện trạng rừng, quy hoạch tỉnh, mỏ khoáng sản… rồi xuất báo cáo Word, Excel", ma: "hien-trang" })}
+          {nut("Xử lý MapInfo", "caiDat", () => (datRungDaMo(true), datHop({ loai: "rung" })), { tieuDe: "Quản lý bản đồ rừng MapInfo: phân tích, tách 03 loại rừng, rừng tự nhiên/trồng, thống kê, xuất GeoPackage, tách gói theo xã", ma: "ban-do-rung" })}
+          {nut("Kiểm tra vị trí", "viTri", () => datHop({ loai: "phieu" }), { tieuDe: "Dán tọa độ hoặc chọn ranh: ra một trang về xã, loại rừng, quy hoạch, mỏ, dự án và khoảng cách gần nhất", ma: "phieu" })}
+          {nut("Danh mục dự án", "coSoDuLieu", () => datHop({ loai: "danh-muc" }), { tieuDe: "Tên, chủ đầu tư, diện tích, tình trạng và ranh từng dự án; ranh mới mở tự đối chiếu với danh mục", ma: "danh-muc" })}
+        </NhomCongCu>
+        <NhomCongCu ten="Đất đai" bieuTuong="toaNha" so={4}>
+          {nut("Giá đất", "tienDat", () => datHop({ loai: "gia-dat", the: "tra" }), { tieuDe: "Tra Bảng giá đất tỉnh theo xã, tuyến đường, vị trí (Nghị quyết 152/2025, 28/2026)", ma: "tra-gia-dat" })}
+          {nut("Tìm mỏ", "traCuu", () => datHop({ loai: "tim-mo" }), { tieuDe: "Tìm mỏ khoáng sản toàn tỉnh theo tên, mã, loại, xã; xuất Excel", ma: "tim-mo" })}
+          {nut("Vẽ thửa, xuất tọa độ", "suaDinh", () => datHop({ loai: "toa-do-thua" }), { tieuDe: "Vẽ thửa trên ảnh vệ tinh hoặc mở hình vẽ từ Google Maps, Google Earth; xuất tọa độ X, Y ra Excel, TXT, DGN, DWG, DXF, KML", ma: "toa-do-thua" })}
+          {nut("Sơ đồ khu đất", "vung", () => datHop({ loai: "so-do" }), { tieuDe: "Vẽ sơ đồ từng thửa, khu đất: số hiệu góc, chiều dài cạnh, bảng tọa độ, diện tích; xuất PDF, Word, nhiều thửa một lần", ma: "so-do" })}
+        </NhomCongCu>
+        <NhomCongCu ten="Thống kê &amp; hiện trường" bieuTuong="bieuDo" so={5}>
+          {nut("Thống kê thu hồi", "bangToaDo", () => datHop({ loai: "thu-hoi", che: "thu-hoi" }), { tieuDe: "Cắt thửa đất theo ranh dự án: diện tích thu hồi, còn lại từng thửa, cộng theo chủ và loại đất; xuất Excel", ma: "thu-hoi" })}
+          {nut("Chỉ tiêu sử dụng đất", "bangToaDo", () => datHop({ loai: "chi-tieu" }), { tieuDe: "Đối chiếu cơ cấu sử dụng đất trong hồ sơ với diện tích đo trên bản vẽ; xuất Excel, Word", ma: "chi-tieu" })}
+          {nut("Tính tiền đất", "tienDat", () => datHop({ loai: "gia-dat", the: "tinh" }), { tieuDe: "Dự trù tiền sử dụng đất, tiền thuê đất, lệ phí trước bạ, phí cấp Giấy chứng nhận cho thửa trên bản vẽ; xuất Excel, Word", ma: "tinh-tien-dat" })}
+          {nut("So hai ranh", "soSanh", () => datHop({ loai: "thu-hoi", che: "so-ranh" }), { tieuDe: "So ranh dự án cũ và mới: phần thêm, phần bớt, thửa bị ảnh hưởng", ma: "so-ranh" })}
+          {nut("Ảnh hiện trường", "chup", () => datHop({ loai: "anh-hien-truong" }), { tieuDe: "Đặt ảnh chụp có GPS lên bản đồ, ghi chú, xuất phụ lục ảnh Word", ma: "anh-hien-truong" })}
+        </NhomCongCu>
+      </div>
+      <div className="thanh-ban-do">
+        <button className={`nut-he${duAn.heLamViec ? "" : " thieu"}`} onClick={() => datHop({ loai: "he-lam-viec" })} data-nut="he-lam-viec"
+          title="Hệ làm việc của dự án: dùng để phân tích các lớp khác hệ, hiện tọa độ con trỏ, tìm theo X/Y, vẽ. Bấm để chọn hoặc đổi.">
+          <BieuTuong ten="quaCau" co={17} /><span>Hệ làm việc</span><b>{duAn.heLamViec ? tenHe(duAn.heLamViec) : "Chưa chọn, bấm để chọn"}</b><BieuTuong ten="xuong" co={14} />
+        </button>
+        <div className="nhom-nho" role="group" aria-label="Công cụ bản đồ">
+          {(
+            [
+              ["chon", "conTro", "Chọn đối tượng, xem thông tin"],
+              ["do-dai", "thuoc", "Đo khoảng cách"],
+              ["do-dien-tich", "dienTich", "Đo diện tích"],
+              ["ve-diem", "diem", "Vẽ điểm"],
+              ["ve-duong", "duong", "Vẽ đường"],
+              ["ve-vung", "vung", "Vẽ vùng"],
+              ["khoanh", "khoanh", "Khoanh vùng phân tích chồng lấn"],
+            ] as [CheDo, string, string][]
+          ).map(([c, b, t]) => (
+            <button key={c} className={`nut-vuong${cheDo === c ? " chon" : ""}`} onClick={() => (datCheDo(c), datKetQuaDo(null))} title={t} aria-label={t} disabled={la3d && c !== "chon"} data-che-do={c}><BieuTuong ten={b} co={18} /></button>
+          ))}
+          <button className={`nut-vuong${cheDo === "sua-dinh" ? " chon" : ""}`} disabled={la3d} title="Sửa đỉnh của lớp đang chọn (dời, thêm, xóa; giữ ranh chung)" aria-label="Sửa đỉnh" data-che-do="sua-dinh"
+            onClick={() => { const ly = khongSuaDuoc(lopHienTai); if (ly) return bao("canh-bao", ly); datCheDo(cheDo === "sua-dinh" ? "chon" : "sua-dinh"); datKetQuaDo(null); }}><BieuTuong ten="suaDinh" co={18} /></button>
+          <button className="nut-vuong" disabled={la3d} title="Tách thửa đang chọn: theo đường vẽ hoặc theo diện tích" aria-label="Tách thửa" onClick={moTachThua} data-nut="tach-thua"><BieuTuong ten="tachThua" co={18} /></button>
+          <button className={`nut-vuong${cheDo === "bien-tap" ? " chon" : ""}`} disabled={la3d} title="Biên tập kiểu CAD: vẽ chính xác, chọn nhiều, di chuyển, sao chép, xoay, song song, cắt, kéo dài, nối, gộp" aria-label="Biên tập" onClick={moBienTap} data-nut="bien-tap"><BieuTuong ten="bienTap" co={18} /></button>
+          <button className={`nut-vuong${batDiem ? " chon" : ""}`} onClick={() => datBatDiem(!batDiem)} aria-pressed={batDiem} title={`Bắt điểm khi vẽ, đo: ${batDiem ? "đang bật — con trỏ dính vào đỉnh, cạnh của lớp đang hiện" : "đang tắt"} (lớp từ 20.000 đối tượng: bắt vào phần đang nhìn thấy khi phóng gần)`} aria-label="Bắt điểm" data-nut="bat-diem"><BieuTuong ten="batDiem" co={18} /></button>
+        </div>
+        <div className="nhom-nho" role="group" aria-label="Hoàn tác">
+          <button className="nut-vuong" onClick={kho.hoanTac} disabled={!kho.coHoanTac} title={kho.buocHoanTac ? `Hoàn tác: ${kho.buocHoanTac} (Ctrl+Z)` : "Hoàn tác (Ctrl+Z)"} aria-label="Hoàn tác" data-nut="hoan-tac-bd"><BieuTuong ten="hoanTac" co={18} /></button>
+          <button className="nut-vuong" onClick={kho.lamLai} disabled={!kho.coLamLai} title={kho.buocLamLai ? `Làm lại: ${kho.buocLamLai} (Ctrl+Y)` : "Làm lại (Ctrl+Y)"} aria-label="Làm lại" data-nut="lam-lai-bd"><BieuTuong ten="lamLai" co={18} /></button>
+        </div>
+        <div className="nhom-nho">
+          <select value={nen} onChange={(e) => { const n = e.target.value as NenBanDo; if (n === "ngoai-tuyen" && !coNen) return void (bao("canh-bao", "Máy chưa có ảnh nền ngoại tuyến. Tải về hoặc nạp từ tệp trong bảng vừa mở."), datHop({ loai: "goi-mang" })); datNen(n); }} aria-label="Bản đồ nền" data-truong="nen">
+            <option value="ve-tinh">Ảnh vệ tinh (Esri World Imagery)</option>
+            <option value="dia-hinh">Địa hình (Esri World Topo)</option>
+            <option value="ban-do">Bản đồ đường (OpenStreetMap)</option>
+            <option value="ngoai-tuyen">Ảnh vệ tinh ngoại tuyến (Sentinel-2)</option>
+            <option value="khong">Không nền</option>
+          </select>
+          <button className={`nut-vuong${moLichSu ? " chon" : ""}`} onClick={() => (moLichSu ? (datMoLichSu(false), datAnhLichSu(null)) : (datMoLichSu(true), datNen("ve-tinh"), datLa3d(false)))} title="Ảnh vệ tinh theo thời gian (mốc ảnh lịch sử, như Google Earth)" aria-label="Ảnh vệ tinh theo thời gian" data-nut="lich-su"><BieuTuong ten="lichSu" co={18} /></button>
+          <button className={`nut-vuong${!la3d ? " chon" : ""}`} onClick={() => datLa3d(false)} title="Bản đồ 2D">2D</button>
+          <button className={`nut-vuong${la3d ? " chon" : ""}`} onClick={() => (datLa3d(true), datCheDo("chon"))} title="Địa cầu 3D" data-nut="3d">3D</button>
+          <button className="nut-vuong" onClick={() => (la3d ? ban3d.current?.phongToi() : ban2d.current?.phongToi())} title="Phóng tới toàn bộ dữ liệu" aria-label="Phóng tới toàn bộ dữ liệu"><BieuTuong ten="phongToan" co={18} /></button>
+          <button className="nut-vuong" onClick={() => void chupBanDo()} title="Lưu ảnh bản đồ (PNG)" aria-label="Lưu ảnh bản đồ (PNG)"><BieuTuong ten="chup" co={18} /></button>
+        </div>
+        {moLichSu && !la3d && nen === "ve-tinh" && (
+          <ThanhLichSu tamNhin={() => ban2d.current!.tamNhin()} chon={anhLichSu} onChon={datAnhLichSu} onDong={() => (datMoLichSu(false), datAnhLichSu(null))} />
+        )}
+        <OTim lop={duAn.lop} onToaDo={timToaDo}
+          onXa={(x) => { const k = khungBao(x.vung.flatMap((v) => v[0] ?? []))!; ban2d.current?.phongToiKhung(k); ban3d.current?.phongToiKhung(k); }}
+          onDoiTuong={(k) => {
+            const l = duAn.lop.find((x) => x.id === k.lopId), d = l?.doiTuong.find((x) => x.id === k.dtId);
+            if (!l?.he || !d) return;
+            datLopChon(l.id);
+            datChon({ lopId: l.id, dtId: d.id });
+            toiDoiTuong(l.id, d.id);
+          }} />
+      </div>
 
       {tuLuu.length > 0 && hop?.loai !== "bat-dau" && (
         <div className="bang-khoi-phuc" data-khoi-phuc>
           Có bản tự lưu:
-          {tuLuu.map((t) => (
-            <button key={t.luc} title={`${t.duAn.lop.length} lớp`} onClick={() => khoiPhuc(t)}>Khôi phục "{t.duAn.ten}" · {t.duAn.lop.length} lớp · {new Date(t.luc).toLocaleString("vi-VN")}</button>
+          {tuLuu.slice(0, 3).map((t) => (
+            <button key={t.khoa} title={`${t.duAn.lop.length} lớp`} onClick={() => void khoiPhuc([t])}>Khôi phục "{t.duAn.ten}" · {t.duAn.lop.length} lớp · {new Date(t.luc).toLocaleString("vi-VN")}</button>
           ))}
+          {tabLanTruoc(tuLuu).length > 1 && <button onClick={() => void khoiPhuc(tabLanTruoc(tuLuu))} data-nut="khoi-phuc-het">Mở lại cả {tabLanTruoc(tuLuu).length} tab lần trước</button>}
           <button onClick={() => datTuLuu([])}>Để sau</button>
         </div>
       )}
@@ -937,10 +1075,6 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
 
       <div className={`than-chinh${anBang ? " an-bang" : ""}`}>
         <aside className="bang-lop">
-          <button className={`nut-he${duAn.heLamViec ? "" : " thieu"}`} onClick={() => datHop({ loai: "he-lam-viec" })} data-nut="he-lam-viec"
-            title="Hệ làm việc của dự án: dùng để phân tích các lớp khác hệ, hiện tọa độ con trỏ, tìm theo X/Y, vẽ. Bấm để chọn hoặc đổi.">
-            <BieuTuong ten="quaCau" co={17} /><span>Hệ làm việc</span><b>{duAn.heLamViec ? tenHe(duAn.heLamViec) : "Chưa chọn, bấm để chọn"}</b>
-          </button>
           <section className="bang-chinh">
           <h2><button onClick={() => datMoBangLop(!moBangLop)} aria-expanded={moBangLop} data-nut="gap-bang-lop"><BieuTuong ten="lopDac" co={22} /><span>Bản đồ &amp; Lớp dữ liệu</span><BieuTuong ten={moBangLop ? "len" : "xuong"} co={18} /></button></h2>
           <div className="than-bang" hidden={!moBangLop}>
@@ -1013,6 +1147,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
                         <button className="nho" onClick={() => (la3d ? ban3d.current?.phongToi(l.id) : ban2d.current?.phongToi(l.id))} disabled={!l.he}>Phóng tới</button>
                         <button className="nho" onClick={() => datHop({ loai: "he", lopId: l.id })}>Hệ tọa độ…</button>
                         <button className="nho" onClick={() => datHop({ loai: "dich", lopId: l.id })} disabled={!!l.anh}>Dịch chuyển…</button>
+                        {kho.dsTab.length > 1 && <button className="nho" onClick={() => datHop({ loai: "chep-tab", lopId: l.id })} data-nut="chep-tab">Chép sang tab…</button>}
                         <button className="nho nguy-hiem" onClick={() => datHop({ loai: "xoa", lopIds: [l.id] })}>Xóa lớp</button>
                       </div>
                       {l.canhBao.length > 0 && (
@@ -1029,58 +1164,6 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
         </aside>
 
         <main className="vung-ban-do">
-          <div className="thanh-ban-do">
-            <div className="nhom-nho" role="group" aria-label="Công cụ bản đồ">
-              {(
-                [
-                  ["chon", "conTro", "Chọn đối tượng, xem thông tin"],
-                  ["do-dai", "thuoc", "Đo khoảng cách"],
-                  ["do-dien-tich", "dienTich", "Đo diện tích"],
-                  ["ve-diem", "diem", "Vẽ điểm"],
-                  ["ve-duong", "duong", "Vẽ đường"],
-                  ["ve-vung", "vung", "Vẽ vùng"],
-                  ["khoanh", "khoanh", "Khoanh vùng phân tích chồng lấn"],
-                ] as [CheDo, string, string][]
-              ).map(([c, b, t]) => (
-                <button key={c} className={`nut-vuong${cheDo === c ? " chon" : ""}`} onClick={() => (datCheDo(c), datKetQuaDo(null))} title={t} aria-label={t} disabled={la3d && c !== "chon"} data-che-do={c}><BieuTuong ten={b} co={18} /></button>
-              ))}
-              <button className={`nut-vuong${cheDo === "sua-dinh" ? " chon" : ""}`} disabled={la3d} title="Sửa đỉnh của lớp đang chọn (dời, thêm, xóa; giữ ranh chung)" aria-label="Sửa đỉnh" data-che-do="sua-dinh"
-                onClick={() => { const ly = khongSuaDuoc(lopHienTai); if (ly) return bao("canh-bao", ly); datCheDo(cheDo === "sua-dinh" ? "chon" : "sua-dinh"); datKetQuaDo(null); }}><BieuTuong ten="suaDinh" co={18} /></button>
-              <button className="nut-vuong" disabled={la3d} title="Tách thửa đang chọn: theo đường vẽ hoặc theo diện tích" aria-label="Tách thửa" onClick={moTachThua} data-nut="tach-thua"><BieuTuong ten="tachThua" co={18} /></button>
-              <button className={`nut-vuong${cheDo === "bien-tap" ? " chon" : ""}`} disabled={la3d} title="Biên tập kiểu CAD: vẽ chính xác, chọn nhiều, di chuyển, sao chép, xoay, song song, cắt, kéo dài, nối, gộp" aria-label="Biên tập" onClick={moBienTap} data-nut="bien-tap"><BieuTuong ten="bienTap" co={18} /></button>
-              <button className={`nut-vuong${batDiem ? " chon" : ""}`} onClick={() => datBatDiem(!batDiem)} aria-pressed={batDiem} title={`Bắt điểm khi vẽ, đo: ${batDiem ? "đang bật — con trỏ dính vào đỉnh, cạnh của lớp đang hiện" : "đang tắt"} (lớp từ 20.000 đối tượng: bắt vào phần đang nhìn thấy khi phóng gần)`} aria-label="Bắt điểm" data-nut="bat-diem"><BieuTuong ten="batDiem" co={18} /></button>
-            </div>
-            <div className="nhom-nho" role="group" aria-label="Hoàn tác">
-              <button className="nut-vuong" onClick={kho.hoanTac} disabled={!kho.coHoanTac} title={kho.buocHoanTac ? `Hoàn tác: ${kho.buocHoanTac} (Ctrl+Z)` : "Hoàn tác (Ctrl+Z)"} aria-label="Hoàn tác" data-nut="hoan-tac-bd"><BieuTuong ten="hoanTac" co={18} /></button>
-              <button className="nut-vuong" onClick={kho.lamLai} disabled={!kho.coLamLai} title={kho.buocLamLai ? `Làm lại: ${kho.buocLamLai} (Ctrl+Y)` : "Làm lại (Ctrl+Y)"} aria-label="Làm lại" data-nut="lam-lai-bd"><BieuTuong ten="lamLai" co={18} /></button>
-            </div>
-            <div className="nhom-nho">
-              <select value={nen} onChange={(e) => { const n = e.target.value as NenBanDo; if (n === "ngoai-tuyen" && !coNen) return void (bao("canh-bao", "Máy chưa có ảnh nền ngoại tuyến. Tải về hoặc nạp từ tệp trong bảng vừa mở."), datHop({ loai: "goi-mang" })); datNen(n); }} aria-label="Bản đồ nền" data-truong="nen">
-                <option value="ve-tinh">Ảnh vệ tinh (Esri World Imagery)</option>
-                <option value="dia-hinh">Địa hình (Esri World Topo)</option>
-                <option value="ban-do">Bản đồ đường (OpenStreetMap)</option>
-                <option value="ngoai-tuyen">Ảnh vệ tinh ngoại tuyến (Sentinel-2)</option>
-                <option value="khong">Không nền</option>
-              </select>
-              <button className={`nut-vuong${moLichSu ? " chon" : ""}`} onClick={() => (moLichSu ? (datMoLichSu(false), datAnhLichSu(null)) : (datMoLichSu(true), datNen("ve-tinh"), datLa3d(false)))} title="Ảnh vệ tinh theo thời gian (mốc ảnh lịch sử, như Google Earth)" aria-label="Ảnh vệ tinh theo thời gian" data-nut="lich-su"><BieuTuong ten="lichSu" co={18} /></button>
-              <button className={`nut-vuong${!la3d ? " chon" : ""}`} onClick={() => datLa3d(false)} title="Bản đồ 2D">2D</button>
-              <button className={`nut-vuong${la3d ? " chon" : ""}`} onClick={() => (datLa3d(true), datCheDo("chon"))} title="Địa cầu 3D" data-nut="3d">3D</button>
-              <button className="nut-vuong" onClick={() => (la3d ? ban3d.current?.phongToi() : ban2d.current?.phongToi())} title="Phóng tới toàn bộ dữ liệu" aria-label="Phóng tới toàn bộ dữ liệu"><BieuTuong ten="phongToan" co={18} /></button>
-              <button className="nut-vuong" onClick={() => void chupBanDo()} title="Lưu ảnh bản đồ (PNG)" aria-label="Lưu ảnh bản đồ (PNG)"><BieuTuong ten="chup" co={18} /></button>
-            </div>
-            {moLichSu && !la3d && nen === "ve-tinh" && (
-              <ThanhLichSu tamNhin={() => ban2d.current!.tamNhin()} chon={anhLichSu} onChon={datAnhLichSu} onDong={() => (datMoLichSu(false), datAnhLichSu(null))} />
-            )}
-            <OTim lop={duAn.lop} onToaDo={timToaDo}
-              onXa={(x) => { const k = khungBao(x.vung.flatMap((v) => v[0] ?? []))!; ban2d.current?.phongToiKhung(k); ban3d.current?.phongToiKhung(k); }}
-              onDoiTuong={(k) => {
-                const l = duAn.lop.find((x) => x.id === k.lopId), d = l?.doiTuong.find((x) => x.id === k.dtId);
-                if (!l?.he || !d) return;
-                datLopChon(l.id);
-                datChon({ lopId: l.id, dtId: d.id });
-                toiDoiTuong(l.id, d.id);
-              }} />
-          </div>
           {matMang && coNen && nen !== "ngoai-tuyen" && nen !== "khong" && (
             <div className="bang-khoi-phuc" data-mat-mang>Máy đang mất mạng, ảnh nền này không tải được.
               <button onClick={() => (datMoLichSu(false), datAnhLichSu(null), datNen("ngoai-tuyen"))} data-nut="dung-ngoai-tuyen">Dùng ảnh nền ngoại tuyến</button></div>
@@ -1274,7 +1357,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       {hop?.loai === "anh-hien-truong" && <HopAnhHienTruong duAn={duAn} capNhat={capNhat} bao={bao} onDong={() => datHop(null)}
         onPhongToi={(l, d) => { datLopChon(l); if (d) (datChon({ lopId: l, dtId: d }), datTab("thuoc-tinh"), datAnBang(false), toiDoiTuong(l, d)); else (ban2d.current?.phongToi(l), ban3d.current?.phongToi(l)); }} />}
       {hop?.loai === "huong-dan" && <HopHuongDan onDong={() => datHop(null)} />}
-      {hop?.loai === "sao-luu" && <HopSaoLuu daVao chuaLuu={kho.chuaLuu} onDong={() => datHop(null)} onXong={() => { dangRa.current = true; if (laBanCai()) void goiRust("dat_chua_luu", { chuaLuu: false }).catch(() => {}); location.reload(); }} />}
+      {hop?.loai === "sao-luu" && <HopSaoLuu daVao chuaLuu={coChuaLuu} onDong={() => datHop(null)} onXong={() => { dangRa.current = true; if (laBanCai()) void goiRust("dat_chua_luu", { chuaLuu: false }).catch(() => {}); location.reload(); }} />}
       {hop?.loai === "thong-ke-xa" && <HopThongKeXa lop={hop.lop} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "goi-mang" && <HopGoiMang bao={bao} onDong={() => datHop(null)} onDaKiemTra={(ds) => datGoiCoMoi(ds.filter((d) => d.tt === "moi-hon").map((d) => d.chuDe))} />}
       {hop?.loai === "thu-muc-goi" && <HopThuMucGoi bao={bao} onDong={() => datHop(null)} />}
@@ -1337,28 +1420,83 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       {hop?.loai === "bat-dau" && (
         <HopBatDau tk={tk} heMacDinh={caiDat.heMacDinh} tuLuu={tuLuu} onTao={taoDuAn} onDong={() => datHop(null)}
           ganDay={laBanCai() ? docGanDay() : []} onMoGanDay={(p) => moDuAnTai(p)} onBoGanDay={boGanDay}
-          onMo={() => (laBanCai() ? void moDuAnTai(null).then((l) => l && bao("loi", l)) : (datHop(null), tepVao.current?.click()))} onKhoiPhuc={(t) => khoiPhuc(t) && datHop(null)} />
+          onMo={() => (laBanCai() ? void moDuAnTai(null).then((l) => l && bao("loi", l)) : (datHop(null), tepVao.current?.click()))} onKhoiPhuc={(ds) => void khoiPhuc(ds)} />
       )}
-      {hop?.loai === "tai-khoan" && <HopTaiKhoan tk={tk} onSaoLuu={() => datHop({ loai: "sao-luu" })} onDoi={datTk} onDong={() => datHop(null)} onDangXuat={() => (kho.chuaLuu ? datHop({ loai: "dang-xuat" }) : void dangXuat())} />}
+      {hop?.loai === "tai-khoan" && <HopTaiKhoan tk={tk} onSaoLuu={() => datHop({ loai: "sao-luu" })} onDoi={datTk} onDong={() => datHop(null)} onDangXuat={() => (coChuaLuu ? datHop({ loai: "dang-xuat" }) : void dangXuat())} />}
       {hop?.loai === "dang-xuat" && (
         <Hop tieuDe="Lưu dự án trước khi đăng xuất?" onDong={() => datHop(null)} rong={520}
           chan={<>
             <button onClick={() => datHop(null)}>Tiếp tục làm việc</button>
             <button className="nguy-hiem" onClick={() => void dangXuat()} data-nut="ra-khong-luu">Đăng xuất, không lưu</button>
-            <button className="chinh" onClick={() => void luuDuAn().then((da) => (da ? dangXuat() : datHop(null)))} data-nut="ra-luu">Lưu và đăng xuất</button>
+            <button className="chinh" onClick={() => void luuTatCa().then((da) => (da ? dangXuat() : datHop(null)))} data-nut="ra-luu">Lưu và đăng xuất</button>
           </>}>
-          <p>Dự án <b>{duAn.ten}</b> có thay đổi chưa lưu ra tệp .bvtd.</p>
+          <p>{kho.dsChuaLuu.length > 1 ? <>{kho.dsChuaLuu.length} dự án có thay đổi chưa lưu ra tệp .bvtd: <b>{kho.dsChuaLuu.map((t) => t.duAn.ten).join("; ")}</b>. Bấm lưu thì phần mềm lưu lần lượt từng dự án.</> : <>Dự án <b>{(kho.dsChuaLuu[0] ?? kho.tab).duAn.ten}</b> có thay đổi chưa lưu ra tệp .bvtd.</>}</p>
           <p className="tt">Nếu không lưu, chỉ còn bản tự lưu gần nhất trong máy; đăng nhập lại đúng tài khoản này để khôi phục.</p>
         </Hop>
       )}
+      {hop?.loai === "dong-tab" && (() => {
+        const t = kho.dsTab.find((x) => x.id === hop.id);
+        return t && (
+          <Hop tieuDe="Lưu dự án trước khi đóng tab?" onDong={() => datHop(null)} rong={520}
+            chan={<>
+              <button onClick={() => datHop(null)}>Không đóng</button>
+              <button className="nguy-hiem" onClick={() => (datHop(null), dongTab(t.id))} data-nut="dong-tab-khong-luu">Đóng, không lưu</button>
+              <button className="chinh" onClick={() => void luuDuAn(false, t).then((da) => (datHop(null), da && dongTab(t.id)))} data-nut="dong-tab-luu">Lưu và đóng</button>
+            </>}>
+            <p>Dự án <b>{t.duAn.ten}</b> có thay đổi chưa lưu ra tệp .bvtd.</p>
+            <p className="tt">Đóng mà không lưu thì chỉ còn bản tự lưu gần nhất trong máy; khôi phục được khi mở lại phần mềm.</p>
+          </Hop>
+        );
+      })()}
+      {hop?.loai === "noi-mo" && (() => {
+        const n = hop.kq.length, co = coNoiDung(duAn);
+        const mo = (noi: "tab-nay" | "tab-moi" | "chung") => {
+          if (nhoNoiMo && noi !== "chung") {
+            const c = { ...caiDat, moTepVao: noi };
+            luuCaiDat(c);
+            datCaiDat(c);
+          }
+          datNhoNoiMo(false);
+          datHop(null);
+          nhanTep(hop.kq, noi);
+        };
+        return (
+          <Hop tieuDe={n > 1 ? `Mở ${n} tệp vào đâu?` : "Mở tệp vào đâu?"} onDong={() => datHop(null)} rong={600}>
+            <p>{hop.kq.map((k) => k.tenTep).join("; ")}</p>
+            <div className="chon-noi">
+              <button onClick={() => mo("tab-nay")} data-nut="noi-tab-nay"><b>{co ? `Thêm vào tab "${duAn.ten}"` : "Chung một tab"}</b><small>Các lớp nằm chồng trên cùng bản đồ, so sánh và kiểm tra chồng lấn được.</small></button>
+              <button onClick={() => mo("tab-moi")} data-nut="noi-tab-moi"><b>{n > 1 ? "Mỗi tệp một tab" : "Mở ở tab mới"}</b><small>Mỗi tab là một dự án riêng: lớp, hoàn tác, tệp lưu không lẫn nhau.</small></button>
+              {n > 1 && co && <button onClick={() => mo("chung")} data-nut="noi-chung"><b>Chung một tab mới</b><small>Giữ nguyên tab đang mở.</small></button>}
+            </div>
+            <label className="chk"><input type="checkbox" checked={nhoNoiMo} onChange={(e) => datNhoNoiMo(e.target.checked)} data-truong="nho-noi-mo" /> Nhớ lựa chọn này (đổi lại ở Cài đặt mặc định)</label>
+          </Hop>
+        );
+      })()}
+      {hop?.loai === "chep-tab" && (() => {
+        const l = duAn.lop.find((x) => x.id === hop.lopId);
+        return l && (
+          <Hop tieuDe={`Chép lớp "${l.ten}" sang tab khác`} onDong={() => datHop(null)} rong={520}>
+            <div className="chon-noi">
+              {kho.dsTab.filter((t) => t.id !== kho.tab.id).map((t) => (
+                <button key={t.id} data-chep-tab onClick={() => {
+                  kho.capNhatTab(t.id, `Chép lớp "${l.ten}" từ dự án "${duAn.ten}"`, (da) => ({ ...da, lop: [...da.lop, { ...l, id: taoId() }] }));
+                  datHop(null);
+                  bao("thong-tin", `Đã chép lớp "${l.ten}" sang tab "${t.duAn.ten}".`);
+                }}><b>{t.duAn.ten}</b><small>{t.duAn.lop.length} lớp</small></button>
+              ))}
+            </div>
+            <p className="tt">Lớp chép sang giữ nguyên tọa độ, hệ tọa độ và thuộc tính; lớp ở tab này không đổi.</p>
+          </Hop>
+        );
+      })()}
       {hoiDong && (
         <Hop tieuDe="Lưu dự án trước khi đóng?" onDong={() => datHoiDong(false)} rong={520}
           chan={<>
             <button onClick={() => datHoiDong(false)} data-nut="dong-huy">Tiếp tục làm việc</button>
             <button className="nguy-hiem" onClick={() => void goiRust("dong_phan_mem")} data-nut="dong-khong-luu">Đóng, không lưu</button>
-            <button className="chinh" onClick={() => void luuDuAn().then((da) => (da ? goiRust("dong_phan_mem") : datHoiDong(false)))} data-nut="dong-luu">Lưu và đóng</button>
+            <button className="chinh" onClick={() => void luuTatCa().then((da) => (da ? goiRust("dong_phan_mem") : datHoiDong(false)))} data-nut="dong-luu">Lưu và đóng</button>
           </>}>
-          <p>Dự án <b>{duAn.ten}</b> có thay đổi chưa lưu ra tệp .bvtd.</p>
+          <p>{kho.dsChuaLuu.length > 1 ? <>{kho.dsChuaLuu.length} dự án có thay đổi chưa lưu ra tệp .bvtd: <b>{kho.dsChuaLuu.map((t) => t.duAn.ten).join("; ")}</b>. Bấm lưu thì phần mềm lưu lần lượt từng dự án.</> : <>Dự án <b>{(kho.dsChuaLuu[0] ?? kho.tab).duAn.ten}</b> có thay đổi chưa lưu ra tệp .bvtd.</>}</p>
           <p className="tt">Nếu đóng mà không lưu, phần mềm chỉ còn bản tự lưu gần nhất trong máy (khôi phục được khi mở lại).</p>
         </Hop>
       )}

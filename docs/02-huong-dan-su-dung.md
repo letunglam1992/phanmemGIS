@@ -13,7 +13,7 @@ Mở phần mềm là màn hình **Đăng nhập**; máy chưa có tài khoản 
 - Dữ liệu trên máy không mã hóa: đăng nhập để tách việc của từng người, không thay cho mật khẩu Windows.
 
 ### Sao lưu, chuyển máy
-Nút hình người > **Sao lưu hoặc khôi phục**. Một tệp `.gisluu` gồm tài khoản đang dùng, cài đặt, danh mục dự án, hai dự án làm gần nhất và các gói bản đồ được tích. Khóa AI chỉ đưa vào khi tích chọn. Dự án đã lưu thành tệp `.bvtd` thì chép riêng các tệp đó.
+Nút hình người > **Sao lưu hoặc khôi phục**. Một tệp `.gisluu` gồm tài khoản đang dùng, cài đặt, danh mục dự án, các dự án tự lưu (tab đang mở, tab vừa đóng) và các gói bản đồ được tích. Khóa AI chỉ đưa vào khi tích chọn. Dự án đã lưu thành tệp `.bvtd` thì chép riêng các tệp đó.
 - Máy mới: ở màn hình đăng nhập bấm **Khôi phục từ máy cũ**, chọn tệp, rồi đăng nhập bằng mật khẩu cũ.
 - Đang đăng nhập: dữ liệu được đưa vào tài khoản đang dùng, mật khẩu không đổi; danh mục dự án gộp thêm, cài đặt và dự án tự lưu bị thay (hỏi lại trước).
 - Tệp không mã hóa: cất như cất hồ sơ.
@@ -27,7 +27,7 @@ Nút hình người > **Sao lưu hoặc khôi phục**. Một tệp `.gisluu` g�
 - Bản đồ nền khi mở, độ dày nét, độ đục nền, nhãn của lớp mới; báo xã khi nhập; mở sẵn bảng "Bản đồ theo xã"; hiện danh sách tải xuống sau khi xuất.
 
 ## 1. Chọn hệ làm việc của dự án
-Đầu bảng trái → dòng "Hệ làm việc". Dùng để phân tích các lớp khác hệ, hiện X/Y con trỏ, tìm theo X/Y, đo trên mặt phẳng.
+Đầu thanh thứ hai, dưới các nhóm công cụ → ô "Hệ làm việc". Dùng để phân tích các lớp khác hệ, hiện X/Y con trỏ, tìm theo X/Y, đo trên mặt phẳng.
 VN-2000: chọn múi 3°/6° và **kinh tuyến trục của tỉnh** — phần mềm không tự chọn. Nút tham khảo "Sơn La" (104°) điền sẵn theo Thông tư 973/2001/TT-TCĐC (người dùng vẫn bấm chọn).
 Tham số chuyển VN-2000 ↔ WGS-84: mặc định 7 tham số theo Quyết định 05/2007/QĐ-BTNMT; có thể nhập 7 tham số riêng hoặc chuỗi PROJ.
 
@@ -45,7 +45,7 @@ Tham số chuyển VN-2000 ↔ WGS-84: mặc định 7 tham số theo Quyết đ
 | GeoPackage, GeoJSON | Mở tệp | |
 | Excel, CSV, TXT | Mở tệp → chọn sheet, dòng tiêu đề, cột X/Y/tên/STT, thứ tự trục, loại đối tượng, hệ | Nhận số kiểu Việt (1.234,56) và quốc tế; xem trước, đánh dấu dòng trống/sai/thiếu/trùng |
 | Ảnh PNG/JPG/TIFF | GeoTIFF, ảnh kèm world file: tự định vị. Ảnh thường: nắn bằng điểm khống chế (bấm điểm trên ảnh, nhập E/N), xem sai số RMSE; ảnh có GPS EXIF: tạo điểm; ảnh chụp bảng tọa độ: nhận dạng chữ (OCR) | Không bao giờ đoán vị trí ảnh |
-| Dự án `.bvtd` | Mở tệp | |
+| Dự án `.bvtd` | Mở tệp, chọn được nhiều dự án một lần | Mỗi dự án mở ở một tab |
 
 Nhập tay: "Nhập tọa độ" → gõ hoặc dán các dòng `tên X Y`.
 
@@ -70,9 +70,25 @@ Công cụ: chọn (xem thuộc tính), đo dài, đo diện tích, vẽ điểm
 - **Ảnh theo thời gian** (nút đồng hồ trên thanh bản đồ, như ảnh lịch sử của Google Earth): thanh trượt hiện ngay trên thanh bản đồ (bấm lại nút đồng hồ hoặc × để ẩn); kéo (cũ → mới) hoặc bấm ‹ › để đổi mốc ảnh Esri World Imagery Wayback, bấm ô ngày mốc để mở chi tiết; mặc định chỉ liệt kê các mốc có ảnh thay đổi tại tâm bản đồ ("Dò lại tại đây" sau khi di chuyển). Dòng dưới ghi ngày phát hành, ngày chụp, nguồn, độ phân giải theo siêu dữ liệu Esri. "Ảnh hiện hành" để trở lại. Chỉ có ở bản đồ 2D.
 
 ## 4a. Thanh công cụ
-Nhóm **Dự án**: Mới (Ctrl+N), Mở (Ctrl+O), Nhập tọa độ, Tọa độ từ ảnh (AI), Lưu (Ctrl+S — lần sau ghi lại đúng tệp đã chọn), Lưu thành (Ctrl+Shift+S), Đóng (hỏi lại).
-Nhóm **Xuất**: Xuất CAD, KML/KMZ, Google Earth, Tọa độ (Excel các lớp đang hiện), Chuyển hệ, Xuất GIS. Nhóm **Kiểm tra**: So sánh, Chồng lấn, Kiểm tra lỗi, Xử lý lớp. Nhóm **Chuyên đề**: Bản đồ theo xã, Xử lý MapInfo.
-Các nhóm ngăn bằng vạch dọc (không ghi tên nhóm); màn hình hẹp thì tên nút xuống hai dòng. Hoàn tác/Làm lại ở thanh công cụ bản đồ (cạnh các nút vẽ) và góc trái thanh trạng thái dưới cùng (Ctrl+Z / Ctrl+Y).
+Sáu nhóm, tên nhóm ở dải xanh phía trên:
+- **Tệp**: Mới (Ctrl+N), Mở (Ctrl+O), Nhập tọa độ, Tọa độ từ ảnh (AI), Lưu (Ctrl+S, lần sau ghi lại đúng tệp đã chọn), Lưu thành (Ctrl+Shift+S), Đóng.
+- **Tọa độ & hệ quy chiếu**: Xuất CAD, KML/KMZ, Xuất GIS, Google Earth.
+- **Xử lý GIS**: In bản đồ, Tọa độ (Excel các lớp đang hiện), Chuyển hệ, So sánh, Chồng lấn, Kiểm tra lỗi, Xử lý lớp.
+- **Bản đồ & dự án**: Bản đồ theo xã, Hiện trạng dự án, Xử lý MapInfo, Kiểm tra vị trí, Danh mục dự án.
+- **Đất đai**: Giá đất, Tìm mỏ, Vẽ thửa, xuất tọa độ, Sơ đồ khu đất.
+- **Thống kê & hiện trường**: Thống kê thu hồi, Chỉ tiêu sử dụng đất, Tính tiền đất, So hai ranh, Ảnh hiện trường.
+
+Thanh thứ hai có ô Hệ làm việc, các nút chọn, đo, vẽ, biên tập, Hoàn tác/Làm lại (Ctrl+Z / Ctrl+Y), bản đồ nền, 2D/3D và ô tìm.
+
+## 4c. Mở nhiều dự án bằng tab
+Dải trên cùng: mỗi tab là một dự án riêng, có lớp dữ liệu, hoàn tác, tệp lưu, kết quả kiểm tra và vị trí bản đồ của nó. Chấm vàng: chưa lưu ra tệp.
+- **Mở tab**: nút **+** hoặc Ctrl+T (tab trống), nút Mới, hoặc mở tệp `.bvtd`. Tối đa 12 tab. Dự án đã mở sẵn thì phần mềm chuyển tới tab đó.
+- **Mở tệp bản vẽ, bản đồ** khi tab đang có dữ liệu, hoặc mở nhiều tệp một lúc: phần mềm hỏi thêm vào tab đang mở (để chồng lớp, so sánh) hay mở mỗi tệp một tab. Tích "Nhớ lựa chọn này" để khỏi hỏi; đổi lại ở Cài đặt mặc định.
+- **Chuyển tab**: bấm vào tab, Ctrl+Tab hoặc Ctrl+PageDown, Ctrl+PageUp. Đang đọc tệp hay đang lưu thì chờ xong mới chuyển được.
+- **Đóng tab**: nút × trên tab, bấm chuột giữa, Ctrl+W hoặc nút Đóng. Còn thay đổi chưa lưu thì phần mềm hỏi.
+- **Đổi tên dự án**: sửa ở ô dưới chữ GIS Sơn La, hoặc bấm đúp vào tab.
+- **Chép lớp sang tab khác**: chọn lớp ở bảng trái, bấm **Chép sang tab…**. Lớp gốc giữ nguyên. Kiểm tra chồng lấn chỉ xét các lớp trong cùng một tab, nên chép về một tab trước khi so.
+- Tắt phần mềm hoặc máy gặp sự cố: lần mở sau có nút **Mở lại cả … tab** của lần trước.
 
 ## 4b. Tọa độ từ ảnh (AI)
 Chụp màn hình bảng tọa độ (STT | X | Y), bấm "Tọa độ từ ảnh", thêm **nhiều ảnh** theo thứ tự trang: Ctrl+V nhiều lần, nút "Dán ảnh từ bộ nhớ tạm", "Chọn ảnh (nhiều tệp)…" hoặc kéo thả; đổi thứ tự bằng ↑/↓, bỏ từng ảnh hoặc "Bỏ hết ảnh" → "Bóc tách".
@@ -131,14 +147,12 @@ Báo cáo chỉ nêu số liệu và nguồn, không kết luận về sự phù
 **Nhiều dự án một lúc**: chọn "Mỗi đối tượng trong lớp là một dự án" (lấy tên theo cột) hoặc "Mỗi lớp ranh là một dự án" → một bảng tổng hợp cho mỗi bản đồ, xuất một tệp Excel. Ranh nào không tính được thì ghi rõ lý do, các ranh khác vẫn có kết quả. Bấm "Xem riêng" để mở báo cáo từng dự án.
 **Biến động giữa hai bản đồ** (cuối kết quả từng dự án): chọn bản đồ trước, bản đồ sau → bảng chuyển đổi (ha) giữa các loại, xuất Excel, đưa các khoảnh thay đổi lên bản đồ. Khác loại có thể do hai bản đồ phân loại hoặc vẽ ranh lô khác nhau, không phải lúc nào cũng là thay đổi thật.
 
-## 6e. Tra cứu nhanh (thanh công cụ phía trên)
-Màn hình rộng dưới khoảng 1.760 px: bấm nút **Tra cứu nhanh** để mở danh sách chức năng.
+## 6e. Kiểm tra vị trí, danh mục dự án, tìm mỏ
 **Kiểm tra vị trí**: dán tọa độ (một điểm hoặc cả ranh) hay lấy từ lớp trên bản đồ. Kết quả một trang: diện tích, xã, loại rừng, quy hoạch, từng khu mỏ, dự án trong danh mục và khoảng cách gần nhất trong bán kính 1–20 km. Ô "Khoảng cách cần xét" do người dùng nhập kèm căn cứ, để trống được; phần mềm không tự đặt mức. Xuất được ra Word. Bản vẽ quy hoạch tỉnh chỉ xét chỗ nằm trong, không tính khoảng cách.
 **Danh mục dự án**: bấm "Thêm từ lớp ranh", cả lớp là một dự án hoặc mỗi đối tượng một dự án (lấy tên, chủ đầu tư, tình trạng, diện tích hồ sơ theo cột). Sửa thông tin, hiện lên bản đồ, kiểm tra chồng lấn giữa các dự án, xuất Excel. Sau đó, mỗi ranh mới đưa vào dự án được đối chiếu ngay với danh mục; có chồng lấn thì hiện dòng báo ở trên bản đồ. Danh mục lưu riêng cho từng tài khoản trên máy.
 **Tìm mỏ**: tìm toàn tỉnh theo tên, mã, loại, xã (gõ không dấu được); bấm một dòng để phóng tới; xuất Excel.
 
-## 6f. Lập hồ sơ: sơ đồ, thu hồi, so ranh, ảnh hiện trường (thanh công cụ phía trên)
-Màn hình hẹp thì các chức năng nằm trong nút **Lập hồ sơ**.
+## 6f. Lập hồ sơ: sơ đồ, thu hồi, so ranh, ảnh hiện trường
 **Vẽ thửa, xuất tọa độ**: có hai cách lấy hình thửa.
 - Vẽ ngay trong phần mềm: bấm **Vẽ thửa trên ảnh vệ tinh**, phóng tới khu đất, bấm từng góc rồi bấm đúp để khép. Thửa sau bám vào góc, cạnh thửa trước. Vẽ đủ thì bấm **Xong, xuất tọa độ**.
 - Vẽ trên Google Maps: vào Google My Maps, dùng công cụ Vẽ đường, khép kín từng thửa và đặt tên; xuất KML rồi bấm **Mở hình vẽ từ Google**. Hình vẽ trong Google Earth lưu thành KML, KMZ cũng mở được.
@@ -173,7 +187,7 @@ Bật theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng, **hi�
 4. Tọa độ giữ nguyên VN-2000 KTT 104°00′ múi 3° như dữ liệu gốc; ranh xã dùng WGS-84. Gói chỉ có số hiệu lô, mã loại đất loại rừng, diện tích, phân loại — không có tên chủ rừng hay thông tin cá nhân.
 5. "Xóa dữ liệu khỏi máy" xóa gói đã nạp (hỏi lại trước khi xóa).
 
-## 6a. Đối chiếu chỉ tiêu sử dụng đất (Lập hồ sơ > Chỉ tiêu sử dụng đất)
+## 6a. Đối chiếu chỉ tiêu sử dụng đất (nút Chỉ tiêu sử dụng đất)
 So bảng cơ cấu sử dụng đất trong hồ sơ dự án với diện tích đo trên bản vẽ.
 1. Bôi đen bảng trong Excel hoặc Word, chép, dán vào ô ở mục 1. Kiểm tra vai trò từng cột và đơn vị (m², ha) rồi bấm **Dùng bảng này**. Dấu chấm hiểu là phân nhóm nghìn, dấu phẩy là phần lẻ. Dòng nhóm được bỏ tích khi bỏ xong thì cộng khớp dòng tổng; nếu không khớp, tự bỏ tích ở cột "Cộng".
 2. Chọn lớp bản vẽ, cột ghi loại đất (hoặc nhãn), ranh dự án nếu cần cắt. Đường khép kín được coi là vùng.
@@ -182,8 +196,8 @@ So bảng cơ cấu sử dụng đất trong hồ sơ dự án với diện tíc
 Bảng chỉ đối chiếu số liệu, không kết luận sự phù hợp với quy chuẩn, quy hoạch.
 
 ## 6d. Tra giá đất, tính tiền đất
-**Tra cứu nhanh > Giá đất**: chọn xã, loại đất, ngày tính giá; gõ tên đường để tìm (không dấu được). Mỗi tuyến hiện giá vị trí 1 đến 5, số thứ tự trong bảng, nghị quyết. Tuyến đã bãi bỏ, chưa có hiệu lực theo ngày đã chọn đều có ghi chú. Bấm một giá để đưa sang phần tính tiền.
-**Lập hồ sơ > Tính tiền đất**:
+Nút **Giá đất**: chọn xã, loại đất, ngày tính giá; gõ tên đường để tìm (không dấu được). Mỗi tuyến hiện giá vị trí 1 đến 5, số thứ tự trong bảng, nghị quyết. Tuyến đã bãi bỏ, chưa có hiệu lực theo ngày đã chọn đều có ghi chú. Bấm một giá để đưa sang phần tính tiền.
+Nút **Tính tiền đất**:
 1. Thêm thửa: chọn thửa trên bản đồ trước khi mở, thêm cả lớp (tối đa 300 thửa mỗi lần), hoặc nhập tay. Tên lấy từ cột tờ, thửa; diện tích đo trên bản vẽ hoặc lấy theo cột hồ sơ; xã tự xác định theo vị trí, sửa được.
 2. Chọn khoản: chuyển mục đích, giao đất, thuê đất hằng năm hoặc một lần, lệ phí trước bạ, thuế thu nhập cá nhân; cộng thêm phí, lệ phí cấp Giấy chứng nhận nếu cần.
 3. Chọn tuyến và **vị trí**. Vị trí do người dùng xác định theo Điều 4 Nghị quyết 152/2025; mở **Gợi ý vị trí từ các đường trên bản vẽ** để tham khảo (xem dưới). Có quyết định giá đất cụ thể thì nhập giá đó.
@@ -250,7 +264,7 @@ Tệp chỉ được đọc, không sửa; bảng thuộc tính đọc ở luồ
 - **Xuất GIS**: Shapefile, GeoPackage, MapInfo TAB (giữ hệ tọa độ của lớp), GeoJSON (WGS-84). Tên trường Shapefile rút còn 10 ký tự, bảng đối chiếu ở `ten-truong.txt`.
 - **In bản đồ**: PDF khổ A4 đến A0, ngang hoặc dọc, đúng tỷ lệ đã chọn (in ở máy in phải chọn "Kích thước thực"/100%). Có khung, lưới tọa độ, thước tỷ lệ, mũi tên Bắc, chú giải, khung tên; ô khung tên để trống thì không in. Kéo trên hình xem trước để dời vị trí. "In ảnh nền" cần Internet. Hướng Bắc là Bắc của lưới tọa độ.
 - **Tọa độ**: Excel tọa độ các lớp đang hiện.
-- **Lưu dự án** (Ctrl+S) `.bvtd`, Lưu thành (Ctrl+Shift+S). Bản cài: mở dự án từ màn hình đầu, từ danh sách gần đây, hoặc mở lại tệp đã từng lưu thì Ctrl+S ghi thẳng vào tệp đó; tệp lạ mở bằng nút "Mở" hoặc kéo thả thì lần lưu đầu vẫn hỏi nơi lưu. Hoàn tác Ctrl+Z, làm lại Ctrl+Y. Dự án rất lớn (từ khoảng 1 triệu đỉnh) được ghi theo khối, chỉ mở được bằng bản có chức năng này trở lên; dự án nhỏ hơn vẫn mở được bằng bản cũ. Dấu "● chưa lưu" = có thay đổi chưa ghi ra tệp. Phần mềm giữ hai bản tự lưu gần nhất, mở lại sẽ hỏi khôi phục. Bấm X khi còn thay đổi chưa lưu, phần mềm hỏi: Lưu và đóng / Đóng, không lưu / Hủy.
+- **Lưu dự án** (Ctrl+S) `.bvtd`, Lưu thành (Ctrl+Shift+S). Bản cài: mở dự án từ màn hình đầu, từ danh sách gần đây, hoặc mở lại tệp đã từng lưu thì Ctrl+S ghi thẳng vào tệp đó; tệp lạ mở bằng nút "Mở" hoặc kéo thả thì lần lưu đầu vẫn hỏi nơi lưu. Hoàn tác Ctrl+Z, làm lại Ctrl+Y. Dự án rất lớn (từ khoảng 1 triệu đỉnh) được ghi theo khối, chỉ mở được bằng bản có chức năng này trở lên; dự án nhỏ hơn vẫn mở được bằng bản cũ. Dấu "● chưa lưu" = có thay đổi chưa ghi ra tệp. Phần mềm tự lưu mọi tab đang mở, giữ thêm hai dự án đóng gần nhất; mở lại sẽ hỏi khôi phục. Bấm X khi còn thay đổi chưa lưu, phần mềm hỏi: Lưu và đóng (lưu lần lượt từng tab) / Đóng, không lưu / Tiếp tục làm việc.
 
 Bản cài: mọi lệnh xuất mở hộp thoại chọn nơi lưu — không ghi đè tệp gốc nếu không xác nhận.
 
