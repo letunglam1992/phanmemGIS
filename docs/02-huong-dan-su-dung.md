@@ -70,6 +70,8 @@ Mỗi lớp: hiện/ẩn, màu, độ đục nét/nền, độ dày, kiểu nét
 **Chỉ hiện lớp này**: chuột phải vào lớp hoặc nhóm. Các lớp khác tạm ẩn; bấm **Hiện lại như trước** để trả về đúng trạng thái cũ.
 **Nhóm lớp**: bấm **Tạo nhóm…**, đặt tên và tích các lớp; hoặc chuột phải vào lớp chọn Đưa vào nhóm. Kéo lớp thả vào giữa nhóm đang mở để thêm, kéo ra ngoài để bỏ. Chuột phải vào đầu nhóm để đổi tên, chọn lại lớp hoặc bỏ nhóm (các lớp vẫn còn). Nhóm được lưu cùng dự án.
 **Nới rộng bảng**: kéo mép phải của bảng, hoặc dùng phím mũi tên khi vạch đang được chọn; nháy đúp để về mặc định.
+
+**Đổi chiều cao bảng dưới** (Bảng tọa độ, Bảng dữ liệu, Chồng lấn…): kéo vạch nắm ở mép trên của bảng lên hoặc xuống, cao nhất khoảng 70% cửa sổ. Kéo sát đáy thì bảng thu lại, chỉ còn hàng thẻ. Mở lại: kéo vạch lên, nháy đúp vào vạch, bấm nút mũi tên bên phải hoặc bấm một thẻ; bảng trở về chiều cao trước đó. Khi vạch đang được chọn, dùng phím mũi tên lên, xuống để chỉnh, Enter để thu hoặc mở. Phần mềm nhớ chiều cao cho lần mở sau.
 **Đổi thứ tự:** giữ chuột trái trên một lớp (hoặc đầu nhóm) và kéo lên/xuống; vạch xanh cho biết chỗ sẽ thả. Lớp trên cùng vẽ đè lên lớp dưới.
 **Nháy đúp** vào lớp: bản đồ phóng tới vị trí của lớp đó (nhóm xã: tới ranh xã). Lớp đang ẩn thì vẫn ẩn, phần mềm nhắc tích để hiện. Bấm một lần: mở thuộc tính của lớp.
 **Chuột phải** vào lớp hoặc nhóm: Phóng tới, Hiện/Ẩn, Thuộc tính – kiểu hiển thị, Đưa lên trên cùng, Đưa xuống dưới cùng, Xóa lớp (xóa cả nhóm thì hỏi lại một lần).

@@ -1,4 +1,5 @@
 /** Bảng dưới bản đồ: tọa độ (sửa được) của lớp đang chọn, thuộc tính đối tượng, kết quả kiểm tra chồng lấn, nhật ký. */
+import { KeoCao } from "./KeoCao";
 import { tenCot } from "../loi/ten-cot";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { Fragment, useEffect, useMemo, useState } from "react";
@@ -35,7 +36,7 @@ interface Props {
   tab: Tab;
   onTab(t: Tab): void;
   an: boolean;
-  onAn(): void;
+  datAn(an: boolean): void;
   nhatKy: DongNhatKy[];
   onBaoLoi(): void;
   /** Thêm, xóa đỉnh từ bảng tọa độ; false = bị từ chối (đã báo lý do). */
@@ -67,12 +68,13 @@ export function BangDuoi(p: Props) {
   ];
   return (
     <section className={`bang-duoi${p.an ? " an" : ""}`}>
+      <KeoCao an={p.an} datAn={p.datAn} />
       <div className="the-tab" role="tablist">
         {tabs.map(([k, t]) => (
           <button key={k} role="tab" aria-selected={p.tab === k} className={p.tab === k ? "chon" : ""} onClick={() => p.onTab(k)} data-tab={k}>{t}</button>
         ))}
         <span className="gian" />
-        <button className="nho" onClick={p.onAn} title={p.an ? "Mở bảng" : "Thu gọn bảng"}>{p.an ? "▲" : "▼"}</button>
+        <button className="nho" onClick={() => p.datAn(!p.an)} title={p.an ? "Mở bảng" : "Thu gọn bảng"} aria-label={p.an ? "Mở bảng dưới" : "Thu gọn bảng dưới"} data-nut="thu-bang-duoi">{p.an ? "▲" : "▼"}</button>
       </div>
       {!p.an && (
         <div className="noi-dung-tab">

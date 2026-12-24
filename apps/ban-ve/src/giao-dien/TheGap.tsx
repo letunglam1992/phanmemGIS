@@ -44,7 +44,7 @@ export function nhanHaiDong(s: string): string {
 export function NhomCongCu({ ten, bieuTuong, so, children }: { ten: string; bieuTuong: string; /** số nút, để chia bề rộng */ so: number; children: ReactNode }) {
   return (
     <div className="nhom" role="group" aria-label={ten} style={{ flexGrow: so }}>
-      <div className="nhom-ten"><BieuTuong ten={bieuTuong} co={16} /><span>{ten}</span></div>
+      <div className="nhom-ten"><BieuTuong ten={bieuTuong} co={13} /><span>{ten}</span></div>
       <div className="nhom-nut">{children}</div>
     </div>
   );

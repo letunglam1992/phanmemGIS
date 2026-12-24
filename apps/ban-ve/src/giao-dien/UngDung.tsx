@@ -1001,7 +1001,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
 
   const nut = (nhan: string, bieuTuong: string, f: () => void, o: { tieuDe?: string; tat?: boolean; chon?: boolean; ma?: string } = {}) => (
     <button className={`nut-cong-cu${o.chon ? " chon" : ""}`} onClick={f} disabled={o.tat} title={o.tieuDe ?? nhan} data-nut={o.ma}>
-      <span className="bt"><BieuTuong ten={bieuTuong} co={19} /></span>
+      <span className="bt"><BieuTuong ten={bieuTuong} co={16} /></span>
       <span>{nhanHaiDong(nhan)}</span>
     </button>
   );
@@ -1082,7 +1082,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       <div className="thanh-ban-do">
         <button className={`nut-he${duAn.heLamViec ? "" : " thieu"}`} onClick={() => datHop({ loai: "he-lam-viec" })} data-nut="he-lam-viec"
           title="Hệ làm việc của dự án: dùng để phân tích các lớp khác hệ, hiện tọa độ con trỏ, tìm theo X/Y, vẽ. Bấm để chọn hoặc đổi.">
-          <BieuTuong ten="quaCau" co={17} /><span>Hệ làm việc</span><b>{duAn.heLamViec ? tenHe(duAn.heLamViec) : "Chưa chọn, bấm để chọn"}</b><BieuTuong ten="xuong" co={14} />
+          <BieuTuong ten="quaCau" co={15} /><span>Hệ làm việc</span><b>{duAn.heLamViec ? tenHe(duAn.heLamViec) : "Chưa chọn, bấm để chọn"}</b><BieuTuong ten="xuong" co={14} />
         </button>
         <div className="nhom-nho" role="group" aria-label="Công cụ bản đồ">
           {(
@@ -1096,17 +1096,17 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
               ["khoanh", "khoanh", "Khoanh vùng phân tích chồng lấn"],
             ] as [CheDo, string, string][]
           ).map(([c, b, t]) => (
-            <button key={c} className={`nut-vuong${cheDo === c ? " chon" : ""}`} onClick={() => (datCheDo(c), datKetQuaDo(null))} title={t} aria-label={t} disabled={la3d && c !== "chon"} data-che-do={c}><BieuTuong ten={b} co={18} /></button>
+            <button key={c} className={`nut-vuong${cheDo === c ? " chon" : ""}`} onClick={() => (datCheDo(c), datKetQuaDo(null))} title={t} aria-label={t} disabled={la3d && c !== "chon"} data-che-do={c}><BieuTuong ten={b} co={16} /></button>
           ))}
           <button className={`nut-vuong${cheDo === "sua-dinh" ? " chon" : ""}`} disabled={la3d} title="Sửa đỉnh của lớp đang chọn (dời, thêm, xóa; giữ ranh chung)" aria-label="Sửa đỉnh" data-che-do="sua-dinh"
-            onClick={() => { const ly = khongSuaDuoc(lopHienTai); if (ly) return bao("canh-bao", ly); datCheDo(cheDo === "sua-dinh" ? "chon" : "sua-dinh"); datKetQuaDo(null); }}><BieuTuong ten="suaDinh" co={18} /></button>
-          <button className="nut-vuong" disabled={la3d} title="Tách thửa đang chọn: theo đường vẽ hoặc theo diện tích" aria-label="Tách thửa" onClick={moTachThua} data-nut="tach-thua"><BieuTuong ten="tachThua" co={18} /></button>
-          <button className={`nut-vuong${cheDo === "bien-tap" ? " chon" : ""}`} disabled={la3d} title="Biên tập kiểu CAD: vẽ chính xác, chọn nhiều, di chuyển, sao chép, xoay, song song, cắt, kéo dài, nối, gộp" aria-label="Biên tập" onClick={moBienTap} data-nut="bien-tap"><BieuTuong ten="bienTap" co={18} /></button>
-          <button className={`nut-vuong${batDiem ? " chon" : ""}`} onClick={() => datBatDiem(!batDiem)} aria-pressed={batDiem} title={`Bắt điểm khi vẽ, đo: ${batDiem ? "đang bật — con trỏ dính vào đỉnh, cạnh của lớp đang hiện" : "đang tắt"} (lớp từ 20.000 đối tượng: bắt vào phần đang nhìn thấy khi phóng gần)`} aria-label="Bắt điểm" data-nut="bat-diem"><BieuTuong ten="batDiem" co={18} /></button>
+            onClick={() => { const ly = khongSuaDuoc(lopHienTai); if (ly) return bao("canh-bao", ly); datCheDo(cheDo === "sua-dinh" ? "chon" : "sua-dinh"); datKetQuaDo(null); }}><BieuTuong ten="suaDinh" co={16} /></button>
+          <button className="nut-vuong" disabled={la3d} title="Tách thửa đang chọn: theo đường vẽ hoặc theo diện tích" aria-label="Tách thửa" onClick={moTachThua} data-nut="tach-thua"><BieuTuong ten="tachThua" co={16} /></button>
+          <button className={`nut-vuong${cheDo === "bien-tap" ? " chon" : ""}`} disabled={la3d} title="Biên tập kiểu CAD: vẽ chính xác, chọn nhiều, di chuyển, sao chép, xoay, song song, cắt, kéo dài, nối, gộp" aria-label="Biên tập" onClick={moBienTap} data-nut="bien-tap"><BieuTuong ten="bienTap" co={16} /></button>
+          <button className={`nut-vuong${batDiem ? " chon" : ""}`} onClick={() => datBatDiem(!batDiem)} aria-pressed={batDiem} title={`Bắt điểm khi vẽ, đo: ${batDiem ? "đang bật — con trỏ dính vào đỉnh, cạnh của lớp đang hiện" : "đang tắt"} (lớp từ 20.000 đối tượng: bắt vào phần đang nhìn thấy khi phóng gần)`} aria-label="Bắt điểm" data-nut="bat-diem"><BieuTuong ten="batDiem" co={16} /></button>
         </div>
         <div className="nhom-nho" role="group" aria-label="Hoàn tác">
-          <button className="nut-vuong" onClick={kho.hoanTac} disabled={!kho.coHoanTac} title={kho.buocHoanTac ? `Hoàn tác: ${kho.buocHoanTac} (Ctrl+Z)` : "Hoàn tác (Ctrl+Z)"} aria-label="Hoàn tác" data-nut="hoan-tac-bd"><BieuTuong ten="hoanTac" co={18} /></button>
-          <button className="nut-vuong" onClick={kho.lamLai} disabled={!kho.coLamLai} title={kho.buocLamLai ? `Làm lại: ${kho.buocLamLai} (Ctrl+Y)` : "Làm lại (Ctrl+Y)"} aria-label="Làm lại" data-nut="lam-lai-bd"><BieuTuong ten="lamLai" co={18} /></button>
+          <button className="nut-vuong" onClick={kho.hoanTac} disabled={!kho.coHoanTac} title={kho.buocHoanTac ? `Hoàn tác: ${kho.buocHoanTac} (Ctrl+Z)` : "Hoàn tác (Ctrl+Z)"} aria-label="Hoàn tác" data-nut="hoan-tac-bd"><BieuTuong ten="hoanTac" co={16} /></button>
+          <button className="nut-vuong" onClick={kho.lamLai} disabled={!kho.coLamLai} title={kho.buocLamLai ? `Làm lại: ${kho.buocLamLai} (Ctrl+Y)` : "Làm lại (Ctrl+Y)"} aria-label="Làm lại" data-nut="lam-lai-bd"><BieuTuong ten="lamLai" co={16} /></button>
         </div>
         <div className="nhom-nho">
           <select value={nen} onChange={(e) => { const n = e.target.value as NenBanDo; if (n === "ngoai-tuyen" && !coNen) return void (bao("canh-bao", "Máy chưa có ảnh nền ngoại tuyến. Tải về hoặc nạp từ tệp trong bảng vừa mở."), datHop({ loai: "goi-mang" })); datNen(n); }} aria-label="Bản đồ nền" data-truong="nen">
@@ -1116,12 +1116,12 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
             <option value="ngoai-tuyen">Ảnh vệ tinh ngoại tuyến (Sentinel-2)</option>
             <option value="khong">Không nền</option>
           </select>
-          <button className={`nut-vuong${moLichSu ? " chon" : ""}`} onClick={() => (moLichSu ? (datMoLichSu(false), datAnhLichSu(null)) : (datMoLichSu(true), datNen("ve-tinh"), datLa3d(false)))} title="Ảnh vệ tinh theo thời gian (mốc ảnh lịch sử, như Google Earth)" aria-label="Ảnh vệ tinh theo thời gian" data-nut="lich-su"><BieuTuong ten="lichSu" co={18} /></button>
+          <button className={`nut-vuong${moLichSu ? " chon" : ""}`} onClick={() => (moLichSu ? (datMoLichSu(false), datAnhLichSu(null)) : (datMoLichSu(true), datNen("ve-tinh"), datLa3d(false)))} title="Ảnh vệ tinh theo thời gian (mốc ảnh lịch sử, như Google Earth)" aria-label="Ảnh vệ tinh theo thời gian" data-nut="lich-su"><BieuTuong ten="lichSu" co={16} /></button>
           <button className={`nut-vuong${!la3d ? " chon" : ""}`} onClick={() => datLa3d(false)} title="Bản đồ 2D">2D</button>
           <button className={`nut-vuong${la3d ? " chon" : ""}`} onClick={() => (datLa3d(true), datCheDo("chon"))} title="Địa cầu 3D" data-nut="3d">3D</button>
-          <button className={`nut-vuong${tabPhai ? " chon" : ""}`} disabled={!tabConLai.length} aria-pressed={!!tabPhai} onClick={() => (la3d ? (datLa3d(false), datHaiMan(true)) : datHaiMan(!haiMan))} title={tabConLai.length ? "Xem hai tab cạnh nhau" : "Xem hai tab cạnh nhau (cần mở từ hai tab)"} aria-label="Xem hai tab cạnh nhau" data-nut="hai-man"><BieuTuong ten="haiMan" co={18} /></button>
-          <button className="nut-vuong" onClick={() => (la3d ? ban3d.current?.phongToi() : ban2d.current?.phongToi())} title="Phóng tới toàn bộ dữ liệu" aria-label="Phóng tới toàn bộ dữ liệu"><BieuTuong ten="phongToan" co={18} /></button>
-          <button className="nut-vuong" onClick={() => void chupBanDo()} title="Lưu ảnh bản đồ (PNG)" aria-label="Lưu ảnh bản đồ (PNG)"><BieuTuong ten="chup" co={18} /></button>
+          <button className={`nut-vuong${tabPhai ? " chon" : ""}`} disabled={!tabConLai.length} aria-pressed={!!tabPhai} onClick={() => (la3d ? (datLa3d(false), datHaiMan(true)) : datHaiMan(!haiMan))} title={tabConLai.length ? "Xem hai tab cạnh nhau" : "Xem hai tab cạnh nhau (cần mở từ hai tab)"} aria-label="Xem hai tab cạnh nhau" data-nut="hai-man"><BieuTuong ten="haiMan" co={16} /></button>
+          <button className="nut-vuong" onClick={() => (la3d ? ban3d.current?.phongToi() : ban2d.current?.phongToi())} title="Phóng tới toàn bộ dữ liệu" aria-label="Phóng tới toàn bộ dữ liệu"><BieuTuong ten="phongToan" co={16} /></button>
+          <button className="nut-vuong" onClick={() => void chupBanDo()} title="Lưu ảnh bản đồ (PNG)" aria-label="Lưu ảnh bản đồ (PNG)"><BieuTuong ten="chup" co={16} /></button>
         </div>
         {moLichSu && !la3d && nen === "ve-tinh" && (
           <ThanhLichSu tamNhin={() => ban2d.current!.tamNhin()} chon={anhLichSu} onChon={datAnhLichSu} onDong={() => (datMoLichSu(false), datAnhLichSu(null))} />
@@ -1355,7 +1355,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
           tab={tab}
           onTab={(t) => (datTab(t), datAnBang(false))}
           an={anBang}
-          onAn={() => datAnBang(!anBang)}
+          datAn={datAnBang}
           nhatKy={kho.nhatKy}
           onBaoLoi={() => datHop({ loai: "bao-loi" })}
           suaLop={suaLop}

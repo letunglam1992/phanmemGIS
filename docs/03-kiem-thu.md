@@ -225,3 +225,17 @@ Cùng máy ảo và dữ liệu như mục trên.
 - `test/dot-22.test.ts`: GeoPackage ghi thẳng so với GDAL trên dữ liệu hỗn hợp (lỗ, nhiều phần, đường, điểm, nhiều hệ tọa độ, cột trống, cột ngày); dữ liệu phải để GDAL ghi; bấm chọn ở lớp nặng 3D; lô tự cắt khi thống kê.
 - 3D (Chromium, dựng hình bằng phần mềm): có và không có địa hình, ẩn hiện lớp, phóng gần, về 2D rồi quay lại.
 - **Chưa kiểm**: trên Windows; máy có card đồ họa.
+
+## Thanh trên gọn, bảng dưới kéo được, bản 1.1.2 (24/12/2026)
+- `test/dot-23.test.ts`: chiều cao bảng khi kéo sát đáy, kéo quá 70% cửa sổ, chiều cao nhớ từ màn hình lớn mở ở màn hình nhỏ.
+- Giao diện (Chromium): ở 1920 px, thanh trên cao 125,8 px (tiêu đề 30, tên nhóm 18, dải nút 43, hàng công cụ 30); đủ 33 nút, không nút nào tràn ở 1366, 1600 và 1920 px. Bảng dưới: kéo, thu sát đáy, mở lại bằng bốn cách, bàn phím, nhớ chiều cao sau khi mở lại trang.
+- Lỗi đã sửa khi thử: sau khi nháy đúp vào vạch, lần kéo kế tiếp bị ngắt giữa chừng.
+- **Chưa kiểm**: trên Windows, màn hình phóng 125%, 150%.
+
+## Phiếu chạy thử bản 1.1.1 trên Windows (24/12/2026)
+Windows 10 Pro, 32 GB RAM; người dùng gửi phiếu do một phiên Claude chạy trên máy đó điền.
+- Đạt: bật 20 xã (1.423 MB, 193.101 đối tượng), lưu và mở lại (158 MB, khoảng 21 giây), 3D, diện tích 75 xã (lần đầu khoảng 11 giây).
+- Không đạt: DGN mở bằng MicroStation V8i ra màn đen, phải Fit View, và mất màu. Tọa độ, level đúng.
+- Chưa kết luận: tự cập nhật, DWG trong AutoCAD, GeoPackage trong QGIS, in ra giấy, chồng lấn với hồ sơ thật.
+- Lỗi còn mở: DGN không ghi khung nhìn, không dùng màu theo loại; lưu 20 xã làm bộ nhớ lên 5.275 MB; chú giải lớp quy hoạch tỉnh ghi mã màu.
+- Diện tích vượt ranh, đã đối chiếu bằng shapely trên gói: quy hoạch tỉnh có vùng vẽ trùng hai lần trong bản vẽ gốc (Mộc Sơn cộng 7.388 ha, trừ chồng còn 3.646 ha); 3 loại rừng ở Vân Sơn do lô nguyên khối gán vào một phường (1.019 ha nằm ngoài ranh). Không phải lỗi công thức.
