@@ -11,6 +11,8 @@ import { duongThanhVung } from "../loi/phan-tich/xu-ly";
 import { tenCot } from "../loi/ten-cot";
 import type { MauBaoCao } from "../loi/xuat/mau-so";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
+import { DUOI_NIEM } from "../loi/niem-phong";
+import type { VaoHienTrang } from "../nen/niem-phong-nen";
 import { taiXuong } from "../tai-xuong";
 import { anhViTri, lopVien, veAnhBanDo } from "./anh-ban-do";
 import { HopMauBaoCao } from "./HopMauBaoCao";
@@ -93,6 +95,7 @@ export function HopHienTrang({ duAn, lopChon, chon, bao, onThemLop, onDong }: {
     try {
       const xa = (await taiRanh()).map((x) => ({ ten: x.ten, vung: x.vung }));
       const r = await goiNen("hienTrang", [vao, ranh.he!, he, nguon, xa]);
+      datVaoGan({ ranh: vao, heRanh: ranh.he!, he, chon: nguon, ranhXa: xa });
       const { doiHeDoiTuong } = await import("../loi/phan-tich/chuan-bi");
       const veHe = vao.map((v) => (chuoiProj(v.he!) === chuoiProj(he) ? v.doiTuong : doiHeDoiTuong(v.doiTuong, v.he!, he)));
       const tt: ThongTinHT = { he, luc: new Date(), nguonRanh: cach === "lop" ? `${vao.length} lớp ranh của dự án "${duAn.ten}"` : `lớp "${ranh.ten}"${ranh.tenTep ? ` (tệp ${ranh.tenTep})` : ""}${dungChon && cach === "gop" ? ", đối tượng đang chọn" : ""}` };
@@ -104,6 +107,22 @@ export function HopHienTrang({ duAn, lopChon, chon, bao, onThemLop, onDong }: {
       datDang(null);
     }
   };
+  /** Số liệu vào của lần tính gần nhất, để niêm phong. */
+  const [vaoGan, datVaoGan] = useState<VaoHienTrang | null>(null);
+  const niem = async (ds: KetQuaHienTrang[], tt: ThongTinHT, dat: (ma: string) => void) => {
+    datLoi(null);
+    datDang("Đang gói số liệu và tính lại để kiểm tra…");
+    try {
+      const t = ds.length > 1 ? duAn.ten : ds[0]!.ten, r = await goiNen("niemHienTrang", [vaoGan!, ds, { ten: t, phanMem: `GIS Sơn La ${__PHIEN_BAN__}`, nguonRanh: tt.nguonRanh }]);
+      const noi = await taiXuong(r.u8, `Hien-trang_${tenTep(t)}_niem-phong.${DUOI_NIEM}`);
+      if (noi) dat(r.ma), bao("thong-tin", `Đã niêm phong số liệu, mã ${r.ma}. Báo cáo xuất từ giờ sẽ in mã này: ${noi}`);
+    } catch (e) {
+      datLoi(thongDiepLoi(e));
+    } finally {
+      datDang(null);
+    }
+  };
+  const nutNiem = (f: () => void) => <button onClick={f} disabled={!!dang} data-nut="niem-phong" title="Lưu ranh, bản đồ quanh ranh, tham số và kết quả thành một tệp; ai mở tệp cũng tính lại được đúng số này. Nên làm trước khi xuất báo cáo để báo cáo in kèm mã">Niêm phong số liệu</button>;
   const [moMau, datMoMau] = useState(false);
   const xuat = async (loai: "docx" | "xlsx", mau: MauBaoCao | null = null) => {
     if (!kq) return;
@@ -148,7 +167,7 @@ export function HopHienTrang({ duAn, lopChon, chon, bao, onThemLop, onDong }: {
   if (kq)
     return (
       <Hop tieuDe={`Hiện trạng: ${kq.kq.ten}`} rong={940} onDong={() => (dang && huyViecNen(), onDong())}
-        chan={<>{loi && <span className="loi">{loi}</span>}{dang && <span className="tt"><span className="quay" aria-hidden /> {dang}</span>}<button onClick={() => datKq(null)} disabled={!!dang}>{loat ? "Về bảng tổng hợp" : "Chọn lại"}</button><button onClick={themLop} disabled={!!dang} data-nut="ht-them-lop">Đưa kết quả lên bản đồ</button><button onClick={() => void xuat("xlsx")} disabled={!!dang} data-nut="ht-excel">Xuất Excel</button><button className="chinh" onClick={() => datMoMau(true)} disabled={!!dang} data-nut="ht-word">Xuất Word…</button></>}>
+        chan={<>{loi && <span className="loi">{loi}</span>}{dang && <span className="tt"><span className="quay" aria-hidden /> {dang}</span>}<button onClick={() => datKq(null)} disabled={!!dang}>{loat ? "Về bảng tổng hợp" : "Chọn lại"}</button>{!loat && nutNiem(() => void niem([kq.kq], kq.tt, (maNiem) => datKq({ ...kq, tt: { ...kq.tt, maNiem } })))}<button onClick={themLop} disabled={!!dang} data-nut="ht-them-lop">Đưa kết quả lên bản đồ</button><button onClick={() => void xuat("xlsx")} disabled={!!dang} data-nut="ht-excel">Xuất Excel</button><button className="chinh" onClick={() => datMoMau(true)} disabled={!!dang} data-nut="ht-word">Xuất Word…</button></>}>
         <div data-ket-qua-ht>
           <p>Diện tích theo ranh: <b data-dt-ranh={kq.kq.dienTich}>{f(kq.kq.dienTich, 1)} m²</b> ({f(kq.kq.dienTich / 1e4, 4)} ha), {kq.kq.soVung} vùng. {kq.kq.xa.length ? `Thuộc: ${kq.kq.xa.map((x) => `${x.ten} ${f(x.dienTich / 1e4, 4)} ha`).join("; ")}.` : "Không giao xã, phường nào trong ranh 75 xã."}</p>
           {kq.kq.nguon.map((n) => (
@@ -188,7 +207,7 @@ export function HopHienTrang({ duAn, lopChon, chon, bao, onThemLop, onDong }: {
     };
     return (
       <Hop tieuDe={`Đối chiếu ${loat.kq.length} dự án`} rong={1100} onDong={() => (dang && huyViecNen(), onDong())}
-        chan={<>{loi && <span className="loi">{loi}</span>}{dang && <span className="tt"><span className="quay" aria-hidden /> {dang}</span>}<button onClick={() => datLoat(null)} disabled={!!dang}>Chọn lại</button><button className="chinh" onClick={() => void xuatLoat()} disabled={!!dang || !ok.length} data-nut="loat-excel">Xuất Excel tổng hợp</button></>}>
+        chan={<>{loi && <span className="loi">{loi}</span>}{dang && <span className="tt"><span className="quay" aria-hidden /> {dang}</span>}<button onClick={() => datLoat(null)} disabled={!!dang}>Chọn lại</button>{nutNiem(() => void niem(loat.kq, loat.tt, (maNiem) => datLoat({ ...loat, tt: { ...loat.tt, maNiem } })))}<button className="chinh" onClick={() => void xuatLoat()} disabled={!!dang || !ok.length} data-nut="loat-excel">Xuất Excel tổng hợp</button></>}>
         <div data-ket-qua-loat>
           <label>Xem theo bản đồ<select value={xemNguon} onChange={(e) => datXemNguon(e.target.value)} data-truong="loat-nguon">{(ok[0]?.nguon ?? []).map((n) => <option key={n.ma} value={n.ma}>{n.ten}</option>)}</select></label>
           <div className="cuon-ngang">

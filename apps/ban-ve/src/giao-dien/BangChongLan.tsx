@@ -1,9 +1,10 @@
 /** Tab "Chồng lấn" ở bảng dưới: diện tích chồng theo lớp, theo từng đối tượng, và từng cặp; xuất báo cáo, đưa phần chồng thành lớp. */
 import { useMemo, useState } from "react";
 import type { PhienPhanTich } from "./HopChongLan";
-import { MUC_DO, TEN_KET_QUA, coDienTich, type KetQuaChongLan, type LoaiKetQua, type ThamChieu } from "../loi/phan-tich/chong-lan";
+import { MUC_DO, TEN_KET_QUA, coDienTich, TEN_MUC_TIN, type KhoangSaiSo, type KetQuaChongLan, type LoaiKetQua, type ThamChieu } from "../loi/phan-tich/chong-lan";
 import { lopPhanChong } from "../loi/phan-tich/lop-phan-chong";
-import { goiGhi } from "../nen/may-nen";
+import { DUOI_NIEM } from "../loi/niem-phong";
+import { goiGhi, goiNen } from "../nen/may-nen";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { chuDienTich } from "../loi/cai-dat";
 import { tenHe } from "../loi/he-toa-do";
@@ -22,11 +23,14 @@ interface Props {
   onThemLop(ds: LopDuLieu[], moTa: string): void;
   chupBanDo(): Promise<Uint8Array>;
   bao(muc: "thong-tin" | "canh-bao" | "loi", s: string): void;
+  onNiem(ma: string): void;
 }
 type Xem = "lop" | "doi-tuong" | "cap";
 const HIEN = 2000;
 const so = (v: number | undefined, d = 2) => (v === undefined ? "" : v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d }));
 const pt = (a: number, b: number) => `${so(b ? (a / b) * 100 : 0)}%`;
+const Tin = ({ x }: { x?: KhoangSaiSo }) => (x ? <><td className="phai">{so(x.nho)} đến {so(x.lon)}</td><td><span className={`muc ${x.muc === "chac" ? "cao" : "trung-binh"}`}>{TEN_MUC_TIN[x.muc]}</span></td></> : <><td /><td /></>);
+const TIEU_DE_TIN = <><th className="phai" title="Số nhỏ: cả hai vùng lùi vào hết sai số. Số lớn: cả hai nới ra hết sai số.">Khoảng theo sai số (m²)</th><th>Kết luận</th></>;
 const tenDt = (t: ThamChieu) => t.nhan || "(không tên)";
 
 export function TabKetQua(p: Props) {
@@ -34,24 +38,25 @@ export function TabKetQua(p: Props) {
   const [xemDat, datXem] = useState<Xem | null>(null);
   const [locDat, datLoc] = useState<LoaiKetQua | "" | "dien-tich" | null>(null);
   const [anHep, datAnHep] = useState(false);
+  const [chiChac, datChiChac] = useState(false);
   const [dang, datDang] = useState(false);
   const theoMa = useMemo(() => new Map(phien?.ketQua.map((k) => [k.id, k])), [phien]);
   if (!phien) return <div className="trong tt">Chưa chạy kiểm tra. Bấm "Kiểm tra chồng lấn" hoặc "So hai lớp" trên thanh công cụ.</div>;
   const tk = phien.thongKe, coDt = tk.theoLop.length > 0;
   const xem: Xem = !coDt ? "cap" : (xemDat ?? "lop"), loc = locDat ?? (coDt ? "dien-tich" : "");
-  const ds = phien.ketQua.filter((k) => (loc === "" || (loc === "dien-tich" ? coDienTich(k) : k.loai === loc)) && !(anHep && k.daiHep));
+  const ds = phien.ketQua.filter((k) => (loc === "" || (loc === "dien-tich" ? coDienTich(k) : k.loai === loc)) && !(anHep && k.daiHep) && !(chiChac && k.saiSo?.muc !== "chac"));
   const nut = async (viec: () => Promise<void>) => {
     datDang(true);
     try {
       await viec();
     } catch (e) {
-      bao("loi", `Xuất báo cáo không thành công: ${thongDiepLoi(e)}`);
+      bao("loi", `Không thực hiện được: ${thongDiepLoi(e)}`);
     } finally {
       datDang(false);
     }
   };
   const xuat = (loai: "xlsx" | "pdf") => nut(async () => {
-    const tt = { tenDuAn: p.duAn.ten, he: phien.he, nguong: phien.tuyChon.nguong, nguongDienTich: phien.tuyChon.nguongDienTich, phamVi: phien.moTaPhamVi, dsLop: phien.dsLop, ngay: new Date(phien.luc).toLocaleString("vi-VN") };
+    const tt = { tenDuAn: p.duAn.ten, he: phien.he, nguong: phien.tuyChon.nguong, nguongDienTich: phien.tuyChon.nguongDienTich, phamVi: phien.moTaPhamVi, dsLop: phien.dsLop, maNiem: phien.maNiem, ngay: new Date(phien.luc).toLocaleString("vi-VN") };
     let u8: Uint8Array;
     if (loai === "xlsx") u8 = await goiGhi("baoCaoChongLan", ["xlsx", phien.ketQua, tk, tt, null]);
     else {
@@ -61,6 +66,11 @@ export function TabKetQua(p: Props) {
     }
     const noi = await taiXuong(u8, `${p.duAn.ten.replace(/[\\/:*?"<>|]+/g, "_")}_kiem-tra-chong-lan.${loai}`, loai === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     if (noi) bao("thong-tin", `Đã xuất báo cáo ${loai.toUpperCase()}: ${noi}`);
+  });
+  const niem = () => nut(async () => {
+    const r = await goiNen("niemChongLan", [phien.vao, tk, { ten: p.duAn.ten, he: phien.he, moTa: phien.moTaPhamVi, phanMem: `GIS Sơn La ${__PHIEN_BAN__}` }]);
+    const noi = await taiXuong(r.u8, `${p.duAn.ten.replace(/[\\/:*?"<>|]+/g, "_")}_niem-phong-chong-lan.${DUOI_NIEM}`);
+    if (noi) p.onNiem(r.ma), bao("thong-tin", `Đã niêm phong số liệu, mã ${r.ma}. Báo cáo Excel, PDF xuất từ giờ sẽ in mã này: ${noi}`);
   });
   const chonMa = (ma: string | undefined) => { const k = ma && theoMa.get(ma); if (k) onChonKetQua(k); };
   const dsHinh = ds.filter(coDienTich);
@@ -72,12 +82,14 @@ export function TabKetQua(p: Props) {
         <div className="cl-so"><small>Diện tích bị chồng lấn</small><b data-dt-chong>{tk.dienTichKhongTrung === null ? "Chưa tính (quá nhiều chỗ)" : chuDienTich(tk.dienTichKhongTrung)}</b></div>
         <div className="cl-so"><small>Số chỗ chồng</small><b>{tk.theoLop.reduce((s, x) => s + x.soCap, 0).toLocaleString("vi-VN")}</b></div>
         {tk.daiHep.so > 0 && <div className="cl-so" title={`Chỗ chồng không nơi nào rộng quá ${so(phien.tuyChon.nguong, 3)} m (ngưỡng khoảng cách), thường do hai bản vẽ lệch nhau rất nhỏ dọc ranh chung. Vẫn được cộng vào tổng.`}><small>Trong đó dải hẹp dọc ranh</small><b>{tk.daiHep.so.toLocaleString("vi-VN")} chỗ, {so(tk.daiHep.dienTich)} m²</b></div>}
-        <span className="tt cl-chu">{phien.moTaPhamVi}. Tính trên {tenHe(phien.he)}; ngưỡng {phien.tuyChon.nguong} m, {phien.tuyChon.nguongDienTich} m².</span>
+        {tk.mucTin && <div className="cl-so" data-muc-tin title="Theo sai số từng bản đồ đã khai"><small>Chắc chắn chồng / trong sai số</small><b>{tk.mucTin.chac.toLocaleString("vi-VN")} / {tk.mucTin["trong-sai-so"].toLocaleString("vi-VN")} chỗ</b></div>}
+        <span className="tt cl-chu">{phien.moTaPhamVi}. Tính trên {tenHe(phien.he)}; ngưỡng {phien.tuyChon.nguong} m, {phien.tuyChon.nguongDienTich} m².{phien.maNiem ? ` Mã niêm phong ${phien.maNiem}.` : ""}{tk.mucTin ? ` Sai số ranh: ${phien.dsLop.map((l) => `${l.ten} ± ${so(l.saiSo?.m)} m`).join("; ")}.` : ""}</span>
         <span className="cl-nut">
           <button className="nho" disabled={!dsHinh.length} title="Tạo lớp mới từ các phần chồng đang liệt kê, để in, xuất CAD, GIS hoặc lưu cùng dự án" data-nut="lop-phan-chong"
             onClick={() => { const l = lopPhanChong(dsHinh, phien.he, p.duAn.lop.length); p.onThemLop([l], `Thêm lớp "${l.ten}" (${dsHinh.length} phần chồng)`); }}>Đưa lên bản đồ</button>
           <button className="nho" disabled={dang} onClick={() => void xuat("xlsx")} data-nut="bao-cao-excel">Xuất Excel</button>
           <button className="nho" disabled={dang} onClick={() => void xuat("pdf")} data-nut="bao-cao-pdf">Xuất PDF</button>
+          <button className="nho" disabled={dang} onClick={() => void niem()} data-nut="niem-phong" title="Lưu số liệu vào, tham số và kết quả thành một tệp; ai mở tệp cũng tính lại được đúng số này. Nên làm trước khi xuất báo cáo để báo cáo in kèm mã">Niêm phong số liệu</button>
           <button className="nho" onClick={p.onXoaKetQua}>Xóa kết quả</button>
         </span>
       </div>
@@ -94,6 +106,7 @@ export function TabKetQua(p: Props) {
             {(Object.keys(tk.theoLoai) as LoaiKetQua[]).map((k) => <option key={k} value={k}>{TEN_KET_QUA[k]} ({tk.theoLoai[k]})</option>)}
           </select>
           {tk.daiHep.so > 0 && <label className="chk"><input type="checkbox" checked={anHep} onChange={(e) => datAnHep(e.target.checked)} data-truong="an-hep" /> Ẩn dải hẹp dọc ranh</label>}
+          {tk.mucTin && <label className="chk"><input type="checkbox" checked={chiChac} onChange={(e) => datChiChac(e.target.checked)} data-truong="chi-chac" /> Chỉ chỗ chắc chắn chồng</label>}
         </>}
         {xem !== "cap" && <span className="tt">{phien.tuyChon.phamVi ? "Diện tích tính phần nằm trong vùng khoanh. " : ""}{xem === "lop" ? "Mỗi vùng chỉ tính một lần dù bị nhiều vùng cùng chồng lên." : "Bấm một dòng để phóng tới chỗ chồng lớn nhất."}</span>}
       </div>
@@ -116,18 +129,18 @@ export function TabKetQua(p: Props) {
         </table>
       ) : xem === "doi-tuong" ? (
         <table className="bang cl-bang">
-          <thead><tr><th>#</th><th>Đối tượng</th><th>Lớp</th><th>Chồng với lớp</th><th className="phai">Số vùng chồng lên</th><th className="phai">Diện tích (m²)</th><th className="phai">Bị chồng (m²)</th><th className="phai">Tỷ lệ</th><th className="phai">Còn lại (m²)</th></tr></thead>
+          <thead><tr><th>#</th><th>Đối tượng</th><th>Lớp</th><th>Chồng với lớp</th><th className="phai">Số vùng chồng lên</th><th className="phai">Diện tích (m²)</th><th className="phai">Bị chồng (m²)</th><th className="phai">Tỷ lệ</th><th className="phai">Còn lại (m²)</th>{tk.mucTin && TIEU_DE_TIN}</tr></thead>
           <tbody>
             {tk.theoDoiTuong.slice(0, HIEN).map((x, i) => (
               <tr key={`${x.dt.lopId}|${x.dt.doiTuongId}|${x.lopKhac}`} className={x.ketQua.includes(kqChon ?? "") ? "chon" : ""} onClick={() => chonMa(x.ketQua[0])}>
-                <td>{i + 1}</td><td>{tenDt(x.dt)}</td><td>{x.dt.tenLop}</td><td>{x.tenLopKhac}</td><td className="phai">{x.so}</td><td className="phai">{so(x.dt.doLon)}</td><td className="phai"><b>{so(x.dienTich)}</b></td><td className="phai">{so(x.tyLe * 100)}%</td><td className="phai">{so(x.conLai)}</td>
+                <td>{i + 1}</td><td>{tenDt(x.dt)}</td><td>{x.dt.tenLop}</td><td>{x.tenLopKhac}</td><td className="phai">{x.so}</td><td className="phai">{so(x.dt.doLon)}</td><td className="phai"><b>{so(x.dienTich)}</b></td><td className="phai">{so(x.tyLe * 100)}%</td><td className="phai">{so(x.conLai)}</td>{tk.mucTin && <Tin x={x.saiSo} />}
               </tr>
             ))}
           </tbody>
         </table>
       ) : (
         <table className="bang cl-bang">
-          <thead><tr><th>#</th><th>Mức</th><th>Loại</th><th>Đối tượng A</th><th>Đối tượng B</th><th className="phai">Diện tích (m²)</th><th className="phai">So với A</th><th className="phai">So với B</th><th className="phai">Chiều dài (m)</th><th className="phai">K/c (m)</th><th>Mô tả</th></tr></thead>
+          <thead><tr><th>#</th><th>Mức</th><th>Loại</th><th>Đối tượng A</th><th>Đối tượng B</th><th className="phai">Diện tích (m²)</th><th className="phai">So với A</th><th className="phai">So với B</th><th className="phai">Chiều dài (m)</th><th className="phai">K/c (m)</th>{tk.mucTin && TIEU_DE_TIN}<th>Mô tả</th></tr></thead>
           <tbody>
             {ds.slice(0, HIEN).map((k, i) => (
               <tr key={k.id} className={`${MUC_DO[k.loai]}${k.id === kqChon ? " chon" : ""}`} onClick={() => onChonKetQua(k)}>
@@ -141,6 +154,7 @@ export function TabKetQua(p: Props) {
                 <td className="phai">{k.tyLeB !== undefined ? `${so(k.tyLeB * 100)}%` : ""}</td>
                 <td className="phai">{so(k.chieuDai)}</td>
                 <td className="phai">{so(k.khoangCach, 3)}</td>
+                {tk.mucTin && <Tin x={k.saiSo} />}
                 <td>{k.moTa}</td>
               </tr>
             ))}

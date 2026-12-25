@@ -226,6 +226,12 @@ Cùng máy ảo và dữ liệu như mục trên.
 - 3D (Chromium, dựng hình bằng phần mềm): có và không có địa hình, ẩn hiện lớp, phóng gần, về 2D rồi quay lại.
 - **Chưa kiểm**: trên Windows; máy có card đồ họa.
 
+## Chồng lấn kèm sai số, niêm phong, kiểm hồ sơ, tìm khu đất, bản 1.1.4 (25/12/2026)
+- `test/dot-25.test.ts` (27 kiểm thử): ba mức theo sai số; tệp niêm phong nguyên vẹn, bị sửa ranh, bị sửa số, hiện trạng tính lại không cần gói; kiểm hồ sơ (đảo X, Y, kinh tuyến trục, địa bàn, tọa độ giả định, diện tích, chiều dài cạnh, ranh hở, bảng hai khối, số kiểu 2.350.000); tìm khu (tô lưới, độ dốc, dải hẹp, trong, tránh, gần).
+- Tìm khu đất so với shapely, Phường Mộc Châu, gói thật: ranh xã 16.754,48 / 16.754,89 ha; loại đất đã chọn 10.490,03 / 10.660,78 ha (phần mềm bớt ô ở mép lô); 0,035% diện tích khu nằm ngoài vùng cho phép, xa nhất 6,2 m (dưới một ô lưới); mọi khu có hình hợp lệ. Độ dốc chưa so với số đo thực địa.
+- Giao diện (Chromium): bộ hồ sơ thử 6 tệp tự tạo, cài 4 lỗi, bắt đủ 4, bảng đúng không bị báo; công văn Word, Excel mở lại xem bằng mắt; niêm phong chồng lấn, hiện trạng với gói thật mở lại tính đúng, tệp bị đổi một bit bị phát hiện; tìm khu ở Phường Mộc Châu khoảng 4 giây.
+- **Chưa kiểm**: hồ sơ thật của chủ đầu tư; kéo thả thư mục trong bản cài Windows.
+
 ## DGN có màu, lưu ghi dần, 3D, diện tích đã trừ chồng, bản 1.1.3 (24/12/2026)
 - `test/dot-24.test.ts`: DGN (bảng màu trong tệp, mã màu từng vùng, 8 khung nhìn chứa trọn dữ liệu, trên 255 màu), DXF, DWG, KML màu theo loại; quét diện tích hợp; cột đối chiếu và ghi chú xã vắng; bỏ nhãn tọa độ; ghi dự án từng khối.
 - Đối chiếu ngoài phần mềm: DGN của 2.817 vùng thật (Vân Sơn) đọc bằng GDAL, màu từng vùng khớp (đen thành trắng/đen theo nền, đúng ý định); DXF mở bằng ezdxf không lỗi. Diện tích so với shapely: quy hoạch tỉnh Mộc Sơn 3.644,78 ha, Vân Sơn 3.694,20 ha, Thảo Nguyên 4.641,62 ha sau trừ chồng; rừng Vân Sơn 3.893,14 ha trong ranh: khớp từng số.

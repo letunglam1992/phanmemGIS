@@ -47,6 +47,7 @@ interface Props {
   onChonDoiTuong(c: DoiTuongChon): void;
   onChonKetQua(k: KetQuaChongLan): void;
   onXoaKetQua(): void;
+  onNiem(ma: string): void;
   onChayLai(): void;
   chupBanDo(): Promise<Uint8Array>;
   bao(muc: "thong-tin" | "canh-bao" | "loi", s: string): void;

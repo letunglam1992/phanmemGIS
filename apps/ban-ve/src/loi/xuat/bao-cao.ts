@@ -5,7 +5,7 @@
 import ExcelJS from "exceljs";
 import { PDFDocument, rgb as mauPdf, type PDFFont, type PDFPage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
-import { MUC_DO, TEN_KET_QUA, type KetQuaChongLan, type ThongKe } from "../phan-tich/chong-lan";
+import { MUC_DO, TEN_KET_QUA, TEN_MUC_TIN, type KetQuaChongLan, type KhoangSaiSo, type ThongKe } from "../phan-tich/chong-lan";
 import { cacPhanVung, chieuDai, dienTichDoiTuong, vanhCua, type LopDuLieu } from "../kieu";
 import { TEN_LOI, type KetQuaKiemTra } from "../phan-tich/kiem-tra-hinh";
 import { giaTri, type DongBang, type NhomThongKe } from "../bang-thuoc-tinh";
@@ -116,11 +116,17 @@ export interface ThongTinBaoCao {
   nguong: number;
   nguongDienTich: number;
   phamVi: string;
-  dsLop: { ten: string; tenTep?: string; soDoiTuong: number }[];
+  dsLop: { ten: string; tenTep?: string; soDoiTuong: number; saiSo?: { m: number; canCu: string } }[];
+  /** Mã của tệp niêm phong đã lưu cùng kết quả này. */
+  maNiem?: string;
   ngay: string;
 }
 
 const so = (v: number | undefined, d = 2) => (v === undefined ? "" : v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d }));
+const chuSaiSo = (x: { m: number; canCu: string }) => `sai số ranh ± ${so(x.m)} m, ${x.canCu.trim() ? `căn cứ: ${x.canCu.trim()}` : "chưa ghi căn cứ"}`;
+const GIAI_SAI_SO = "Khoảng sai số: số nhỏ là phần chồng còn lại khi cả hai vùng lùi vào hết sai số, số lớn là khi cả hai nới ra hết sai số. Số nhỏ lớn hơn ngưỡng diện tích thì chắc chắn chồng.";
+const COT_SAI_SO = ["Chồng nhỏ nhất (m²)", "Chồng lớn nhất (m²)", "Kết luận theo sai số"];
+const cotSaiSo = (x?: KhoangSaiSo) => (x ? [x.nho, x.lon, TEN_MUC_TIN[x.muc]] : [null, null, null]);
 const MUC_TEN = { cao: "Cần xử lý", "trung-binh": "Cần xem xét", thap: "Thông tin" } as const;
 
 export async function xuatBaoCaoExcel(kq: KetQuaChongLan[], tk: ThongKe, tt: ThongTinBaoCao): Promise<Uint8Array> {
@@ -144,6 +150,8 @@ export async function xuatBaoCaoExcel(kq: KetQuaChongLan[], tk: ThongKe, tt: Tho
     ["Trong đó dải hẹp dọc ranh, rộng không quá ngưỡng khoảng cách (cộng theo cặp, m²)", Number(tk.daiHep.dienTich.toFixed(4))],
     ["Số dải hẹp dọc ranh", tk.daiHep.so],
     ["Tổng chiều dài trùng ranh / trùng đường (m)", Number(tk.tongChieuDaiTrung.toFixed(3))],
+    ...(tk.mucTin ? [["Số chỗ chắc chắn chồng (dù ranh lệch hết sai số)", tk.mucTin.chac], ["Số chỗ chồng trong phạm vi sai số bản đồ", tk.mucTin["trong-sai-so"]]] as [string, number][] : []),
+    ...(tt.maNiem ? [["Mã niêm phong số liệu", tt.maNiem] as [string, string]] : []),
   ];
   dong.forEach(([k, v], i) => {
     ws.getCell(3 + i, 1).value = k;
@@ -162,8 +170,9 @@ export async function xuatBaoCaoExcel(kq: KetQuaChongLan[], tk: ThongKe, tt: Tho
   ws.getCell(h++, 1).font = { bold: true };
   for (const l of tt.dsLop) {
     ws.getCell(h, 1).value = l.ten;
-    ws.getCell(h++, 2).value = `${l.soDoiTuong} đối tượng${l.tenTep ? ` — ${l.tenTep}` : ""}`;
+    ws.getCell(h++, 2).value = `${l.soDoiTuong} đối tượng${l.tenTep ? ` — ${l.tenTep}` : ""}${l.saiSo ? `; ${chuSaiSo(l.saiSo)}` : ""}`;
   }
+  if (tk.mucTin) ws.getCell(++h, 1).value = GIAI_SAI_SO;
   for (const c of tk.canhBao) ws.getCell(++h, 1).value = `Lưu ý: ${c}`;
   ws.getColumn(1).width = 44;
   ws.getColumn(2).width = 60;
@@ -183,21 +192,21 @@ export async function xuatBaoCaoExcel(kq: KetQuaChongLan[], tk: ThongKe, tt: Tho
     tl.getRow(1).height = 48;
     tl.views = [{ state: "frozen", xSplit: 3, ySplit: 1 }];
     const dt = wb.addWorksheet("Theo đối tượng");
-    tieuDeBang(dt, 1, ["STT", "Lớp", "Đối tượng", "Chồng với lớp", "Số vùng chồng lên", "Diện tích (m²)", "Bị chồng (m²)", "%", "Còn lại (m²)"]);
+    tieuDeBang(dt, 1, ["STT", "Lớp", "Đối tượng", "Chồng với lớp", "Số vùng chồng lên", "Diện tích (m²)", "Bị chồng (m²)", "%", "Còn lại (m²)", ...(tk.mucTin ? COT_SAI_SO : [])]);
     tk.theoDoiTuong.forEach((x, i) => {
       const h = i + 2, r = dt.getRow(h);
-      r.values = [i + 1, x.dt.tenLop, x.dt.nhan || x.dt.doiTuongId, x.tenLopKhac, x.so, x.dt.doLon, x.dienTich, { formula: `G${h}/F${h}`, result: x.tyLe }, { formula: `F${h}-G${h}`, result: x.conLai }];
-      for (const c of [6, 7, 9]) r.getCell(c).numFmt = "#,##0.00";
+      r.values = [i + 1, x.dt.tenLop, x.dt.nhan || x.dt.doiTuongId, x.tenLopKhac, x.so, x.dt.doLon, x.dienTich, { formula: `G${h}/F${h}`, result: x.tyLe }, { formula: `F${h}-G${h}`, result: x.conLai }, ...(tk.mucTin ? cotSaiSo(x.saiSo) : [])];
+      for (const c of [6, 7, 9, 10, 11]) r.getCell(c).numFmt = "#,##0.00";
       r.getCell(8).numFmt = "0.00%";
       r.eachCell((c) => (c.border = VIEN));
     });
-    dt.columns.forEach((c, i) => (c.width = [6, 28, 22, 28, 11, 16, 16, 9, 16][i]));
+    dt.columns.forEach((c, i) => (c.width = [6, 28, 22, 28, 11, 16, 16, 9, 16, 16, 16, 22][i]));
     dt.views = [{ state: "frozen", ySplit: 1 }];
-    dt.autoFilter = "A1:I1";
+    dt.autoFilter = tk.mucTin ? "A1:L1" : "A1:I1";
   }
 
   const ct = wb.addWorksheet("Chi tiết");
-  const cot = ["STT", "Mức", "Loại kết quả", "Lớp A", "Tệp A", "Đối tượng A", "Lớp B", "Tệp B", "Đối tượng B", "Diện tích giao (m²)", "% vùng A", "% vùng B", "Chiều dài (m)", "Khoảng cách (m)", "Số điểm giao", "Mô tả"];
+  const cot = ["STT", "Mức", "Loại kết quả", "Lớp A", "Tệp A", "Đối tượng A", "Lớp B", "Tệp B", "Đối tượng B", "Diện tích giao (m²)", "% vùng A", "% vùng B", "Chiều dài (m)", "Khoảng cách (m)", "Số điểm giao", "Mô tả", ...(tk.mucTin ? COT_SAI_SO : [])];
   tieuDeBang(ct, 1, cot);
   kq.forEach((k, i) => {
     const r = ct.getRow(i + 2);
@@ -218,15 +227,17 @@ export async function xuatBaoCaoExcel(kq: KetQuaChongLan[], tk: ThongKe, tt: Tho
       k.khoangCach ?? null,
       k.soDiemGiao ?? null,
       k.moTa,
+      ...(tk.mucTin ? cotSaiSo(k.saiSo) : []),
     ];
     r.getCell(10).numFmt = "#,##0.0000";
     r.getCell(11).numFmt = "0.00%";
     r.getCell(12).numFmt = "0.00%";
     r.getCell(13).numFmt = "#,##0.000";
     r.getCell(14).numFmt = "0.000";
+    r.getCell(17).numFmt = r.getCell(18).numFmt = "#,##0.00";
     r.eachCell((c) => (c.border = VIEN));
   });
-  ct.columns.forEach((c, i) => (c.width = [5, 12, 30, 16, 18, 16, 16, 18, 16, 14, 9, 9, 12, 12, 9, 60][i]));
+  ct.columns.forEach((c, i) => (c.width = [5, 12, 30, 16, 18, 16, 16, 18, 16, 14, 9, 9, 12, 12, 9, 60, 16, 16, 22][i]));
   ct.views = [{ state: "frozen", ySplit: 1 }];
 
   const td = wb.addWorksheet("Tọa độ phần chồng lấn");
@@ -284,9 +295,11 @@ export async function xuatBaoCaoPdf(kq: KetQuaChongLan[], tk: ThongKe, tt: Thong
     ["Hệ tọa độ tính toán", tenHe(tt.he)],
     ["Ngưỡng sai số", `${tt.nguong} m; diện tích ≤ ${tt.nguongDienTich} m² coi là sai số`],
     ["Phạm vi", tt.phamVi],
-    ["Lớp tham gia", tt.dsLop.map((l) => `${l.ten} (${l.soDoiTuong})`).join("; ")],
+    ["Lớp tham gia", tt.dsLop.map((l) => `${l.ten} (${l.soDoiTuong})${l.saiSo ? `, ${chuSaiSo(l.saiSo)}` : ""}`).join("; ")],
+    ...(tk.mucTin ? [["Theo sai số", `${tk.mucTin.chac} chỗ chắc chắn chồng; ${tk.mucTin["trong-sai-so"]} chỗ trong phạm vi sai số. ${GIAI_SAI_SO}`]] : []),
+    ...(tt.maNiem ? [["Mã niêm phong", tt.maNiem]] : []),
     ["Kết quả", `${kq.length} trường hợp / ${tk.soCap} cặp đã xét; ${tk.soDoiTuongLienQuan} đối tượng liên quan; diện tích bị chồng lấn ${tk.dienTichKhongTrung === null ? "chưa tính" : `${so(tk.dienTichKhongTrung)} m²`} (mỗi chỗ tính một lần; cộng theo cặp ${so(tk.tongDienTichChongLan)} m²); tổng chiều dài trùng ${so(tk.tongChieuDaiTrung)} m`],
-  ] as const) {
+  ] as [string, string][]) {
     viet(`${k}:`, L, 10, fb);
     for (const d of ngat(v, f, 10, W - L * 2 - 130)) {
       viet(d, L + 130, 10);
@@ -346,7 +359,7 @@ export async function xuatBaoCaoPdf(kq: KetQuaChongLan[], tk: ThongKe, tt: Thong
   };
   veTieuDe();
   kq.forEach((k, i) => {
-    const o = [String(i + 1), TEN_KET_QUA[k.loai], `${k.a.nhan || k.a.doiTuongId} (${k.a.tenLop})`, `${k.b.nhan || k.b.doiTuongId} (${k.b.tenLop})`, so(k.dienTich), so(k.chieuDai), k.moTa];
+    const o = [String(i + 1), TEN_KET_QUA[k.loai], `${k.a.nhan || k.a.doiTuongId} (${k.a.tenLop})`, `${k.b.nhan || k.b.doiTuongId} (${k.b.tenLop})`, so(k.dienTich), so(k.chieuDai), k.saiSo ? `${k.moTa}. ${TEN_MUC_TIN[k.saiSo.muc]}: ${so(k.saiSo.nho)} đến ${so(k.saiSo.lon)} m²` : k.moTa];
     const dong = o.map((s, j) => ngat(s, f, 8, cot[j]!.w - 4));
     const cao = Math.max(...dong.map((d) => d.length)) * 10 + 4;
     if (y - cao < 30) {

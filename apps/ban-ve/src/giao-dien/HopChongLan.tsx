@@ -6,6 +6,7 @@ import { goiNen } from "../nen/may-nen";
 import { chuoiProj, laHeDiaLy, tenHe, type HeToaDo } from "../loi/he-toa-do";
 import type { DuAn, LopDuLieu, ToaDo } from "../loi/kieu";
 import { TEP_PHAN_CHONG } from "../loi/phan-tich/lop-phan-chong";
+import type { VaoChongLan } from "../nen/niem-phong-nen";
 import { Hop } from "./Hop";
 
 export interface PhienPhanTich {
@@ -14,12 +15,16 @@ export interface PhienPhanTich {
   he: HeToaDo;
   tuyChon: TuyChonPhanTich;
   moTaPhamVi: string;
-  dsLop: { ten: string; tenTep?: string; soDoiTuong: number }[];
+  dsLop: { ten: string; tenTep?: string; soDoiTuong: number; saiSo?: SaiSoLop }[];
   /** Dữ liệu đã dùng, để biết kết quả còn đúng với bản vẽ hiện tại hay không. */
   nguon: { tab: string; lop: LopDuLieu }[];
   luc: string;
+  /** Số liệu vào của lần tính này, để niêm phong. */
+  vao: VaoChongLan;
+  maNiem?: string;
 }
 
+type SaiSoLop = NonNullable<LopDuLieu["saiSo"]>;
 interface Props {
   duAn: DuAn;
   tab: string;
@@ -65,6 +70,7 @@ export function HopChongLan({ duAn, tab, tabKhac, kieu, phamViLonLat, onChonHe, 
   const [boQua, datBoQua] = useState<Set<LoaiKetQua>>(new Set());
   const [loi, datLoi] = useState<string | null>(null);
   const [dang, datDang] = useState(false);
+  const [saiSo, datSaiSo] = useState<Record<string, { m: string; canCu: string }>>(() => Object.fromEntries(dsSo.map((x) => [x.id, { m: x.lop.saiSo ? String(x.lop.saiSo.m).replace(".", ",") : "", canCu: x.lop.saiSo?.canCu ?? "" }])));
 
   // Hai lớp: giữ đúng thứ tự A, B đã chọn; lớp A trong kết quả là lớp A ở đây.
   const ds = pv === "tat-ca" ? lopVe : pv === "hai-lop" ? [a, b].flatMap((id) => dsSo.find((x) => x.id === id) ?? []) : dsSo.filter((x) => chon.has(x.id));
@@ -93,6 +99,15 @@ export function HopChongLan({ duAn, tab, tabKhac, kieu, phamViLonLat, onChonHe, 
     } catch (e) {
       return datLoi(e instanceof LoiChuanBi ? e.message : String(e));
     }
+    // Sai số: để trống hết là không xét; đã khai một lớp thì phải khai đủ, phần mềm không tự lấy số thay.
+    const coKhai = ds.some((x) => saiSo[x.id]!.m.trim());
+    if (coKhai) for (const x of ds) {
+      const v = saiSo[x.id]!;
+      if (!v.m.trim()) return datLoi(`Chưa nhập sai số của lớp "${x.lop.ten}" (nhập 0 nếu coi ranh của lớp này là chuẩn).`);
+      if (!(so(v.m) >= 0)) return datLoi(`Sai số của lớp "${x.lop.ten}" phải là số không âm, tính bằng mét.`);
+      if (so(v.m) > 0 && !v.canCu.trim()) return datLoi(`Ghi căn cứ của sai số lớp "${x.lop.ten}".`);
+    }
+    const ssCua = (id: string): SaiSoLop | undefined => (coKhai ? { m: so(saiSo[id]!.m), canCu: saiSo[id]!.canCu.trim() } : undefined);
     const tuyChonNen: Omit<TuyChonPhanTich, "phamVi"> = {
       nguong: so(nguong),
       nguongDienTich: so(nguongDt),
@@ -100,6 +115,7 @@ export function HopChongLan({ duAn, tab, tabKhac, kieu, phamViLonLat, onChonHe, 
       capLop: pv === "hai-lop" ? [[a, b]] : null,
       boQua: [...boQua],
       duongKinLaVung: duongKin,
+      saiSo: coKhai ? Object.fromEntries(ds.map((x) => [x.id, so(saiSo[x.id]!.m)])) : null,
     };
     datDang(true);
     goiNen("phanTichLop", [dsLop, he, tuyChonNen, dungKhoanh && phamViLonLat ? phamViLonLat : null])
@@ -109,9 +125,10 @@ export function HopChongLan({ duAn, tab, tabKhac, kieu, phamViLonLat, onChonHe, 
           ...conLai,
           tuyChon: { ...tuyChonNen, phamVi },
           moTaPhamVi: `${pv === "hai-lop" ? `So "${dsLop[0]!.ten}" (A) với "${dsLop[1]!.ten}" (B)` : pv === "chon-lop" ? "Các lớp đã chọn" : "Tất cả lớp"}${phamVi ? ", trong vùng khoanh trên bản đồ" : ""}${cungLop ? ", gồm cả trong cùng lớp" : ""}`,
-          dsLop: dsLop.map((l) => ({ ten: l.ten, tenTep: l.tenTep, soDoiTuong: l.doiTuong.length })),
+          dsLop: dsLop.map((l) => ({ ten: l.ten, tenTep: l.tenTep, soDoiTuong: l.doiTuong.length, saiSo: ssCua(l.id) })),
           nguon: ds.map((x) => ({ tab: x.tab, lop: x.lop })),
           luc: new Date().toISOString(),
+          vao: { dsLop: dsLop.map((l) => ({ ...l, saiSo: ssCua(l.id) })), heDuAn: he, tuyChon: tuyChonNen, phamViLonLat: dungKhoanh ? phamViLonLat : null },
         });
       })
       .catch((e: Error) => {
@@ -185,6 +202,20 @@ export function HopChongLan({ duAn, tab, tabKhac, kieu, phamViLonLat, onChonHe, 
             <label>Khoảng cách (m) — gần trùng điểm, gần kề, trùng ranh có sai số<input value={nguong} onChange={(e) => datNguong(e.target.value)} data-truong="nguong" /></label>
             <label>Diện tích giao ≤ (m²) coi là sai số dọc ranh, không tính chồng lấn<input value={nguongDt} onChange={(e) => datNguongDt(e.target.value)} /></label>
             <small>Ngưỡng do người dùng quyết định theo độ chính xác của bản đồ nguồn; giá trị điền sẵn chỉ là giá trị khởi đầu của phần mềm, không phải quy định.</small>
+          </fieldset>
+          <fieldset>
+            <legend>Sai số của từng bản đồ (không bắt buộc)</legend>
+            <small>Khai để phần mềm phân biệt chỗ chắc chắn chồng với chỗ có thể chỉ do lệch nét. Mét ngoài thực địa = sai số trên bản đồ (mm) × mẫu số tỷ lệ ÷ 1.000. Phần mềm không tự đặt số nào.</small>
+            <div className="ds-chon ds-sai-so">
+              {ds.map((x) => {
+                const dat = (k: "m" | "canCu", v: string) => datSaiSo((c) => ({ ...c, [x.id]: { ...c[x.id]!, [k]: v } }));
+                return <div key={x.id} className="hang-sai-so" data-sai-so={x.lop.ten}>
+                  <span title={x.lop.ten}>{x.lop.ten}{x.tenTab ? ` [${x.tenTab}]` : ""}</span>
+                  <label>± m <input inputMode="decimal" value={saiSo[x.id]!.m} onChange={(e) => dat("m", e.target.value)} aria-label={`Sai số lớp ${x.lop.ten} (m)`} /></label>
+                  <input placeholder="Căn cứ (văn bản, thuyết minh bản đồ…)" value={saiSo[x.id]!.canCu} onChange={(e) => dat("canCu", e.target.value)} aria-label={`Căn cứ sai số lớp ${x.lop.ten}`} />
+                </div>;
+              })}
+            </div>
           </fieldset>
           <fieldset>
             <legend>Bỏ qua loại kết quả</legend>

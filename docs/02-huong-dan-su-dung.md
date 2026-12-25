@@ -97,7 +97,7 @@ Bảy nhóm xếp theo việc cần làm, tên nhóm ở dải xanh phía trên:
 - **Kiểm tra & xử lý**: Kiểm tra chồng lấn, So hai lớp, So ranh cũ, mới, Kiểm tra lỗi hình, Cắt, gộp lớp.
 - **Bản đồ tỉnh**: Bản đồ theo xã, Kiểm tra vị trí, Tìm mỏ, Bản đồ rừng MapInfo.
 - **Đất đai**: Tra giá đất, Tính tiền đất, Chỉ tiêu sử dụng đất, Thống kê thu hồi.
-- **Hồ sơ dự án**: Danh mục dự án, Hiện trạng dự án, Sơ đồ khu đất, Ảnh hiện trường, Trọn bộ hồ sơ.
+- **Hồ sơ dự án**: Danh mục dự án, Hiện trạng dự án, Sơ đồ khu đất, Ảnh hiện trường, Tìm khu đất, Kiểm hồ sơ, Trọn bộ hồ sơ.
 - **In & xuất tệp**: In bản đồ, Bảng tọa độ (Excel các lớp đang hiện), Xuất CAD, Xuất KML, Xuất GIS, Mở Google Earth.
 
 Tên cũ và tên mới (từ bản 1.0.22):
@@ -154,6 +154,12 @@ Phạm vi: tất cả lớp, hai bản vẽ, các lớp chọn, trong cùng lớ
 - **Dải hẹp dọc ranh**: chỗ chồng không nơi nào rộng quá ngưỡng khoảng cách, thường do hai bản vẽ lệch nhau rất nhỏ. Phần mềm đánh dấu và cộng riêng để tham khảo, vẫn tính trong tổng.
 - **Đưa lên bản đồ**: tạo lớp "Phần chồng lấn" có diện tích, tên hai đối tượng, để in, xuất CAD, GIS. **Xuất Excel, PDF** có bảng theo lớp, theo đối tượng (Excel).
 - Có khoanh vùng thì diện tích chỉ tính phần trong vùng khoanh. Sửa bản vẽ sau khi kiểm tra thì có dòng báo số liệu đã cũ, bấm **Kiểm tra lại**.
+**Sai số của từng bản đồ** (không bắt buộc): nhập sai số vị trí ranh của từng lớp (m) kèm căn cứ, ví dụ lấy từ thuyết minh đo đạc. Phần mềm không đặt sẵn số nào. Khi có đủ, mỗi chỗ chồng có thêm khoảng diện tích nhỏ nhất, lớn nhất và một trong ba mức:
+- **Chắc chắn chồng**: vẫn chồng dù cả hai ranh lệch hết sai số theo hướng có lợi nhất.
+- **Trong phạm vi sai số**: có thể chồng, có thể không; cần đo lại hoặc đối chiếu bản gốc. Hai ranh chưa chạm nhau nhưng cách nhau trong tổng sai số cũng được liệt kê, ghi "chưa loại trừ được khả năng chồng".
+- **Không chồng**: không liệt kê.
+Khoảng sai số có trong báo cáo Excel, PDF cùng căn cứ đã nhập. Ô "Chỉ chỗ chắc chắn chồng" ở tab Từng cặp để lọc.
+**Niêm phong số liệu**: lưu ranh, tham số, hệ tọa độ, nguồn bản đồ và mọi con số của lần tính vào một tệp `.gisnp`, mã của tệp in trên báo cáo. Người nhận mở tệp bằng nút Mở (hoặc kéo thả): phần mềm kiểm tra tệp còn nguyên, tính lại từ số liệu trong tệp và so từng con số. Nút này có ở kết quả chồng lấn và Hiện trạng dự án. Mã niêm phong không thay cho chữ ký số.
 Kết quả (phép toán hình học JSTS trên hệ làm việc): chồng lấn một phần (diện tích, tỷ lệ), nằm trọn trong, trùng ranh (chiều dài), chạm góc, đường cắt/đi qua vùng, điểm trùng/sát, khoảng cách nhỏ hơn dung sai.
 **Ranh vẽ bằng đường (Polyline** – Google Earth, CAD): nếu điểm cuối trùng điểm đầu (sai lệch ≤ ngưỡng khoảng cách) thì được coi là vùng để ra **diện tích** chồng lấn (tùy chọn "Coi đường khép kín là vùng", mặc định bật; kết quả ghi rõ). Đường hở: chỉ tính chiều dài đi qua vùng, phần mềm báo đường hở bao nhiêu mét — khép kín đường hoặc vẽ thành vùng (Polygon) để tính diện tích.
 Lớp "Ranh giới xã" (Bản đồ theo xã) mặc định không được chọn vào phân tích (ranh xã chứa mọi lô của xã → hàng nghìn kết quả "nằm trọn"); tích chọn nếu cần.
@@ -194,6 +200,21 @@ Báo cáo chỉ nêu số liệu và nguồn, không kết luận về sự phù
 
 **Nhiều dự án một lúc**: chọn "Mỗi đối tượng trong lớp là một dự án" (lấy tên theo cột) hoặc "Mỗi lớp ranh là một dự án" → một bảng tổng hợp cho mỗi bản đồ, xuất một tệp Excel. Ranh nào không tính được thì ghi rõ lý do, các ranh khác vẫn có kết quả. Bấm "Xem riêng" để mở báo cáo từng dự án.
 **Biến động giữa hai bản đồ** (cuối kết quả từng dự án): chọn bản đồ trước, bản đồ sau → bảng chuyển đổi (ha) giữa các loại, xuất Excel, đưa các khoảnh thay đổi lên bản đồ. Khác loại có thể do hai bản đồ phân loại hoặc vẽ ranh lô khác nhau, không phải lúc nào cũng là thay đổi thật.
+
+## 6g. Kiểm hồ sơ đầu vào
+Nút **Kiểm hồ sơ**: kéo cả thư mục hồ sơ vào hộp, hoặc bấm Chọn thư mục, Chọn tệp. Đọc được bảng tọa độ trong Excel, Word (.docx), CSV; bản vẽ DGN, DWG, DXF; KML; Shapefile, MapInfo. Tệp PDF, Word cũ (.doc) và ảnh được liệt kê là chưa đọc được. Tệp chỉ đọc trên máy, không gửi đi đâu.
+1. Xem lại phần nào là ranh khu đất. Bản vẽ được tích sẵn lớp có chữ "ranh".
+2. Chọn hệ tọa độ ghi trong hồ sơ (hồ sơ không ghi thì để chưa khai báo), xã, diện tích ghi trong hồ sơ và mức chênh bỏ qua.
+3. Bấm **Kiểm tra**.
+Các nghi vấn phần mềm tìm: đảo cột X, Y; kinh tuyến trục khai không khớp địa bàn hoặc khác thuyết minh; khu đất nằm ngoài xã đã khai; thiếu hệ tọa độ; tọa độ giả định; ranh chưa khép kín, tự cắt; ô tọa độ trống hoặc không phải số; chiều dài cạnh ghi khác chiều dài tính; diện tích ghi khác diện tích tính; ranh ở các tệp khác nhau.
+Phần mềm chỉ nêu nghi vấn, không sửa số liệu, không tự gán hệ tọa độ. **Xuất Excel** ra danh sách. **Soạn công văn** tạo dự thảo Word gồm các nội dung đã tích; số, ngày, thời hạn, căn cứ pháp lý để trống cho người soạn điền.
+
+## 6h. Tìm khu đất
+Nút **Tìm khu đất**: tìm trong một xã những chỗ thỏa mọi tiêu chí. Không có tiêu chí nào đặt sẵn.
+- **Kích thước**: diện tích tối thiểu (bắt buộc), bề rộng tối thiểu, độ dốc tối đa.
+- **Điều kiện theo bản đồ**: bấm Thêm điều kiện, chọn **Phải nằm trong** (ví dụ loại đất quy hoạch), **Phải tránh** (rừng tự nhiên, mỏ) hoặc **Phải ở gần** (đường, nhập khoảng cách), chọn bản đồ rồi tích các loại. Dùng được gói bản đồ đã nạp và lớp đang mở.
+Kết quả có bảng diện tích còn lại sau từng điều kiện (biết điều kiện nào loại nhiều nhất) và tối đa 200 khu lớn nhất. **Đưa lên bản đồ**, **Xuất Excel**.
+Khu gợi ý tính trên lưới ô 2 đến 10 m (xã rất rộng thì ô lớn hơn) nên ranh, diện tích là gần đúng; dải hẹp dưới một phần ba ô có thể bị bỏ qua. Độ dốc lấy từ dữ liệu SRTM lưới khoảng 30 m, chỉ để tham khảo. Chỗ bản đồ cần tránh không có dữ liệu được coi là không vướng. Chọn được khu nào thì đối chiếu lại bằng Hiện trạng dự án và khảo sát thực địa.
 
 ## 6e. Kiểm tra vị trí, danh mục dự án, tìm mỏ
 **Kiểm tra vị trí**: dán tọa độ (một điểm hoặc cả ranh) hay lấy từ lớp trên bản đồ. Kết quả một trang: diện tích, xã, loại rừng, quy hoạch, từng khu mỏ, dự án trong danh mục và khoảng cách gần nhất trong bán kính 1–20 km. Ô "Khoảng cách cần xét" do người dùng nhập kèm căn cứ, để trống được; phần mềm không tự đặt mức. Xuất được ra Word. Bản vẽ quy hoạch tỉnh chỉ xét chỗ nằm trong, không tính khoảng cách.

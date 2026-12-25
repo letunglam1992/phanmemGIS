@@ -92,6 +92,15 @@ export const MUC_DO: Record<LoaiKetQua, "cao" | "trung-binh" | "thap"> = {
   DIEM_TREN_DUONG: "thap",
 };
 
+/**
+ * Kết luận khi xét sai số vị trí ranh của từng bản đồ (m): ranh thật nằm trong dải ± sai số quanh ranh vẽ.
+ * `nho`: phần chồng còn lại khi cả hai vùng cùng lùi vào đúng sai số của mình; `lon`: khi cả hai cùng nới ra.
+ * `nho` > ngưỡng diện tích: chắc chắn chồng dù ranh lệch hết sai số; ngược lại: có thể chỉ do lệch nét.
+ */
+export type MucTin = "chac" | "trong-sai-so";
+export interface KhoangSaiSo { nho: number; lon: number; muc: MucTin }
+export const TEN_MUC_TIN: Record<MucTin, string> = { chac: "Chắc chắn chồng", "trong-sai-so": "Trong phạm vi sai số" };
+
 export interface LopPhanTich {
   id: string;
   ten: string;
@@ -131,6 +140,7 @@ export interface KetQuaChongLan {
   tyLeB?: number;
   /** Chỗ chồng là dải hẹp dọc ranh: không nơi nào rộng quá ngưỡng khoảng cách, thường do hai bản vẽ số hóa lệch nhau. */
   daiHep?: boolean;
+  saiSo?: KhoangSaiSo;
   hinh: HinhKetQua | null;
   moTa: string;
 }
@@ -167,6 +177,8 @@ export interface ChongTheoDoiTuong {
   dienTich: number;
   tyLe: number;
   conLai: number;
+  /** So với cả lớp kia gộp lại: ranh chung giữa các vùng của lớp kia không làm hụt diện tích. */
+  saiSo?: KhoangSaiSo;
   /** Mã các kết quả liên quan. */
   ketQua: string[];
 }
@@ -187,6 +199,8 @@ export interface TuyChonPhanTich {
   /** Đường (polyline) khép kín — điểm cuối trùng điểm đầu trong phạm vi ngưỡng khoảng cách — được coi là vùng để tính
    *  diện tích chồng lấn (ranh vẽ bằng polyline trong Google Earth/CAD). Đường hở vẫn chỉ tính chiều dài. */
   duongKinLaVung?: boolean;
+  /** Sai số vị trí ranh của từng lớp (mã lớp → m); null = không xét sai số. */
+  saiSo?: Record<string, number> | null;
 }
 
 export const TUY_CHON_MAC_DINH: TuyChonPhanTich = { nguong: 0.05, nguongDienTich: 0.01, trongCungLop: false, capLop: null, phamVi: null, boQua: [], duongKinLaVung: true };
@@ -202,6 +216,8 @@ export interface ThongKe {
   tongChieuDaiTrung: number;
   /** Số chỗ và diện tích của các dải hẹp dọc ranh (đã nằm trong các tổng trên). */
   daiHep: { so: number; dienTich: number };
+  /** Số chỗ chồng (cặp) theo mức kết luận khi có khai sai số. */
+  mucTin?: Record<MucTin, number>;
   theoLop: ChongTheoLop[];
   theoDoiTuong: ChongTheoDoiTuong[];
   canhBao: string[];
@@ -210,6 +226,8 @@ export interface ThongKe {
 
 /** Quá số phần này thì không hợp để tính diện tích không trùng (thời gian tăng nhanh). */
 const GIOI_HAN_HOP = 30_000;
+/** Quá số chỗ này thì không tính khoảng sai số (mỗi chỗ phải dựng vùng đệm). */
+const GIOI_HAN_SAI_SO = 20_000;
 
 interface MucChiMuc {
   stt: number;
@@ -253,6 +271,9 @@ const giao = (a: Geometry, b: Geometry) => giaoHinh(a as unknown as Hinh, b as u
 const dem = (g: Geometry, d: number) => J.buffer(g, d);
 /** Không nơi nào của vùng rộng quá `rong`. Bán kính lọt trong ≥ diện tích / chu vi nên phần lớn vùng không cần dựng vùng đệm. */
 const laDaiHep = (g: Geometry, rong: number) => rong > 0 && g.getArea() / g.getLength() <= rong / 2 && dem(g, -rong / 2 - 1e-6).isEmpty();
+/** [lùi vào `e` m, nới ra `e` m]. Góc bo 16 đoạn mỗi phần tư: lệch không quá 0,2% của `e`. */
+const coNoiHinh = (g: Geometry, e: number): [Geometry, Geometry] => (e > 0 ? [demMin(g, -e, 16), demMin(g, e, 16)] : [g, g]);
+const demMin = BufferOp.bufferOp as unknown as (g: Geometry, d: number, soDoan?: number) => Geometry;
 const loaiHinh = (g: Geometry) => g.getGeometryType();
 
 function tachHinh(g: Geometry | null): HinhKetQua | null {
@@ -371,6 +392,18 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
     canhBao.push(`Đường "${h.nhan}" (lớp ${h.lop}) không khép kín — điểm cuối cách điểm đầu ${so(h.ho, 2)} m — nên chỉ tính chiều dài đi qua vùng, không tính diện tích. Muốn tính diện tích: khép kín đường (hoặc vẽ thành vùng/polygon), hoặc tăng ngưỡng khoảng cách ≥ ${so(h.ho, 2)} m`);
   if (soSua) canhBao.push(`${soSua} vùng tự cắt / không hợp lệ — đã dựng lại phần kín để phân tích (dữ liệu gốc giữ nguyên): ${tenSua.join(", ")}${soSua > tenSua.length ? "…" : ""}. Nên chạy "Kiểm tra lỗi hình" và sửa bản vẽ gốc vì diện tích của vùng tự cắt không chắc chắn`);
 
+  const ss = tc.saiSo ? (m: MucChiMuc) => tc.saiSo![m.lop.id] ?? 0 : null;
+  const ssMax = ss ? Math.max(0, ...dsLop.map((l) => tc.saiSo![l.id] ?? 0)) : 0;
+  const khoang = (nho: number, lon: number): KhoangSaiSo => ({ nho, lon, muc: nho > tc.nguongDienTich ? "chac" : "trong-sai-so" });
+  const doiCo = new Map<MucChiMuc, [Geometry, Geometry]>();
+  /** Vùng lùi vào và nới ra đúng sai số; vùng bị khoanh cắt thì lùi, nới trên hình đầy đủ rồi mới cắt. */
+  const coNoi = (m: MucChiMuc) => {
+    let r = doiCo.get(m);
+    if (!r) doiCo.set(m, (r = coNoiHinh(m.day ?? m.g, ss!(m))));
+    return r;
+  };
+  const trongPv = (g: Geometry) => (phamVi && !g.isEmpty() ? giao(g, phamVi) : g).getArea();
+
   const ketQua: KetQuaChongLan[] = [];
   const daXet = new Set<string>();
   let soCap = 0;
@@ -392,7 +425,7 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
   const thuTu = { diem: 0, duong: 1, vung: 2, chu: 3 } as const;
   for (const A of ds) {
     const env = A.g.getEnvelopeInternal().copy();
-    env.expandBy(tol);
+    env.expandBy(tol + (ss && A.dt.loai === "vung" ? ss(A) + ssMax : 0));
     const ungVien = cay.query(env) as unknown as { toArray?: () => MucChiMuc[] } | MucChiMuc[];
     const mang: MucChiMuc[] = Array.isArray(ungVien) ? ungVien : (ungVien.toArray?.() ?? []);
     for (const B0 of mang) {
@@ -465,6 +498,9 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
     } else if (kc <= tol) {
       const p = J.nearest(a.g, b.g);
       them(a, b, "GAN_KE", { khoangCach: kc, hinh: { loai: "duong", phan: [{ ngoai: p.map((c) => [c.x, c.y] as ToaDo), lo: [] }] }, moTa: `Hai vùng cách nhau ${so(kc, 3)} m ≤ ngưỡng ${tol} m (hở ranh)` });
+    } else if (ss && kc <= ss(a) + ss(b)) {
+      const p = J.nearest(a.g, b.g);
+      them(a, b, "GAN_KE", { khoangCach: kc, hinh: { loai: "duong", phan: [{ ngoai: p.map((c) => [c.x, c.y] as ToaDo), lo: [] }] }, moTa: `Hai vùng cách nhau ${so(kc)} m, chưa vượt sai số cộng lại của hai bản đồ (${so(ss(a) + ss(b))} m): trên bản vẽ không chồng, chưa loại trừ được khả năng chồng` });
     }
   }
 
@@ -526,6 +562,21 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
     } else if (kc <= tol) them(a, b, "DIEM_TREN_DUONG", { khoangCach: kc, hinh, moTa: `Điểm nằm trên / sát đường (cách ${so(kc, 3)} m)` });
   }
 
+  let mucTin: ThongKe["mucTin"];
+  const coSaiSo = ss && ketQua.filter(coDienTich).length <= GIOI_HAN_SAI_SO;
+  if (ss && !coSaiSo) canhBao.push(`Quá ${GIOI_HAN_SAI_SO.toLocaleString("vi-VN")} chỗ chồng nên không tính khoảng sai số: khoanh vùng nhỏ hơn rồi kiểm tra lại`);
+  if (coSaiSo) {
+    const theoKhoa = new Map(ds.map((m) => [`${m.lop.id}|${m.dt.id}`, m]));
+    mucTin = { chac: 0, "trong-sai-so": 0 };
+    for (const k of ketQua) {
+      if (!coDienTich(k)) continue;
+      const a = theoKhoa.get(`${k.a.lopId}|${k.a.doiTuongId}`)!, b = theoKhoa.get(`${k.b.lopId}|${k.b.doiTuongId}`)!;
+      const [a0, a1] = coNoi(a), [b0, b1] = coNoi(b);
+      k.saiSo = khoang(a0.isEmpty() || b0.isEmpty() ? 0 : trongPv(giao(a0, b0)), trongPv(giao(a1, b1)));
+      mucTin[k.saiSo.muc]++;
+    }
+  }
+
   const theoLoai: Partial<Record<LoaiKetQua, number>> = {};
   const lienQuan = new Set<string>();
   let tongDT = 0, tongDai = 0;
@@ -543,10 +594,21 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
   const boDienTich = tc.boQua.filter((l) => l === "CHONG_LAN_HOAN_TOAN" || l === "NAM_TRONG" || l === "CHONG_LAN_MOT_PHAN");
   if (boDienTich.length) canhBao.push(`Đang bỏ qua loại kết quả ${boDienTich.map((l) => `"${TEN_KET_QUA[l]}"`).join(", ")}: các tổng diện tích không gồm phần này`);
   const { theoLop, theoDoiTuong } = tongHop(coVung, ds, dsLop, khongTrung);
+  if (coSaiSo) {
+    const theoKhoa = new Map(ds.map((m) => [`${m.lop.id}|${m.dt.id}`, m]));
+    for (const x of theoDoiTuong) {
+      const m = theoKhoa.get(`${x.dt.lopId}|${x.dt.doiTuongId}`)!, env = (m.day ?? m.g).getEnvelopeInternal().copy(), e2 = tc.saiSo![x.lopKhac] ?? 0;
+      env.expandBy(ss!(m) + e2);
+      const q = cay.query(env) as unknown as { toArray?: () => MucChiMuc[] } | MucChiMuc[];
+      const khac = (Array.isArray(q) ? q : (q.toArray?.() ?? [])).filter((y) => y !== m && y.lop.id === x.lopKhac && y.dt.loai === "vung").map((y) => y.day ?? y.g);
+      const [a0, a1] = coNoi(m), [b0, b1] = coNoiHinh(hopHinh(khac as unknown as Hinh[]) as unknown as Geometry, e2);
+      x.saiSo = khoang(a0.isEmpty() || b0.isEmpty() ? 0 : trongPv(giao(a0, b0)), trongPv(giao(a1, b1)));
+    }
+  }
   const muc = { cao: 0, "trung-binh": 1, thap: 2 };
   ketQua.sort((x, y) => muc[MUC_DO[x.loai]] - muc[MUC_DO[y.loai]] || (y.dienTich ?? 0) - (x.dienTich ?? 0));
   const t1 = typeof performance !== "undefined" ? performance.now() : Date.now();
-  return { ketQua, thongKe: { soCap, theoLoai, soDoiTuongLienQuan: lienQuan.size, tongDienTichChongLan: tongDT, dienTichKhongTrung: khongTrung, tongChieuDaiTrung: tongDai, daiHep, theoLop, theoDoiTuong, canhBao, thoiGianMs: Math.round(t1 - t0) } };
+  return { ketQua, thongKe: { soCap, theoLoai, soDoiTuongLienQuan: lienQuan.size, tongDienTichChongLan: tongDT, dienTichKhongTrung: khongTrung, tongChieuDaiTrung: tongDai, daiHep, ...(mucTin ? { mucTin } : {}), theoLop, theoDoiTuong, canhBao, thoiGianMs: Math.round(t1 - t0) } };
 }
 
 /** Kết quả có diện tích chồng lấn (không kể phần giao dưới ngưỡng của hai vùng chung ranh). */

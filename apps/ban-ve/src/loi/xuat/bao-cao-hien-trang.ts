@@ -7,7 +7,7 @@ import { ghiDocx, type Khoi } from "./docx";
 import { tenCacCot } from "../ten-cot";
 import { khoiDau, khoiKy, type MauBaoCao, MAU_GOC } from "./mau-so";
 
-export interface ThongTinHT { he: HeToaDo; nguonRanh: string; luc: Date }
+export interface ThongTinHT { he: HeToaDo; nguonRanh: string; luc: Date; /** mã tệp niêm phong đã lưu */ maNiem?: string }
 const VIEN: Partial<ExcelJS.Borders> = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
 const f = (v: number, d: number) => v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
 const ha = (v: number) => f(v / 10_000, 4), m2 = (v: number) => f(v, 1), pt = (v: number, t: number) => (t > 0 ? `${f((v / t) * 100, 2)}%` : "");
@@ -21,6 +21,7 @@ export function luuY(kq: KetQuaHienTrang, tt: ThongTinHT): string[] {
     ...(kq.chongRanh > 0.01 ? [`Các vùng của ranh chồng nhau ${m2(kq.chongRanh)} m²; phần chồng chỉ tính một lần.`] : []),
     ...(kq.ngoaiXa > 1 ? [`${m2(kq.ngoaiXa)} m² của ranh nằm ngoài ranh giới 75 xã, phường dùng để đối chiếu.`] : []),
     ...kq.ghiChu,
+    ...(tt.maNiem ? [`Số liệu vào, tham số và kết quả đã niêm phong trong tệp mã ${tt.maNiem}; mở tệp bằng GIS Sơn La để tính lại.`] : []),
   ];
 }
 const ghiChuNguon = (n: KetQuaNguon) => (n.chong > 0.05 ? `Các lô của bản đồ này chồng nhau ${m2(n.chong)} m² trong ranh, nên cộng các dòng lớn hơn phần diện tích có dữ liệu.` : "");

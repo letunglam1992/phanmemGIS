@@ -121,8 +121,8 @@ export interface GoiYCot extends AnhXaCot {
   lyDo: string[];
 }
 
-const TU_X = /^(x|toa do x|x \(m\)|x\(m\)|bac|toa do bac|n|northing|north)$/;
-const TU_Y = /^(y|toa do y|y \(m\)|y\(m\)|dong|toa do dong|e|easting|east)$/;
+export const TU_X = /^(x|toa do x|x \(m\)|x\(m\)|bac|toa do bac|n|northing|north)$/;
+export const TU_Y = /^(y|toa do y|y \(m\)|y\(m\)|dong|toa do dong|e|easting|east)$/;
 const TU_KINH = /^(lon|long|longitude|kinh do|kinh_do|lng)$/;
 const TU_VI = /^(lat|latitude|vi do|vi_do)$/;
 const TU_TEN = /^(ten|ten diem|ten moc|so hieu|so hieu diem|so hieu moc|diem|moc|point|name|ma diem|ky hieu)$/;

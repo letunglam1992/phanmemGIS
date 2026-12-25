@@ -22,7 +22,11 @@ import type { TuyChonBanVe } from "../loi/xuat/chung";
 import type { ThongTinBaoCao } from "../loi/xuat/bao-cao";
 import type { KetQuaChongLan, ThongKe } from "../loi/phan-tich/chong-lan";
 import { chieuPhang } from "./chieu";
+import type { NguonKhu, TieuChiKhu } from "./tim-khu-nen";
+import type { DoCaoLuoi } from "../loi/phan-tich/tim-khu";
+import type { KhaiHoSo, MucHinh, VanBanDoc } from "../loi/ho-so/kiem-dau-vao";
 import type { PhieuVao } from "./phieu-nen";
+import type { VaoChongLan, VaoHienTrang } from "./niem-phong-nen";
 import type { DuAnDanhMuc } from "../loi/danh-muc";
 import type { ChonNguon, RanhVao, RanhXa } from "./hien-trang-nen";
 import type { KetQuaBienDong, KetQuaHienTrang, KetQuaNguon } from "../loi/phan-tich/hien-trang";
@@ -201,6 +205,29 @@ export const HAM = {
     const cb = chuanBiPhanTich(dsLop, heDuAn);
     const phamVi = phamViLonLat ? phamViLonLat.map(hamDoi(WGS84, cb.he)) : null;
     return { he: cb.he, phamVi, ...phanTichChongLan(cb.lop, { ...tuyChon, phamVi }) };
+  },
+  /** Tệp niêm phong: số liệu vào, tham số, các bước, kết quả; lập xong tự tính lại để chắc ra đúng số. */
+  async niemChongLan(vao: VaoChongLan, tk: ThongKe, tt: { ten: string; he: HeToaDo; moTa: string; phanMem: string }) {
+    return (await import("./niem-phong-nen")).niemChongLan(vao, tk, tt);
+  },
+  async niemHienTrang(vao: VaoHienTrang, kq: KetQuaHienTrang[], tt: { ten: string; phanMem: string; nguonRanh: string }) {
+    const [n, k] = await Promise.all([import("./niem-phong-nen"), import("../giao-dien/kho-rung")]);
+    return n.niemHienTrang(vao, kq, tt, { cacGoi: k.docCacGoiRung, xa: k.docXaRung });
+  },
+  /** Các loại của một bản đồ có trong xã, và tìm khu đất theo tiêu chí. */
+  async loaiQuanhXa(n: NguonKhu, xa: RanhXa, he: HeToaDo) {
+    const [m, k] = await Promise.all([import("./tim-khu-nen"), import("../giao-dien/kho-rung")]);
+    return m.loaiQuanhXa(n, xa, he, { cacGoi: k.docCacGoiRung, xa: k.docXaRung });
+  },
+  async timKhu(xa: RanhXa, he: HeToaDo, tc: TieuChiKhu, cao: DoCaoLuoi | null) {
+    const [m, k] = await Promise.all([import("./tim-khu-nen"), import("../giao-dien/kho-rung")]);
+    return m.timKhu(xa, he, tc, cao, { cacGoi: k.docCacGoiRung, xa: k.docXaRung });
+  },
+  async kiemHoSo(muc: MucHinh[], vanBan: VanBanDoc[], hong: { ten: string; loi: string }[], kh: KhaiHoSo, ranh: RanhMa[]) {
+    return (await import("../loi/ho-so/kiem-dau-vao")).kiemHoSo(muc, vanBan, hong, kh, ranh);
+  },
+  async kiemNiem(u8: Uint8Array) {
+    return (await import("./niem-phong-nen")).kiemNiem(u8);
   },
   rungPhanTich,
   rungPhanLoai,

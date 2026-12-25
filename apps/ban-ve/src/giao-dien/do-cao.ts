@@ -75,3 +75,16 @@ export async function luoiDoCao(z: number, x: number, y: number, n: number): Pro
   }
   return null;
 }
+/** Độ cao tại từng điểm [kinh độ, vĩ độ] ở mức ô chi tiết nhất; báo lỗi nếu thiếu bất cứ ô nào (không thay bằng ô thô hay số 0). */
+export async function doCaoTai(ds: readonly (readonly [number, number])[]): Promise<Float32Array> {
+  const n = 2 ** MUC_TOI_DA, o = ds.map(([k, v]) => { const r = (v * Math.PI) / 180; return [((k + 180) / 360) * n, ((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2) * n] as const; });
+  const can = [...new Set(o.map(([x, y]) => `${Math.floor(x)}/${Math.floor(y)}`))], co = new Map<string, Float32Array>();
+  if (can.length > NHO_TOI_DA) throw new Error("Khu vực quá rộng để đọc độ cao.");
+  for (let i = 0; i < can.length; i += 8)
+    await Promise.all(can.slice(i, i + 8).map(async (k) => {
+      const [x, y] = k.split("/").map(Number), t = await layO(MUC_TOI_DA, x!, y!);
+      if (!t) throw new Error("Chưa tải được dữ liệu độ cao nên không xét được độ dốc. Kiểm tra mạng hoặc nạp nền ngoại tuyến, hoặc để trống ô độ dốc.");
+      co.set(k, t);
+    }));
+  return Float32Array.from(o, ([x, y]) => layMauO(co.get(`${Math.floor(x)}/${Math.floor(y)}`)!, x % 1, y % 1));
+}

@@ -66,6 +66,8 @@ export interface LopDuLieu {
   nhom?: string;
   /** Ghi chú khi nhập (cảnh báo bộ đọc, số dòng bỏ qua…). */
   canhBao: string[];
+  /** Sai số vị trí ranh của bản đồ này (m), người dùng khai kèm căn cứ; dùng khi kiểm tra chồng lấn. */
+  saiSo?: { m: number; canCu: string };
   /** Lớp ảnh nền đã nắn (ảnh quét, GeoTIFF). */
   anh?: LopAnh;
   /** Lớp lấy từ gói bản đồ theo xã: thời điểm lập gói (biết lớp đang bật có còn khớp gói trong máy). */
