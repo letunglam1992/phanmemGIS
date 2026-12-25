@@ -4,6 +4,7 @@ import { chuoiProj, hamDoi, laHeDiaLy, tenHe, WGS84, type HeToaDo } from "../loi
 import { khungBao, moiToaDo, taoLop, type LopDuLieu, type ToaDo } from "../loi/kieu";
 import { docDuAn, duAnMoi, ghiDuAn } from "../loi/du-an";
 import { dongNiem, LoiNiemPhong, moNiem, soSanhSo, type BienBanNiem, type DongSoSanh, type SoNiem } from "../loi/niem-phong";
+import { chuLoc } from "../loi/phan-tich/loai-tinh";
 import { TEN_MUC_TIN, phanTichChongLan, type ThongKe, type TuyChonPhanTich } from "../loi/phan-tich/chong-lan";
 import { chuanBiPhanTich } from "../loi/phan-tich/chuan-bi";
 import type { KetQuaHienTrang } from "../loi/phan-tich/hien-trang";
@@ -20,6 +21,7 @@ export const soChongLan = (tk: ThongKe): SoNiem[] => [
   { nhan: "Cộng diện tích giao theo từng cặp", gt: tk.tongDienTichChongLan, dv: "m²" },
   { nhan: "Tổng chiều dài trùng ranh, trùng đường", gt: tk.tongChieuDaiTrung, dv: "m" },
   ...(tk.mucTin ? (Object.keys(tk.mucTin) as (keyof typeof tk.mucTin)[]).map((k): SoNiem => ({ nhan: `Số chỗ: ${TEN_MUC_TIN[k].toLowerCase()}`, gt: tk.mucTin![k], dv: "" })) : []),
+  ...(tk.theoNhom ?? []).map((x): SoNiem => ({ nhan: `"${x.tenLop}", loại ${x.nhan}${x.tinh ? "" : " (không tính là chồng lấn)"}`, gt: x.dienTich, dv: "m²" })),
   ...tk.theoLop.flatMap((x): SoNiem[] => [
     { nhan: `"${x.tenA}" bị "${x.tenB}" chồng`, gt: x.chongA, dv: "m²" },
     { nhan: `"${x.tenB}" bị "${x.tenA}" chồng`, gt: x.chongB, dv: "m²" },
@@ -66,6 +68,7 @@ export async function niemChongLan(vao: VaoChongLan, tk: ThongKe, tt: { ten: str
       `Phạm vi: ${tt.moTa}.`,
       dsLop.every((l) => l.he && chuoiProj(l.he) === chuoiProj(tt.he)) ? `Các lớp cùng hệ ${tenHe(tt.he)}, không đổi tọa độ.` : `Đổi các lớp khác hệ về ${tenHe(tt.he)} trên bản sao.`,
       ...(t.duongKinLaVung ? [`Đường khép kín (hở không quá ${t.nguong} m) tính như vùng.`] : []),
+      ...dsLop.flatMap((l) => (t.loaiTinh?.[l.id] ? [`Lớp "${l.ten}" ${chuLoc(t.loaiTinh[l.id]!)}.`] : [])),
       "Vùng tự cắt được dựng lại thành vùng hợp lệ trên bản sao trước khi tính.",
       `Tính phần giao từng cặp đối tượng; diện tích từ ${t.nguongDienTich} m² trở xuống coi là sai số dọc ranh, ngưỡng khoảng cách ${t.nguong} m.`,
       "Diện tích bị chồng tính trên hợp của các phần giao, mỗi chỗ một lần, trên mặt phẳng chiếu.",

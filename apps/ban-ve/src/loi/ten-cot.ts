@@ -18,7 +18,7 @@ const TEN: Record<string, string> = {
   so_to: "Số tờ bản đồ", so_thua: "Số thửa", ten_chu: "Chủ sử dụng", dien_tich_thua_m2: "Diện tích cả thửa (m²)", dien_tich_thu_hoi_m2: "Diện tích thu hồi (m²)", dien_tich_con_lai_m2: "Diện tích còn lại (m²)", huong_chup: "Hướng chụp (độ)", anh: "Tên tệp ảnh",
   muc_gia: "Mức giá", gia_dat: "Giá đất (đồng/m²)", nguon_gia: "Nguồn giá", tien_du_tru: "Tiền dự trù (đồng)",
   loai: "Loại", dien_tich_m2: "Diện tích (m²)", chu_vi_m: "Chu vi (m)", bien_dong: "Biến động", loai_truoc: "Loại trước", loai_sau: "Loại sau", ten: "Tên", stt: "Số thứ tự", nguon: "Nguồn", tach_tu: "Tách từ",
-  lop_a: "Lớp A", doi_tuong_a: "Đối tượng A", ty_le_a: "Tỷ lệ so với A (%)", lop_b: "Lớp B", doi_tuong_b: "Đối tượng B", ty_le_b: "Tỷ lệ so với B (%)", dai_hep: "Dải hẹp dọc ranh",
+  lop_a: "Lớp A", doi_tuong_a: "Đối tượng A", loai_a: "Loại của A", loai_b: "Loại của B", ty_le_a: "Tỷ lệ so với A (%)", lop_b: "Lớp B", doi_tuong_b: "Đối tượng B", ty_le_b: "Tỷ lệ so với B (%)", dai_hep: "Dải hẹp dọc ranh",
   chu_dau_tu: "Chủ đầu tư", tinh_trang: "Tình trạng", dien_tich_ho_so_ha: "Diện tích theo hồ sơ (ha)", ghi_chu: "Ghi chú",
 };
 export const tenCot = (c: string): string => (Object.hasOwn(TEN, c) ? TEN[c]! : c);

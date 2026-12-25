@@ -21,7 +21,8 @@ import DistanceOp from "jsts/org/locationtech/jts/operation/distance/DistanceOp.
 import IsValidOp from "jsts/org/locationtech/jts/operation/valid/IsValidOp.js";
 import STRtree from "jsts/org/locationtech/jts/index/strtree/STRtree.js";
 import { dungHinh, giaoHinh, hopHinh, lamHopLe, type Hinh } from "./hinh-hoc";
-import type { DoiTuong, ToaDo } from "../kieu";
+import type { DoiTuong, LocLoai, ToaDo } from "../kieu";
+import { chuLoc, tenLoai } from "./loai-tinh";
 
 /** Kiểu tối thiểu của hình JSTS dùng trong mô-đun (khai báo kiểu của jsts không đủ phương thức). */
 interface Geometry {
@@ -116,6 +117,8 @@ export interface ThamChieu {
   doiTuongId: string;
   nhan: string;
   loai: DoiTuong["loai"];
+  /** Loại (vd. Rừng tự nhiên) khi lớp có bộ lọc loại. */
+  nhom?: string;
   /** Diện tích (vùng) hoặc chiều dài (đường) của đối tượng gốc. */
   doLon: number;
 }
@@ -201,9 +204,13 @@ export interface TuyChonPhanTich {
   duongKinLaVung?: boolean;
   /** Sai số vị trí ranh của từng lớp (mã lớp → m); null = không xét sai số. */
   saiSo?: Record<string, number> | null;
+  /** Loại được tính của từng lớp (mã lớp → bộ lọc); lớp không có ở đây thì tính mọi đối tượng. */
+  loaiTinh?: Record<string, LocLoai> | null;
 }
 
 export const TUY_CHON_MAC_DINH: TuyChonPhanTich = { nguong: 0.05, nguongDienTich: 0.01, trongCungLop: false, capLop: null, phamVi: null, boQua: [], duongKinLaVung: true };
+
+export interface ChongTheoNhom { lopId: string; tenLop: string; nhan: string; tinh: boolean; soVung: number; dienTich: number }
 
 export interface ThongKe {
   soCap: number;
@@ -218,6 +225,8 @@ export interface ThongKe {
   daiHep: { so: number; dienTich: number };
   /** Số chỗ chồng (cặp) theo mức kết luận khi có khai sai số. */
   mucTin?: Record<MucTin, number>;
+  /** Phần của lớp kia bị từng loại của lớp có bộ lọc chồng lên (mỗi chỗ một lần). `tinh` = false: loại không tính là chồng lấn, chỉ nêu để biết. */
+  theoNhom?: ChongTheoNhom[];
   theoLop: ChongTheoLop[];
   theoDoiTuong: ChongTheoDoiTuong[];
   canhBao: string[];
@@ -237,6 +246,10 @@ interface MucChiMuc {
   dien: number;
   /** Hình đầy đủ khi `g` đã bị cắt theo vùng khoanh. */
   day?: Geometry;
+  /** Tên loại khi lớp có bộ lọc loại. */
+  nhom?: string;
+  /** Loại không tính là chồng lấn. */
+  bo?: boolean;
 }
 
 const coord = ([x, y]: ToaDo) => new Coordinate(x, y);
@@ -354,7 +367,11 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
   let soKin = 0;
   const duongHo: { lop: string; nhan: string; ho: number }[] = [];
   for (const lop of dsLop) {
+    const loc = tc.loaiTinh?.[lop.id], giu = loc && new Set(loc.giu);
     for (const dt0 of lop.doiTuong) {
+      const gt = loc ? String(dt0.thuocTinh[loc.truong] ?? "") : "", bo = !!giu && !giu.has(gt);
+      // loại không tính: chỉ giữ vùng thật để nêu diện tích; nét, điểm bỏ hẳn, kể cả nét khép kín
+      if (bo && dt0.loai !== "vung") continue;
       let dt = dt0;
       if (dt.loai === "duong" && tc.duongKinLaVung !== false && dt.toaDo.length >= 3) {
         const d = dt.toaDo[0]!, c = dt.toaDo[dt.toaDo.length - 1]!;
@@ -368,8 +385,8 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
       if (!g) continue;
       if (dt.loai === "vung" && !J.hopLe(g)) {
         const sach = lamHopLe(dt) as unknown as Geometry | null;
-        soSua++;
-        if (tenSua.length < 5) tenSua.push(`"${dt.nhan || (dt.thuocTinh.ten ?? dt.thuocTinh.so_thua ?? (dt.thuocTinh.ban_ghi !== undefined ? `bản ghi ${dt.thuocTinh.ban_ghi}` : dt.id))}" (lớp ${lop.ten})`);
+        if (!bo) soSua++;
+        if (!bo && tenSua.length < 5) tenSua.push(`"${dt.nhan || (dt.thuocTinh.ten ?? dt.thuocTinh.so_thua ?? (dt.thuocTinh.ban_ghi !== undefined ? `bản ghi ${dt.thuocTinh.ban_ghi}` : dt.id))}" (lớp ${lop.ten})`);
         if (!sach) continue;
         g = sach;
       }
@@ -380,7 +397,7 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
         if (dt.loai === "vung" && g.getArea() - c.getArea() > 1e-6) day = g;
         g = c;
       }
-      const m: MucChiMuc = { stt: ds.length, g, lop, dt, dien: dt.loai === "vung" ? g.getArea() : g.getLength(), day };
+      const m: MucChiMuc = { stt: ds.length, g, lop, dt, dien: dt.loai === "vung" ? g.getArea() : g.getLength(), day, ...(loc ? { nhom: tenLoai(loc, gt), bo } : {}) };
       ds.push(m);
       const env = g.getEnvelopeInternal().copy();
       env.expandBy(tol);
@@ -414,8 +431,21 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
     doiTuongId: m.dt.id,
     nhan: m.dt.nhan || String(m.dt.thuocTinh.ten ?? m.dt.thuocTinh.so_thua ?? m.dt.thuocTinh.stt ?? (m.dt.thuocTinh.ban_ghi !== undefined ? `bản ghi ${m.dt.thuocTinh.ban_ghi}` : "")),
     loai: m.dt.loai,
+    ...(m.nhom ? { nhom: m.nhom } : {}),
     doLon: m.dien,
   });
+  /** Phần giao với vùng thuộc loại không tính, để nêu trong báo cáo. */
+  const phanBo = new Map<string, { m: MucChiMuc; vung: Set<number>; g: Geometry[] }>();
+  const ghiBo = (a: MucChiMuc, b: MucChiMuc) => {
+    if (a.bo && b.bo) return;
+    const [m, khac] = a.bo ? [a, b] : [b, a];
+    if (khac.dt.loai !== "vung") return;
+    const g = giao(m.g, khac.g);
+    if (g.isEmpty() || g.getArea() <= tc.nguongDienTich) return;
+    const k = `${m.lop.id}|${m.nhom}`, x = phanBo.get(k) ?? phanBo.set(k, { m, vung: new Set(), g: [] }).get(k)!;
+    x.vung.add(m.stt);
+    x.g.push(g);
+  };
   let idKq = 0;
   const them = (a: MucChiMuc, b: MucChiMuc, loai: LoaiKetQua, x: Partial<KetQuaChongLan> & { hinh: HinhKetQua | null; moTa: string }) => {
     if (tc.boQua.includes(loai)) return;
@@ -436,6 +466,10 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
       const khoa = A.stt < B0.stt ? `${A.stt}|${B0.stt}` : `${B0.stt}|${A.stt}`;
       if (daXet.has(khoa)) continue;
       daXet.add(khoa);
+      if (A.bo || B0.bo) {
+        try { ghiBo(A, B0); } catch { /* chỉ là số liệu nêu thêm, không ảnh hưởng kết quả */ }
+        continue;
+      }
       soCap++;
       // sắp cặp theo loại: điểm < đường < vùng (a là loại "thấp" hơn)
       const [a, b] = thuTu[A.dt.loai] <= thuTu[B0.dt.loai] ? [A, B0] : [B0, A];
@@ -600,15 +634,33 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
       const m = theoKhoa.get(`${x.dt.lopId}|${x.dt.doiTuongId}`)!, env = (m.day ?? m.g).getEnvelopeInternal().copy(), e2 = tc.saiSo![x.lopKhac] ?? 0;
       env.expandBy(ss!(m) + e2);
       const q = cay.query(env) as unknown as { toArray?: () => MucChiMuc[] } | MucChiMuc[];
-      const khac = (Array.isArray(q) ? q : (q.toArray?.() ?? [])).filter((y) => y !== m && y.lop.id === x.lopKhac && y.dt.loai === "vung").map((y) => y.day ?? y.g);
+      const khac = (Array.isArray(q) ? q : (q.toArray?.() ?? [])).filter((y) => y !== m && !y.bo && y.lop.id === x.lopKhac && y.dt.loai === "vung").map((y) => y.day ?? y.g);
       const [a0, a1] = coNoi(m), [b0, b1] = coNoiHinh(hopHinh(khac as unknown as Hinh[]) as unknown as Geometry, e2);
       x.saiSo = khoang(a0.isEmpty() || b0.isEmpty() ? 0 : trongPv(giao(a0, b0)), trongPv(giao(a1, b1)));
+    }
+  }
+  let theoNhom: ChongTheoNhom[] | undefined;
+  const lopLoc = dsLop.filter((l) => tc.loaiTinh?.[l.id]);
+  if (lopLoc.length) {
+    const nhom = new Map<string, { t: ThamChieu; kq: KetQuaChongLan[] }>();
+    for (const k of coVung) for (const t of [k.a, k.b]) {
+      if (!t.nhom) continue;
+      const kh = `${t.lopId}|${t.nhom}`, n = nhom.get(kh);
+      if (n) n.kq.push(k); else nhom.set(kh, { t, kq: [k] });
+    }
+    theoNhom = [
+      ...[...nhom.values()].map(({ t, kq }): ChongTheoNhom => ({ lopId: t.lopId, tenLop: t.tenLop, nhan: t.nhom!, tinh: true, soVung: new Set(kq.map((k) => (k.a.lopId === t.lopId ? k.a : k.b).doiTuongId)).size, dienTich: dienTichHop(kq) ?? kq.reduce((s, k) => s + k.dienTich!, 0) })),
+      ...[...phanBo.values()].map(({ m, vung, g }): ChongTheoNhom => ({ lopId: m.lop.id, tenLop: m.lop.ten, nhan: m.nhom!, tinh: false, soVung: vung.size, dienTich: g.length === 1 ? g[0]!.getArea() : (hopHinh(g as unknown as Hinh[]) as unknown as Geometry).getArea() })),
+    ].sort((x, y) => Number(y.tinh) - Number(x.tinh) || y.dienTich - x.dienTich);
+    for (const l of lopLoc) {
+      const bo = theoNhom.filter((x) => x.lopId === l.id && !x.tinh);
+      canhBao.push(`Lớp "${l.ten}" ${chuLoc(tc.loaiTinh![l.id]!)}.${bo.length ? ` Không tính là chồng lấn: ${bo.slice(0, 6).map((x) => `${x.nhan} ${so(x.dienTich)} m² (${x.soVung} vùng)`).join("; ")}${bo.length > 6 ? `; và ${bo.length - 6} loại khác` : ""}.` : ""}`);
     }
   }
   const muc = { cao: 0, "trung-binh": 1, thap: 2 };
   ketQua.sort((x, y) => muc[MUC_DO[x.loai]] - muc[MUC_DO[y.loai]] || (y.dienTich ?? 0) - (x.dienTich ?? 0));
   const t1 = typeof performance !== "undefined" ? performance.now() : Date.now();
-  return { ketQua, thongKe: { soCap, theoLoai, soDoiTuongLienQuan: lienQuan.size, tongDienTichChongLan: tongDT, dienTichKhongTrung: khongTrung, tongChieuDaiTrung: tongDai, daiHep, ...(mucTin ? { mucTin } : {}), theoLop, theoDoiTuong, canhBao, thoiGianMs: Math.round(t1 - t0) } };
+  return { ketQua, thongKe: { soCap, theoLoai, soDoiTuongLienQuan: lienQuan.size, tongDienTichChongLan: tongDT, dienTichKhongTrung: khongTrung, tongChieuDaiTrung: tongDai, daiHep, ...(mucTin ? { mucTin } : {}), ...(theoNhom ? { theoNhom } : {}), theoLop, theoDoiTuong, canhBao, thoiGianMs: Math.round(t1 - t0) } };
 }
 
 /** Kết quả có diện tích chồng lấn (không kể phần giao dưới ngưỡng của hai vùng chung ranh). */
@@ -629,7 +681,7 @@ function dienTichHop(ds: KetQuaChongLan[]): number | null {
 /** Cộng kết quả từng cặp thành: mỗi vùng bị một lớp khác chồng bao nhiêu, và mỗi cặp lớp chồng nhau bao nhiêu. */
 function tongHop(coVung: KetQuaChongLan[], ds: MucChiMuc[], dsLop: LopPhanTich[], tatCa: number | null): Pick<ThongKe, "theoLop" | "theoDoiTuong"> {
   const tong = new Map(dsLop.map((l) => [l.id, { so: 0, dien: 0 }]));
-  for (const m of ds) if (m.dt.loai === "vung") { const t = tong.get(m.lop.id)!; t.so++; t.dien += m.dien; }
+  for (const m of ds) if (m.dt.loai === "vung" && !m.bo) { const t = tong.get(m.lop.id)!; t.so++; t.dien += m.dien; }
   const nhomDt = new Map<string, { dt: ThamChieu; khac: ThamChieu; kq: KetQuaChongLan[] }>(), nhomLop = new Map<string, KetQuaChongLan[]>();
   const gom = (dt: ThamChieu, khac: ThamChieu, k: KetQuaChongLan) => {
     const kh = `${dt.lopId}|${dt.doiTuongId}|${khac.lopId}`, n = nhomDt.get(kh);

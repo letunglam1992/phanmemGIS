@@ -2,6 +2,7 @@
  * Xuất trọn bộ hồ sơ một dự án: gọi lại đúng các phép tính và hàm xuất đang dùng ở từng hộp riêng, gom thành nhiều tệp kèm danh mục.
  * Mục nào không làm được thì ghi lý do vào danh mục, các mục khác vẫn chạy.
  */
+import { locCua } from "../loi/phan-tich/loai-tinh";
 import { goiYCot } from "../loi/chon-cot";
 import { laHeDiaLy, tenHe, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import { khungBao, moiToaDo, type DuAn, type DoiTuong, type LopDuLieu } from "../loi/kieu";
@@ -97,7 +98,7 @@ export async function lapHoSo(y: YeuCauHoSo, tienDo: (s: string) => void, daHuy:
     return { k, tt: { duAn: y.ten, lopThua: thua!.ten, lopRanh: ranh.ten, he: heTinh, boManh: y.boManh, le: y.le, ngay: ngay.toLocaleDateString("vi-VN") } };
   });
   const chongLan = nho(async () => {
-    const ds = [lopRanh, ...lop.filter((l) => l.id !== ranh.id && l.id !== thua?.id)], tc = { ...TUY_CHON_MAC_DINH, capLop: ds.slice(1).map((l): [string, string] => [ranh.id, l.id]) };
+    const ds = [lopRanh, ...lop.filter((l) => l.id !== ranh.id && l.id !== thua?.id)], tc = { ...TUY_CHON_MAC_DINH, capLop: ds.slice(1).map((l): [string, string] => [ranh.id, l.id]), loaiTinh: Object.fromEntries(ds.slice(1).flatMap((l) => { const f = locCua(l); return f ? [[l.id, f]] : []; })) };
     const r = await goiNen("phanTichLop", [ds, he, tc, null]);
     return { r, tt: { tenDuAn: y.ten, he: r.he, nguong: tc.nguong, nguongDienTich: tc.nguongDienTich, phamVi: `Ranh "${ranh.ten}" với ${ds.length - 1} lớp`, dsLop: ds.map((l) => ({ ten: l.ten, ...(l.tenTep ? { tenTep: l.tenTep } : {}), soDoiTuong: l.doiTuong.length })), ngay: ngay.toLocaleString("vi-VN") } };
   });

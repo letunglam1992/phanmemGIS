@@ -738,6 +738,10 @@ label.ap-dung-het { flex-wrap: wrap; border: 1px solid var(--vien); border-radiu
 .hang-sai-so > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hang-sai-so label { display: flex; flex-direction: row; align-items: center; gap: 4px; white-space: nowrap; }
 .hang-sai-so input { min-width: 0; width: 100%; }
+.ds-chon.ds-loai { max-height: 340px; }
+.khoi-loai { display: flex; flex-direction: column; gap: 3px; padding: 4px 0; } .khoi-loai + .khoi-loai { border-top: 1px solid var(--vien); }
+.khoi-loai > label:first-child { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(140px, 1.2fr); gap: 6px; align-items: center; } .khoi-loai b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mo-nhat td { opacity: .7; }
 .niem-dat { color: #1b5e20; font-weight: 600; }
 .tha-ho-so { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px; border: 2px dashed var(--vien); border-radius: 8px; text-align: center; background: var(--mat-2); }
 .bang-nghi td { vertical-align: top; white-space: normal; } .bang-nghi td:nth-child(3) { overflow-wrap: anywhere; min-width: 120px; }

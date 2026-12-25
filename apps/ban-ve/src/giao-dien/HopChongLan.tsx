@@ -4,7 +4,9 @@ import { TEN_KET_QUA, TUY_CHON_MAC_DINH, type KetQuaChongLan, type LoaiKetQua, t
 import { LoiChuanBi, chonHePhanTich } from "../loi/phan-tich/chuan-bi";
 import { goiNen } from "../nen/may-nen";
 import { chuoiProj, laHeDiaLy, tenHe, type HeToaDo } from "../loi/he-toa-do";
-import type { DuAn, LopDuLieu, ToaDo } from "../loi/kieu";
+import { cacLoai, capCanSo, cotLoai, giuMacDinh, locCua, taoLoc } from "../loi/phan-tich/loai-tinh";
+import { tenCot } from "../loi/ten-cot";
+import type { DuAn, LocLoai, LopDuLieu, ToaDo } from "../loi/kieu";
 import { TEP_PHAN_CHONG } from "../loi/phan-tich/lop-phan-chong";
 import type { VaoChongLan } from "../nen/niem-phong-nen";
 import { Hop } from "./Hop";
@@ -15,7 +17,7 @@ export interface PhienPhanTich {
   he: HeToaDo;
   tuyChon: TuyChonPhanTich;
   moTaPhamVi: string;
-  dsLop: { ten: string; tenTep?: string; soDoiTuong: number; saiSo?: SaiSoLop }[];
+  dsLop: { ten: string; tenTep?: string; soDoiTuong: number; saiSo?: SaiSoLop; loaiTinh?: LocLoai | null }[];
   /** Dữ liệu đã dùng, để biết kết quả còn đúng với bản vẽ hiện tại hay không. */
   nguon: { tab: string; lop: LopDuLieu }[];
   luc: string;
@@ -72,6 +74,15 @@ export function HopChongLan({ duAn, tab, tabKhac, kieu, phamViLonLat, onChonHe, 
   const [dang, datDang] = useState(false);
   const [saiSo, datSaiSo] = useState<Record<string, { m: string; canCu: string }>>(() => Object.fromEntries(dsSo.map((x) => [x.id, { m: x.lop.saiSo ? String(x.lop.saiSo.m).replace(".", ",") : "", canCu: x.lop.saiSo?.canCu ?? "" }])));
 
+  // Loại được tính: lựa chọn đã lưu ở lớp, không có thì theo loại bản đồ (rừng: chỉ rừng tự nhiên, rừng trồng). Tính khi cần vì lớp có thể rất lớn.
+  const [loaiDat, datLoai] = useState<Record<string, LocLoai | null>>({});
+  const [macDinh] = useState(() => new Map<string, LocLoai | null>());
+  const loaiCua = (x: LopSo): LocLoai | null => {
+    if (x.id in loaiDat) return loaiDat[x.id]!;
+    if (!macDinh.has(x.id)) macDinh.set(x.id, locCua(x.lop));
+    return macDinh.get(x.id)!;
+  };
+
   // Hai lớp: giữ đúng thứ tự A, B đã chọn; lớp A trong kết quả là lớp A ở đây.
   const ds = pv === "tat-ca" ? lopVe : pv === "hai-lop" ? [a, b].flatMap((id) => dsSo.find((x) => x.id === id) ?? []) : dsSo.filter((x) => chon.has(x.id));
   const so = (s: string) => Number(s.replace(",", "."));
@@ -107,15 +118,19 @@ export function HopChongLan({ duAn, tab, tabKhac, kieu, phamViLonLat, onChonHe, 
       if (!(so(v.m) >= 0)) return datLoi(`Sai số của lớp "${x.lop.ten}" phải là số không âm, tính bằng mét.`);
       if (so(v.m) > 0 && !v.canCu.trim()) return datLoi(`Ghi căn cứ của sai số lớp "${x.lop.ten}".`);
     }
+    const trong = ds.find((x) => loaiCua(x)?.giu.length === 0);
+    if (trong) return datLoi(`Lớp "${trong.lop.ten}" chưa có loại nào được tính. Tích ít nhất một loại, hoặc chọn "Mọi đối tượng".`);
+    const loaiTinh = Object.fromEntries(ds.flatMap((x) => { const f = loaiCua(x); return f ? [[x.id, f]] : []; }));
     const ssCua = (id: string): SaiSoLop | undefined => (coKhai ? { m: so(saiSo[id]!.m), canCu: saiSo[id]!.canCu.trim() } : undefined);
     const tuyChonNen: Omit<TuyChonPhanTich, "phamVi"> = {
       nguong: so(nguong),
       nguongDienTich: so(nguongDt),
       trongCungLop: cungLop,
-      capLop: pv === "hai-lop" ? [[a, b]] : null,
+      capLop: pv === "hai-lop" ? [[a, b]] : capCanSo(dsLop, cungLop),
       boQua: [...boQua],
       duongKinLaVung: duongKin,
       saiSo: coKhai ? Object.fromEntries(ds.map((x) => [x.id, so(saiSo[x.id]!.m)])) : null,
+      ...(Object.keys(loaiTinh).length ? { loaiTinh } : {}),
     };
     datDang(true);
     goiNen("phanTichLop", [dsLop, he, tuyChonNen, dungKhoanh && phamViLonLat ? phamViLonLat : null])
@@ -124,8 +139,8 @@ export function HopChongLan({ duAn, tab, tabKhac, kieu, phamViLonLat, onChonHe, 
         onXong({
           ...conLai,
           tuyChon: { ...tuyChonNen, phamVi },
-          moTaPhamVi: `${pv === "hai-lop" ? `So "${dsLop[0]!.ten}" (A) với "${dsLop[1]!.ten}" (B)` : pv === "chon-lop" ? "Các lớp đã chọn" : "Tất cả lớp"}${phamVi ? ", trong vùng khoanh trên bản đồ" : ""}${cungLop ? ", gồm cả trong cùng lớp" : ""}`,
-          dsLop: dsLop.map((l) => ({ ten: l.ten, tenTep: l.tenTep, soDoiTuong: l.doiTuong.length, saiSo: ssCua(l.id) })),
+          moTaPhamVi: `${pv === "hai-lop" ? `So "${dsLop[0]!.ten}" (A) với "${dsLop[1]!.ten}" (B)` : pv === "chon-lop" ? "Các lớp đã chọn" : "Tất cả lớp"}${phamVi ? ", trong vùng khoanh trên bản đồ" : ""}${tuyChonNen.capLop && pv !== "hai-lop" ? ", không so các bản đồ tỉnh với nhau" : ""}${cungLop ? ", gồm cả trong cùng lớp" : ""}`,
+          dsLop: dsLop.map((l) => ({ ten: l.ten, tenTep: l.tenTep, soDoiTuong: l.doiTuong.length, saiSo: ssCua(l.id), loaiTinh: loaiTinh[l.id] ?? null })),
           nguon: ds.map((x) => ({ tab: x.tab, lop: x.lop })),
           luc: new Date().toISOString(),
           vao: { dsLop: dsLop.map((l) => ({ ...l, saiSo: ssCua(l.id) })), heDuAn: he, tuyChon: tuyChonNen, phamViLonLat: dungKhoanh ? phamViLonLat : null },
@@ -197,6 +212,31 @@ export function HopChongLan({ duAn, tab, tabKhac, kieu, phamViLonLat, onChonHe, 
           </fieldset>
         </div>
         <div className="cot">
+          <fieldset>
+            <legend>Loại được tính là chồng lấn</legend>
+            <small>Bản đồ hiện trạng, quy hoạch 3 loại rừng phủ kín địa bàn, gồm cả lô chưa có rừng, ngoài quy hoạch chỉ vẽ viền. Loại không tích thì không tính, chỉ nêu diện tích để biết.</small>
+            <div className="ds-chon ds-loai">
+              {ds.map((x) => {
+                const f = loaiCua(x), dat = (v: LocLoai | null) => datLoai((c) => ({ ...c, [x.id]: v })), loai = f ? cacLoai(x.lop, f.truong) : [];
+                return <div key={x.id} className="khoi-loai" data-loai-lop={x.lop.ten}>
+                  <label><b title={x.lop.ten}>{x.lop.ten}{x.tenTab ? ` [${x.tenTab}]` : ""}</b>
+                    <select value={f?.truong ?? ""} aria-label={`Cột phân loại của lớp ${x.lop.ten}`} onChange={(e) => dat(e.target.value ? taoLoc(x.lop, e.target.value, giuMacDinh(x.lop, e.target.value)) : null)}>
+                      <option value="">Mọi đối tượng</option>
+                      {[...new Set([...(f ? [f.truong] : []), ...cotLoai(x.lop)])].map((c) => <option key={c} value={c}>Theo {c === "lop" ? "lớp vẽ (Level, Layer)" : c === "mau" ? "màu trong bản vẽ" : tenCot(c)}</option>)}
+                    </select>
+                  </label>
+                  {f && <>
+                    {loai.length > 12 && <span><button className="nho" onClick={() => dat(taoLoc(x.lop, f.truong, loai.map((l) => l.gt)))}>Chọn hết</button> <button className="nho" onClick={() => dat(taoLoc(x.lop, f.truong, []))}>Bỏ hết</button></span>}
+                    {loai.slice(0, 200).map((l) => <label key={l.gt} className="chk">
+                      <input type="checkbox" checked={f.giu.includes(l.gt)} onChange={(e) => dat({ ...f, giu: e.target.checked ? [...f.giu, l.gt] : f.giu.filter((g) => g !== l.gt) })} />
+                      {l.mau && <span className="o-mau" style={l.mau === "none" ? { background: "transparent", border: "1px solid #999" } : { background: l.mau }} />} {l.nhan} <small>({l.so.toLocaleString("vi-VN")})</small>
+                    </label>)}
+                    {loai.length > 200 && <small>Cột này có {loai.length.toLocaleString("vi-VN")} giá trị, chỉ liệt kê 200. Nên chọn cột khác.</small>}
+                  </>}
+                </div>;
+              })}
+            </div>
+          </fieldset>
           <fieldset>
             <legend>Ngưỡng sai số</legend>
             <label>Khoảng cách (m) — gần trùng điểm, gần kề, trùng ranh có sai số<input value={nguong} onChange={(e) => datNguong(e.target.value)} data-truong="nguong" /></label>

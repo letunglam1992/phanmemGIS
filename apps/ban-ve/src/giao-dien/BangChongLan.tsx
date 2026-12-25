@@ -1,7 +1,7 @@
 /** Tab "Chồng lấn" ở bảng dưới: diện tích chồng theo lớp, theo từng đối tượng, và từng cặp; xuất báo cáo, đưa phần chồng thành lớp. */
 import { useMemo, useState } from "react";
 import type { PhienPhanTich } from "./HopChongLan";
-import { MUC_DO, TEN_KET_QUA, coDienTich, TEN_MUC_TIN, type KhoangSaiSo, type KetQuaChongLan, type LoaiKetQua, type ThamChieu } from "../loi/phan-tich/chong-lan";
+import { MUC_DO, TEN_KET_QUA, coDienTich, TEN_MUC_TIN, type ChongTheoNhom, type KhoangSaiSo, type KetQuaChongLan, type LoaiKetQua, type ThamChieu } from "../loi/phan-tich/chong-lan";
 import { lopPhanChong } from "../loi/phan-tich/lop-phan-chong";
 import { DUOI_NIEM } from "../loi/niem-phong";
 import { goiGhi, goiNen } from "../nen/may-nen";
@@ -31,7 +31,14 @@ const so = (v: number | undefined, d = 2) => (v === undefined ? "" : v.toLocaleS
 const pt = (a: number, b: number) => `${so(b ? (a / b) * 100 : 0)}%`;
 const Tin = ({ x }: { x?: KhoangSaiSo }) => (x ? <><td className="phai">{so(x.nho)} đến {so(x.lon)}</td><td><span className={`muc ${x.muc === "chac" ? "cao" : "trung-binh"}`}>{TEN_MUC_TIN[x.muc]}</span></td></> : <><td /><td /></>);
 const TIEU_DE_TIN = <><th className="phai" title="Số nhỏ: cả hai vùng lùi vào hết sai số. Số lớn: cả hai nới ra hết sai số.">Khoảng theo sai số (m²)</th><th>Kết luận</th></>;
-const tenDt = (t: ThamChieu) => t.nhan || "(không tên)";
+const tenDt = (t: ThamChieu) => `${t.nhan || "(không tên)"}${t.nhom ? ` (${t.nhom})` : ""}`;
+/** Phần chồng theo từng loại của lớp có chọn loại; loại không tính vẫn nêu để người đọc biết. */
+const BangNhom = ({ ds }: { ds: ChongTheoNhom[] }) => (
+  <table className="bang cl-bang" data-theo-nhom>
+    <thead><tr><th>Theo loại</th><th>Lớp</th><th>Tính là chồng lấn</th><th className="phai">Số vùng</th><th className="phai">Diện tích (m²)</th></tr></thead>
+    <tbody>{ds.map((x) => <tr key={`${x.lopId}|${x.nhan}|${x.tinh}`} className={x.tinh ? "" : "mo-nhat"}><td>{x.nhan}</td><td>{x.tenLop}</td><td>{x.tinh ? "Có" : "Không"}</td><td className="phai">{x.soVung.toLocaleString("vi-VN")}</td><td className="phai">{x.tinh ? <b>{so(x.dienTich)}</b> : so(x.dienTich)}</td></tr>)}</tbody>
+  </table>
+);
 
 export function TabKetQua(p: Props) {
   const { phien, kqChon, onChonKetQua, bao } = p;
@@ -112,8 +119,9 @@ export function TabKetQua(p: Props) {
       </div>
 
       {!phien.ketQua.length ? (
-        <div className="trong tt">Không phát hiện chồng lấn, trùng ranh, giao cắt hay điểm trùng trong phạm vi và ngưỡng đã chọn.</div>
+        <div className="trong tt">Không phát hiện chồng lấn, trùng ranh, giao cắt hay điểm trùng trong phạm vi, ngưỡng và loại đã chọn.</div>
       ) : xem === "lop" ? (
+        <>
         <table className="bang cl-bang">
           <thead><tr><th>Lớp</th><th>Chồng với</th><th className="phai">Số vùng bị chồng</th><th className="phai">Tổng diện tích (m²)</th><th className="phai">Bị chồng (m²)</th><th className="phai">Tỷ lệ</th><th className="phai">Còn lại (m²)</th></tr></thead>
           <tbody>
@@ -127,6 +135,8 @@ export function TabKetQua(p: Props) {
             ))}
           </tbody>
         </table>
+        {!!tk.theoNhom?.length && <BangNhom ds={tk.theoNhom} />}
+        </>
       ) : xem === "doi-tuong" ? (
         <table className="bang cl-bang">
           <thead><tr><th>#</th><th>Đối tượng</th><th>Lớp</th><th>Chồng với lớp</th><th className="phai">Số vùng chồng lên</th><th className="phai">Diện tích (m²)</th><th className="phai">Bị chồng (m²)</th><th className="phai">Tỷ lệ</th><th className="phai">Còn lại (m²)</th>{tk.mucTin && TIEU_DE_TIN}</tr></thead>
@@ -147,8 +157,8 @@ export function TabKetQua(p: Props) {
                 <td>{i + 1}</td>
                 <td>{k.daiHep ? <span className="muc trung-binh">Dải hẹp</span> : <span className={`muc ${MUC_DO[k.loai]}`}>{{ cao: "Cần xử lý", "trung-binh": "Xem xét", thap: "Thông tin" }[MUC_DO[k.loai]]}</span>}</td>
                 <td>{TEN_KET_QUA[k.loai]}</td>
-                <td title={k.a.tenTep}>{k.a.tenLop} · {k.a.nhan}</td>
-                <td title={k.b.tenTep}>{k.b.tenLop} · {k.b.nhan}</td>
+                <td title={k.a.tenTep}>{k.a.tenLop} · {k.a.nhan}{k.a.nhom ? ` (${k.a.nhom})` : ""}</td>
+                <td title={k.b.tenTep}>{k.b.tenLop} · {k.b.nhan}{k.b.nhom ? ` (${k.b.nhom})` : ""}</td>
                 <td className="phai">{so(k.dienTich)}</td>
                 <td className="phai">{k.tyLeA !== undefined ? `${so(k.tyLeA * 100)}%` : ""}</td>
                 <td className="phai">{k.tyLeB !== undefined ? `${so(k.tyLeB * 100)}%` : ""}</td>

@@ -51,6 +51,9 @@ export interface KieuHienThi {
 
 export type NguonLop = "bang" | "excel" | "txt" | "csv" | "nhap-tay" | "dgn" | "dxf" | "dwg" | "kml" | "kmz" | "gpx" | "mapinfo" | "shp" | "anh" | "geotiff" | "ve" | "ket-qua";
 
+/** Chỉ tính các đối tượng có giá trị cột `truong` nằm trong `giu`; `ten`: tên đọc được của từng giá trị. */
+export interface LocLoai { truong: string; giu: string[]; ten?: Record<string, string> }
+
 export interface LopDuLieu {
   id: string;
   ten: string;
@@ -68,6 +71,8 @@ export interface LopDuLieu {
   canhBao: string[];
   /** Sai số vị trí ranh của bản đồ này (m), người dùng khai kèm căn cứ; dùng khi kiểm tra chồng lấn. */
   saiSo?: { m: number; canCu: string };
+  /** Loại được tính khi kiểm tra chồng lấn do người dùng chọn; null = tính hết; không có = theo mặc định của loại bản đồ. */
+  loaiTinh?: LocLoai | null;
   /** Lớp ảnh nền đã nắn (ảnh quét, GeoTIFF). */
   anh?: LopAnh;
   /** Lớp lấy từ gói bản đồ theo xã: thời điểm lập gói (biết lớp đang bật có còn khớp gói trong máy). */

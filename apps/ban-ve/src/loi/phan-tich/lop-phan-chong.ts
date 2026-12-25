@@ -14,8 +14,8 @@ export function lopPhanChong(ds: KetQuaChongLan[], he: HeToaDo, thuTu: number): 
     return {
       id: taoId("dt"), loai: "vung", ...phan[0]!, ...(phan.length > 1 ? { phanThem: phan.slice(1) } : {}), nhan: String(i + 1),
       thuocTinh: {
-        stt: i + 1, loai: TEN_KET_QUA[k.loai], dien_tich_m2: tron(k.dienTich!, 2), lop_a: k.a.tenLop, doi_tuong_a: k.a.nhan, ty_le_a: tron(k.tyLeA! * 100, 2),
-        lop_b: k.b.tenLop, doi_tuong_b: k.b.nhan, ty_le_b: tron(k.tyLeB! * 100, 2), ...(k.daiHep ? { dai_hep: "Có" } : {}),
+        stt: i + 1, loai: TEN_KET_QUA[k.loai], dien_tich_m2: tron(k.dienTich!, 2), lop_a: k.a.tenLop, doi_tuong_a: k.a.nhan, ...(k.a.nhom ? { loai_a: k.a.nhom } : {}), ty_le_a: tron(k.tyLeA! * 100, 2),
+        lop_b: k.b.tenLop, doi_tuong_b: k.b.nhan, ...(k.b.nhom ? { loai_b: k.b.nhom } : {}), ty_le_b: tron(k.tyLeB! * 100, 2), ...(k.daiHep ? { dai_hep: "Có" } : {}),
       },
     };
   });

@@ -226,6 +226,12 @@ Cùng máy ảo và dữ liệu như mục trên.
 - 3D (Chromium, dựng hình bằng phần mềm): có và không có địa hình, ẩn hiện lớp, phóng gần, về 2D rồi quay lại.
 - **Chưa kiểm**: trên Windows; máy có card đồ họa.
 
+## Chồng lấn với bản đồ rừng chỉ tính phần có rừng, bản 1.1.5 (25/12/2026)
+- Lỗi: bản đồ hiện trạng và quy hoạch 3 loại rừng phủ kín địa bàn, lô chưa có rừng, ngoài quy hoạch (chỉ vẽ viền) vẫn bị tính là chồng lấn; so ranh với cả hai bản đồ thì hai bản đồ rừng cũng bị so với nhau.
+- Đối chiếu shapely trên gói thật, 4 xã (Chiềng Sinh, Nậm Lầu, Phù Yên, Tà Hộc), 48 trường hợp (hiện trạng 2023, hiện trạng 2025, quy hoạch): diện tích có rừng lệch dưới 0,000001 m². Ví dụ Tà Hộc: trước 176.155,9 m², nay 0 vì ranh chỉ đè lên đất chưa có rừng hoặc chưa xác định.
+- `test/dot-26.test.ts` (8 kiểm thử); giao diện: mặc định, đổi loại, nhớ lựa chọn, so cả hai bản đồ, Excel, PDF, niêm phong tính lại đúng.
+- **Lưu ý dữ liệu**: gói rừng 2023 có 17.864 lô (khoảng 330.603 ha theo trường diện tích) mang mã trạng thái 0, chưa rõ có rừng hay không. Không tính là chồng lấn, chỉ nêu diện tích.
+
 ## Chồng lấn kèm sai số, niêm phong, kiểm hồ sơ, tìm khu đất, bản 1.1.4 (25/12/2026)
 - `test/dot-25.test.ts` (27 kiểm thử): ba mức theo sai số; tệp niêm phong nguyên vẹn, bị sửa ranh, bị sửa số, hiện trạng tính lại không cần gói; kiểm hồ sơ (đảo X, Y, kinh tuyến trục, địa bàn, tọa độ giả định, diện tích, chiều dài cạnh, ranh hở, bảng hai khối, số kiểu 2.350.000); tìm khu (tô lưới, độ dốc, dải hẹp, trong, tránh, gần).
 - Tìm khu đất so với shapely, Phường Mộc Châu, gói thật: ranh xã 16.754,48 / 16.754,89 ha; loại đất đã chọn 10.490,03 / 10.660,78 ha (phần mềm bớt ô ở mép lô); 0,035% diện tích khu nằm ngoài vùng cho phép, xa nhất 6,2 m (dưới một ô lưới); mọi khu có hình hợp lệ. Độ dốc chưa so với số đo thực địa.

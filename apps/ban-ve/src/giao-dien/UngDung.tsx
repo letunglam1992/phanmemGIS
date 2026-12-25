@@ -1,4 +1,5 @@
 /** Cửa sổ chính: thanh công cụ, bảng lớp (trái), bản đồ 2D/3D (giữa), bảng tọa độ – thuộc tính – kết quả (dưới), thanh trạng thái. */
+import { locCua } from "../loi/phan-tich/loai-tinh";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BanDo2D, type ApiBanDo, type CheDo, type DoiTuongChon, type KetQuaDo, type NenBanDo } from "./BanDo2D";
@@ -1440,8 +1441,15 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
         <HopChongLan duAn={duAn} tab={kho.tab.id} tabKhac={(tabPhai ? [tabPhai, ...tabConLai.filter((t) => t !== tabPhai)] : tabConLai) as TabDuAn[]} kieu={hop.kieu} onChonHe={() => datHop({ loai: "he-lam-viec" })} phamViLonLat={phamVi} onDong={() => datHop(null)} onKhoanh={() => (datHop(null), datLa3d(false), datCheDo("khoanh"))}
           onXong={(p) => {
             // giữ sai số đã khai ở lớp của tab này để lần sau khỏi nhập lại và lưu cùng dự án
-            const moi = new Map(p.nguon.flatMap((x, i) => (x.tab === kho.tab.id && JSON.stringify(x.lop.saiSo) !== JSON.stringify(p.dsLop[i]!.saiSo) && p.dsLop[i]!.saiSo ? [[x.lop.id, p.dsLop[i]!.saiSo!] as const] : [])));
-            if (moi.size) capNhat("Khai sai số bản đồ", (da) => ({ ...da, lop: da.lop.map((l) => (moi.has(l.id) ? { ...l, saiSo: moi.get(l.id) } : l)) }));
+            // Nhớ sai số và loại được tính đã khai để lần sau khỏi nhập lại; loại chỉ nhớ khi khác mặc định.
+            const moi = new Map(p.nguon.flatMap((x, i) => {
+              if (x.tab !== kho.tab.id) return [];
+              const k = p.dsLop[i]!, ra: Partial<LopDuLieu> = {}, loai = k.loaiTinh ?? null;
+              if (k.saiSo && JSON.stringify(x.lop.saiSo) !== JSON.stringify(k.saiSo)) ra.saiSo = k.saiSo;
+              if (JSON.stringify(locCua(x.lop)) !== JSON.stringify(loai)) ra.loaiTinh = loai;
+              return Object.keys(ra).length ? [[x.lop.id, ra] as const] : [];
+            }));
+            if (moi.size) capNhat("Khai sai số, loại được tính của bản đồ", (da) => ({ ...da, lop: da.lop.map((l) => (moi.has(l.id) ? { ...l, ...moi.get(l.id) } : l)) }));
             datPhien(p);
             datHop(null);
             datTab("ket-qua");
