@@ -226,6 +226,9 @@ Cùng máy ảo và dữ liệu như mục trên.
 - 3D (Chromium, dựng hình bằng phần mềm): có và không có địa hình, ẩn hiện lớp, phóng gần, về 2D rồi quay lại.
 - **Chưa kiểm**: trên Windows; máy có card đồ họa.
 
+## Thanh công cụ to hơn, bản 1.1.8 (26/12/2026)
+- Hình 29, chữ 13 ở màn hình rộng 1920; hẹp hơn thì chữ, hình tự thu lại. Đo bằng Playwright ở các bề rộng từ 1280 đến 1920: đủ các nút, không cuộn ngang, chữ không bị cắt. Thanh Hệ làm việc giữ nguyên.
+
 ## Khai hệ tọa độ một lần bấm, nhắc khi quên, bản 1.1.7 (26/12/2026)
 - `test/dot-28.test.ts`: chỉ lấy hệ theo dữ liệu khi dự án chưa có hệ và các lớp cùng một hệ phẳng (không kể bản đồ theo xã); danh sách nhanh không trùng; thử hệ đúng kinh tuyến trục rơi đúng xã Phù Yên, sai kinh tuyến trục thì không.
 - Giao diện (Playwright, DXF tự lập): nhắc khi bắt đầu vẽ, chọn giữa chừng không mất hình; nhớ cho dự án mới; khai cả 2 lớp một lần bấm và Ctrl+Z; chọn nhanh trong hộp mở bản vẽ.

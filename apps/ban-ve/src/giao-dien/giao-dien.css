@@ -113,26 +113,28 @@ details summary { cursor: pointer; font-size: 12px; color: var(--chu-phu); }
 .thanh-cong-cu .nhom { flex: 1 0 auto; display: flex; flex-direction: column; border: solid var(--vien-dam); border-width: 0 0 1px 1px; }
 .thanh-cong-cu .nhom:first-child { border-bottom-left-radius: var(--bo); }
 .thanh-cong-cu .nhom:last-child { border-right-width: 1px; border-bottom-right-radius: var(--bo); }
-.nhom-ten { display: flex; align-items: center; justify-content: center; gap: 6px; height: 18px; padding: 0 6px; background: #14523d; color: #fff; font-size: 11.5px; line-height: 1; font-weight: 600; white-space: nowrap; box-shadow: inset 1px 0 0 rgba(255, 255, 255, .22); }
+.nhom-ten { display: flex; align-items: center; justify-content: center; gap: 6px; height: 22px; padding: 0 6px; background: #14523d; color: #fff; font-size: 14px; line-height: 1; font-weight: 600; white-space: nowrap; box-shadow: inset 1px 0 0 rgba(255, 255, 255, .22); }
 .nhom:first-child .nhom-ten { border-top-left-radius: var(--bo); box-shadow: none; }
 .nhom:last-child .nhom-ten { border-top-right-radius: var(--bo); }
-.thanh-cong-cu .nhom-nut { flex: 1; display: flex; justify-content: space-around; height: 43px; padding: 0 3px; }
-.nut-cong-cu { flex: 0 1 auto; display: flex; flex-direction: column; align-items: center; gap: 0; background: transparent; border: 1px solid transparent; border-radius: var(--bo); color: #17382b; padding: 0 5px; min-width: 38px; font-size: 11px; font-weight: 500; line-height: 1.08; }
-.nut-cong-cu .bt { display: grid; place-items: center; height: 17px; color: #14523d; }
+.thanh-cong-cu .nhom-nut { flex: 1; display: flex; justify-content: space-around; height: 67px; padding: 0 1px; }
+.nut-cong-cu { flex: 0 1 auto; display: flex; flex-direction: column; align-items: center; gap: 0; background: transparent; border: 1px solid transparent; border-radius: var(--bo); color: #17382b; padding: 1px 1px 3px; min-width: 30px; font-size: 13px; letter-spacing: -.03em; font-weight: 500; line-height: 1.08; }
+.nut-cong-cu .bt { display: grid; place-items: center; height: 31px; color: #14523d; }
+.nut-cong-cu .bt svg { width: 29px; height: 29px; }
 .nut-cong-cu > span:last-child { width: min-content; }
 .nut-cong-cu:hover:not(:disabled) { background: var(--chinh-nhat); border-color: #b9d6c6; }
 .nut-cong-cu.chon, .nut-cong-cu.chon:hover:not(:disabled) { background: #14523d; color: #fff; }
 .nut-cong-cu.chon .bt { color: #fff; }
 /* Màn hình hẹp: thu chữ và khoảng cách để cả 35 nút vẫn thấy được, không phải cuộn ngang */
-@media (max-width: 1960px) { .nut-cong-cu { padding: 0 4px; } }
-@media (max-width: 1720px) { .nut-cong-cu { font-size: 10.5px; padding: 0 2px; min-width: 32px; } .thanh-cong-cu .nhom-nut { padding: 0 1px; } }
+@media (max-width: 1890px) { .nut-cong-cu { font-size: 12px; } }
+@media (max-width: 1750px) { .nut-cong-cu { font-size: 11px; } .thanh-cong-cu .nhom-nut { height: 63px; } .nhom-ten { font-size: 13px; } }
+@media (max-width: 1620px) { .nut-cong-cu { font-size: 10.3px; } .nut-cong-cu .bt { height: 28px; } .nut-cong-cu .bt svg { width: 26px; height: 26px; } .thanh-cong-cu .nhom-nut { height: 58px; } }
 @media (max-width: 1560px) {
   .ten-ud { min-width: 0; }
   .thanh-cong-cu { padding: 2px 4px 0; }
-  .nut-cong-cu { font-size: 9.8px; padding: 0 1px; min-width: 28px; letter-spacing: -.01em; }
-  .nhom-ten { font-size: 11px; gap: 4px; padding: 0 3px; }
+  .nut-cong-cu { font-size: 9.8px; padding: 1px 0 3px; min-width: 28px; }
+  .nhom-ten { font-size: 12px; gap: 4px; padding: 0 3px; height: 20px; }
 }
-@media (max-width: 1435px) { .nut-cong-cu { font-size: 9.3px; padding: 0; min-width: 26px; letter-spacing: -.02em; } .thanh-cong-cu .nhom-nut { padding: 0; } }
+@media (max-width: 1435px) { .nut-cong-cu { font-size: 9.3px; min-width: 26px; } .thanh-cong-cu .nhom-nut { padding: 0; } .nut-cong-cu .bt { height: 26px; } .nut-cong-cu .bt svg { width: 24px; height: 24px; } .thanh-cong-cu .nhom-nut { height: 55px; } }
 .bang-khoi-phuc { background: var(--vang-nen); color: var(--vang); border-bottom: 1px solid #ead2a6; padding: 6px 12px; display: flex; gap: 10px; align-items: center; }
 
 .than-chinh { --trai: clamp(280px, 24vw, 340px); position: relative; display: grid; grid-template-columns: var(--trai) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) min(var(--duoi, 280px), 70vh); min-height: 0; }
