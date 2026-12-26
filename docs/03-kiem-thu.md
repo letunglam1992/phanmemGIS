@@ -226,6 +226,9 @@ Cùng máy ảo và dữ liệu như mục trên.
 - 3D (Chromium, dựng hình bằng phần mềm): có và không có địa hình, ẩn hiện lớp, phóng gần, về 2D rồi quay lại.
 - **Chưa kiểm**: trên Windows; máy có card đồ họa.
 
+## Ranh giới xã, phường thành bản đồ riêng, bản 1.1.9
+- Khung riêng trong hộp "Bản đồ theo xã" và dòng riêng ở bảng trái. Playwright: bỏ ranh thì lớp quy hoạch rừng còn nguyên, bỏ quy hoạch thì ranh còn nguyên, tích lại và hoàn tác đúng, chế độ 75 xã đúng.
+
 ## Thanh công cụ to hơn, bản 1.1.8 (26/12/2026)
 - Hình 29, chữ 13 ở màn hình rộng 1920; hẹp hơn thì chữ, hình tự thu lại. Đo bằng Playwright ở các bề rộng từ 1280 đến 1920: đủ các nút, không cuộn ngang, chữ không bị cắt. Thanh Hệ làm việc giữ nguyên.
 

@@ -323,7 +323,14 @@ export function BangRungXa(p: Props) {
   const oMau = (m: string) => <span className="o-mau" style={m === "none" ? { background: "transparent", border: "1px solid #999" } : { background: m }} />;
 
   const goiRung = goi?.find((g) => chuDeCua(g) === CHU_DE_MAC_DINH);
-  const oRanh = <label className="chk"><input type="checkbox" checked={dangChon("ranh")} disabled={!!dang} onChange={(e) => void doiChon("ranh", e.target.checked, "Ranh giới xã")} data-truong="rung-xa-ranh" /> Ranh giới xã, phường</label>;
+  /** ranh hành chính: khung riêng, không thuộc gói nào (đóng sẵn trong phần mềm) */
+  const oRanh = (
+    <fieldset className="goi-chon" data-the="ranh-xa" title="Ranh giới 75 xã, phường tỉnh Sơn La, có sẵn trong phần mềm">
+      <legend><BieuTuong ten="viTri" co={16} /> Ranh giới xã, phường</legend>
+      <div className="than cac-o"><label className="chk"><input type="checkbox" checked={dangChon("ranh")} disabled={!!dang} onChange={(e) => void doiChon("ranh", e.target.checked, "Ranh giới xã")} data-truong="rung-xa-ranh" /> Đường ranh, tên xã</label></div>
+    </fieldset>
+  );
+  const coRanhHien = dangChon("ranh") && (soBat > 0 || !!p.toanTinh);
   const dsDung = (goi ?? []).flatMap((g) => lopCuaGoi(g).filter((l) => dangChon(khoaLop(g, l))).map((l) => ({ g, l, k: khoaLop(g, l), ten: `${tenChuDeNgan(g).replace(/ \(.*/, "")} · ${tenLopNgan(g, l)}` })));
   const tienDoTT = p.toanTinh && (
     <div className="tt" data-tien-do-toan-tinh>
@@ -359,7 +366,7 @@ export function BangRungXa(p: Props) {
             <div className="hai-buoc">
               <section>
                 <h3>1. Chọn bản đồ cần xem</h3>
-                {!goiRung && oRanh}
+                {oRanh}
                 {[...goi].sort((a, b) => Number(b === goiRung) - Number(a === goiRung)).map((g) => (
                   <fieldset key={chuDeCua(g)} className="goi-chon" data-the={`goi-${chuDeCua(g)}`} title={`${g.nguon.tep} · ${g.moTaHe}`}>
                     <legend><BieuTuong ten={BIEU_TUONG_GOI[chuDeCua(g)] ?? "banDo"} co={16} /> {tenChuDeNgan(g)}</legend>
@@ -367,7 +374,6 @@ export function BangRungXa(p: Props) {
                       {lopCuaGoi(g).map((l) => (
                         <label key={khoaLop(g, l)} className="chk" title={l.ten}><input type="checkbox" checked={dangChon(khoaLop(g, l))} disabled={!!dang} onChange={(e) => void doiChon(khoaLop(g, l), e.target.checked, tenLopNgan(g, l), { g, l })} data-truong={`rung-xa-${g === goiRung ? l.ma : khoaLop(g, l)}`} /> {tenLopNgan(g, l)}</label>
                       ))}
-                      {g === goiRung && oRanh}
                     </div>
                   </fieldset>
                 ))}
@@ -431,8 +437,14 @@ export function BangRungXa(p: Props) {
         <button className="chon-xa" onClick={() => p.onMoHop(true)} data-nut="mo-chon-xa"><BieuTuong ten="lop" co={16} /> {goi?.length === 0 ? "Nạp gói bản đồ của tỉnh…" : "Chọn bản đồ, xã cần xem…"}</button>
         {dang && <div className="chu-phu" role="status"><span className="quay" aria-hidden /> {dang}</div>}
         {!!goi?.length && nhacGoi}
-        {dsDung.length > 0 && (
+        {(dsDung.length > 0 || coRanhHien) && (
           <ul className="ds-dung" aria-label="Bản đồ đã chọn">
+            {coRanhHien && (
+              <li data-dang-dung="ranh" title="Ranh giới 75 xã, phường, có sẵn trong phần mềm">
+                <BieuTuong ten="viTri" co={15} /><span>Ranh giới xã, phường</span>
+                <button onClick={() => void doiChon("ranh", false, "Ranh giới xã")} disabled={!!dang} title="Bỏ bản đồ này" aria-label="Bỏ Ranh giới xã, phường"><BieuTuong ten="tat" co={13} /></button>
+              </li>
+            )}
             {dsDung.map(({ g, l, k, ten }) => (
               <li key={k} data-dang-dung={k} title={l.ten}>
                 <BieuTuong ten={BIEU_TUONG_GOI[chuDeCua(g)] ?? "banDo"} co={15} /><span>{ten}</span>
