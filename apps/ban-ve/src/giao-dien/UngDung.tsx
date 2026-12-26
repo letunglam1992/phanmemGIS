@@ -99,7 +99,8 @@ import { chuViKinh, MenuBanDo, type BamPhai } from "./MenuBanDo";
 import { MenuChuot, MucMenu } from "./MenuChuot";
 import { MenuHe, NhacHe, NhacLop } from "./HeNhanh";
 import { cungHe, diemMau, ghiHeDaDung, laLopGoi, nhanHeTuLop } from "../loi/he-nhanh";
-import { nhanHaiDong, NhomCongCu, TheGap, useMoThe } from "./TheGap";
+import { TheGap, useMoThe } from "./TheGap";
+import { NhomCongCu, ThanhCongCu } from "./ThanhCongCu";
 import { OTim } from "./OTim";
 import { HopHuongDan } from "./HopHuongDan";
 import { DanhSachLop } from "./DanhSachLop";
@@ -1121,11 +1122,15 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   const lopKhaiNhanh = duAn.lop.filter((l) => !l.he && !l.anh && l.doiTuong.length && !laLopGoi(l));
   const lopChuaHe = duAn.lop.filter((l) => !l.he && (l.doiTuong.length || l.anh)).length;
 
-  const nut = (nhan: string, bieuTuong: string, f: () => void, o: { tieuDe?: string; tat?: boolean; chon?: boolean; ma?: string } = {}) => (
+  type TuyNut = { tieuDe?: string; tat?: boolean; chon?: boolean; ma?: string };
+  const nut = (nhan: string, bieuTuong: string, f: () => void, o: TuyNut = {}) => (
     <button className={`nut-cong-cu${o.chon ? " chon" : ""}`} onClick={f} disabled={o.tat} title={o.tieuDe ?? nhan} data-nut={o.ma}>
-      <span className="bt"><BieuTuong ten={bieuTuong} co={16} /></span>
-      <span>{nhanHaiDong(nhan)}</span>
+      <BieuTuong ten={bieuTuong} co={26} /><span>{nhan}</span>
     </button>
+  );
+  /** Nút hay dùng, luôn hiện ở bên phải thanh công cụ; cùng việc với nút trong nhóm. */
+  const nutNhanh = (nhan: string, bieuTuong: string, f: () => void, o: TuyNut) => (
+    <button className={`nut-nhanh${o.chon ? " chon" : ""}`} onClick={f} disabled={o.tat} title={`${nhan}: ${o.tieuDe}`} aria-label={nhan} data-nut-nhanh={o.ma}><BieuTuong ten={bieuTuong} co={20} /><span>{nhan}</span></button>
   );
 
   return (
@@ -1147,48 +1152,50 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
           <button className="nut-phu" onClick={() => datThanhTren(!thanhTren)} aria-pressed={!thanhTren} title={thanhTren ? "Thu gọn thanh công cụ phía trên" : "Hiện thanh công cụ phía trên"} aria-label={thanhTren ? "Thu gọn thanh trên" : "Hiện thanh trên"} data-nut="thu-thanh-tren"><BieuTuong ten="thanhTren" co={18} /></button>
           <button className="nut-phu" onClick={() => datBangTrai(!bangTrai)} aria-pressed={!bangTrai} title={bangTrai ? "Thu gọn bảng bên trái" : "Hiện bảng bên trái"} aria-label={bangTrai ? "Thu gọn bảng trái" : "Hiện bảng trái"} data-nut="thu-bang-trai"><BieuTuong ten="bangTrai" co={18} /></button>
           <button className="nut-phu" onClick={doiChiBanDo} title="Chỉ xem bản đồ: ẩn mọi thanh, bấm F11 để hiện lại" aria-label="Chỉ xem bản đồ" data-nut="chi-ban-do"><BieuTuong ten="toanManHinh" co={18} /></button>
-          <button className="nut-phu" onClick={() => datHop({ loai: "tai-khoan" })} title={`Tài khoản: ${tk.hoTen} (${tk.ten}). Đổi mật khẩu, đăng xuất`} aria-label="Tài khoản" data-nut="tai-khoan"><BieuTuong ten="nguoi" co={18} /></button>
-          <button className="nut-phu" onClick={() => datHop({ loai: "cai-dat" })} title="Cài đặt mặc định: hệ tọa độ, đơn vị diện tích, bản đồ nền…" aria-label="Cài đặt mặc định" data-nut="cai-dat"><BieuTuong ten="banhRang" co={18} /></button>
-          <button className="nut-phu" onClick={() => datHop({ loai: "huong-dan" })} title="Hướng dẫn sử dụng, tìm theo từ khóa (F1)" aria-label="Hướng dẫn sử dụng" data-nut="huong-dan"><BieuTuong ten="huongDan" co={18} /></button>
-          <button className="nut-phu" onClick={() => datHop({ loai: "gioi-thieu" })} title="Giới thiệu, bản quyền, phiên bản, cập nhật" aria-label="Giới thiệu phần mềm" data-nut="gioi-thieu"><BieuTuong ten="thongTin" co={18} /></button>
+          <div className="cum-nut" role="group" aria-label="Tài khoản, cài đặt, hướng dẫn, giới thiệu">
+            <button className="nut-phu" onClick={() => datHop({ loai: "tai-khoan" })} title={`Tài khoản: ${tk.hoTen} (${tk.ten}). Đổi mật khẩu, đăng xuất`} aria-label="Tài khoản" data-nut="tai-khoan"><BieuTuong ten="nguoi" co={18} /></button>
+            <button className="nut-phu" onClick={() => datHop({ loai: "cai-dat" })} title="Cài đặt mặc định: hệ tọa độ, đơn vị diện tích, bản đồ nền…" aria-label="Cài đặt mặc định" data-nut="cai-dat"><BieuTuong ten="banhRang" co={18} /></button>
+            <button className="nut-phu" onClick={() => datHop({ loai: "huong-dan" })} title="Hướng dẫn sử dụng, tìm theo từ khóa (F1)" aria-label="Hướng dẫn sử dụng" data-nut="huong-dan"><BieuTuong ten="huongDan" co={18} /></button>
+            <button className="nut-phu" onClick={() => datHop({ loai: "gioi-thieu" })} title="Giới thiệu, bản quyền, phiên bản, cập nhật" aria-label="Giới thiệu phần mềm" data-nut="gioi-thieu"><BieuTuong ten="thongTin" co={18} /></button>
+          </div>
         </div>
         <input ref={tepVao} type="file" multiple hidden onChange={(e) => (void moTep([...(e.target.files ?? [])]), (e.target.value = ""))}
           accept=".dgn,.dxf,.dwg,.kml,.kmz,.gpx,.tab,.map,.dat,.id,.ind,.mif,.mid,.shp,.shx,.dbf,.prj,.cpg,.gpkg,.geojson,.json,.xlsx,.xlsm,.xls,.csv,.txt,.png,.jpg,.jpeg,.tif,.tiff,.jgw,.pgw,.tfw,.wld,.bvtd,.gisnp" data-tep="mo" />
       </header>
-      <div className="thanh-cong-cu" role="toolbar" aria-label="Công cụ">
-        <NhomCongCu ten="Tệp" bieuTuong="moTep" so={5}>
+      <ThanhCongCu>
+        <NhomCongCu ten="Tệp" bieuTuong="moTep">
           {nut("Mới", "moi", duAnMoiXN, { tieuDe: "Tạo dự án mới (Ctrl+N)", ma: "moi" })}
           {nut("Mở", "moTep", () => tepVao.current?.click(), { tieuDe: "Mở dự án .bvtd hoặc dữ liệu: DGN, DXF, DWG, KML/KMZ, GPX, MapInfo TAB/MIF, Shapefile, Excel, CSV, TXT, ảnh (Ctrl+O)", ma: "mo-du-lieu" })}
           {nut("Lưu", "luu", () => void luuDuAn(), { tieuDe: kho.tab.tep.noi ? `Lưu vào ${kho.tab.tep.noi} (Ctrl+S)` : "Lưu dự án .bvtd (Ctrl+S)", ma: "luu" })}
           {nut("Lưu thành", "luuThanh", () => void luuDuAn(true), { tieuDe: "Lưu dự án thành tệp khác (Ctrl+Shift+S)", ma: "luu-thanh" })}
           {nut("Đóng", "dong", () => dongTabHoi(kho.tab.id), { tat: !coNoiDung(duAn) && kho.dsTab.length < 2, tieuDe: "Đóng tab đang mở (Ctrl+W)", ma: "dong-du-an" })}
         </NhomCongCu>
-        <NhomCongCu ten="Tọa độ" bieuTuong="viTri" so={4}>
+        <NhomCongCu ten="Tọa độ" bieuTuong="viTri">
           {nut("Nhập tọa độ", "banPhim", () => datHop({ loai: "nhap-tay" }), { tieuDe: "Gõ hoặc dán bảng tọa độ", ma: "nhap-tay" })}
           {nut("Tọa độ từ ảnh", "anhAi", () => datHop({ loai: "ai-toa-do" }), { tieuDe: "AI đọc bảng tọa độ X, Y trong ảnh chụp màn hình (Gemini / Cloudflare) rồi dựng vùng", ma: "ai-toa-do" })}
           {nut("Vẽ thửa, xuất tọa độ", "suaDinh", () => datHop({ loai: "toa-do-thua" }), { tieuDe: "Vẽ thửa trên ảnh vệ tinh hoặc mở hình vẽ từ Google Maps, Google Earth; xuất tọa độ X, Y ra Excel, TXT, DGN, DWG, DXF, KML", ma: "toa-do-thua" })}
           {nut("Chuyển hệ tọa độ", "doiHe", () => lopChon && datHop({ loai: "he", lopId: lopChon }), { tat: !lopHienTai, tieuDe: lopHienTai ? `Khai báo / chuyển hệ tọa độ của lớp "${lopHienTai.ten}"` : "Chuyển hệ tọa độ — chọn một lớp ở bảng bên trái", ma: "chuyen-he" })}
         </NhomCongCu>
-        <NhomCongCu ten="Kiểm tra &amp; xử lý" bieuTuong="kiemTraHinh" so={5}>
+        <NhomCongCu ten="Kiểm tra &amp; xử lý" bieuTuong="kiemTraHinh">
           {nut("Kiểm tra chồng lấn", "canhBao", () => datHop({ loai: "chong-lan" }), { tat: duAn.lop.length < 1, tieuDe: "Kiểm tra chồng lấn giữa các lớp", ma: "chong-lan" })}
           {nut("So hai lớp", "soSanh", () => datHop({ loai: "chong-lan", kieu: "hai-lop" }), { tat: duAn.lop.length < 1, tieuDe: "So sánh hình học hai/nhiều bản vẽ: chồng lấn, trùng ranh, giao cắt, điểm trùng", ma: "so-sanh" })}
           {nut("So ranh cũ, mới", "soSanh", () => datHop({ loai: "thu-hoi", che: "so-ranh" }), { tieuDe: "So ranh dự án cũ và mới: phần thêm, phần bớt, thửa bị ảnh hưởng", ma: "so-ranh" })}
           {nut("Kiểm tra lỗi hình", "kiemTraHinh", () => datHop({ loai: "kiem-tra" }), { tat: !soDoiTuong, tieuDe: "Tìm lỗi hình học của lớp: vùng tự cắt, trùng lặp, đỉnh trùng, gai, chồng trong lớp, khe hở; tạo lớp đã sửa", ma: "kiem-tra-hinh" })}
           {nut("Cắt, gộp lớp", "xuLyLop", () => datHop({ loai: "xu-ly" }), { tat: !soDoiTuong, tieuDe: "Cắt theo ranh, giao hai lớp, trừ, gộp vùng, vùng đệm, đường khép kín thành vùng", ma: "xu-ly-lop" })}
         </NhomCongCu>
-        <NhomCongCu ten="Bản đồ tỉnh" bieuTuong="banDo" so={4}>
+        <NhomCongCu ten="Bản đồ tỉnh" bieuTuong="banDo">
           {nut("Bản đồ theo xã", "rung", () => datMoChonXa(true), { tieuDe: "Chọn bản đồ và xã cần xem: quy hoạch 3 loại rừng, hiện trạng rừng (2023, 2025), quy hoạch tỉnh, mỏ khoáng sản, ranh giới xã (gói dữ liệu nạp sẵn trong máy)", ma: "rung-xa", chon: moChonXa })}
           {nut("Kiểm tra vị trí", "viTri", () => datHop({ loai: "phieu" }), { tieuDe: "Dán tọa độ hoặc chọn ranh: ra một trang về xã, loại rừng, quy hoạch, mỏ, dự án và khoảng cách gần nhất", ma: "phieu" })}
           {nut("Tìm mỏ", "traCuu", () => datHop({ loai: "tim-mo" }), { tieuDe: "Tìm mỏ khoáng sản toàn tỉnh theo tên, mã, loại, xã; xuất Excel", ma: "tim-mo" })}
           {nut("Bản đồ rừng MapInfo", "caiDat", () => (datRungDaMo(true), datHop({ loai: "rung" })), { tieuDe: "Quản lý bản đồ rừng MapInfo: phân tích, tách 03 loại rừng, rừng tự nhiên/trồng, thống kê, xuất GeoPackage, tách gói theo xã", ma: "ban-do-rung" })}
         </NhomCongCu>
-        <NhomCongCu ten="Đất đai" bieuTuong="toaNha" so={4}>
+        <NhomCongCu ten="Đất đai" bieuTuong="toaNha">
           {nut("Tra giá đất", "tienDat", () => datHop({ loai: "gia-dat", the: "tra" }), { tieuDe: "Tra Bảng giá đất tỉnh theo xã, tuyến đường, vị trí (Nghị quyết 152/2025, 28/2026)", ma: "tra-gia-dat" })}
           {nut("Tính tiền đất", "tienDat", () => datHop({ loai: "gia-dat", the: "tinh" }), { tieuDe: "Dự trù tiền sử dụng đất, tiền thuê đất, lệ phí trước bạ, phí cấp Giấy chứng nhận cho thửa trên bản vẽ; xuất Excel, Word", ma: "tinh-tien-dat" })}
           {nut("Chỉ tiêu sử dụng đất", "bangToaDo", () => datHop({ loai: "chi-tieu" }), { tieuDe: "Đối chiếu cơ cấu sử dụng đất trong hồ sơ với diện tích đo trên bản vẽ; xuất Excel, Word", ma: "chi-tieu" })}
           {nut("Thống kê thu hồi", "bieuDo", () => datHop({ loai: "thu-hoi", che: "thu-hoi" }), { tieuDe: "Cắt thửa đất theo ranh dự án: diện tích thu hồi, còn lại từng thửa, cộng theo chủ và loại đất; xuất Excel", ma: "thu-hoi" })}
         </NhomCongCu>
-        <NhomCongCu ten="Hồ sơ dự án" bieuTuong="hoSo" so={7}>
+        <NhomCongCu ten="Hồ sơ dự án" bieuTuong="hoSo">
           {nut("Danh mục dự án", "coSoDuLieu", () => datHop({ loai: "danh-muc" }), { tieuDe: "Tên, chủ đầu tư, diện tích, tình trạng và ranh từng dự án; ranh mới mở tự đối chiếu với danh mục", ma: "danh-muc" })}
           {nut("Hiện trạng dự án", "baoCao", () => datHop({ loai: "hien-trang" }), { tat: !soDoiTuong, tieuDe: "Đối chiếu ranh dự án với 3 loại rừng, hiện trạng rừng, quy hoạch tỉnh, mỏ khoáng sản… rồi xuất báo cáo Word, Excel", ma: "hien-trang" })}
           {nut("Sơ đồ khu đất", "vung", () => datHop({ loai: "so-do" }), { tieuDe: "Vẽ sơ đồ từng thửa, khu đất: số hiệu góc, chiều dài cạnh, bảng tọa độ, diện tích; xuất PDF, Word, nhiều thửa một lần", ma: "so-do" })}
@@ -1197,7 +1204,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
           {nut("Kiểm hồ sơ", "kiemTraHinh", () => datHop({ loai: "kiem-ho-so" }), { tieuDe: "Kéo cả thư mục hồ sơ vào: tìm chỗ đảo X, Y, nghi sai kinh tuyến trục, ranh không khép, diện tích không khớp; soạn dự thảo công văn yêu cầu bổ sung", ma: "kiem-ho-so" })}
           {nut("Trọn bộ hồ sơ", "hoSo", () => datHop({ loai: "ho-so" }), { tat: !soDoiTuong, tieuDe: "Xuất một lần mọi tài liệu của một dự án: báo cáo hiện trạng, thống kê thu hồi, chồng lấn, bảng tọa độ, sơ đồ, bản đồ, CAD, KMZ, GIS; kèm danh mục tệp", ma: "ho-so" })}
         </NhomCongCu>
-        <NhomCongCu ten="In &amp; xuất tệp" bieuTuong="taiVe" so={6}>
+        <NhomCongCu ten="In &amp; xuất tệp" bieuTuong="taiVe">
           {nut("In bản đồ", "mayIn", () => datHop({ loai: "ban-in", khungNhin: ban2d.current!.khungNhin() }), { tat: !soDoiTuong && !toanTinh?.lop.length, tieuDe: "Xuất trang in PDF A4–A0 đúng tỷ lệ: lưới tọa độ, thước, mũi tên Bắc, chú giải, khung tên", ma: "ban-in" })}
           {nut("Bảng tọa độ", "bangToaDo", () => void xuatToaDo(), { tat: !soDoiTuong, tieuDe: "Xuất bảng tọa độ các lớp đang hiện ra Excel", ma: "xuat-toa-do" })}
           {nut("Xuất CAD", "cad", () => datHop({ loai: "xuat", dinhDang: "cad" }), { tat: !soDoiTuong, tieuDe: "Xuất DGN (MicroStation), DXF, DWG", ma: "xuat-cad" })}
@@ -1205,7 +1212,14 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
           {nut("Xuất GIS", "xuatGis", () => datHop({ loai: "xuat-gis" }), { tat: !soDoiTuong, tieuDe: "Xuất Shapefile, GeoPackage, GeoJSON, MapInfo TAB kèm toàn bộ thuộc tính (QGIS, ArcGIS, MapInfo)", ma: "xuat-gis" })}
           {nut("Mở Google Earth", "traiDat", () => void moGoogleEarth(), { tat: !soDoiTuong, tieuDe: laBanCai() ? "Xuất KMZ các lớp đang hiện và mở bằng Google Earth Pro" : "Lưu KMZ các lớp đang hiện để mở bằng Google Earth Pro", ma: "google-earth" })}
         </NhomCongCu>
-      </div>
+        <div className="hay-dung" role="group" aria-label="Hay dùng">
+          {nutNhanh("Mở", "moTep", () => tepVao.current?.click(), { tieuDe: "Mở dự án .bvtd hoặc dữ liệu: DGN, DXF, DWG, KML/KMZ, GPX, MapInfo TAB/MIF, Shapefile, Excel, CSV, TXT, ảnh (Ctrl+O)", ma: "mo-du-lieu" })}
+          {nutNhanh("Lưu", "luu", () => void luuDuAn(), { tieuDe: kho.tab.tep.noi ? `Lưu vào ${kho.tab.tep.noi} (Ctrl+S)` : "Lưu dự án .bvtd (Ctrl+S)", ma: "luu" })}
+          {nutNhanh("Bản đồ theo xã", "rung", () => datMoChonXa(true), { tieuDe: "Chọn bản đồ và xã cần xem: quy hoạch 3 loại rừng, hiện trạng rừng (2023, 2025), quy hoạch tỉnh, mỏ khoáng sản, ranh giới xã (gói dữ liệu nạp sẵn trong máy)", ma: "rung-xa", chon: moChonXa })}
+          {nutNhanh("Kiểm tra chồng lấn", "canhBao", () => datHop({ loai: "chong-lan" }), { tat: duAn.lop.length < 1, tieuDe: "Kiểm tra chồng lấn giữa các lớp", ma: "chong-lan" })}
+          {nutNhanh("Vẽ thửa, xuất tọa độ", "suaDinh", () => datHop({ loai: "toa-do-thua" }), { tieuDe: "Vẽ thửa trên ảnh vệ tinh hoặc mở hình vẽ từ Google Maps, Google Earth; xuất tọa độ X, Y ra Excel, TXT, DGN, DWG, DXF, KML", ma: "toa-do-thua" })}
+        </div>
+      </ThanhCongCu>
       <div className="thanh-ban-do">
         <button className={`nut-he${duAn.heLamViec ? "" : " thieu"}`} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); datMenuHe({ x: r.left, y: r.bottom + 3 }); }} aria-haspopup="menu" data-nut="he-lam-viec"
           title="Hệ làm việc của dự án: dùng để phân tích các lớp khác hệ, hiện tọa độ con trỏ, tìm theo X/Y, vẽ. Bấm để chọn hoặc đổi.">

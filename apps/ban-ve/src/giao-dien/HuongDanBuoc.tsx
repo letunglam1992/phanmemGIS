@@ -3,10 +3,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BAI, ghiBaiXong, type MaBai } from "./bai-huong-dan";
 
 const thay = (s: string) => [...document.querySelectorAll<HTMLElement>(s)].find((e) => e.getClientRects().length > 0) ?? null;
+/** nút đang ẩn trong một nhóm của thanh công cụ: khoanh tên nhóm để người dùng mở ra */
+const nhomCua = (s: string) => document.querySelector(s)?.closest(".nhom")?.querySelector<HTMLElement>(".nhom-ten") ?? null;
 
 export function HuongDanBuoc({ ma, onDong, onTiep, onDanhSach }: { ma: MaBai; onDong(): void; onTiep(ma: MaBai): void; onDanhSach(): void }) {
   const b = BAI[ma], [i, datI] = useState(0), buoc = b.buoc[i];
-  const [o, datO] = useState<{ x: number; y: number; w: number; h: number } | null>(null), [cho, datCho] = useState({ x: 8, y: 8 });
+  const [o, datO] = useState<{ x: number; y: number; w: number; h: number } | null>(null), [cho, datCho] = useState({ x: 8, y: 8 }), [nhom, datNhom] = useState<string | null>(null);
   const the = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!buoc) return ghiBaiXong(ma);
@@ -14,7 +16,8 @@ export function HuongDanBuoc({ ma, onDong, onTiep, onDanhSach }: { ma: MaBai; on
     // phần tử đích của bước đã có sẵn từ đầu (người dùng bấm Trước để đọc lại) thì không tự nhảy
     let coSan = !!buoc.toi && !!thay(buoc.toi);
     const xem = () => {
-      const e = thay(buoc.tim), r = e?.getBoundingClientRect();
+      const thayNut = thay(buoc.tim), n = thayNut ? null : nhomCua(buoc.tim), r = (thayNut ?? n)?.getBoundingClientRect();
+      datNhom(n?.dataset.nhom ?? null);
       datO((c) => (!r ? null : c && c.x === r.x && c.y === r.y && c.w === r.width && c.h === r.height ? c : { x: r.x, y: r.y, w: r.width, h: r.height }));
       if (!buoc.toi) return;
       const co = !!thay(buoc.toi);
@@ -41,6 +44,7 @@ export function HuongDanBuoc({ ma, onDong, onTiep, onDanhSach }: { ma: MaBai; on
       <div className="hd-the" ref={the} role="region" aria-label={`Hướng dẫn: ${b.ten}`} aria-live="polite" style={{ left: cho.x, top: cho.y }} data-hd-the={buoc ? i + 1 : "xong"}>
         <header><b>{b.ten}</b><span>{buoc ? `Bước ${i + 1}/${b.buoc.length}` : "Đã xong"}</span></header>
         {buoc ? <p>{buoc.chu}</p> : <p>Anh/chị đã đi hết bài này.{sau ? ` Bài tiếp theo: ${BAI[sau].ten}.` : ""}</p>}
+        {buoc && nhom && <p className="nhom-can-mo">Nút này nằm trong nhóm <b>{nhom}</b>: bấm tên nhóm đang khoanh để mở.</p>}
         {buoc && !o && <p className="thieu">{buoc.thieu ?? "Phần này đang không hiện trên màn hình."}</p>}
         <footer>
           <button className="nho" onClick={onDong} data-nut="hd-dong">Thoát</button>

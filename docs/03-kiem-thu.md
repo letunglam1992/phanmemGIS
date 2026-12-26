@@ -226,6 +226,10 @@ Cùng máy ảo và dữ liệu như mục trên.
 - 3D (Chromium, dựng hình bằng phần mềm): có và không có địa hình, ẩn hiện lớp, phóng gần, về 2D rồi quay lại.
 - **Chưa kiểm**: trên Windows; máy có card đồ họa.
 
+## Thanh công cụ một hàng, bản 1.1.10
+- Bảy nhóm xổ xuống, năm nút hay dùng. Playwright: đủ 35 nút cũ, mở, đổi nhóm bằng rê chuột, đóng bằng Esc, bấm ngoài, bấm nút; đi bằng bàn phím; bài hướng dẫn khoanh đúng nhóm chứa nút; không tràn ở bề rộng 1100–1920.
+- Bốn nút Tài khoản, Cài đặt, Hướng dẫn, Giới thiệu gộp một thanh: Playwright mở đúng từng hộp.
+
 ## Ranh giới xã, phường thành bản đồ riêng, bản 1.1.9
 - Khung riêng trong hộp "Bản đồ theo xã" và dòng riêng ở bảng trái. Playwright: bỏ ranh thì lớp quy hoạch rừng còn nguyên, bỏ quy hoạch thì ranh còn nguyên, tích lại và hoàn tác đúng, chế độ 75 xã đúng.
 

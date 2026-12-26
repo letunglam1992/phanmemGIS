@@ -8,7 +8,7 @@ Bấm **F1** hoặc nút dấu hỏi để mở hướng dẫn ngay trong phần
 - Trong từng hộp thoại, nút **?** ở góc trên mở đúng phần nói về hộp đó.
 
 **Gõ để chọn nhanh**: mọi danh sách chọn có từ 8 mục trở lên (xã, lớp, cột dữ liệu, tuyến đường, loại đất…) đều có ô tìm. Bấm vào ô chọn rồi gõ vài ký tự đầu, có dấu hay không dấu đều được: "long s" hoặc "ls" ra Lóng Sập. Phím mũi tên để chuyển, Enter để chọn, Esc để thôi.
-Góc phải thanh công cụ còn có: **Tải xuống gần đây**, **Cài đặt mặc định**, **Tài khoản**, **Giới thiệu** (tác giả, bản quyền, phiên bản, cập nhật).
+Góc phải trên cùng có **Tải xuống gần đây**, các nút thu gọn thanh, và một thanh bốn nút liền: **Tài khoản**, **Cài đặt mặc định**, **Hướng dẫn sử dụng** (F1), **Giới thiệu** (tác giả, bản quyền, phiên bản, cập nhật).
 
 ## 0a. Tài khoản
 Mở phần mềm là màn hình **Đăng nhập**; máy chưa có tài khoản thì hiện **Đăng ký**. Tài khoản chỉ lưu trên máy, dùng được khi không có mạng.
@@ -96,7 +96,10 @@ Công cụ: chọn (xem thuộc tính), đo dài, đo diện tích, vẽ điểm
 - **Ảnh theo thời gian** (nút đồng hồ trên thanh bản đồ, như ảnh lịch sử của Google Earth): thanh trượt hiện ngay trên thanh bản đồ (bấm lại nút đồng hồ hoặc × để ẩn); kéo (cũ → mới) hoặc bấm ‹ › để đổi mốc ảnh Esri World Imagery Wayback, bấm ô ngày mốc để mở chi tiết; mặc định chỉ liệt kê các mốc có ảnh thay đổi tại tâm bản đồ ("Dò lại tại đây" sau khi di chuyển). Dòng dưới ghi ngày phát hành, ngày chụp, nguồn, độ phân giải theo siêu dữ liệu Esri. "Ảnh hiện hành" để trở lại. Chỉ có ở bản đồ 2D.
 
 ## 4a. Thanh công cụ
-Bảy nhóm xếp theo việc cần làm, tên nhóm ở dải xanh phía trên:
+Một hàng gồm bảy nhóm. Bấm tên nhóm để xổ bảng nút; đang mở một nhóm thì rê chuột sang tên nhóm khác là đổi. Bấm một nút, bấm ra ngoài hoặc Esc thì bảng đóng. Bàn phím: mũi tên trái, phải đổi nhóm; mũi tên xuống, lên chọn nút.
+
+Bên phải là năm nút hay dùng, luôn hiện: Mở, Lưu, Bản đồ theo xã, Kiểm tra chồng lấn, Vẽ thửa, xuất tọa độ. Màn hình hẹp thì các nút này chỉ còn hình, để chuột lên để xem tên.
+
 - **Tệp**: Mới (Ctrl+N), Mở (Ctrl+O), Lưu (Ctrl+S, lần sau ghi lại đúng tệp đã chọn), Lưu thành (Ctrl+Shift+S), Đóng.
 - **Tọa độ**: Nhập tọa độ, Tọa độ từ ảnh (AI), Vẽ thửa, xuất tọa độ, Chuyển hệ tọa độ.
 - **Kiểm tra & xử lý**: Kiểm tra chồng lấn, So hai lớp, So ranh cũ, mới, Kiểm tra lỗi hình, Cắt, gộp lớp.
