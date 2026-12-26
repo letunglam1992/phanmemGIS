@@ -10,6 +10,7 @@ import { TEN_MA_HOA, type MaHoaMapInfo } from "../loi/nhap/mapinfo";
 import type { LopGdal } from "../loi/nhap/gdal-mapinfo";
 import { tenHe, type HeToaDo } from "../loi/he-toa-do";
 import type { LopDuLieu, NguonLop } from "../loi/kieu";
+import { diemMau } from "../loi/he-nhanh";
 import { ChonHe } from "./ChonHe";
 import { Hop } from "./Hop";
 
@@ -21,6 +22,7 @@ function OApDung(p: { so: number; co: boolean; dat(b: boolean): void; ghiChu: st
 
 export function HopNhapCad(p: { tenTep: string; nguon: NguonLop; kq: KetQuaNhapCad; thuTuLop: number; heGoiY: HeToaDo | null; /** số tệp CAD còn chờ */ conLai: number; onXong(ds: LopDuLieu[], chung?: MauNhapCad): void; onDong(): void }) {
   const [he, datHe] = useState<HeToaDo | null>(p.heGoiY);
+  const mau = useMemo(() => diemMau(p.kq.doiTuong), [p.kq]);
   const [tach, datTach] = useState(p.kq.thongTin.theoLop.size > 1 && p.kq.thongTin.theoLop.size <= 64);
   const [boChu, datBoChu] = useState(false);
   const theoLop = useMemo(() => tachTheoLop(p.kq.doiTuong), [p.kq]);
@@ -37,7 +39,7 @@ export function HopNhapCad(p: { tenTep: string; nguon: NguonLop; kq: KetQuaNhapC
         <button className="chinh" onClick={nhap} data-nut="nhap-cad">{he ? "Nhập và hiển thị trên bản đồ" : "Nhập (chưa khai báo hệ)"}</button>
       </>}>
       <p className="tt">{p.kq.doiTuong.length} đối tượng · {p.kq.thongTin.theoLop.size} Level/Layer · đơn vị {p.kq.thongTin.donVi}. Tệp CAD không lưu hệ tọa độ — để chồng lên ảnh vệ tinh cần khai báo hệ của bản vẽ (VN-2000 cần đúng kinh tuyến trục của tỉnh/vùng lập bản đồ).</p>
-      <ChonHe giaTri={he} onDoi={datHe} nhan="Hệ tọa độ của bản vẽ" />
+      <ChonHe giaTri={he} onDoi={datHe} nhan="Hệ tọa độ của bản vẽ" mau={mau} />
       {canhBaoHe.length > 0 && <div className="ds-loi">{canhBaoHe.map((c, i) => <div key={i} className="canh-bao">{c}</div>)}</div>}
       <label className="chk"><input type="checkbox" checked={tach} onChange={(e) => datTach(e.target.checked)} /> Tách mỗi Level/Layer thành một lớp ({theoLop.size})</label>
       <label className="chk"><input type="checkbox" checked={boChu} onChange={(e) => datBoChu(e.target.checked)} /> Bỏ qua đối tượng chữ</label>

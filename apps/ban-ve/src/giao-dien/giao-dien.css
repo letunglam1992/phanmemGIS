@@ -218,7 +218,17 @@ details summary { cursor: pointer; font-size: 12px; color: var(--chu-phu); }
 .bt-nhac { flex: 1; min-width: 0; }
 .bt-nhac.loi { color: #a3261b; font-weight: 600; }
 .bt-lenh .bt-go { width: 230px; flex: none; }
-.nhac-he { bottom: 14px; background: rgba(127, 82, 12, 0.94); }
+.nhac-he { bottom: 14px; background: rgba(111, 70, 6, 0.96); width: max-content; max-width: calc(100% - 40px); }
+.nhac-dong { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.nhac-dong label { margin: 0; color: #fff; white-space: nowrap; }
+.nhac-dong button.dam { background: #fff; color: #0d3327; border-color: #fff; font-weight: 700; }
+.nhac-dong button.dam:hover:not(:disabled) { background: #dcebe3; }
+.he-nhanh { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
+.he-nhanh > small { align-self: center; }
+.he-nhanh > .ghi { flex-basis: 100%; }
+.he-nhanh button { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 4px 10px; text-align: left; }
+.he-nhanh button.chon { background: var(--chinh-nhat); border-color: var(--chinh); color: var(--chinh); }
+.menu-chuot > label.chk { flex: none; padding: 5px 10px; margin: 0; }
 .hop-dia-hinh { position: absolute; z-index: 4; left: 10px; bottom: 10px; max-width: 300px; display: grid; gap: 5px; padding: 8px 11px; border-radius: var(--r-md); background: rgba(255, 255, 255, .94); box-shadow: var(--bong); font-size: 12.5px; }
 .hop-dia-hinh label { margin: 0; }
 .hop-dia-hinh select { width: auto; margin-left: 4px; }
@@ -582,7 +592,8 @@ table.bang-phieu td:first-child { min-width: 130px; }
 .nut-he svg { flex: none; color: #14523d; }
 .nut-he span { color: var(--chu-phu); white-space: nowrap; }
 .nut-he b { flex: 1; min-width: 0; font-weight: 600; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nut-he.thieu b { color: var(--vang); }
+.nut-he.thieu { background: #fff4da; border-color: #c98a14; }
+.nut-he.thieu b { color: #7a4c00; }
 .bang-chinh { flex: none; background: var(--mat); border: 1px solid var(--bang); border-radius: var(--r-md); overflow: hidden; }
 .bang-chinh h2, .the-gap h3 { margin: 0; font: inherit; }
 .bang-chinh h2 button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 0; border-radius: 0; background: var(--bang); color: #fff; font-size: 15px; font-weight: 600; text-align: left; }

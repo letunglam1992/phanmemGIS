@@ -97,6 +97,8 @@ import { ThanhLichSu } from "./ThanhLichSu";
 import { BangRungXa } from "./BangRungXa";
 import { chuViKinh, MenuBanDo, type BamPhai } from "./MenuBanDo";
 import { MenuChuot, MucMenu } from "./MenuChuot";
+import { MenuHe, NhacHe, NhacLop } from "./HeNhanh";
+import { cungHe, diemMau, ghiHeDaDung, laLopGoi, nhanHeTuLop } from "../loi/he-nhanh";
 import { nhanHaiDong, NhomCongCu, TheGap, useMoThe } from "./TheGap";
 import { OTim } from "./OTim";
 import { HopHuongDan } from "./HopHuongDan";
@@ -210,6 +212,9 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   const [bamPhai, datBamPhai] = useState<BamPhai | null>(null);
   const [menuBang, datMenuBang] = useState<{ x: number; y: number } | null>(null);
   const [moTaoNhom, datMoTaoNhom] = useState(0);
+  const [menuHe, datMenuHe] = useState<{ x: number; y: number } | null>(null);
+  /** đã bấm "để sau" ở dòng nhắc hệ làm việc: theo tab, và nhắc lại một lần khi bắt đầu đo, vẽ */
+  const [boNhacHe, datBoNhacHe] = useState<ReadonlySet<string>>(new Set());
   const [moBangLop, datMoBangLop] = useMoThe("bang-lop");
   const [caiDat, datCaiDat] = useState(docCaiDat);
   const cn = useCapNhat();
@@ -452,7 +457,13 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   const themLop = useCallback(
     (ds: LopDuLieu[], moTa: string, idPhong?: string) => {
       if (!ds.length) return;
-      capNhat(moTa, (da) => ({ ...da, lop: [...da.lop, ...ds] }));
+      let heMoi: HeToaDo | null = null;
+      capNhat(moTa, (da) => {
+        const m = nhanHeTuLop({ ...da, lop: [...da.lop, ...ds] });
+        if (!da.heLamViec) heMoi = m.heLamViec;
+        return m;
+      });
+      if (heMoi) (ghiHeDaDung(heMoi), bao("thong-tin", `Hệ làm việc của dự án lấy theo dữ liệu vừa mở: ${tenHe(heMoi)}. Bấm ô "Hệ làm việc" để đổi.`));
       datLopChon(ds[0]!.id);
       ds.forEach((l) => l.canhBao.filter((c) => /chưa khai báo|cần khai báo/i.test(c)).slice(0, 1).forEach((c) => ghiNhatKy("canh-bao", `${l.ten}: ${c}`)));
       const phong = ds.find((l) => l.id === idPhong) ?? ds.find((l) => l.he);
@@ -989,6 +1000,31 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
     }
   };
 
+  /* ---------------------------------------------------------------- hệ tọa độ */
+  const datHeLamViec = (he: HeToaDo | null, nho: boolean) => {
+    if (!cungHe(he, duAn.heLamViec)) capNhat(`Chọn hệ làm việc: ${tenHe(he)}`, (da) => ({ ...da, heLamViec: he }));
+    if (!he) return;
+    ghiHeDaDung(he);
+    if (nho && !cungHe(he, caiDat.heMacDinh)) {
+      const c = { ...caiDat, heMacDinh: he };
+      try {
+        luuCaiDat(c);
+        datCaiDat(c);
+      } catch (e) {
+        return bao("loi", `Đã chọn hệ cho dự án này nhưng không lưu được cài đặt: ${thongDiepLoi(e)}`);
+      }
+      return bao("thong-tin", `Hệ làm việc: ${tenHe(he)}. Dự án mới cũng dùng hệ này, đổi trong Cài đặt.`);
+    }
+    bao("thong-tin", `Hệ làm việc: ${tenHe(he)}.`);
+  };
+  /** Ghi nhận hệ của số liệu, không đổi tọa độ. */
+  const khaiHeLop = (ids: string[], he: HeToaDo | null) => {
+    const l0 = duAn.lop.find((x) => x.id === ids[0]);
+    if (!l0) return;
+    capNhat(`Khai báo hệ "${tenHe(he)}" cho ${ids.length > 1 ? `${ids.length} lớp` : `lớp "${l0.ten}"`} (không đổi tọa độ)`, (da) => nhanHeTuLop({ ...da, lop: da.lop.map((x) => (ids.includes(x.id) ? { ...x, he } : x)) }));
+    if (he) (ghiHeDaDung(he), setTimeout(() => ban2d.current?.phongToi(l0.id), 80));
+  };
+
   /* ---------------------------------------------------------------- chuột phải */
   const chep = (chu: string, ten: string) => void navigator.clipboard.writeText(chu).then(() => bao("thong-tin", `Đã chép ${ten}: ${chu.replace("\t", "; ")}`), () => bao("loi", `Không chép được. ${ten}: ${chu.replace("\t", "; ")}`));
   const chiHienLop = (ids: string[], ten: string) => {
@@ -1079,6 +1115,10 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   }, [conTro, heXem]);
 
   const soDoiTuong = duAn.lop.reduce((s, l) => s + l.doiTuong.length, 0);
+  const dangDoVe = !["chon", "khoanh"].includes(cheDo), khoaNhacHe = `${kho.tab.id}|${dangDoVe}`;
+  const nhacHe = !duAn.heLamViec && (duAn.lop.length > 0 || dangDoVe) && !boNhacHe.has(khoaNhacHe);
+  /** lớp có tọa độ, chưa khai hệ: khai được cả loạt (ảnh nền phải khai riêng) */
+  const lopKhaiNhanh = duAn.lop.filter((l) => !l.he && !l.anh && l.doiTuong.length && !laLopGoi(l));
   const lopChuaHe = duAn.lop.filter((l) => !l.he && (l.doiTuong.length || l.anh)).length;
 
   const nut = (nhan: string, bieuTuong: string, f: () => void, o: { tieuDe?: string; tat?: boolean; chon?: boolean; ma?: string } = {}) => (
@@ -1167,7 +1207,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
         </NhomCongCu>
       </div>
       <div className="thanh-ban-do">
-        <button className={`nut-he${duAn.heLamViec ? "" : " thieu"}`} onClick={() => datHop({ loai: "he-lam-viec" })} data-nut="he-lam-viec"
+        <button className={`nut-he${duAn.heLamViec ? "" : " thieu"}`} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); datMenuHe({ x: r.left, y: r.bottom + 3 }); }} aria-haspopup="menu" data-nut="he-lam-viec"
           title="Hệ làm việc của dự án: dùng để phân tích các lớp khác hệ, hiện tọa độ con trỏ, tìm theo X/Y, vẽ. Bấm để chọn hoặc đổi.">
           <BieuTuong ten="quaCau" co={15} /><span>Hệ làm việc</span><b>{duAn.heLamViec ? tenHe(duAn.heLamViec) : "Chưa chọn, bấm để chọn"}</b><BieuTuong ten="xuong" co={14} />
         </button>
@@ -1361,7 +1401,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
               {batLon === "xa" && cheDo !== "chon" && cheDo !== "sua-dinh" && <b data-bat-xa> · Phóng gần thêm để bắt điểm vào lớp lớn</b>}
               {veThua && cheDo === "ve-vung" && <><b data-ve-thua={veThua.so}>Đã vẽ {veThua.so} thửa</b><button className="nho" onClick={xongVeThua} data-nut="xong-ve-thua">{veThua.so ? "Xong, xuất tọa độ" : "Quay lại"}</button></>}
               {" "}· Esc để thoát
-              {cheDo.startsWith("ve-") && !veThua && !duAn.heLamViec && <b> — chưa chọn Hệ làm việc: đối tượng vẽ lưu ở WGS-84</b>}
+              {cheDo.startsWith("ve-") && !veThua && !duAn.heLamViec && <b> — chưa chọn hệ làm việc</b>}
             </div>
           )}
           {ketQuaDo && (
@@ -1414,10 +1454,15 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
                 <DiaCau3D ref={ban3d} onChuotPhai={datBamPhai} chon={chon} duAn={duAn} nen={nen} ketQua={phien?.ketQua ?? []} heKetQua={phien?.he ?? null} onChon={(c) => (datChon(c), c && (datLopChon(c.lopId), datTab("thuoc-tinh")))} onConTro={datConTro} onCanhBao={(s) => bao("canh-bao", s)} />
               </Suspense>
             )}
-            {lopChuaHe > 0 && (
+            {(lopChuaHe > 0 || nhacHe) && (
               <div className="nhac-he">
-                {lopChuaHe} lớp chưa khai báo hệ tọa độ nên chưa hiện trên ảnh vệ tinh.{" "}
-                <button className="nho" onClick={() => { const l = duAn.lop.find((x) => !x.he && (x.doiTuong.length || x.anh)); if (l) (datLopChon(l.id), datHop({ loai: "he", lopId: l.id })); }}>Khai báo ngay</button>
+                {lopChuaHe > 0 ? (
+                  <NhacLop key={lopKhaiNhanh.map((l) => l.id).join()} so={lopChuaHe} mau={lopKhaiNhanh.flatMap((l) => diemMau(l.doiTuong) ? [diemMau(l.doiTuong)!] : [])} dau={[duAn.heLamViec, caiDat.heMacDinh]}
+                    onKhai={(h) => khaiHeLop(lopKhaiNhanh.map((l) => l.id), h)}
+                    onTung={() => { const l = duAn.lop.find((x) => !x.he && (x.doiTuong.length || x.anh)); if (l) (datLopChon(l.id), datHop({ loai: "he", lopId: l.id })); }} />
+                ) : (
+                  <NhacHe dangVe={cheDo.startsWith("ve-")} macDinh={caiDat.heMacDinh} heLop={duAn.lop.map((l) => l.he)} onChon={datHeLamViec} onKhac={() => datHop({ loai: "he-lam-viec" })} onDong={() => datBoNhacHe(new Set([...boNhacHe, khoaNhacHe]))} />
+                )}
               </div>
             )}
           </div>
@@ -1506,6 +1551,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
           onPhongToan={() => (la3d ? ban3d.current?.phongToi() : ban2d.current?.phongToi())} onChonXa={() => datMoChonXa(true)}
           onThanhTren={() => datThanhTren(!thanhTren)} onBangTrai={() => datBangTrai(!bangTrai)} onChiBanDo={doiChiBanDo} />
       )}
+      {menuHe && <MenuHe {...menuHe} he={duAn.heLamViec} macDinh={caiDat.heMacDinh} heLop={duAn.lop.map((l) => l.he)} onChon={datHeLamViec} onKhac={() => datHop({ loai: "he-lam-viec" })} onDong={() => datMenuHe(null)} />}
       {menuBang && (
         <MenuChuot x={menuBang.x} y={menuBang.y} ma="bang-lop" onDong={() => datMenuBang(null)}>
           <MucMenu ma="mt-mo" chu="Mở tệp bản vẽ, bản đồ…" phim="Ctrl+O" onBam={() => tepVao.current?.click()} />
@@ -1535,7 +1581,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
         if (!l) return null;
         return (
           <HopHeToaDo lop={l} onDong={() => datHop(null)}
-            onKhaiBao={(he) => (suaLop(l.id, `Khai báo hệ "${tenHe(he)}" cho lớp "${l.ten}" (không đổi tọa độ)`, (x) => ({ ...x, he })), datHop(null), setTimeout(() => he && ban2d.current?.phongToi(l.id), 80))}
+            onKhaiBao={(he) => (khaiHeLop([l.id], he), datHop(null))}
             onChuyen={(m) => (themLop([m], `Chuyển lớp "${l.ten}" sang ${tenHe(m.he)} (tạo lớp mới)`), datHop(null))} />
         );
       })()}
@@ -1641,7 +1687,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
           }} />
       )}
       {hop?.loai === "nhap-tay" && <HopNhapTay onDong={() => datHop(null)} onTiep={(vb) => { const { bang, phanCach } = tachVanBan(vb); datHop({ loai: "bang", tenTep: "Nhập tay", nguon: "nhap-tay", trang: [{ ten: "Nhập tay", bang }], ghiChu: `Nhập tay/dán, phân cách: ${phanCach}` }); }} />}
-      {hop?.loai === "he-lam-viec" && <HopHeLamViec he={duAn.heLamViec} onDong={() => datHop(null)} onChon={(he) => (capNhat(`Chọn hệ làm việc: ${tenHe(he)}`, (da) => ({ ...da, heLamViec: he })), datHop(null))} />}
+      {hop?.loai === "he-lam-viec" && <HopHeLamViec he={duAn.heLamViec} macDinh={caiDat.heMacDinh} onDong={() => datHop(null)} onChon={(he, nho) => (datHeLamViec(he, nho), datHop(null))} />}
       {hop?.loai === "dich" && (() => {
         const l = duAn.lop.find((x) => x.id === hop.lopId);
         return l ? <HopDich lop={l} onDong={() => datHop(null)} onXong={(m) => (themLop([m], `Dịch chuyển lớp "${l.ten}" (tạo lớp mới)`), datHop(null))} /> : null;
@@ -1760,13 +1806,14 @@ function HopNhapTay({ onTiep, onDong }: { onTiep(vb: string): void; onDong(): vo
   );
 }
 
-function HopHeLamViec({ he, onChon, onDong }: { he: HeToaDo | null; onChon(h: HeToaDo | null): void; onDong(): void }) {
-  const [h, datH] = useState(he);
+function HopHeLamViec({ he, macDinh, onChon, onDong }: { he: HeToaDo | null; macDinh: HeToaDo | null; onChon(h: HeToaDo | null, nho: boolean): void; onDong(): void }) {
+  const [h, datH] = useState(he), [nho, datNho] = useState(!macDinh);
   return (
     <Hop tieuDe="Hệ làm việc của dự án" rong={640} onDong={onDong}
-      chan={<><button onClick={onDong}>Hủy</button><button className="chinh" onClick={() => onChon(h)} data-nut="chon-he-lam-viec">Chọn hệ này</button></>}>
+      chan={<><button onClick={onDong}>Hủy</button><button className="chinh" onClick={() => onChon(h, nho)} data-nut="chon-he-lam-viec">Chọn hệ này</button></>}>
       <p className="tt">Hệ làm việc là hệ chung để phân tích chồng lấn khi các lớp ở hệ khác nhau, hiện tọa độ con trỏ và vẽ đối tượng. Chọn hệ không làm thay đổi số liệu của lớp nào. Phân tích cần hệ phẳng (mét).</p>
       <ChonHe giaTri={h} onDoi={datH} nhan="Hệ làm việc" />
+      {h && !cungHe(h, macDinh) && <label className="chk"><input type="checkbox" checked={nho} onChange={(e) => datNho(e.target.checked)} data-truong="he-nho" /> Dùng hệ này cho cả các dự án sau</label>}
     </Hop>
   );
 }

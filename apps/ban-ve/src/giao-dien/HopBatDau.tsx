@@ -21,7 +21,7 @@ export function HopBatDau({ onHuongDan, tk, heMacDinh, tuLuu, ganDay, onMoGanDay
   const [ten, datTen] = useState("");
   const [donVi, datDonVi] = useState(tk.donVi);
   const [he, datHe] = useState(heMacDinh);
-  const [macDinh, datMacDinh] = useState(false);
+  const [macDinh, datMacDinh] = useState(!heMacDinh);
   const [xa, datXa] = useState("");
   const [ds, datDs] = useState<Ranh[]>([]);
   useEffect(() => void taiRanh().then((r) => datDs([...r].sort((a, b) => a.ten.localeCompare(b.ten, "vi"))), () => {}), []);
@@ -65,7 +65,7 @@ export function HopBatDau({ onHuongDan, tk, heMacDinh, tuLuu, ganDay, onMoGanDay
       <fieldset>
         <legend>Hệ tọa độ</legend>
         <ChonHe giaTri={he} onDoi={datHe} nhan="Hệ làm việc của dự án" />
-        <small>Có thể để "chưa khai báo" và chọn sau. Phần mềm không tự đoán kinh tuyến trục.</small>
+        <small>Có thể để "chưa khai báo": phần mềm nhắc lại khi cần, hoặc lấy theo hệ đã khai của bản vẽ mở vào. Không tự đoán kinh tuyến trục.</small>
         {he && doiHe && <label className="chk"><input type="checkbox" checked={macDinh} onChange={(e) => datMacDinh(e.target.checked)} data-truong="bd-mac-dinh" /> Dùng hệ này cho các dự án sau</label>}
       </fieldset>
     </Hop>

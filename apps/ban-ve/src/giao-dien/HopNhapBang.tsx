@@ -149,7 +149,7 @@ export function HopNhapBang(p: Props) {
               {(Object.keys(TEN_KIEU) as KieuTao[]).map((k) => <option key={k} value={k}>{TEN_KIEU[k]}</option>)}
             </select>
           </label>
-          <ChonHe giaTri={he} onDoi={datHe} nhan="Hệ tọa độ của bảng" />
+          <ChonHe giaTri={he} onDoi={datHe} nhan="Hệ tọa độ của bảng" mau={kq.diem[kq.diem.length >> 1]?.toaDo ?? null} />
           {loiHe && <div className="loi">{loiHe}</div>}
           {goiY.lyDo.length > 0 && (
             <details>

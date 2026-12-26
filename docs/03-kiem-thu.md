@@ -226,6 +226,11 @@ Cùng máy ảo và dữ liệu như mục trên.
 - 3D (Chromium, dựng hình bằng phần mềm): có và không có địa hình, ẩn hiện lớp, phóng gần, về 2D rồi quay lại.
 - **Chưa kiểm**: trên Windows; máy có card đồ họa.
 
+## Khai hệ tọa độ một lần bấm, nhắc khi quên, bản 1.1.7 (26/12/2026)
+- `test/dot-28.test.ts`: chỉ lấy hệ theo dữ liệu khi dự án chưa có hệ và các lớp cùng một hệ phẳng (không kể bản đồ theo xã); danh sách nhanh không trùng; thử hệ đúng kinh tuyến trục rơi đúng xã Phù Yên, sai kinh tuyến trục thì không.
+- Giao diện (Playwright, DXF tự lập): nhắc khi bắt đầu vẽ, chọn giữa chừng không mất hình; nhớ cho dự án mới; khai cả 2 lớp một lần bấm và Ctrl+Z; chọn nhanh trong hộp mở bản vẽ.
+- Chưa kiểm trên bản cài Windows.
+
 ## Chọn bản đồ theo xã, chuột phải, thu gọn các thanh, bản 1.1.6 (26/12/2026)
 - `test/dot-27.test.ts`: chép X, Y đúng thứ tự Bắc, Đông; chuỗi vĩ độ, kinh độ đọc lại được ở Kiểm tra vị trí; chưa chọn hệ thì không có X, Y.
 - Giao diện (Playwright, gói thật): nạp 4 gói chưa bản đồ nào được chọn; tích xã trước, bản đồ sau và ngược lại; bỏ bằng nút ×; menu chuột phải trên bản đồ 2D, 3D, trên lớp, nhóm, chỗ trống; thu gọn từng thanh, F11, nhớ sau khi mở lại.

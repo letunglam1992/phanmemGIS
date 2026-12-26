@@ -5,6 +5,9 @@
 import { useEffect, useState } from "react";
 import { KTT_THAM_KHAO, THAM_SO_QD05_2007, docKinhTuyen, kiemTraChuoiProj, type HeToaDo, type ThamSoHelmert } from "../loi/he-toa-do";
 
+import type { ToaDo } from "../loi/kieu";
+import { DayHeNhanh } from "./HeNhanh";
+
 type Loai = "" | HeToaDo["loai"];
 
 interface Props {
@@ -13,12 +16,14 @@ interface Props {
   /** Cho phép chọn "chưa khai báo". */
   choPhepTrong?: boolean;
   nhan?: string;
+  /** một điểm của số liệu [Đông, Bắc]: ghi kèm mỗi hệ là điểm đó rơi vào xã nào */
+  mau?: ToaDo | null;
 }
 
 const TS_KHOA: (keyof ThamSoHelmert)[] = ["dx", "dy", "dz", "rx", "ry", "rz", "ppm"];
 const TS_TEN: Record<keyof ThamSoHelmert, string> = { dx: "ΔX (m)", dy: "ΔY (m)", dz: "ΔZ (m)", rx: "ωX (″)", ry: "ωY (″)", rz: "ωZ (″)", ppm: "k (ppm)" };
 
-export function ChonHe({ giaTri, onDoi, choPhepTrong = true, nhan = "Hệ tọa độ" }: Props) {
+export function ChonHe({ giaTri, onDoi, choPhepTrong = true, nhan = "Hệ tọa độ", mau }: Props) {
   const [loai, datLoai] = useState<Loai>(giaTri?.loai ?? "");
   const [ktt, datKtt] = useState(giaTri?.loai === "VN2000" ? String(giaTri.kinhTuyenTruc) : "");
   const [mui, datMui] = useState<3 | 6>(giaTri?.loai === "VN2000" ? giaTri.mui : 3);
@@ -58,8 +63,18 @@ export function ChonHe({ giaTri, onDoi, choPhepTrong = true, nhan = "Hệ tọa 
   }, [loai, ktt, mui, muiUtm, tenProj, chuoi, tuKhaiTs, ts]);
 
   const laVn = loai === "VN2000" || loai === "VN2000_DIA_LY";
+  const apDung = (h: HeToaDo) => {
+    datLoai(h.loai);
+    if (h.loai === "VN2000") (datKtt(String(h.kinhTuyenTruc)), datMui(h.mui));
+    if (h.loai === "UTM") datMuiUtm(h.mui);
+    if (h.loai === "PROJ") (datTenProj(h.ten), datChuoi(h.chuoi));
+    const t = h.loai === "VN2000" || h.loai === "VN2000_DIA_LY" ? h.thamSo : undefined;
+    datTuKhaiTs(!!t);
+    if (t) datTs(Object.fromEntries(TS_KHOA.map((k) => [k, String(t[k])])) as Record<keyof ThamSoHelmert, string>);
+  };
   return (
     <div className="chon-he">
+      <DayHeNhanh giaTri={giaTri} dau={[giaTri]} mau={mau} onChon={apDung} />
       <label>
         {nhan}
         <select value={loai} onChange={(e) => datLoai(e.target.value as Loai)} data-truong="loai-he">

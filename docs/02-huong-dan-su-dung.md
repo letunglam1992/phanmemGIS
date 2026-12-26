@@ -28,12 +28,15 @@ Nút hình người > **Sao lưu hoặc khôi phục**. Một tệp `.gisluu` g�
 Đăng nhập xong (hoặc bấm **Mới**, Ctrl+N) hiện màn hình tạo dự án: tên, xã thực hiện (bản đồ phóng tới xã đó), đơn vị, hệ tọa độ. Cũng từ đây mở dự án đã có hoặc làm tiếp bản tự lưu. Bản cài trên Windows có thêm danh sách **Dự án mở gần đây** (8 dự án đã lưu hoặc mở), bấm để mở ngay.
 
 ## 0. Cài đặt mặc định (nút bánh răng)
-- **Hệ tọa độ mặc định**: điền sẵn khi tạo dự án, nhập tọa độ, mở bản vẽ; vẫn đổi được từng lần, không đổi lớp hay dự án đã có. Chưa đặt thì phần mềm hỏi như trước.
+- **Hệ tọa độ mặc định**: điền sẵn khi tạo dự án, nhập tọa độ, mở bản vẽ; vẫn đổi được từng lần, không đổi lớp hay dự án đã có. Hệ chọn lần đầu ở ô "Hệ làm việc" được ghi vào đây nếu để tích "Dùng cho cả các dự án sau".
 - **Diện tích**: hiện m², ha hoặc cả hai, số chữ số lẻ. Áp dụng cho số đo trên màn hình; bảng thống kê và báo cáo Word, Excel giữ đơn vị ghi ở từng cột.
 - Bản đồ nền khi mở, độ dày nét, độ đục nền, nhãn của lớp mới; báo xã khi nhập; mở bảng chọn "Bản đồ theo xã" khi khởi động; hiện danh sách tải xuống sau khi xuất.
 
 ## 1. Chọn hệ làm việc của dự án
-Đầu thanh thứ hai, dưới các nhóm công cụ → ô "Hệ làm việc". Dùng để phân tích các lớp khác hệ, hiện X/Y con trỏ, tìm theo X/Y, đo trên mặt phẳng.
+**Chỉ cần chọn một lần**: bấm ô "Hệ làm việc" (đầu thanh thứ hai), bấm hệ trong danh sách là xong. Lần đầu, ô "Dùng cho cả các dự án sau" tích sẵn, nên dự án mới có ngay hệ đó. Danh sách gồm hệ Sơn La (VN-2000, 104°, múi 3°), hệ của các lớp trong dự án và 4 hệ dùng gần đây; "Hệ khác, tham số riêng…" để khai đầy đủ.
+**Quên chọn thì sao**: ô chuyển màu vàng, và bản đồ hiện dòng nhắc kèm nút chọn ngay khi dự án có dữ liệu hoặc bắt đầu đo, vẽ (đang vẽ dở vẫn chọn được, hình không mất). Mở bản vẽ, bảng tọa độ đã khai hệ mà dự án chưa có hệ làm việc thì phần mềm lấy theo hệ đó và báo lại; các lớp khác hệ nhau thì không tự lấy, để người dùng chọn.
+**Lớp chưa khai hệ**: dòng nhắc có nút khai cả loạt bằng một lần bấm. Trong mọi hộp khai hệ, dãy "Chọn nhanh" ghi rõ số liệu rơi vào xã nào nếu dùng hệ đó: đúng xã của dự án thì bấm, sai xã thường do sai kinh tuyến trục. Khai hệ không đổi tọa độ, Ctrl+Z để hoàn tác.
+Hệ làm việc dùng để phân tích các lớp khác hệ, hiện X/Y con trỏ, tìm theo X/Y, đo trên mặt phẳng.
 VN-2000: chọn múi 3°/6° và **kinh tuyến trục của tỉnh** — phần mềm không tự chọn. Nút tham khảo "Sơn La" (104°) điền sẵn theo Thông tư 973/2001/TT-TCĐC (người dùng vẫn bấm chọn).
 Tham số chuyển VN-2000 ↔ WGS-84: mặc định 7 tham số theo Quyết định 05/2007/QĐ-BTNMT; có thể nhập 7 tham số riêng hoặc chuỗi PROJ.
 

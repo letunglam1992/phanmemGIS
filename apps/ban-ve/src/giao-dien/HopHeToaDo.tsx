@@ -86,7 +86,7 @@ export function HopHeToaDo({ lop, onKhaiBao, onChuyen, onDong }: Props) {
       {cheDo === "khai-bao" ? (
         <>
           <p className="tt">Khai báo cho biết số liệu của lớp đang ở hệ nào — <b>tọa độ không thay đổi</b>. Hiện tại: <b>{tenHe(lop.he)}</b>.</p>
-          <ChonHe giaTri={heKhai} onDoi={datHeKhai} nhan="Hệ của dữ liệu" />
+          <ChonHe giaTri={heKhai} onDoi={datHeKhai} nhan="Hệ của dữ liệu" mau={mau[0] ?? null} />
         </>
       ) : (
         <>

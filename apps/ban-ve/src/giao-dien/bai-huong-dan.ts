@@ -8,7 +8,7 @@ const nut = (ma: string) => `[data-nut="${ma}"]`, tr = (ma: string) => `[data-tr
 const bai = {
   "lam-quen": { ten: "Làm quen màn hình", moTa: "Các khu vực chính và cách đi giữa chúng.", buoc: [
     { tim: ".thanh-cong-cu", chu: "Thanh công cụ chia nhóm theo việc: Tệp, Tọa độ, Kiểm tra và xử lý, Bản đồ tỉnh, Đất đai, Hồ sơ dự án, In và xuất tệp. Để chuột lên một nút để xem nút đó làm gì." },
-    { tim: nut("he-lam-viec"), chu: "Hệ làm việc của dự án: hệ tọa độ dùng để đo, tính diện tích và so các lớp khác hệ. Phần mềm không tự chọn thay, nên hãy xem ô này trước tiên." },
+    { tim: nut("he-lam-viec"), chu: "Hệ làm việc của dự án: hệ tọa độ dùng để đo, tính diện tích và so các lớp khác hệ. Bấm vào để chọn nhanh; tích \"Dùng cho cả các dự án sau\" thì chỉ phải chọn một lần." },
     { tim: ".bang-lop", chu: "Bảng lớp: mỗi bản vẽ, bảng tọa độ mở vào là một lớp. Tích để hiện, nháy đúp để phóng tới, chuột phải để mở thêm lệnh. Kéo mép phải của bảng để nới rộng." },
     { tim: '[aria-label="Công cụ bản đồ"]', chu: "Công cụ trên bản đồ: chọn đối tượng, đo dài, đo diện tích, vẽ, sửa đỉnh, tách thửa." },
     { tim: tr("tim-ban-do"), chu: "Ô tìm: gõ tên xã, số thửa, tên chủ hoặc cặp tọa độ X Y rồi Enter." },
@@ -16,7 +16,7 @@ const bai = {
     { tim: nut("huong-dan"), chu: "Nút dấu hỏi hoặc phím F1 mở lại danh sách bài này. Trong mỗi hộp thoại cũng có dấu hỏi riêng." },
   ] },
   "mo-ban-ve": { ten: "Mở bản vẽ và đặt hệ tọa độ", moTa: "Mở DGN, DWG, KML, Excel…; hiện đúng vị trí trên bản đồ.", buoc: [
-    { tim: nut("he-lam-viec"), chu: "Đặt hệ làm việc trước: bấm vào đây, chọn VN-2000, kinh tuyến trục và múi chiếu ghi trên bản vẽ. Hồ sơ địa chính tại Sơn La dùng kinh tuyến trục 104°, múi 3°." },
+    { tim: nut("he-lam-viec"), chu: "Đặt hệ làm việc trước: bấm vào đây rồi bấm hệ ghi trên bản vẽ. Hồ sơ địa chính tại Sơn La dùng kinh tuyến trục 104°, múi 3°." },
     { tim: nut("mo-du-lieu"), chu: "Bấm Mở để chọn tệp, hoặc kéo tệp từ thư mục thả vào cửa sổ. Mở được nhiều tệp một lần.", toi: HOP },
     { tim: `${HOP} footer`, chu: "Hộp vừa hiện tùy loại tệp. Kiểm tra tên lớp, hệ tọa độ của tệp rồi bấm nút xanh. Tệp DGN, DWG không ghi hệ tọa độ nên phải chọn đúng theo hồ sơ.", thieu: "Chưa có hộp mở tệp. Bấm Trước để chọn tệp, hoặc Tiếp nếu tệp đã vào bảng lớp." },
     { tim: ".bang-lop .ds-lop", chu: "Lớp mới nằm ở đây. Nháy đúp để phóng tới. Dòng dưới tên lớp ghi dữ liệu thuộc xã nào: sai xã hoặc \"Ngoài ranh 75 xã\" thường do chọn sai kinh tuyến trục.", thieu: "Chưa có lớp nào trong dự án." },
