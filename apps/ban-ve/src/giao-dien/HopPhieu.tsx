@@ -29,18 +29,20 @@ const docNho = (): Nho => {
 const f = (v: number, d: number) => v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
 const THU_TU: [ThuTuTruc, string][] = [["X_BAC", "X = Bắc, Y = Đông (VN-2000)"], ["X_DONG", "X = Đông, Y = Bắc"], ["VI_KINH", "vĩ độ, kinh độ"], ["KINH_VI", "kinh độ, vĩ độ"]];
 
-export function HopPhieu({ duAn, heGoiY, lopChon, chon, bao, onThemLop, onDong }: {
+export function HopPhieu({ duAn, heGoiY, lopChon, chon, dan, bao, onThemLop, onDong }: {
   duAn: DuAn; heGoiY: HeToaDo | null; lopChon: string | null; chon: DoiTuongChon | null;
+  /** "vĩ độ, kinh độ" điền sẵn vào ô dán tọa độ */
+  dan?: string | undefined;
   bao(muc: "thong-tin" | "canh-bao" | "loi", s: string): void; onThemLop(ds: LopDuLieu[], moTa: string): void; onDong(): void;
 }) {
   const dsLop = useMemo(() => duAn.lop.filter((l) => l.he && !l.anh && (!l.tenTep?.startsWith("rung-xa:") || l.tenTep.endsWith(":ranh")) && l.doiTuong.some((d) => d.loai !== "chu")), [duAn.lop]);
   const coChon = !!chon && dsLop.some((l) => l.id === chon.lopId);
-  const [cach, datCach] = useState<"dan" | "lop">(dsLop.length ? "lop" : "dan");
+  const [cach, datCach] = useState<"dan" | "lop">(dsLop.length && !dan ? "lop" : "dan");
   const [lopId, datLopId] = useState(() => (coChon ? chon!.lopId : dsLop.find((l) => l.id === lopChon)?.id ?? dsLop[0]?.id ?? ""));
   const [chiChon, datChiChon] = useState(coChon);
-  const [vb, datVb] = useState("");
-  const [thuTu, datThuTu] = useState<ThuTuTruc | null>(null);
-  const [he, datHe] = useState<HeToaDo | null>(heGoiY);
+  const [vb, datVb] = useState(dan ?? "");
+  const [thuTu, datThuTu] = useState<ThuTuTruc | null>(dan ? "VI_KINH" : null);
+  const [he, datHe] = useState<HeToaDo | null>(dan ? { loai: "WGS84" } : heGoiY);
   const [khep, datKhep] = useState(true);
   const [ten, datTen] = useState("");
   const [nho, datNho] = useState(docNho);

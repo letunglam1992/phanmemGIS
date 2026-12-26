@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bangTuKetQua, docKetQuaAi, soDeKiem, vanBanTraLoi, yeuCauCloudflare, yeuCauGemini, yeuCauMayChu, CAU_HINH_AI_MAC_DINH } from "../src/loi/ai/toa-do-anh";
+import { bangTuKetQua, docKetQuaAi, soDeKiem, vanBanTraLoi, yeuCauCloudflare, yeuCauGemini, chuanCauHinhAi, CAU_HINH_AI_MAC_DINH } from "../src/loi/ai/toa-do-anh";
 
 // số liệu tự lập (dạng bảng "STT | X | Y", VN-2000, dấu phẩy thập phân) — không phải hồ sơ thật
 const traLoi = {
@@ -43,15 +43,21 @@ describe("AI bóc bảng tọa độ", () => {
     expect(dao.canhBao.join("\n")).toMatch(/quy ước CAD/);
     expect(() => docKetQuaAi("không phải JSON")).toThrow(/JSON/);
   });
-  it("dựng yêu cầu Gemini / Apps Script / Cloudflare", () => {
-    const g = yeuCauGemini(anh, "gemini-3.5-flash") as { contents: { parts: unknown[] }[]; generationConfig: Record<string, unknown> };
+  it("dựng yêu cầu Gemini / Cloudflare", () => {
+    const g = yeuCauGemini(anh, CAU_HINH_AI_MAC_DINH.modelGemini) as { contents: { parts: unknown[] }[]; generationConfig: Record<string, unknown> };
     expect(g.contents[0]!.parts[1]).toEqual({ inline_data: { mime_type: "image/png", data: "iVBORw0KGgo=" } });
-    expect(g.generationConfig).toMatchObject({ responseMimeType: "application/json", temperature: 0, thinkingConfig: { thinkingLevel: "minimal" } });
-    const m = yeuCauMayChu(anh, { ...CAU_HINH_AI_MAC_DINH, maTruyCap: " abc ", nhaCungCapMayChu: "cloudflare" });
-    expect(m).toMatchObject({ action: "aiProxy", response_json: true, provider: "cloudflare", token: "abc", secret: "abc" });
-    expect((m.messages as { content: unknown[] }[])[0]!.content[1]).toMatchObject({ type: "file", mime: "image/png" });
+    expect(g.generationConfig).toMatchObject({ responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "minimal" } });
+    expect(g.generationConfig).not.toHaveProperty("temperature");
+    expect(CAU_HINH_AI_MAC_DINH.modelGemini).toBe("gemini-3.6-flash");
     const c = yeuCauCloudflare(anh) as { messages: { content: unknown }[] };
     expect((c.messages[1]!.content as { image_url?: { url: string } }[])[1]!.image_url!.url).toBe("data:image/png;base64,iVBORw0KGgo=");
+  });
+  it("cấu hình cũ: bỏ cách qua máy chủ, 3.5 lên 3.6, giữ khóa và model tự nhập", () => {
+    const c = chuanCauHinhAi({ cach: "may-chu", urlMayChu: "u", maTruyCap: "m", khoaGemini: "K", modelGemini: "gemini-3.5-flash" });
+    expect(c).toMatchObject({ cach: "gemini", khoaGemini: "K", modelGemini: "gemini-3.6-flash" });
+    expect(c).not.toHaveProperty("maTruyCap");
+    expect(chuanCauHinhAi({ cach: "cloudflare", modelGemini: "gemini-3.8-flash" })).toMatchObject({ cach: "cloudflare", modelGemini: "gemini-3.8-flash" });
+    expect(chuanCauHinhAi(null)).toEqual(CAU_HINH_AI_MAC_DINH);
   });
   it("lấy văn bản từ các dạng phản hồi", () => {
     expect(vanBanTraLoi({ candidates: [{ content: { parts: [{ text: "nghĩ", thought: true }, { text: "{}" }] } }] })).toBe("{}");

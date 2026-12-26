@@ -368,13 +368,15 @@ export class NguonNang extends VectorSource {
   }
 }
 
-export interface TrungDiem { lopId: string | undefined; id: string; /** mã kết quả phân tích */ kq?: string; z: number }
+export interface TrungDiem {
+  /** nằm đúng dưới con trỏ; false = ở gần, trong 5 px */
+  dung: boolean; lopId: string | undefined; id: string; /** mã kết quả phân tích */ kq?: string; z: number }
 /**
  * Mọi đối tượng dưới điểm bấm (sai số 5 điểm ảnh): đối tượng nằm đúng điểm bấm trước, lớp trên trước. Lớp thường hỏi bản đồ;
  * lớp nặng (`nang`) xét trên hình thật với cùng quy ước: nền trong suốt thì chỉ tính nét viền.
  */
 export function doiTuongTai(map: OlMap, pixel: number[], nang: { lop: LopDuLieu; source: VectorSource; z: number }[]): TrungDiem[] {
-  const ra: (TrungDiem & { dung: boolean })[] = [], co = new Set<unknown>();
+  const ra: TrungDiem[] = [], co = new Set<unknown>();
   for (const dung of [true, false])
     map.forEachFeatureAtPixel(pixel, (f, layer) => {
       if (co.has(f)) return;

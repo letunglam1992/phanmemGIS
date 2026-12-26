@@ -17,7 +17,6 @@ interface Props {
 }
 
 const TEN_CACH: Record<CachGoiAi, string> = {
-  "may-chu": "Qua máy chủ Apps Script của phần mềm Quản lý dự án đầu tư (dùng chung khóa Gemini / Cloudflare đã khai báo ở đó)",
   gemini: "Gemini — khóa API riêng (Google AI Studio)",
   cloudflare: "Cloudflare Workers AI — Account ID + API Token riêng (bản cài)",
 };
@@ -211,19 +210,11 @@ export function HopAiToaDo(p: Props) {
             {(Object.keys(TEN_CACH) as CachGoiAi[]).map((k) => (
               <label key={k} className="chk"><input type="radio" name="cach-ai" checked={ch.cach === k} onChange={() => datCh({ ...ch, cach: k })} data-truong={`ai-cach-${k}`} disabled={k === "cloudflare" && !laBanCai()} /> {TEN_CACH[k]}</label>
             ))}
-            {ch.cach === "may-chu" && <>
-              {o("urlMayChu", "URL Web App", "url", "https://script.google.com/macros/s/…/exec")}
-              {o("maTruyCap", "Mã truy cập", "password")}
-              <label>Nhà cung cấp<select value={ch.nhaCungCapMayChu} onChange={(e) => datCh({ ...ch, nhaCungCapMayChu: e.target.value as "gemini" })}>
-                <option value="gemini">Gemini (GEMINI_API_KEY)</option><option value="cloudflare">Cloudflare Workers AI (CF_ACCOUNT_ID, CF_API_TOKEN)</option>
-              </select></label>
-              {ch.nhaCungCapMayChu === "cloudflare" && <small className="canh-bao">Máy chủ Apps Script (v3.5) chuyển phần đọc ẢNH cho Gemini — cần GEMINI_API_KEY trên máy chủ.</small>}
-            </>}
-            {ch.cach === "gemini" && <>{o("khoaGemini", "Khóa API Gemini", "password")}{o("modelGemini", "Model", "text", "gemini-3.5-flash")}</>}
+            {ch.cach === "gemini" && <>{o("khoaGemini", "Khóa API Gemini", "password")}{o("modelGemini", "Model", "text", "gemini-3.6-flash")}</>}
             {ch.cach === "cloudflare" && <>{o("cfTaiKhoan", "Account ID")}{o("cfKhoa", "API Token", "password")}{o("cfModel", "Model thị giác", "text", "@cf/meta/llama-4-scout-17b-16e-instruct")}</>}
             <small>Khóa/mã lưu trên máy này (bộ nhớ cục bộ của ứng dụng), không ghi vào tệp dự án. {loiCh && <b className="canh-bao">{loiCh}</b>}</small>
           </details>
-          <p className="chu-phu canh-bao">Khi bấm "Bóc tách", ảnh được gửi tới {ch.cach === "cloudflare" ? "Cloudflare" : "Google (Gemini)"}{ch.cach === "may-chu" ? " qua máy chủ Apps Script" : ""}. Chỉ dùng ảnh bảng tọa độ, không gửi ảnh có thông tin cá nhân.</p>
+          <p className="chu-phu canh-bao">Khi bấm "Bóc tách", ảnh được gửi tới {ch.cach === "cloudflare" ? "Cloudflare" : "Google (Gemini)"}. Chỉ dùng ảnh bảng tọa độ, không gửi ảnh có thông tin cá nhân.</p>
           {kq && (
             <div data-ket-qua="ai">
               <p className="chu-phu">Đọc được <b>{kq.diem.length}</b> điểm — {kq.nguon}.{kq.tieuDe && <> Tiêu đề: <i>{kq.tieuDe}</i>.</>}{kq.heToaDo && <> Hệ ghi trên ảnh: <b>{kq.heToaDo}</b> (chỉ tham khảo, chọn hệ ở bước sau).</>}</p>

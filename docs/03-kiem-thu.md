@@ -15,7 +15,7 @@
 | xuat-cad.test.ts (mở DWG) | DWG 2018/2004/2000 do phần mềm ghi → `nhapTep` đọc lại đúng tọa độ; tệp giả đuôi .dwg báo lỗi; tệp mẫu AutoCAD thật khi đặt `BVTD_DWG_MAU` |
 | xuat-cad.test.ts (khung nhìn) | DWG 2018/2000 và DXF: `$EXTMIN/$EXTMAX` và khung nhìn *Active bao trọn dữ liệu VN-2000 (trước đây ở gốc 0,0 → AutoCAD mở ra trống) |
 | o-du-phong.test.ts, wayback.test.ts | Ô ảnh cha khi phóng sâu, nhận ô xám Esri; cấu hình Wayback, ô tại điểm, mức siêu dữ liệu |
-| ai-toa-do.test.ts | Đọc trả lời AI (Gemini/Apps Script/Cloudflare), cảnh báo thiếu/trùng/ngắt STT/đảo trục, không đổi số |
+| ai-toa-do.test.ts | Đọc trả lời AI (Gemini/Cloudflare), cảnh báo thiếu/trùng/ngắt STT/đảo trục, không đổi số |
 | goi-rung-xa.test.ts | Gói rừng theo xã: mã hóa/giải mã khứ hồi (đa vùng, có lỗ, tọa độ âm), từ chối điểm lệch lưới 1 cm, loại trường cá nhân, kiểm tra gói, dựng lớp |
 | nang-cap-gis.test.ts | Vùng tự cắt, xử lý lớp, kiểm tra lỗi, bảng dữ liệu, xuất GIS rồi đọc lại, WKT, tệp cắt cụt, POINT DXF, bắt điểm |
 | bao-cao.test.ts, du-an.test.ts | Excel/PDF, tệp dự án, hoàn tác |
@@ -149,7 +149,7 @@ Mỗi lỗi lõi có kiểm thử thất bại trước khi sửa (`test/dot-8.t
 - **Chưa kiểm**: trên Windows; gợi ý vị trí với bản đồ địa chính có đường giao thông thật.
 
 ## Chưa kiểm thử được
-MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong môi trường xây dựng); nền ảnh vệ tinh, Esri Wayback, Gemini, Cloudflare, Apps Script (môi trường chặn — đã giả lập); bản cài Windows chạy thật (CSP với Cesium/gdal3.js) — kiểm khi cài bộ cài từ CI.
+MicroStation, AutoCAD, ODA File Converter, Google Earth Pro (không có trong môi trường xây dựng); nền ảnh vệ tinh, Esri Wayback, Gemini, Cloudflare (môi trường chặn — đã giả lập); bản cài Windows chạy thật (CSP với Cesium/gdal3.js) — kiểm khi cài bộ cài từ CI.
 
 ## Dữ liệu mẫu (`apps/ban-ve/mau/`, tổng hợp, không phải dữ liệu thật)
 Sinh lại: `npm -w @gpmb/ban-ve run mau`. Gồm `ranh-du-an.dgn` (không đưa vào kho vì `.gitignore` chặn `*.dgn` — chạy lệnh để sinh), `thua-dat.dxf`, `rung.mif/.mid`, `diem-gps.kmz`, `toa-do-moc.csv`;
@@ -225,6 +225,12 @@ Cùng máy ảo và dữ liệu như mục trên.
 - `test/dot-22.test.ts`: GeoPackage ghi thẳng so với GDAL trên dữ liệu hỗn hợp (lỗ, nhiều phần, đường, điểm, nhiều hệ tọa độ, cột trống, cột ngày); dữ liệu phải để GDAL ghi; bấm chọn ở lớp nặng 3D; lô tự cắt khi thống kê.
 - 3D (Chromium, dựng hình bằng phần mềm): có và không có địa hình, ẩn hiện lớp, phóng gần, về 2D rồi quay lại.
 - **Chưa kiểm**: trên Windows; máy có card đồ họa.
+
+## Chọn bản đồ theo xã, chuột phải, thu gọn các thanh, bản 1.1.6 (26/12/2026)
+- `test/dot-27.test.ts`: chép X, Y đúng thứ tự Bắc, Đông; chuỗi vĩ độ, kinh độ đọc lại được ở Kiểm tra vị trí; chưa chọn hệ thì không có X, Y.
+- Giao diện (Playwright, gói thật): nạp 4 gói chưa bản đồ nào được chọn; tích xã trước, bản đồ sau và ngược lại; bỏ bằng nút ×; menu chuột phải trên bản đồ 2D, 3D, trên lớp, nhóm, chỗ trống; thu gọn từng thanh, F11, nhớ sau khi mở lại.
+- Tọa độ từ ảnh: bỏ cách gọi qua máy chủ Apps Script, model mặc định `gemini-3.6-flash`; cấu hình cũ tự chuyển, giữ khóa đã nhập (`ai-toa-do.test.ts`; giao diện với phản hồi giả lập, chưa gọi Gemini thật).
+- Chưa kiểm: chuột phải, F11 trên bản cài Windows (WebView2).
 
 ## Chồng lấn với bản đồ rừng chỉ tính phần có rừng, bản 1.1.5 (25/12/2026)
 - Lỗi: bản đồ hiện trạng và quy hoạch 3 loại rừng phủ kín địa bàn, lô chưa có rừng, ngoài quy hoạch (chỉ vẽ viền) vẫn bị tính là chồng lấn; so ranh với cả hai bản đồ thì hai bản đồ rừng cũng bị so với nhau.

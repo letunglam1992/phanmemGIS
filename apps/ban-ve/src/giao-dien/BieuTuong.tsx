@@ -97,6 +97,9 @@ const P: Record<string, ReactNode> = {
   them: <path d="M12 5v14M5 12h14" />,
   tat: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
   bieuDo: <><path d="M4 20.500h16" /><path d="M6.500 17v-5M12 17V5M17.500 17V9" strokeWidth="3" /></>,
+  bangTrai: <><rect x="3" y="4.500" width="18" height="15" rx="1.5" /><path d="M9.500 4.500v15" /></>,
+  thanhTren: <><rect x="3" y="4.500" width="18" height="15" rx="1.5" /><path d="M3 9.500h18" /></>,
+  toanManHinh: <path d="M9 4H4v5M4 4l6 6M15 20h5v-5M20 20l-6-6" />,
   len: <path d="M6 15l6-6 6 6" />,
 };
 

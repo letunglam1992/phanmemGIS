@@ -7,12 +7,13 @@
  * - nháy đúp vào lớp hoặc nhóm: phóng bản đồ tới đó; nháy một lần: mở thuộc tính (nhóm: mở, thu gọn);
  * - nhóm tự đặt tên (LopDuLieu.nhom): tạo, sửa, bỏ bằng menu chuột phải hoặc nút Tạo nhóm; kéo lớp vào, ra khỏi nhóm;
  * - ô tìm lọc theo tên; "Chỉ hiện lớp này" ẩn tạm các lớp khác, bấm "Hiện lại như trước" để trả về;
- * - chuột phải vào lớp hoặc nhóm: menu Phóng tới, Hiện/Ẩn, Đưa lên trên cùng / xuống dưới cùng, Xóa.
+ * - chuột phải vào lớp hoặc nhóm: menu Phóng tới, Hiện/Ẩn, bảng dữ liệu, kiểm tra, xuất tệp, thứ tự, nhóm, Xóa.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { LopDuLieu } from "../loi/kieu";
 import { boNhom, cacNhom, chiaMuc, chuyenLop, datNhom, khoaNhom, timLop, type Muc } from "../loi/nhom-lop";
 import { Hop } from "./Hop";
+import { MenuChuot } from "./MenuChuot";
 
 interface Props {
   lop: LopDuLieu[];
@@ -30,6 +31,10 @@ interface Props {
   onPhongToi(id: string): void;
   nhanHe(l: LopDuLieu): ReactNode;
   chiTiet(l: LopDuLieu): ReactNode;
+  /** mục riêng thêm vào menu chuột phải của lớp hoặc nhóm */
+  mucThem?(ds: LopDuLieu[], ten: string): ReactNode;
+  /** đếm lần yêu cầu mở hộp Tạo nhóm từ nơi khác */
+  moTaoNhom?: number;
   /** dòng phụ dưới tên lớp (vị trí xã) */
   dongPhu?(l: LopDuLieu): ReactNode;
 }
@@ -63,19 +68,7 @@ export function DanhSachLop(p: Props) {
     datSuaNhom(null);
   };
 
-  useEffect(() => {
-    if (!menu) return;
-    const dong = () => datMenu(null);
-    const phim = (e: KeyboardEvent) => e.key === "Escape" && dong();
-    window.addEventListener("pointerdown", dong);
-    window.addEventListener("keydown", phim);
-    window.addEventListener("blur", dong);
-    return () => {
-      window.removeEventListener("pointerdown", dong);
-      window.removeEventListener("keydown", phim);
-      window.removeEventListener("blur", dong);
-    };
-  }, [menu]);
+  useEffect(() => { if (p.moTaoNhom) datSuaNhom({ cu: null, ids: [] }); }, [p.moTaoNhom]);
 
   /** Chuyển khối `ids` tới trước/sau hàng `dich`. `con`: hàng đích là lớp nằm trong nhóm đang mở. */
   const chuyen = (ids: string[], dich: number, truoc: boolean, con = false) => {
@@ -161,7 +154,7 @@ export function DanhSachLop(p: Props) {
   const moMenu = (e: React.MouseEvent, ids: string[], ten: string, nhom?: string) => {
     e.preventDefault();
     e.stopPropagation();
-    datMenu({ x: Math.min(e.clientX, window.innerWidth - 230), y: Math.max(8, Math.min(e.clientY, window.innerHeight - 330)), ids, ten, ...(nhom ? { nhom } : {}) });
+    datMenu({ x: e.clientX, y: e.clientY, ids, ten, ...(nhom ? { nhom } : {}) });
   };
   const dauKeo = (idx: number, con: boolean) => (keo && keo.dich === idx && keo.con === con ? (keo.truoc ? " keo-truoc" : " keo-sau") : "");
   const dangKeo = (ids: string[]) => (keo && ids.some((i) => keo.ids.includes(i)) ? " dang-keo" : "");
@@ -220,18 +213,18 @@ export function DanhSachLop(p: Props) {
         })}
       </ul>
       {menu && (
-        <div className="menu-chuot" role="menu" style={{ left: menu.x, top: menu.y }} onPointerDown={(e) => e.stopPropagation()} data-menu="lop">
-          <div className="tieu-de" title={menu.ten}>{menu.ten}{menu.ids.length > 1 ? ` (${menu.ids.length} lớp)` : ""}</div>
+        <MenuChuot x={menu.x} y={menu.y} ma="lop" ten={`${menu.ten}${menu.ids.length > 1 ? ` (${menu.ids.length} lớp)` : ""}`} onDong={() => datMenu(null)}>
           {(() => {
             const ds = p.lop.filter((l) => menu.ids.includes(l.id));
-            const xong = (f: () => void) => () => (f(), datMenu(null));
+            const xong = (f: () => void) => f; // MenuChuot tự đóng sau khi bấm
             const tatCaHien = ds.every((l) => l.hien), nhomMenu = menu.nhom;
             return (
               <>
                 <button role="menuitem" onClick={xong(() => p.onPhongToi(lopDich(menu.ids)!.id))} disabled={!ds.some((l) => l.he)}>Phóng tới</button>
                 <button role="menuitem" onClick={xong(() => p.onHien(menu.ids, !tatCaHien))}>{tatCaHien ? "Ẩn" : "Hiện"}</button>
                 <button role="menuitem" onClick={xong(() => p.onChiHien(menu.ids, menu.ten))} disabled={ds.length === p.lop.length} data-nut="menu-chi-hien">{ds.length > 1 ? "Chỉ hiện nhóm này" : "Chỉ hiện lớp này"}</button>
-                {ds.length === 1 && <button role="menuitem" onClick={xong(() => p.onChon(ds[0]!.id))}>Thuộc tính, kiểu hiển thị…</button>}
+                {ds.length === 1 && <button role="menuitem" onClick={xong(() => p.onChon(ds[0]!.id))}>Đổi tên, màu, kiểu hiển thị…</button>}
+                {p.mucThem?.(ds, menu.ten)}
                 <hr />
                 <button role="menuitem" onClick={xong(() => chuyen(menu.ids, 0, true))}>Đưa lên trên cùng</button>
                 <button role="menuitem" onClick={xong(() => chuyen(menu.ids, tren.length - 1, false))}>Đưa xuống dưới cùng</button>
@@ -253,7 +246,7 @@ export function DanhSachLop(p: Props) {
               </>
             );
           })()}
-        </div>
+        </MenuChuot>
       )}
       {suaNhom && <HopNhom lop={tren} {...suaNhom} nhomCo={nhomCo} onLuu={luuNhom} onDong={() => datSuaNhom(null)} />}
     </>

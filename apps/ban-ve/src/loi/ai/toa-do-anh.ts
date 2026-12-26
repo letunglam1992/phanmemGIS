@@ -5,14 +5,10 @@
  * chọn hệ tọa độ (ghi chú hệ đọc được trên ảnh chỉ để tham khảo — không tự áp).
  */
 
-export type CachGoiAi = "may-chu" | "gemini" | "cloudflare";
+export type CachGoiAi = "gemini" | "cloudflare";
 
 export interface CauHinhAi {
   cach: CachGoiAi;
-  /** Apps Script Web App của phần mềm Quản lý dự án đầu tư (dùng chung GEMINI_API_KEY, CF_ACCOUNT_ID, CF_API_TOKEN) */
-  urlMayChu: string;
-  maTruyCap: string;
-  nhaCungCapMayChu: "gemini" | "cloudflare";
   khoaGemini: string;
   modelGemini: string;
   cfTaiKhoan: string;
@@ -21,16 +17,22 @@ export interface CauHinhAi {
 }
 
 export const CAU_HINH_AI_MAC_DINH: CauHinhAi = {
-  cach: "may-chu",
-  urlMayChu: "",
-  maTruyCap: "",
-  nhaCungCapMayChu: "gemini",
+  cach: "gemini",
   khoaGemini: "",
-  modelGemini: "gemini-3.5-flash",
+  modelGemini: "gemini-3.6-flash",
   cfTaiKhoan: "",
   cfKhoa: "",
   cfModel: "@cf/meta/llama-4-scout-17b-16e-instruct",
 };
+
+/** Cấu hình đã lưu → cấu hình đang dùng. Bản trước 1.1.6 có cách "qua máy chủ Apps Script" (đã bỏ) và model mặc định 3.5: chuyển sang Gemini 3.6; model tự nhập khác thì giữ. */
+export function chuanCauHinhAi(luu: unknown): CauHinhAi {
+  const l = (luu && typeof luu === "object" ? luu : {}) as Record<string, unknown>, ra = { ...CAU_HINH_AI_MAC_DINH };
+  for (const k of ["khoaGemini", "modelGemini", "cfTaiKhoan", "cfKhoa", "cfModel"] as const) if (typeof l[k] === "string") ra[k] = l[k];
+  if (l.cach === "cloudflare") ra.cach = "cloudflare";
+  if (ra.modelGemini === "gemini-3.5-flash") ra.modelGemini = CAU_HINH_AI_MAC_DINH.modelGemini;
+  return ra;
+}
 
 export interface AnhGui {
   mime: string;
@@ -55,9 +57,10 @@ export function cauLenhNguoiDung(soAnh: number): string {
   ].join("\n");
 }
 
-/** Yêu cầu Gemini generateContent (gọi thẳng hoặc dạng tương đương mà Apps Script chuyển). */
+/** Yêu cầu Gemini generateContent. Từ dòng 3.x, Google khuyến nghị không gửi temperature. */
 export function yeuCauGemini(anh: AnhGui[], model: string): unknown {
-  const sinh: Record<string, unknown> = { maxOutputTokens: 8000, responseMimeType: "application/json", temperature: 0 };
+  const sinh: Record<string, unknown> = { maxOutputTokens: 8000, responseMimeType: "application/json" };
+  if (/gemini-[12]\b/.test(model)) sinh.temperature = 0;
   if (/gemini-2\.5-pro/.test(model)) sinh.thinkingConfig = { thinkingBudget: 128 };
   else if (/gemini-2\.5/.test(model)) sinh.thinkingConfig = { thinkingBudget: 0 };
   else if (/gemini-[3-9]/.test(model)) sinh.thinkingConfig = { thinkingLevel: "minimal" };
@@ -65,20 +68,6 @@ export function yeuCauGemini(anh: AnhGui[], model: string): unknown {
     systemInstruction: { parts: [{ text: CAU_LENH_HE_THONG }] },
     contents: [{ role: "user", parts: [{ text: cauLenhNguoiDung(anh.length) }, ...anh.map((a) => ({ inline_data: { mime_type: a.mime, data: a.data } }))] }],
     generationConfig: sinh,
-  };
-}
-
-/** Thân yêu cầu `aiProxy` của Apps Script (phần mềm Quản lý dự án đầu tư, backend v3.5+). */
-export function yeuCauMayChu(anh: AnhGui[], c: CauHinhAi): Record<string, unknown> {
-  return {
-    action: "aiProxy",
-    system: CAU_LENH_HE_THONG,
-    messages: [{ role: "user", content: [{ type: "text", text: cauLenhNguoiDung(anh.length) }, ...anh.map((a, i) => ({ type: "file", mime: a.mime, data: a.data, name: `anh-${i + 1}` }))] }],
-    max_tokens: 8000,
-    response_json: true,
-    provider: c.nhaCungCapMayChu,
-    token: c.maTruyCap.trim(),
-    secret: c.maTruyCap.trim(),
   };
 }
 
@@ -94,7 +83,7 @@ export function yeuCauCloudflare(anh: AnhGui[]): Record<string, unknown> {
   };
 }
 
-/** Lấy văn bản trả lời từ các dạng phản hồi (Gemini, Apps Script aiProxy, Cloudflare). */
+/** Lấy văn bản trả lời từ các dạng phản hồi (Gemini, Cloudflare). */
 export function vanBanTraLoi(json: unknown): string {
   const j = json as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
   if (!j || typeof j !== "object") throw new Error("Phản hồi AI không đúng dạng.");

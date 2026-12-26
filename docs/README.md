@@ -51,7 +51,7 @@ Mọi xử lý chạy trên máy; chỉ nền bản đồ (Esri/OSM) cần Inter
 | Xuất KML/KMZ | Đã kiểm thử cấu trúc, đọc lại; **chưa mở thử trong Google Earth Pro** |
 | Bản đồ 2D/3D, đo, vẽ, tìm tọa độ, chụp ảnh bản đồ | Đã chạy (Playwright). Nền ảnh vệ tinh cần Internet; không nhúng được Google Earth nên địa cầu 3D dùng CesiumJS |
 | Phóng sâu ảnh vệ tinh (lấy ô mức thấp phóng to), ảnh theo thời gian (Esri Wayback) | Đã chạy (Playwright, máy chủ ảnh giả lập). **Chưa kiểm với máy chủ Esri thật** (môi trường chặn); địa cầu 3D chưa có hai chức năng này |
-| Tọa độ từ ảnh (AI: Apps Script / Gemini / Cloudflare) | Đã chạy (Playwright với phản hồi Gemini giả lập: gửi ảnh, đọc 5 điểm, tạo vùng). **Chưa gọi thật Gemini, Cloudflare, Apps Script** (môi trường chặn); Cloudflare trực tiếp chỉ chạy trong bản cài (lệnh Rust); độ chính xác phụ thuộc AI — phải soát bảng trước khi tạo lớp |
+| Tọa độ từ ảnh (AI: Gemini / Cloudflare) | Đã chạy (Playwright với phản hồi Gemini giả lập: gửi ảnh, đọc 5 điểm, tạo vùng). **Chưa gọi thật Gemini, Cloudflare** (môi trường chặn); Cloudflare trực tiếp chỉ chạy trong bản cài (lệnh Rust); độ chính xác phụ thuộc AI — phải soát bảng trước khi tạo lớp |
 | Kiểm tra chồng lấn, so sánh bản vẽ, báo cáo Excel/PDF | Đã chạy, đã kiểm thử (18 tình huống mẫu) |
 | In bản đồ PDF (A4–A0), hiện trạng dự án (Word, Excel) | Đã chạy, đã kiểm thử; diện tích đối chiếu shapely. Word có bản theo mẫu báo cáo của Sở (đã xem bằng LibreOffice, chưa mở bằng Microsoft Word); chưa in ra giấy thật |
 | Phiếu vị trí, danh mục dự án, tìm mỏ, sao lưu chuyển máy | Đã chạy, đã kiểm thử tự động và trên giao diện (Chromium) với gói thật; số đo đối chiếu shapely |

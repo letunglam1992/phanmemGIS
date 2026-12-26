@@ -85,7 +85,7 @@ Bản phát hành tự đánh số trên CI (mục "Cập nhật phần mềm t�
 
 ## Lưu ý Tauri
 `src-tauri/Cargo.lock` ghim `tauri 2.12.0`, `tauri-macros 2.7.0`, `tauri-build 2.7.0` như phần mềm GPMB. Không `cargo update` tràn: tổ hợp tauri 2.11.x + tauri-macros 2.8.x không biên dịch được (lỗi `UnexpectedMenuKind`).
-CSP (`tauri.conf.json`) chỉ mở máy chủ ảnh nền Esri/OSM, Esri Wayback (wayback/metadata.maptiles.arcgis.com, s3-us-west-2.amazonaws.com cho tệp cấu hình), Gemini và Apps Script; `'wasm-unsafe-eval' 'unsafe-eval'` cần cho gdal3.js/Cesium. `Lưu` mở tệp bằng `mo_tep_ghi_lai` (chỉ đường dẫn người dùng đã chọn trong phiên, `TepDaLuu`) hoặc `mo_tep_ghi_dan` (hộp thoại), ghi từng đoạn bằng `ghi_tiep` vào tệp tạm cạnh tệp đích, `dong_tep_ghi_dan` mới đổi tên thay tệp cũ. Thêm nguồn nền mới phải thêm máy chủ vào CSP và `NGUON_NEN` (`BanDo2D.tsx`).
+CSP (`tauri.conf.json`) chỉ mở máy chủ ảnh nền Esri/OSM, Esri Wayback (wayback/metadata.maptiles.arcgis.com, s3-us-west-2.amazonaws.com cho tệp cấu hình), Gemini; `'wasm-unsafe-eval' 'unsafe-eval'` cần cho gdal3.js/Cesium. `Lưu` mở tệp bằng `mo_tep_ghi_lai` (chỉ đường dẫn người dùng đã chọn trong phiên, `TepDaLuu`) hoặc `mo_tep_ghi_dan` (hộp thoại), ghi từng đoạn bằng `ghi_tiep` vào tệp tạm cạnh tệp đích, `dong_tep_ghi_dan` mới đổi tên thay tệp cũ. Thêm nguồn nền mới phải thêm máy chủ vào CSP và `NGUON_NEN` (`BanDo2D.tsx`).
 
 ## CI
 `.github/workflows/build-windows.yml`: kiểm thử (Ubuntu) → `cargo test` + bộ cài NSIS (Windows), tệp ở Artifacts `gis-son-la-windows-setup`. Chạy mỗi lần đẩy mã.

@@ -19,6 +19,7 @@ import { soDinhCua } from "../loi/hinh-gon";
 import { coGoiMaXaTinh, luoiDoCao, NGUON_DO_CAO } from "./do-cao";
 import { docTtNen } from "./kho-nen";
 import { veONgoaiTuyen } from "./tai-o-nen";
+import type { BamPhai } from "./MenuBanDo";
 import { NGUON_NEN, type ApiBanDo, type DoiTuongChon, type NenBanDo } from "./BanDo2D";
 
 interface Props {
@@ -29,6 +30,7 @@ interface Props {
   /** Đối tượng đang chọn (ở 2D, bảng thuộc tính hoặc 3D): tô sáng. */
   chon: DoiTuongChon | null;
   onChon(c: DoiTuongChon | null): void;
+  onChuotPhai?(b: BamPhai): void;
   /** Báo lớp không vẽ ở 3D vì quá nhiều đối tượng. */
   onCanhBao?: (thongBao: string) => void;
   onConTro(lonLat: [number, number] | null): void;
@@ -134,26 +136,35 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
     v.scene.globe.baseColor = Cesium.Color.fromCssColorString("#1d2430");
     v.camera.setView({ destination: Cesium.Cartesian3.fromDegrees(103.9, 21.3, 250000) });
     const h = new Cesium.ScreenSpaceEventHandler(v.scene.canvas);
-    h.setInputAction((e: Cesium.ScreenSpaceEventHandler.PositionedEvent) => {
-      const pick = v.scene.pick(e.position) as { id?: Cesium.Entity | string } | undefined;
+    const diemTren = (vt: Cesium.Cartesian2) => { const tia = coDiaHinh.current ? v.camera.getPickRay(vt) : undefined; return coDiaHinh.current ? tia && v.scene.globe.pick(tia, v.scene) : v.camera.pickEllipsoid(vt, v.scene.globe.ellipsoid); };
+    /** Đối tượng dưới con trỏ. */
+    const tim = (vt: Cesium.Cartesian2): DoiTuongChon | null => {
+      const pick = v.scene.pick(vt) as { id?: Cesium.Entity | string } | undefined;
       if (!pick?.id && loHinh.current.size) {
         // lớp lớn, lớp nặng trải thành ảnh: tìm đối tượng theo tọa độ điểm bấm
-        const tia = coDiaHinh.current ? v.camera.getPickRay(e.position) : undefined, c = coDiaHinh.current ? tia && v.scene.globe.pick(tia, v.scene) : v.camera.pickEllipsoid(e.position, v.scene.globe.ellipsoid);
+        const c = diemTren(vt);
         if (c) {
           const g = Cesium.Cartographic.fromCartesian(c), ll: ToaDo = [Cesium.Math.toDegrees(g.longitude), Cesium.Math.toDegrees(g.latitude)], q = chuanHoa(ll);
           const mPx = (Cesium.Cartesian3.distance(v.camera.position, c) * 2 * Math.tan((v.camera.frustum as Cesium.PerspectiveFrustum).fovy! / 2)) / v.canvas.clientHeight;
           for (const l of [...props.current.duAn.lop].reverse()) { // lớp trên cùng trước
             const m = loHinh.current.get(l.id), dt = m?.nang ? timLopNang(l, ll, 6 * mPx) : m?.dan && timLopDan(m.dan, q, (6 * mPx) / 40_075_017 / Math.cos(g.latitude));
-            if (dt) return props.current.onChon({ lopId: l.id, dtId: dt });
+            if (dt) return { lopId: l.id, dtId: dt };
           }
         }
       }
       const id = typeof pick?.id === "string" ? pick.id : pick?.id?.id;
       if (id && id.includes("::")) {
         const [lopId, dtId] = id.split("::");
-        props.current.onChon({ lopId: lopId!, dtId: dtId! });
-      } else props.current.onChon(null);
-    }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+        return { lopId: lopId!, dtId: dtId! };
+      }
+      return null;
+    };
+    h.setInputAction((e: Cesium.ScreenSpaceEventHandler.PositionedEvent) => props.current.onChon(tim(e.position)), Cesium.ScreenSpaceEventType.LEFT_CLICK);
+    // bấm chuột phải không kéo: menu (giữ và kéo chuột phải vẫn là phóng to, thu nhỏ)
+    h.setInputAction((e: Cesium.ScreenSpaceEventHandler.PositionedEvent) => {
+      const c = diemTren(e.position), g = c && Cesium.Cartographic.fromCartesian(c), t = tim(e.position), r = v.canvas.getBoundingClientRect();
+      props.current.onChuotPhai?.({ x: r.left + e.position.x, y: r.top + e.position.y, lonLat: g ? [Cesium.Math.toDegrees(g.longitude), Cesium.Math.toDegrees(g.latitude)] : null, tai: t ? [t] : [], dangVe: false });
+    }, Cesium.ScreenSpaceEventType.RIGHT_CLICK);
     h.setInputAction((e: Cesium.ScreenSpaceEventHandler.MotionEvent) => {
       const tia = coDiaHinh.current ? v.camera.getPickRay(e.endPosition) : undefined;
       const c = tia ? v.scene.globe.pick(tia, v.scene) : v.camera.pickEllipsoid(e.endPosition, v.scene.globe.ellipsoid);

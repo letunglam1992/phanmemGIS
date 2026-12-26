@@ -74,7 +74,7 @@ export const PHAN_CUA_HOP: [RegExp, string, string?][] = [
   [/^So ranh cũ, mới/, "Lập hồ sơ", "So ranh cũ, mới"],
   [/^Ảnh hiện trường/, "Lập hồ sơ", "Ảnh hiện trường"],
   [/^Trọn bộ hồ sơ/, "Lập hồ sơ", "Trọn bộ hồ sơ"],
-  [/^(Kiểm tra gói bản đồ|Tự nạp gói|Diện tích theo xã)/, "Bản đồ theo xã"],
+  [/^(Bản đồ theo xã|Kiểm tra gói bản đồ|Tự nạp gói|Diện tích theo xã)/, "Bản đồ theo xã"],
   [/^Giá đất, tiền đất/, "Tra giá đất"],
   [/^Báo lỗi/, "Báo lỗi"],
   [/^Bản đồ (rừng )?MapInfo|^Mở bản đồ MapInfo/, "Quản lý bản đồ rừng MapInfo"],

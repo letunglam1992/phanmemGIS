@@ -17,10 +17,10 @@ const TEN: Record<DinhDangGis, string> = {
   geojson: "GeoJSON (.geojson) — luôn ở WGS-84 theo chuẩn RFC 7946",
 };
 
-export function HopXuatGis({ duAn, bao, onDong }: { duAn: DuAn; bao(muc: "thong-tin" | "canh-bao" | "loi", s: string): void; onDong(): void }) {
+export function HopXuatGis({ duAn, lopChon, bao, onDong }: { duAn: DuAn; lopChon?: string[] | undefined; bao(muc: "thong-tin" | "canh-bao" | "loi", s: string): void; onDong(): void }) {
   const ds = duAn.lop.filter((l) => l.doiTuong.length);
   const [dd, datDd] = useState<DinhDangGis>("gpkg");
-  const [chon, datChon] = useState(() => new Set(ds.filter((l) => l.hien).map((l) => l.id)));
+  const [chon, datChon] = useState(() => new Set(ds.filter((l) => (lopChon ? lopChon.includes(l.id) : l.hien)).map((l) => l.id)));
   const [giu, datGiu] = useState(true);
   const [he, datHe] = useState<HeToaDo | null>(duAn.heLamViec);
   const [dang, datDang] = useState(false);

@@ -19,7 +19,8 @@ const MIME: Record<DinhDang, string> = { kml: "application/vnd.google-earth.kml+
 interface Props {
   duAn: DuAn;
   dinhDang: "cad" | "kml";
-  lopChon: string | null;
+  /** chỉ xuất các lớp này; null = các lớp đang hiện */
+  lopChon: string[] | null;
   onBao(muc: "thong-tin" | "canh-bao" | "loi", s: string): void;
   onDong(): void;
 }
@@ -29,9 +30,9 @@ const tenTepAn = (s: string) => s.replace(/[\\/:*?"<>|]+/g, "_").trim() || "ban-
 export function HopXuat(p: Props) {
   const lopVe = p.duAn.lop.filter((l) => l.doiTuong.length > 0);
   const [dd, datDd] = useState<DinhDang>(p.dinhDang === "kml" ? "kmz" : "dgn");
-  const [chon, datChon] = useState<Set<string>>(() => new Set(p.lopChon ? [p.lopChon] : lopVe.filter((l) => l.hien).map((l) => l.id)));
+  const [chon, datChon] = useState<Set<string>>(() => new Set(p.lopChon ?? lopVe.filter((l) => l.hien).map((l) => l.id)));
   const [giuHe, datGiuHe] = useState(() => {
-    const ds = lopVe.filter((l) => (p.lopChon ? l.id === p.lopChon : l.hien));
+    const ds = lopVe.filter((l) => (p.lopChon ? p.lopChon.includes(l.id) : l.hien));
     return new Set(ds.map((l) => JSON.stringify(l.he))).size <= 1 || !p.duAn.heLamViec;
   });
   const [heDich, datHeDich] = useState<HeToaDo | null>(p.duAn.heLamViec);

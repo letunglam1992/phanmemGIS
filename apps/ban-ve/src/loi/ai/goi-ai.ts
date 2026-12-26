@@ -1,18 +1,17 @@
 /**
  * Gửi ảnh tới AI theo cấu hình người dùng. Chỉ gọi khi người dùng bấm nút (ảnh rời khỏi máy — giao diện báo trước).
- * - "may-chu": Apps Script Web App của phần mềm Quản lý dự án đầu tư (khóa giữ trên máy chủ, không lưu trên máy này).
  * - "gemini": khóa Google AI Studio người dùng nhập, gọi thẳng generativelanguage.googleapis.com.
  * - "cloudflare": Account ID + API Token Workers AI; bản cài gọi qua lệnh Rust (API Cloudflare không mở CORS).
  */
 import { khoaRieng } from "../tai-khoan";
 import { laBanCai } from "../../tai-xuong";
-import { docKetQuaAi, vanBanTraLoi, yeuCauCloudflare, yeuCauGemini, yeuCauMayChu, CAU_HINH_AI_MAC_DINH, type AnhGui, type CauHinhAi, type KetQuaBocTach } from "./toa-do-anh";
+import { docKetQuaAi, vanBanTraLoi, yeuCauCloudflare, yeuCauGemini, chuanCauHinhAi, CAU_HINH_AI_MAC_DINH, type AnhGui, type CauHinhAi, type KetQuaBocTach } from "./toa-do-anh";
 
 const KHOA_LUU = "bvtd-cau-hinh-ai";
 
 export function docCauHinhAi(): CauHinhAi {
   try {
-    return { ...CAU_HINH_AI_MAC_DINH, ...(JSON.parse(localStorage.getItem(khoaRieng(KHOA_LUU)) ?? "{}") as Partial<CauHinhAi>) };
+    return chuanCauHinhAi(JSON.parse(localStorage.getItem(khoaRieng(KHOA_LUU)) ?? "{}"));
   } catch {
     return { ...CAU_HINH_AI_MAC_DINH };
   }
@@ -22,15 +21,12 @@ export function luuCauHinhAi(c: CauHinhAi): void {
 }
 
 export function kiemCauHinh(c: CauHinhAi): string | null {
-  if (c.cach === "may-chu") {
-    if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(c.urlMayChu.trim())) return "URL Web App phải có dạng https://script.google.com/macros/s/…/exec (lấy ở phần mềm Quản lý dự án đầu tư → Cài đặt đồng bộ).";
-    if (!c.maTruyCap.trim()) return "Nhập mã truy cập (mã người dùng của phần mềm Quản lý dự án đầu tư, quyền xem trở lên).";
-  } else if (c.cach === "gemini") {
+  if (c.cach === "gemini") {
     if (!c.khoaGemini.trim()) return "Nhập khóa API Gemini (lấy tại aistudio.google.com/apikey).";
   } else {
     if (!/^[0-9a-f]{32}$/i.test(c.cfTaiKhoan.trim())) return "Account ID Cloudflare gồm 32 ký tự 0–9, a–f.";
     if (!c.cfKhoa.trim()) return "Nhập API Token Workers AI.";
-    if (!laBanCai()) return "Gọi Cloudflare trực tiếp chỉ có ở bản cài Windows (trình duyệt chặn CORS) — dùng cách qua máy chủ Apps Script hoặc Gemini.";
+    if (!laBanCai()) return "Gọi Cloudflare trực tiếp chỉ có ở bản cài Windows (trình duyệt chặn CORS) — dùng cách Gemini.";
   }
   return null;
 }
@@ -40,7 +36,7 @@ async function json(r: Response, nguon: string): Promise<unknown> {
   try {
     return JSON.parse(t);
   } catch {
-    throw new Error(`${nguon} trả về dữ liệu không phải JSON (HTTP ${r.status}).${nguon === "Apps Script" ? ' Kiểm tra Web App đặt quyền truy cập "Anyone".' : ""}`);
+    throw new Error(`${nguon} trả về dữ liệu không phải JSON (HTTP ${r.status}).`);
   }
 }
 
@@ -50,15 +46,7 @@ export async function bocTachToaDo(anh: AnhGui[], c: CauHinhAi, huy?: AbortSigna
   if (!anh.length) throw new Error("Chưa có ảnh.");
   let van: string;
   let nguon: string;
-  if (c.cach === "may-chu") {
-    // text/plain: "simple request", không có preflight (Apps Script không hỗ trợ preflight)
-    const r = await fetch(c.urlMayChu.trim(), { method: "POST", body: JSON.stringify(yeuCauMayChu(anh, c)), signal: huy }).catch(() => {
-      throw new Error("Không kết nối được máy chủ Apps Script (mất mạng, mạng chặn, hoặc URL sai).");
-    });
-    const j = (await json(r, "Apps Script")) as { note?: string; provider?: string; model?: string };
-    van = vanBanTraLoi(j);
-    nguon = `máy chủ Apps Script — ${j.provider ?? c.nhaCungCapMayChu}${j.model ? ` (${j.model})` : ""}${j.note ? `; ${j.note}` : ""}`;
-  } else if (c.cach === "gemini") {
+  if (c.cach === "gemini") {
     const model = c.modelGemini.trim() || CAU_HINH_AI_MAC_DINH.modelGemini;
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",

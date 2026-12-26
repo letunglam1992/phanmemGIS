@@ -34,6 +34,8 @@ interface Props {
   tabKhac: { id: string; duAn: DuAn }[];
   /** "hai-lop": mở từ nút So sánh. */
   kieu?: PhamVi;
+  /** lớp thứ nhất chọn sẵn */
+  lopA?: string | undefined;
   onChonHe(): void;
   phamViLonLat: ToaDo[] | null;
   onKhoanh(): void;
@@ -49,7 +51,7 @@ export const phienConDung = (p: PhienPhanTich, dsTab: readonly { id: string; duA
 /** Lớp tham chiếu hoặc kết quả: có trong danh sách nhưng không tự chọn. */
 const laPhu = (l: LopDuLieu) => /^rung-xa:[^:]+:ranh$/.test(l.tenTep ?? "") || l.tenTep === TEP_PHAN_CHONG;
 
-export function HopChongLan({ duAn, tab, tabKhac, kieu, phamViLonLat, onChonHe, onKhoanh, onXong, onDong }: Props) {
+export function HopChongLan({ duAn, tab, tabKhac, kieu, lopA, phamViLonLat, onChonHe, onKhoanh, onXong, onDong }: Props) {
   const coHinh = (l: LopDuLieu) => l.doiTuong.some((d) => d.loai !== "chu");
   // Lớp của tab khác: mã kèm mã tab, vì hai tab mở từ cùng một tệp có lớp trùng mã.
   const [dsSo] = useState((): LopSo[] => [
@@ -61,8 +63,8 @@ export function HopChongLan({ duAn, tab, tabKhac, kieu, phamViLonLat, onChonHe, 
   const lopChinh = lopVe.filter((x) => !laPhu(x.lop)), khacChinh = lopKhac.filter((x) => !laPhu(x.lop));
   const deNghi = lopChinh.length >= 2 ? lopChinh : [...lopChinh, ...khacChinh];
   const [pv, datPv] = useState<PhamVi>(kieu ?? (lopChinh.length > 2 ? (lopChinh.length < lopVe.length ? "chon-lop" : "tat-ca") : "hai-lop"));
-  const [a, datA] = useState((deNghi[0] ?? dsSo[0])?.id ?? "");
-  const [b, datB] = useState((deNghi[1] ?? dsSo[1])?.id ?? "");
+  const [a, datA] = useState((dsSo.find((x) => x.id === lopA) ?? deNghi[0] ?? dsSo[0])?.id ?? "");
+  const [b, datB] = useState((lopA ? (deNghi.find((x) => x.id !== lopA) ?? dsSo.find((x) => x.id !== lopA)) : (deNghi[1] ?? dsSo[1]))?.id ?? "");
   const [chon, datChon] = useState<Set<string>>(() => new Set(lopChinh.filter((x) => x.lop.hien).map((x) => x.id)));
   const [duongKin, datDuongKin] = useState(true);
   const [nguong, datNguong] = useState(String(TUY_CHON_MAC_DINH.nguong));

@@ -47,7 +47,7 @@ const bai = {
     { tim: nut("tdt-xuat"), chu: "Tích loại tệp rồi bấm Xuất. Tọa độ vẽ trên ảnh có thể lệch vài mét so với thực địa, không thay kết quả đo đạc.", thieu: "Mục này nằm trong hộp Vẽ thửa, xuất tọa độ." },
   ] },
   "hien-trang": { ten: "Báo cáo hiện trạng dự án", moTa: "Đối chiếu ranh với rừng, quy hoạch, mỏ; xuất Word, Excel.", buoc: [
-    { tim: nut("rung-xa"), chu: "Báo cáo lấy số liệu từ các gói bản đồ của tỉnh nạp trong máy. Bấm đây để mở bảng Bản đồ theo xã và xem máy đã có gói nào." },
+    { tim: nut("rung-xa"), chu: "Báo cáo lấy số liệu từ các gói bản đồ của tỉnh nạp trong máy. Bấm đây để mở bảng Bản đồ theo xã, xem máy đã có gói nào rồi bấm Xong." },
     { tim: nut("hien-trang"), chu: "Mở hoặc vẽ ranh dự án trước, rồi bấm Hiện trạng dự án.", toi: `${tr("ht-ranh")}, ${HOP}`, thieu: "Chưa thấy nút này." },
     { tim: tr("ht-ranh"), chu: "Chọn lớp ranh, đặt tên dự án, tích các bản đồ cần đối chiếu.", thieu: "Hộp chưa có mục chọn ranh: dự án cần có lớp ranh đã khai báo hệ tọa độ và hệ làm việc là hệ phẳng." },
     { tim: nut("ht-chay"), chu: "Bấm nút này để tính.", toi: nut("ht-word"), thieu: "Mục này nằm trong hộp Hiện trạng dự án." },

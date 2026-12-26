@@ -73,7 +73,7 @@ export function HopCaiDat({ cd, chuaCoHe, onLuu, onDong }: { cd: CaiDat; chuaCoH
         </label>
         {chk("hienNhan", "Hiện nhãn đối tượng của lớp mới")}
         {chk("nhanXa", "Báo dữ liệu nằm ở xã nào khi nhập")}
-        {chk("tuBatXa", "Mở sẵn bảng \"Bản đồ theo xã\" khi khởi động")}
+        {chk("tuBatXa", "Mở bảng chọn \"Bản đồ theo xã\" khi khởi động")}
         {chk("hienTaiXuong", "Hiện danh sách tải xuống sau khi xuất tệp")}
       </fieldset>
     </Hop>

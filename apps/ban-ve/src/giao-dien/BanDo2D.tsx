@@ -25,6 +25,7 @@ import { fromLonLat, toLonLat, transformExtent } from "ol/proj";
 import { getLength, getArea } from "ol/sphere";
 import Draw from "ol/interaction/Draw";
 import Snap from "ol/interaction/Snap";
+import { noModifierKeys } from "ol/events/condition";
 import ScaleLine from "ol/control/ScaleLine";
 import { boundingExtent, isEmpty as extentRong, type Extent } from "ol/extent";
 import type { DuAn, LopDuLieu, ToaDo } from "../loi/kieu";
@@ -39,6 +40,7 @@ import { BanDoToanTinh, type ChonToanTinh, type LoChon, type TienDoToanTinh } fr
 import { taiRanh } from "./ranh-xa";
 import { ganSuaDinh, type LopHien, type ThaoTacDinh } from "./sua-dinh-ban-do";
 import { doiTuongTai, laLopNang, NguonNang, VeLopNang } from "./lop-nang";
+import type { BamPhai } from "./MenuBanDo";
 import { ganBienTap, type BienTapApi, type CauHinhBienTap } from "./bien-tap-ban-do";
 
 export type NenBanDo = "ngoai-tuyen" | "ve-tinh" | "ban-do" | "dia-hinh" | "khong";
@@ -126,6 +128,8 @@ interface Props {
   diemKhongChe: { id: string; lonLat: [number, number]; ten: string }[];
   onChon(c: DoiTuongChon | null): void;
   onChonKetQua(id: string | null): void;
+  /** Bấm chuột phải (trừ lúc sửa đỉnh, biên tập: chuột phải ở đó có việc riêng). */
+  onChuotPhai?(b: BamPhai): void;
   onConTro(lonLat: [number, number] | null): void;
   onTyLe(tyLe: number): void;
   onDo(kq: KetQuaDo | null): void;
@@ -284,6 +288,16 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
       tt.loTai(e.coordinate, map.getView().getResolution() ?? 1)
         .then((ds) => lan === lanLo.current && props.current.onLoToanTinh?.(ds))
         .catch((err: Error) => err.message !== "Đã bỏ" && props.current.onLoiVe?.(`Không đọc được lô tại điểm bấm: ${err.message}`));
+    });
+    map.getViewport()!.addEventListener("contextmenu", (e) => {
+      const { cheDo, onChuotPhai, duAn } = props.current;
+      if (cheDo === "sua-dinh" || cheDo === "bien-tap") return;
+      e.preventDefault();
+      if (!onChuotPhai) return;
+      const px = map.getEventPixel(e), ranhXa = new Set(duAn.lop.filter((l) => /^rung-xa:[^:]+:ranh$/.test(l.tenTep ?? "")).map((l) => l.id)), co = new Set<string>();
+      const trung = doiTuongTai(map, px, dsNang()).filter((t, _i, ds) => t.dung || !ds[0]!.dung);
+      const tai = trung.flatMap((t) => (t.lopId && !co.has(`${t.lopId}/${t.id}`) ? (co.add(`${t.lopId}/${t.id}`), [{ lopId: t.lopId, dtId: t.id }]) : []));
+      onChuotPhai({ x: e.clientX, y: e.clientY, lonLat: toLonLat(map.getCoordinateFromPixel(px)) as [number, number], tai: [...tai.filter((t) => !ranhXa.has(t.lopId)), ...tai.filter((t) => ranhXa.has(t.lopId))], dangVe: !!dangVe.current });
     });
     veNang.current = new VeLopNang(map, (t) => props.current.onLoiVe?.(t));
     lopChon.current = new VectorLayer({ source: new VectorSource() });
@@ -558,7 +572,7 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
     const src = new VectorSource();
     const lop = new VectorLayer({ source: src, zIndex: 980, style: new Style({ stroke: new Stroke({ color: "#00e5ff", width: 2 }), fill: new Fill({ color: "rgba(0,229,255,0.15)" }), image: new CircleStyle({ radius: 5, fill: new Fill({ color: "#00e5ff" }) }) }) });
     map.addLayer(lop);
-    const draw = new Draw({ source: src, type: loai });
+    const draw = new Draw({ source: src, type: loai, condition: (e) => noModifierKeys(e) && !(e.originalEvent as PointerEvent).button }); // chuột phải mở menu, không đặt điểm
     map.addInteraction(draw);
     const tinhDo = (g: Geometry): KetQuaDo | null => {
       const he = props.current.duAn.heLamViec;
