@@ -35,6 +35,9 @@ export function MenuBanDo(p: {
   thanhTren: boolean;
   bangTrai: boolean;
   chiBanDo: boolean;
+  /** đang hiện kết quả kiểm tra chồng lấn */
+  coKetQua: boolean;
+  onThoatKetQua(): void;
   /** lý do không sửa được lớp, null = sửa được */
   khongSua(l: LopDuLieu): string | null;
   onDong(): void;
@@ -73,6 +76,7 @@ export function MenuBanDo(p: {
           <hr />
         </>
       )}
+      {p.coKetQua && <><MucMenu ma="mb-thoat-chong-lan" chu="Thoát kiểm tra chồng lấn (bỏ vùng đỏ)" onBam={p.onThoatKetQua} /><hr /></>}
       {dau && (
         <>
           <MucMenu ma="mb-thuoc-tinh" chu="Xem thuộc tính" onBam={() => p.onChon(dau.c)} />

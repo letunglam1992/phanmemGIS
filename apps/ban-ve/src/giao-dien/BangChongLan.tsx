@@ -97,7 +97,7 @@ export function TabKetQua(p: Props) {
           <button className="nho" disabled={dang} onClick={() => void xuat("xlsx")} data-nut="bao-cao-excel">Xuất Excel</button>
           <button className="nho" disabled={dang} onClick={() => void xuat("pdf")} data-nut="bao-cao-pdf">Xuất PDF</button>
           <button className="nho" disabled={dang} onClick={() => void niem()} data-nut="niem-phong" title="Lưu số liệu vào, tham số và kết quả thành một tệp; ai mở tệp cũng tính lại được đúng số này. Nên làm trước khi xuất báo cáo để báo cáo in kèm mã">Niêm phong số liệu</button>
-          <button className="nho" onClick={p.onXoaKetQua}>Xóa kết quả</button>
+          <button className="nho" onClick={p.onXoaKetQua} title="Bỏ các vùng đỏ và bảng kết quả này; lớp dữ liệu giữ nguyên" data-nut="thoat-chong-lan-bang">Thoát kiểm tra</button>
         </span>
       </div>
       {tk.canhBao.length > 0 && <div className="ds-loi">{tk.canhBao.map((c, i) => <div key={i} className="canh-bao">{c}</div>)}</div>}

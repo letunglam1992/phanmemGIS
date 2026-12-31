@@ -226,6 +226,9 @@ Cùng máy ảo và dữ liệu như mục trên.
 - 3D (Chromium, dựng hình bằng phần mềm): có và không có địa hình, ẩn hiện lớp, phóng gần, về 2D rồi quay lại.
 - **Chưa kiểm**: trên Windows; máy có card đồ họa.
 
+## Thoát kiểm tra chồng lấn, bản 1.1.12
+- Playwright: thoát từ nút trên bản đồ, bảng kết quả, menu chuột phải; đếm điểm ảnh đỏ trên bản đồ về 0; lớp dữ liệu và lớp "Phần chồng lấn" đã đưa lên còn nguyên; chạy lại kiểm tra ra cùng số.
+
 ## Xóa gói bản đồ, gom quy hoạch phân khu, bản 1.1.11
 - Playwright với gói quy hoạch tỉnh, mỏ thật và 11 gói phân khu tạo từ gói mỏ (đổi tên, chỉ để thử): xóa một, xóa nhiều, gỡ hoặc giữ lớp, hoàn tác, đọc lại kho dữ liệu sau khi xóa; gom khung, nhớ trạng thái mở.
 

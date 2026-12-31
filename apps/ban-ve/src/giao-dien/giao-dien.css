@@ -216,6 +216,13 @@ details summary { cursor: pointer; font-size: 12px; color: var(--chu-phu); }
 .bt-nhac { flex: 1; min-width: 0; }
 .bt-nhac.loi { color: #a3261b; font-weight: 600; }
 .bt-lenh .bt-go { width: 230px; flex: none; }
+/* đang xem kết quả chồng lấn: tóm tắt và nút thoát ngay trên bản đồ */
+.kq-tren-bd { position: absolute; z-index: 5; left: 12px; top: 22px; display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 12px; background: var(--mat); border: 1px solid var(--vien-dam); border-radius: var(--bo); box-shadow: var(--bong); white-space: nowrap; }
+.kq-tren-bd.thap { top: 100px; } /* nhường chỗ dòng gợi ý khi vẽ, kết quả đo */
+.kq-tren-bd.phai { left: auto; right: 12px; }
+.hai-man > .kq-tren-bd.phai { right: calc(50% + 12px); }
+.kq-tren-bd i { width: 14px; height: 14px; border: 2px solid #ff1744; background: rgba(255, 23, 68, .3); border-radius: 3px; }
+.kq-tren-bd button { display: flex; align-items: center; gap: 4px; }
 .nhac-he { bottom: 14px; background: rgba(111, 70, 6, 0.96); width: max-content; max-width: calc(100% - 40px); }
 .nhac-dong { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .nhac-dong label { margin: 0; color: #fff; white-space: nowrap; }
