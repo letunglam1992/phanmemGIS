@@ -226,6 +226,9 @@ Cùng máy ảo và dữ liệu như mục trên.
 - 3D (Chromium, dựng hình bằng phần mềm): có và không có địa hình, ẩn hiện lớp, phóng gần, về 2D rồi quay lại.
 - **Chưa kiểm**: trên Windows; máy có card đồ họa.
 
+## Xóa gói bản đồ, gom quy hoạch phân khu, bản 1.1.11
+- Playwright với gói quy hoạch tỉnh, mỏ thật và 11 gói phân khu tạo từ gói mỏ (đổi tên, chỉ để thử): xóa một, xóa nhiều, gỡ hoặc giữ lớp, hoàn tác, đọc lại kho dữ liệu sau khi xóa; gom khung, nhớ trạng thái mở.
+
 ## Thanh công cụ một hàng, bản 1.1.10
 - Bảy nhóm xổ xuống, năm nút hay dùng. Playwright: đủ 35 nút cũ, mở, đổi nhóm bằng rê chuột, đóng bằng Esc, bấm ngoài, bấm nút; đi bằng bàn phím; bài hướng dẫn khoanh đúng nhóm chứa nút; không tràn ở bề rộng 1100–1920.
 - Bốn nút Tài khoản, Cài đặt, Hướng dẫn, Giới thiệu gộp một thanh: Playwright mở đúng từng hộp.

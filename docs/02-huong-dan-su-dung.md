@@ -278,7 +278,8 @@ Bật theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng, **hi�
 2. Chọn bản đồ cần hiện (Quy hoạch 3 loại rừng / Hiện trạng rừng / Ranh giới xã), gõ tên xã để lọc, tích vào xã → các lớp được thêm vào Bảng lớp và bản đồ phóng tới xã. Bỏ tích thì gỡ lớp của xã đó.
 3. Màu: QH — đặc dụng xanh đậm, phòng hộ xanh lam, sản xuất xanh nhạt, ngoài quy hoạch chỉ viền; HT — rừng tự nhiên, rừng trồng, chưa có rừng chỉ viền; cam = chờ kiểm tra mã. Chú giải và nguồn dữ liệu ở mục "Chú giải màu, nguồn dữ liệu".
 4. Tọa độ giữ nguyên VN-2000 KTT 104°00′ múi 3° như dữ liệu gốc; ranh xã dùng WGS-84. Gói chỉ có số hiệu lô, mã loại đất loại rừng, diện tích, phân loại — không có tên chủ rừng hay thông tin cá nhân.
-5. "Xóa dữ liệu khỏi máy" xóa gói đã nạp (hỏi lại trước khi xóa).
+5. **Xóa gói đã nạp**: bấm nút thùng rác ở góc gói đó, hoặc nút thùng rác cuối bước 1 để xóa nhiều gói một lần. Hộp xác nhận ghi ngày lập, số đối tượng từng gói và cho chọn gỡ luôn các lớp của gói trên bản vẽ đang mở (hoàn tác được). Chỉ xóa bản trong phần mềm, tệp `.gpmbrung` gốc còn nguyên.
+6. Có từ hai gói tên "Quy hoạch phân khu …" trở lên thì chúng gom vào một khung, mỗi bản đồ một dòng; bấm đầu khung để mở hoặc thu gọn, phần mềm nhớ cho lần sau.
 
 ## 6a. Đối chiếu chỉ tiêu sử dụng đất (nút Chỉ tiêu sử dụng đất)
 So bảng cơ cấu sử dụng đất trong hồ sơ dự án với diện tích đo trên bản vẽ.

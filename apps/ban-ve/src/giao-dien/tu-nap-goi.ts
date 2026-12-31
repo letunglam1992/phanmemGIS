@@ -20,6 +20,12 @@ export function docThuMucGoi(): ThuMucGoi {
 }
 export const luuThuMucGoi = (t: ThuMucGoi) => localStorage.setItem(KHOA, JSON.stringify(t));
 
+/** Người dùng xóa gói khỏi máy: gói cùng chủ đề đã thấy trong thư mục (không mới hơn bản vừa xóa) coi như đã nạp, để lần sau không tự nạp lại. */
+export function ghiDaXoaGoi(chuDe: string, ngayTao: string): void {
+  const t = docThuMucGoi();
+  if (Object.values(t.tep).some((x) => x.chuDe === chuDe)) luuThuMucGoi({ ...t, tep: Object.fromEntries(Object.entries(t.tep).map(([k, x]) => [k, x.chuDe === chuDe && x.ngayTao <= ngayTao ? { ...x, daNap: true } : x])) });
+}
+
 export type TrangThaiGoi = "moi" | "da-co" | "cu-hon" | "da-xoa" | "loi";
 export const TEN_TRANG_THAI: Record<TrangThaiGoi, string> = { moi: "Mới, sẽ nạp", "da-co": "Đã có trong máy", "cu-hon": "Cũ hơn gói đang dùng", "da-xoa": "Đã nạp trước đây rồi xóa khỏi máy", loi: "Chưa đọc được" };
 export interface GoiThay { tep: string; co: number; ten: string; chuDe: string; ngayTao: string; tt: TrangThaiGoi; loi?: string }

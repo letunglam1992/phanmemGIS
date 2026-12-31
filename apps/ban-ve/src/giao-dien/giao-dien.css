@@ -788,6 +788,31 @@ label.ap-dung-het { flex-wrap: wrap; border: 1px solid var(--vien); border-radiu
 .bang-xa .goi-chon .chk { margin: 0; }
 .bang-xa .ds-xa { max-height: min(46vh, 430px); }
 .bang-xa input[type="checkbox"] { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--bang); }
+/* xóa gói: nút ở góc phải mỗi gói */
+.bang-xa .goi-chon { position: relative; }
+.bang-xa .goi-chon > .cac-o { padding-right: 30px; }
+.nut-xoa-goi { flex: none; width: 28px; height: 28px; padding: 0; display: grid; place-items: center; border: 0; background: none; color: #6b7a72; }
+.goi-chon > .nut-xoa-goi { position: absolute; right: 6px; bottom: 14px; }
+.nut-xoa-goi:hover:not(:disabled), .nut-xoa-goi:focus-visible { background: var(--do-nen); color: var(--do); }
+/* quy hoạch phân khu: một khung, mỗi bản đồ một dòng */
+.bang-xa .phan-khu { padding: 0; margin-top: 4px; gap: 0; overflow: hidden; flex: none; }
+.phan-khu .dau-nhom { display: flex; align-items: center; gap: 6px; width: 100%; height: 34px; padding: 0 10px; border: 0; border-radius: 0; background: var(--the); text-align: left; }
+.phan-khu .dau-nhom:hover:not(:disabled) { background: var(--the-dam); }
+.phan-khu .dau-nhom svg { flex: none; color: var(--bang); }
+.phan-khu .dau-nhom .tt { flex: 1; }
+.phan-khu ul, .xoa-goi ul { list-style: none; margin: 0; padding: 0; }
+.phan-khu li { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 6px 0 10px; border-top: 1px solid #d5e4dc; }
+.phan-khu li:hover { background: #eef5f1; }
+.phan-khu li .ten { flex: 1; min-width: 0; font-weight: 600; }
+.phan-khu .cac-lop { flex: none; display: grid; grid-template-columns: 84px 126px; }
+.phan-khu .cac-lop .chk { gap: 5px; }
+.xoa-goi p { margin: 0; }
+.xoa-goi ul { max-height: 48vh; overflow: auto; border: 1px solid var(--vien); border-radius: var(--bo); }
+.xoa-goi li { padding: 6px 10px; border-bottom: 1px solid #d5e4dc; }
+.xoa-goi li:last-child { border-bottom: 0; }
+.xoa-goi li.chon { background: var(--do-nen); }
+.xoa-goi li .chk { gap: 10px; }
+.xoa-goi li .ten { display: grid; gap: 1px; min-width: 0; }
 .nhac-chon { margin-right: auto; }
 @media (max-width: 760px) { .bang-xa .hai-buoc { grid-template-columns: minmax(0, 1fr); } }
 /* Thu gọn thanh trên, bảng trái; chỉ xem bản đồ */
