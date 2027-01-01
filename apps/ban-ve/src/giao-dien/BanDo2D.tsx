@@ -5,6 +5,7 @@
  * Đo đạc tính trên hệ phẳng làm việc của dự án nếu có (cùng cách tính với bản vẽ CAD); chưa có thì tính trắc địa trên mặt cầu
  * (ol/sphere) và ghi rõ trên kết quả.
  */
+import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import OlMap from "ol/Map";
 import View from "ol/View";
@@ -451,7 +452,7 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
     try {
       veNang.current!.dat(nhom, p.duAn.lop.filter((l) => !l.hien && hien.get(l.id)?.nang));
     } catch (e) {
-      props.current.onLoiVe?.(`Không vẽ được lớp: ${(e as Error).message}`);
+      props.current.onLoiVe?.(`Không vẽ được lớp: ${thongDiepLoi(e)}`);
     }
     // nhãn dựng lại theo kiểu, dữ liệu mới
     for (const l of lopNhan.current.values()) map.removeLayer(l);

@@ -88,13 +88,14 @@ export async function nhapTep(ten: string, u8: Uint8Array): Promise<KetQuaNhapTe
     const kq = nhapCad(u8, ten);
     return { dang: "cad", tenTep: ten, nguon: laDxf(u8) ? "dxf" : "dgn", kq };
   }
+  if (d === "pdf" || (u8[0] === 0x25 && u8[1] === 0x50 && u8[2] === 0x44 && u8[3] === 0x46)) throw new LoiNhap("Tệp PDF không mở thẳng lên bản đồ được. Bảng tọa độ trong PDF đọc ở mục Kiểm hồ sơ; ảnh chụp bảng tọa độ đọc ở mục Tọa độ từ ảnh.");
   const anh = loaiAnh(u8);
   if (anh) return { dang: "anh", tenTep: ten, u8, mime: anh };
   const vb = giaiMaVanBan(u8);
   if (d === "gpx" || /^\s*(<\?xml[^>]*>\s*)?<gpx[\s>]/i.test(vb.slice(0, 500))) return { dang: "kml", tenTep: ten, nguon: "gpx", kq: docGpx(vb) };
   if (d === "kml" || /^\s*(<\?xml[^>]*>\s*)?<kml[\s>]/i.test(vb.slice(0, 500))) return { dang: "kml", tenTep: ten, nguon: "kml", kq: docKml(vb) };
   if (d === "xls" && /<table|<html/i.test(vb.slice(0, 2000))) throw new LoiNhap("Tệp .xls này thực chất là trang HTML (xuất từ phần mềm web) — mở bằng Excel rồi lưu lại dạng .xlsx.");
-  if (u8.subarray(0, 4096).some((b) => b === 0)) throw new LoiNhap(`Không nhận dạng được định dạng tệp "${ten}" (tệp nhị phân không được hỗ trợ).`);
+  if (u8.subarray(0, 4096).some((b) => b === 0)) throw new LoiNhap(`Không nhận dạng được định dạng tệp "${ten}". Tệp bị hỏng, tải về chưa đủ, hoặc thuộc loại phần mềm chưa đọc được. Chép hoặc tải lại tệp gốc; nếu là bản vẽ thì lưu sang DXF, nếu là bảng thì lưu sang .xlsx rồi mở lại.`);
   const { bang, phanCach } = tachVanBan(vb);
   return { dang: "bang", tenTep: ten, nguon: d === "csv" ? "csv" : "txt", trang: [{ ten, bang }], ghiChu: `Văn bản, phân cách: ${phanCach}` };
 }

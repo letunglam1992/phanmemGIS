@@ -3,6 +3,7 @@
  * "Cập nhật phần mềm" ở thanh trạng thái. Xem nội dung thay đổi và "Cập nhật ngay" (tải, kiểm chữ ký, cài đè, mở lại)
  * ở hộp Giới thiệu. Không gửi dữ liệu dự án; lỗi mạng khi tự kiểm tra thì bỏ qua (không làm phiền).
  */
+import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { useEffect, useState } from "react";
 import { laBanCai } from "../tai-xuong";
 
@@ -25,7 +26,7 @@ export function useCapNhat() {
     try {
       datKq(await goi<KetQua>("cap_nhat_kiem_tra"));
     } catch (e) {
-      if (!imLang) datLoi(String(e));
+      if (!imLang) datLoi(thongDiepLoi(e));
     } finally {
       if (!imLang) datDang(null);
     }
@@ -53,7 +54,7 @@ export function useCapNhat() {
       await goi("cap_nhat_cai_dat");
       datDang("Đang cài đặt — phần mềm sẽ tự mở lại…");
     } catch (e) {
-      datLoi(String(e));
+      datLoi(thongDiepLoi(e));
       datDang(null);
       datDangTai(false);
     } finally {

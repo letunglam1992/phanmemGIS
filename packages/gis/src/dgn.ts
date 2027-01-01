@@ -401,7 +401,7 @@ export function docDgn(duLieu: ArrayBuffer | Uint8Array): KetQuaDocDgn {
     phanTu.push(pt);
   }
 
-  if (!tcb) throw new LoiDgn("Không đọc được TCB.");
+  if (!tcb) throw new LoiDgn("Tệp DGN bị cắt cụt hoặc hỏng ở phần đầu tệp (bản ghi TCB). Chép hoặc tải lại tệp gốc rồi mở lại.");
   if (soDinhNghia > 0)
     canhBao.push(`Tệp có ${soDinhNghia} định nghĩa ô dùng chung (shared cell); ô dùng chung đặt trên bản vẽ (kiểu 35) chưa được hiển thị.`);
   return { tcb, phanTu, bangMau, canhBao };

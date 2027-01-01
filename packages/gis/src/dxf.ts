@@ -31,7 +31,7 @@ export const laDxfNhiPhan = (u8: Uint8Array) => new TextDecoder("latin1").decode
 export const laDwg = (u8: Uint8Array) => /^AC10\d\d/.test(new TextDecoder("latin1").decode(u8.subarray(0, 6)));
 
 export const HUONG_DAN_DWG =
-  "Tệp DWG là định dạng đóng của AutoCAD, phần mềm chưa đọc trực tiếp được. Lưu sang DXF rồi nạp lại: trong AutoCAD (hoặc phần mềm CAD khác) chọn Save As → AutoCAD DXF (*.dxf); hoặc dùng ODA File Converter (miễn phí) đổi DWG → DXF. MicroStation: File → Save As → DXF, hoặc giữ tệp DGN.";
+  "Lấy lại tệp gốc, hoặc lưu sang DXF rồi mở lại: trong AutoCAD (hoặc phần mềm CAD khác) chọn Save As → AutoCAD DXF (*.dxf); hoặc dùng ODA File Converter (miễn phí) đổi DWG → DXF. MicroStation: File → Save As → DXF, hoặc giữ tệp DGN.";
 
 type Nhom = [number, string];
 

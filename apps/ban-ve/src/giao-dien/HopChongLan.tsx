@@ -1,4 +1,5 @@
 /** Thiết lập và chạy kiểm tra chồng lấn hình học (JSTS) giữa các lớp. Kết quả hiện ở bảng "Kết quả kiểm tra". */
+import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { chuKhacHe } from "../loi/bang-thuoc-tinh";
 import { Fragment, useState } from "react";
 import { TEN_KET_QUA, TUY_CHON_MAC_DINH, type KetQuaChongLan, type LoaiKetQua, type ThongKe, type TuyChonPhanTich } from "../loi/phan-tich/chong-lan";
@@ -111,7 +112,7 @@ export function HopChongLan({ duAn, tab, tabKhac, kieu, lopA, phamViLonLat, onCh
     try {
       chonHePhanTich(dsLop, he);
     } catch (e) {
-      return datLoi(e instanceof LoiChuanBi ? e.message : String(e));
+      return datLoi(thongDiepLoi(e));
     }
     // Sai số: để trống hết là không xét; đã khai một lớp thì phải khai đủ, phần mềm không tự lấy số thay.
     const coKhai = ds.some((x) => saiSo[x.id]!.m.trim());

@@ -2,6 +2,7 @@
  * Hiện bản đồ của cả 75 xã trên bản đồ 2D (chỉ để xem): thu nhỏ dùng ảnh từng xã, phóng gần dùng ô vẽ từ hình gốc.
  * Việc nặng chạy ở 1–3 luồng riêng (nen/toan-tinh.worker.ts), không chung với luồng tính toán.
  */
+import { thongDiepLoi } from "../loi/thong-diep-loi";
 import type OlMap from "ol/Map";
 import ImageLayer from "ol/layer/Image";
 import TileLayer from "ol/layer/Tile";
@@ -254,7 +255,7 @@ export class BanDoToanTinh {
         veLai();
       } catch (e) {
         if ((e as Error).message === "Đã bỏ") return;
-        loi = `${v.g.xa.find((x) => x.ma === v.ma)?.ten ?? v.ma}: ${(e as Error).message}`;
+        loi = `${v.g.xa.find((x) => x.ma === v.ma)?.ten ?? v.ma}: ${thongDiepLoi(e)}`;
       }
       xong++;
       if (phien === this.phien) this.bao({ xong, tong: viec.length, loi });
@@ -281,7 +282,7 @@ export class BanDoToanTinh {
       });
       this.map.addLayer(this.ranh);
     } catch (e) {
-      this.bao({ xong: 0, tong: 0, loi: `Không đọc được ranh 75 xã: ${(e as Error).message}` });
+      this.bao({ xong: 0, tong: 0, loi: `Không đọc được ranh 75 xã: ${thongDiepLoi(e)}` });
     }
   }
   private goRanh() {

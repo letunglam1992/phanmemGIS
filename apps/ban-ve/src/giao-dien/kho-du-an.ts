@@ -4,6 +4,7 @@
  * Tự lưu vào IndexedDB (2 giây sau thay đổi cuối), mỗi tab một bản, để khôi phục khi phần mềm/máy gặp sự cố; tệp .bvtd là bản lưu chính thức.
  * Giữ: các tab đang mở, các tab chưa đóng của lần chạy trước, và 2 bản mới nhất trong số còn lại.
  */
+import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { coNoiDung, dongNhatKy, duAnMoi, LichSu, type DongNhatKy } from "../loi/du-an";
 import { docCaiDat } from "../loi/cai-dat";
@@ -201,7 +202,7 @@ async function ghiTuLuu(v: ViecGhi): Promise<string | null> {
       db.close();
     }
   } catch (e) {
-    loi = (e as Error)?.message || String(e);
+    loi = thongDiepLoi(e);
   } finally {
     dangGhi = false;
     const [tiep] = choGhi.values();

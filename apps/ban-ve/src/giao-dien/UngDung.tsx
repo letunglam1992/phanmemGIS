@@ -583,6 +583,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       r.lop.tenTep = dau!.tenTep;
       r.lop.canhBao = [dau!.dang === "kml" && dau!.nguon === "gpx" ? "GPX dùng WGS-84 (kinh độ, vĩ độ)." : "KML/KMZ theo chuẩn OGC dùng WGS-84 (kinh độ, vĩ độ).", ...r.canhBao];
       r.lop.kieu = { ...r.lop.kieu, mau: ["#e53935", "#1e88e5", "#fdd835", "#43a047", "#8e24aa"][duAn.lop.length % 5]! };
+      if (!r.lop.doiTuong.length) return bao("canh-bao", `${dau!.tenTep}: tệp không có hình vẽ nào nên không thêm lớp. Dữ liệu đang có không bị đổi.`);
       themLop([r.lop], `Mở ${dau!.tenTep}: ${r.lop.doiTuong.length} đối tượng`);
       if (choToaDo.current && !con.length) (choToaDo.current = false), datHop({ loai: "toa-do-thua", lopId: r.lop.id });
     }
@@ -606,6 +607,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       const dsDuAn = files.filter((f) => f.name.toLowerCase().endsWith(`.${DUOI_DU_AN}`));
       if (dsDuAn.length) {
         if (banTab()) return;
+        const hong: string[] = [];
         for (const f of dsDuAn) {
           try {
             datDang(`Đang mở ${f.name}…`);
@@ -618,13 +620,16 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
               bao("thong-tin", `Dự án ${f.name} đang mở sẵn ở một tab.`);
             } else if (!moTab(da, `Mở dự án ${f.name}`, { tep: { ten: f.name, noi } })) break;
           } catch (e) {
-            bao("loi", `${f.name}: ${thongDiepLoi(e)}`);
+            const s = `${f.name}: ${thongDiepLoi(e)}`;
+            bao("loi", s);
+            hong.push(s);
           } finally {
             datDang(null);
           }
         }
+        if (hong.length) datHop({ loai: "thong-bao", tieuDe: "Không mở được dự án", noiDung: [...hong, "Nếu dự án từng mở trên máy này, bấm Mới trong nhóm Tệp để xem có bản tự lưu nào khôi phục được. Dữ liệu đang mở không bị đổi."] });
         const khac = files.filter((f) => !dsDuAn.includes(f));
-        if (khac.length) bao("canh-bao", `Đã mở ${dsDuAn.length} dự án. Chưa mở ${khac.map((f) => f.name).join(", ")}: mở lại các tệp này để thêm vào dự án.`);
+        if (khac.length) bao("canh-bao", `Đã mở ${dsDuAn.length - hong.length} dự án. Chưa mở ${khac.map((f) => f.name).join(", ")}: mở lại các tệp này để thêm vào dự án.`);
         return;
       }
       datDang(`Đang đọc ${files.length} tệp…`);
@@ -635,19 +640,19 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
         if (rong.length) bao("canh-bao", `Tệp rỗng (0 byte), bỏ qua: ${rong.map((t) => t.ten).join(", ")}.`);
         if (!can.length) return;
         const canGdal = can.some((t) => /\.(tab|shp|gpkg|geojson)$/i.test(t.ten));
-        if (canGdal) datDang("Đang nạp GDAL (WebAssembly ~40 MB, lần đầu vài giây) để đọc MapInfo TAB / Shapefile…");
+        if (canGdal) datDang("Đang mở bộ đọc MapInfo, Shapefile, GeoPackage (lần đầu mất vài giây)…");
         else datDang(`Đang đọc ${can.map((t) => t.ten).join(", ")} ở luồng nền — vẫn thao tác được trên bản đồ…`);
         // Đọc DGN/DXF/KML/Excel ở luồng nền (không treo giao diện); chuyển giao bộ đệm tệp, không sao chép.
         const r = await (await import("../loi/nhap/nhom")).nhapNhomTep(can, layGdalTrinhDuyet, (ten, u8) => goiNen("nhapTep", [ten, u8], u8.byteOffset === 0 && u8.byteLength === u8.buffer.byteLength ? [u8.buffer as ArrayBuffer] : []));
         r.loi.forEach((l) => bao("loi", `${l.ten}: ${l.loi}`));
-        if (r.loi.length) datHop({ loai: "thong-bao", tieuDe: "Không mở được một số tệp", noiDung: r.loi.map((l) => `${l.ten}: ${l.loi}`) });
+        if (r.loi.length) datHop({ loai: "thong-bao", tieuDe: "Không mở được một số tệp", noiDung: [...r.loi.map((l) => `${l.ten}: ${l.loi}`), r.ketQua.length ? "Các tệp còn lại vẫn mở bình thường. Dữ liệu đang có không bị đổi." : "Dữ liệu đang có trên bản đồ không bị đổi."] });
         if (!r.ketQua.length) return;
         // Tab còn trống và chỉ một tệp, hoặc đang mở tệp cho việc xuất tọa độ thửa: vào thẳng tab đang mở.
         if (choToaDo.current || (!coNoiDung(duAn) && r.ketQua.length === 1)) nhanTep(r.ketQua, "tab-nay");
         else if (docCaiDat().moTepVao === "hoi") datChoNoi(r.ketQua);
         else nhanTep(r.ketQua, docCaiDat().moTepVao as "tab-nay" | "tab-moi");
       } catch (e) {
-        bao("loi", e instanceof LoiNhap ? e.message : `Lỗi đọc tệp: ${thongDiepLoi(e)}`);
+        bao("loi", e instanceof LoiNhap ? e.message : `Không đọc được tệp: ${thongDiepLoi(e)}`);
       } finally {
         datDang(null);
       }
@@ -691,7 +696,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       return true;
     } catch (e) {
       await tep?.huy().catch(() => undefined);
-      bao("loi", `Lưu dự án không thành công: ${thongDiepLoi(e)}`);
+      bao("loi", `Lưu dự án không thành công: ${thongDiepLoi(e)} Dự án "${duAn.ten}" vẫn mở và chưa lưu; tệp cũ trên máy không bị đổi.`);
       return false;
     } finally {
       dangLuu.current = false;
@@ -874,7 +879,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
         btApDung({ moTa: lenh === "gop" ? `Gộp ${r.bo.length} vùng thành một` : `Nối ${r.bo.length} đường thành ${r.them.length}`, lopId: btLop.id, thay, them: [] });
       }
     } catch (e) {
-      datBtLoi((e as Error).message);
+      datBtLoi(thongDiepLoi(e));
     }
   };
   const btChuyenLop = (id: string) => {
@@ -927,7 +932,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
         apTach(l, d, tachTheoDuong(d, batDiem ? veDinhGoc(ve, duAn.lop.filter((x) => x.hien && JSON.stringify(x.he) === JSON.stringify(l.he)), 0.01) : ve));
         datCheDo("chon");
       } catch (e) {
-        bao("canh-bao", (e as Error).message);
+        bao("canh-bao", thongDiepLoi(e));
       }
       return;
     }

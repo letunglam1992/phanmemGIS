@@ -1,5 +1,12 @@
 # Kiểm thử
 
+## Dễ dùng: màn hình nhỏ, bàn phím, lời báo lỗi, bản 1.1.17 (01/01/2027)
+- Làm năm việc như người mới, đếm mọi lần bấm: mở bản vẽ và khai hệ 3; nạp gói bản đồ 3 (một lần cho mỗi máy); kiểm khu đất chồng quy hoạch nào 3; xuất báo cáo Word 4; in sơ đồ khu đất 3; gửi bản vẽ DGN 3. Chỗ dễ nhầm nhất là nút chính nhập bản vẽ khi chưa khai hệ; nay nút chính chỉ hiện sau khi đã chọn hệ.
+- Mở hết các hộp thoại ở năm cỡ cửa sổ (1366×768 và 1920×1080 ở mức phóng 100%, 125%, 150%): không hộp nào tràn. Cửa sổ 911×440 trước đây không còn chỗ cho bản đồ, nay còn 651×150.
+- Bàn phím: Tab không ra ngoài hộp, Esc đóng hộp trên cùng, Enter bấm nút chính; hộp xóa dữ liệu không nhận Enter.
+- 26 tệp hỏng hoặc sai loại (cắt cụt, nội dung rác, rỗng): không tệp nào làm treo; lời báo nói tệp hỏng, dữ liệu đang mở còn nguyên và việc cần làm.
+- **Hạn chế**: cỡ cửa sổ nhỏ nhất (860×420) và mức phóng chỉ giả lập trong trình duyệt, chưa xem trên máy Windows thật.
+
 ## Đối chiếu độc lập, khứ hồi mọi định dạng, một con số cho mọi nơi, bản 1.1.16 (01/01/2027)
 - `npm run doi-chieu` (khoảng 15 giây): phần mềm tính 400 cặp hình khó và xuất mọi định dạng, sau đó shapely, PROJ, GDAL, ezdxf, openpyxl tính lại và đọc lại. 43 mục, mỗi mục có ngưỡng kèm lý do, vượt ngưỡng thì lệnh báo lỗi. Chạy trong CI, không đạt thì không đóng gói bộ cài.
 - Kết quả: diện tích và chồng lấn lệch dưới 0,0000001 m²; chuyển hệ lệch dưới 0,00000001 m; SHP, GeoPackage, DXF, DWG giữ nguyên tọa độ; MapInfo TAB lệch 0,000002 m.

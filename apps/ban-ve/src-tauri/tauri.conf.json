@@ -15,8 +15,8 @@
         "title": "GIS Sơn La: nhập, chồng ghép, kiểm tra chồng lấn, xuất DGN/DXF/DWG/KML",
         "width": 1440,
         "height": 900,
-        "minWidth": 1100,
-        "minHeight": 680,
+        "minWidth": 860,
+        "minHeight": 420,
         "maximized": true,
         "label": "main",
         "dragDropEnabled": false
