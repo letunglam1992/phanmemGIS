@@ -104,4 +104,12 @@ jobs:
           # bản phát hành cố định "cap-nhat": phần mềm đã cài đọc latest.json ở đây
           gh release view cap-nhat --repo "${{ github.repository }}" >/dev/null 2>&1 || gh release create cap-nhat --repo "${{ github.repository }}" \
             --title "Kênh cập nhật phần mềm" --notes "Chỉ chứa latest.json trỏ tới bản mới nhất. Bộ cài nằm ở các bản ban-ve-vX.Y.Z." --latest=false
-          gh release upload cap-nhat latest.json --repo "${{ github.repository }}" --clobber
+          # thay tệp = xóa rồi tải lên: GitHub lỗi giữa chừng thì kênh cập nhật mất tệp, nên thử lại tới khi đọc được đúng phiên bản
+          for lan in 1 2 3 4 5 6; do
+            gh release upload cap-nhat latest.json --repo "${{ github.repository }}" --clobber || true
+            sleep 5
+            CO=$(gh release download cap-nhat --repo "${{ github.repository }}" --pattern latest.json --output - 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).version)}catch{console.log("")}})' || true)
+            [ "$CO" = "$PB" ] && exit 0
+            echo "Lần $lan: kênh cập nhật chưa có bản $PB (đang là '$CO'), thử lại"; sleep $((lan * 15))
+          done
+          echo "::error::Không đưa được latest.json $PB lên kênh cập nhật"; exit 1
