@@ -12,6 +12,7 @@ import { intersects, type Extent } from "ol/extent";
 import { chuoiProj, hamDoi, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import { gonDoiTuong, khungCua, laLopXa, NGUONG_GON, soDinhCua, soVanhCua, viCua, type KhoHinh } from "../loi/hinh-gon";
 import type { DoiTuong, LopDuLieu, ToaDo } from "../loi/kieu";
+import { docCaiDat } from "../loi/cai-dat";
 import { fromLonLat } from "ol/proj";
 import { LOAI_VE, type KieuVe } from "../nen/ve-nang";
 import type { AnhNang, ViecNang } from "../nen/ve-nang.worker";
@@ -92,9 +93,12 @@ function xepViec(m: May, v: YeuCau["v"], khoa: string): Promise<AnhNang | null> 
   });
 }
 
-function dangKy(ds: DoiTuong[], he: HeToaDo): DangKy {
-  const kh = chuoiProj(he), t = lopDk.get(ds) ?? lopDk.set(ds, new Map()).get(ds)!, co = t.get(kh);
-  if (co) return co.n++, co;
+interface MucLucLop { cac: KhoHinh[]; h: Uint16Array; v0: Uint32Array; v1: Uint32Array; loai: Uint8Array; dinh: number }
+const mucLuc = new WeakMap<DoiTuong[], MucLucLop>();
+/** Vị trí các vành của từng đối tượng trong kho hình; chỉ lập một lần cho mỗi danh sách đối tượng. */
+function lapMucLuc(ds: DoiTuong[]): MucLucLop {
+  const co = mucLuc.get(ds);
+  if (co) return co;
   // vài đối tượng vừa sửa còn ở dạng thường: gom vào một kho nhỏ
   const g = gonDoiTuong(ds), dung = new Map<KhoHinh, number>(), n = g.length;
   const h = new Uint16Array(n), v0 = new Uint32Array(n), v1 = new Uint32Array(n), loai = new Uint8Array(n);
@@ -108,8 +112,15 @@ function dangKy(ds: DoiTuong[], he: HeToaDo): DangKy {
     v1[i] = v.v + soVanhCua(v);
     loai[i] = LOAI_VE[d.loai];
   });
-  const cac = [...dung.keys()], lon = cac.reduce((a, b) => (b.so.length > a.so.length ? b : a));
-  const toiDa = Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 2) - 2));
+  const r = { cac: [...dung.keys()], h, v0, v1, loai, dinh };
+  mucLuc.set(ds, r);
+  return r;
+}
+function dangKy(ds: DoiTuong[], he: HeToaDo): DangKy {
+  const kh = chuoiProj(he), t = lopDk.get(ds) ?? lopDk.set(ds, new Map()).get(ds)!, co = t.get(kh);
+  if (co) return co.n++, co;
+  const { cac, h, v0, v1, loai, dinh } = lapMucLuc(ds), lon = cac.reduce((a, b) => (b.so.length > a.so.length ? b : a));
+  const toiDa = docCaiDat().mayYeu ? 1 : Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 2) - 2));
   let m = may.find((x) => x.kho.get(lon)?.has(kh));
   m ??= may.length < toiDa ? taoMay() : may.reduce((a, b) => (b.dinh < a.dinh ? b : a));
   const id = ++dem, so = cac.map((k) => {
@@ -123,7 +134,7 @@ function dangKy(ds: DoiTuong[], he: HeToaDo): DangKy {
     x.n++;
     return x.id;
   });
-  gui(m, { viec: "lop", id, kho: so, h, v0, v1, loai }, [h.buffer, v0.buffer, v1.buffer, loai.buffer]);
+  gui(m, { viec: "lop", id, kho: so, h, v0, v1, loai });
   const d: DangKy = { id, m, n: 1, kho: cac.map((k) => ({ k, he: kh })), dinh };
   t.set(kh, d);
   return d;
@@ -175,17 +186,21 @@ interface YC { khung: Khung; res: number; pr: number; lop: LopDuLieu }
 const chua = (a: Khung, b: Khung) => a[0] <= b[0] && a[1] <= b[1] && a[2] >= b[2] && a[3] >= b[3];
 /** Phần vẽ rộng hơn khung nhìn: kéo nhẹ không phải vẽ lại. */
 const RONG = 1.3;
+/** Tổng số đỉnh của các lớp đang ẩn mà luồng vẽ còn giữ sẵn hình (8 byte mỗi đỉnh), để hiện lại không phải gửi và chiếu lại. */
+const GIU_AN = ((globalThis.navigator as { deviceMemory?: number } | undefined)?.deviceMemory ?? 4) >= 8 ? 12_000_000 : 4_000_000;
 let demBanDo = 0;
 
 export class VeLopNang {
   private muc = new Map<string, Muc>();
   private nhom: { ids: string[]; layer: ImageLayer<ImageCanvasSource>; src: ImageCanvasSource }[] = [];
+  private giu: { lop: LopDuLieu; dk: DangKy }[] = [];
   private hen = 0;
   private ma = ++demBanDo;
   constructor(private map: OlMap, private onLoi: (s: string) => void) {}
 
-  /** Các lớp nặng cần hiện, xếp nhóm sẵn theo thứ tự vẽ (mỗi nhóm là các lớp liền nhau). */
-  dat(nhom: { lop: LopDuLieu; z: number }[][]) {
+  /** Các lớp nặng cần hiện, xếp nhóm sẵn theo thứ tự vẽ (mỗi nhóm là các lớp liền nhau). `an`: lớp nặng còn trong dự án nhưng đang ẩn. */
+  dat(nhom: { lop: LopDuLieu; z: number }[][], an: LopDuLieu[] = []) {
+    this.giuHinh(an);
     const can = new Map(nhom.flat().map((x) => [x.lop.id, x]));
     const cu = this.muc;
     this.muc = new Map();
@@ -196,6 +211,7 @@ export class VeLopNang {
     }
     // bỏ đăng ký sau khi đã đăng ký mới: hình dùng chung giữ nguyên trong luồng vẽ
     for (const [id, m] of cu) if (this.muc.get(id) !== m) boDangKy(m.lop.doiTuong, m.lop.he!), this.muc.has(id) || m.anh?.a?.anh.close();
+    for (const g of this.choBo.splice(0)) if (may.includes(g.dk.m)) boDangKy(g.lop.doiTuong, g.lop.he!);
     while (this.nhom.length > nhom.length) this.map.removeLayer(this.nhom.pop()!.layer);
     nhom.forEach((g, i) => {
       let n = this.nhom[i];
@@ -210,6 +226,29 @@ export class VeLopNang {
       n.src.changed();
     });
   }
+  /** Giữ đăng ký của lớp vừa ẩn (lớp ẩn sau cùng trước) trong mức cho phép; gọi trước khi bỏ đăng ký của lớp thôi hiện. */
+  private giuHinh(an: LopDuLieu[]) {
+    const cu = this.giu, moi: typeof cu = [], co = new Map(cu.map((g) => [g.lop.doiTuong, g]));
+    // các lớp của một xã dùng chung kho hình: mỗi kho chỉ tính một lần
+    const kho = new Set<KhoHinh>();
+    let dinh = 0;
+    if (!docCaiDat().mayYeu)
+      for (const l of an) {
+        const m = this.muc.get(l.id), g = co.get(l.doiTuong);
+        // chỉ giữ hình đã có sẵn: lớp chưa từng hiện thì không tốn bộ nhớ
+        const dk = g && may.includes(g.dk.m) && chuoiProj(g.lop.he!) === chuoiProj(l.he!) ? g.dk : m?.lop.doiTuong === l.doiTuong && chuoiProj(m.lop.he!) === chuoiProj(l.he!) && may.includes(m.dk.m) ? dangKy(l.doiTuong, l.he!) : null;
+        if (!dk) continue;
+        const them = dk.kho.reduce((s, x) => s + (kho.has(x.k) ? 0 : x.k.so.length / 2), 0);
+        if (dinh + them > GIU_AN) { if (dk !== g?.dk) boDangKy(l.doiTuong, l.he!); continue; }
+        dinh += them;
+        dk.kho.forEach((x) => kho.add(x.k));
+        moi.push({ lop: l, dk });
+      }
+    this.giu = moi;
+    const con = new Set(moi.map((g) => g.dk));
+    this.choBo = cu.filter((g) => !con.has(g.dk));
+  }
+  private choBo: { lop: LopDuLieu; dk: DangKy }[] = [];
   private ve(i: number, e: Khung, res: number, pr: number, size: [number, number]): HTMLCanvasElement {
     const c = document.createElement("canvas"), n = this.nhom[i]!;
     c.width = Math.round(size[0]);
@@ -307,14 +346,18 @@ export class OAnhNang {
  * Nguồn đối tượng cho bấm chọn, nhãn, bắt điểm, biên tập: hình OpenLayers chỉ dựng cho đối tượng được hỏi tới, còn lại chỉ giữ khung bao.
  */
 export class NguonNang extends VectorSource {
-  private khungMoi: Float64Array;
+  private khungTinh: Float64Array | null = null;
   private bao: Khung = [Infinity, Infinity, -Infinity, -Infinity];
   private nho = new Map<number, Feature<Geometry>>();
   private dinhNho = 0;
   private theoId: Map<string, number> | null = null;
   constructor(private lop: LopDuLieu, private dung: (ds: DoiTuong[]) => Feature<Geometry>[]) {
     super({ useSpatialIndex: false });
-    const f = hamDoi(lop.he!, WGS84), q = (this.khungMoi = new Float64Array(lop.doiTuong.length * 4)), b = this.bao;
+  }
+  /** Khung của từng đối tượng, chỉ tính khi có chỗ hỏi tới (bấm chọn, nhãn, bắt điểm): bật nhiều lớp không phải chờ. */
+  private get khungMoi(): Float64Array {
+    if (this.khungTinh) return this.khungTinh;
+    const { lop } = this, f = hamDoi(lop.he!, WGS84), q = (this.khungTinh = new Float64Array(lop.doiTuong.length * 4)), b = this.bao;
     lop.doiTuong.forEach((d, i) => {
       const k = khungCua(d), g = [[k[0], k[1]], [k[2], k[1]], [k[2], k[3]], [k[0], k[3]]].map((p) => fromLonLat(f(p as ToaDo)));
       // cạnh khung cong nhẹ khi đổi hệ: nới thêm 0,1 % để không sót
@@ -322,6 +365,7 @@ export class NguonNang extends VectorSource {
       q.set([x0 - le, y0 - le, x1 + le, y1 + le], i * 4);
       if (x1 >= x0) (b[0] = Math.min(b[0], x0)), (b[1] = Math.min(b[1], y0)), (b[2] = Math.max(b[2], x1)), (b[3] = Math.max(b[3], y1));
     });
+    return q;
   }
   private cham(k: readonly number[]): number[] {
     const q = this.khungMoi, ra: number[] = [];
@@ -364,6 +408,7 @@ export class NguonNang extends VectorSource {
     return i === undefined ? null : (this.lay([i])[0] ?? null);
   }
   override getExtent(): Extent {
+    void this.khungMoi;
     return [...this.bao];
   }
 }

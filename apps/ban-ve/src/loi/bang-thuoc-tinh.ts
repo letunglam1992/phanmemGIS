@@ -25,11 +25,19 @@ export function doDoiTuong(d: DoiTuong, heLop: HeToaDo | null, he: HeToaDo | nul
   return { dienTich: dienTichDoiTuong(m), dai: vanhCua(m).reduce((s, v) => s + chieuDai(v, true), 0) };
 }
 
+/** Diện tích, chu vi chỉ tính khi có chỗ hỏi tới, và chỉ tính một lần. */
+class Dong implements DongBang {
+  private do: { dienTich: number | null; dai: number | null } | null = null;
+  constructor(readonly d: DoiTuong, readonly i: number, private heLop: HeToaDo | null, private he: HeToaDo | null) {}
+  get dienTich() { return (this.do ??= doDoiTuong(this.d, this.heLop, this.he)).dienTich; }
+  get dai() { return (this.do ??= doDoiTuong(this.d, this.heLop, this.he)).dai; }
+}
+
 export function lapBang(ds: DoiTuong[], heLop: HeToaDo | null, heDuAn: HeToaDo | null): { dong: DongBang[]; cot: string[] } {
   const cot = new Set<string>(), he = heDo(heLop, heDuAn);
   const dong = ds.map((d, i) => {
     for (const k in d.thuocTinh) cot.add(k);
-    return { d, i, ...doDoiTuong(d, heLop, he) };
+    return new Dong(d, i, heLop, he);
   });
   return { dong, cot: [...cot] };
 }

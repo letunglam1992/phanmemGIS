@@ -5,7 +5,7 @@
  * Lớp của xã được nhận ra qua `tenTep = rung-xa:<mã>:…` (gói cũ: `rung-xa:<mã>:qh|ht`, gói mới: `rung-xa:<mã>:<chủ đề>:<lớp>`,
  * ranh: `rung-xa:<mã>:ranh`) nên vẫn đúng sau khi lưu/mở lại dự án.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { taoLop, type DoiTuong, type LopDuLieu, type ToaDo } from "../loi/kieu";
 import { WGS84 } from "../loi/he-toa-do";
 import { chuDeCua, CHU_DE_MAC_DINH, lopCuaGoi, moGoi, type ChiMucGoiRung, type MoTaLopGoi } from "../loi/rung/goi-du-lieu";
@@ -13,7 +13,7 @@ import { docCacGoiRung, ghiGoiDaMo, SU_KIEN_GOI, xoaGoiRung } from "./kho-rung";
 import { canXem, chuTacDong, docTacDong, napKemTacDong, SU_KIEN_TAC_DONG } from "./tac-dong";
 import { taiRanh } from "./ranh-xa";
 import { hoiBoNho } from "./bo-nho";
-import { goiGhi } from "../nen/may-nen";
+import { goiDoc } from "../nen/may-nen";
 import type { ChonToanTinh, TienDoToanTinh } from "./toan-tinh-ban-do";
 import { createPortal } from "react-dom";
 import { TheGap, useMoThe } from "./TheGap";
@@ -97,6 +97,10 @@ const BIEU_TUONG_GOI: Record<string, string> = { [CHU_DE_MAC_DINH]: "rungDac", "
 export function BangRungXa(p: Props) {
   const [goi, datGoi] = useState<ChiMucGoiRung[] | undefined>(undefined);
   const [dang, datDang] = useState<string | null>(null);
+  /** xã đã tích, đang chờ hoặc đang đọc dữ liệu */
+  const [dangMo, datDangMo] = useState<ReadonlySet<string>>(new Set());
+  const hangMo = useRef<XaHop[]>([]), boMo = useRef(new Set<string>()), dangChayMo = useRef(false);
+  const nay = useRef<{ p: Props; dangDung: Record<string, boolean>; lopDangChon(x: XaHop, c: Record<string, boolean>): { g: ChiMucGoiRung; l: MoTaLopGoi }[] }>(null!);
   const [loc, datLoc] = useState("");
   const [tacDong, datTacDong] = useState(docTacDong);
   useEffect(() => { const f = () => datTacDong(docTacDong()); window.addEventListener(SU_KIEN_TAC_DONG, f); return () => window.removeEventListener(SU_KIEN_TAC_DONG, f); }, []);
@@ -133,7 +137,8 @@ export function BangRungXa(p: Props) {
   }, []);
 
   const lopCuaXa = (ma: string) => p.lop.filter((l) => l.tenTep?.startsWith(`rung-xa:${ma}:`));
-  const dangBat = (ma: string) => lopCuaXa(ma).length > 0;
+  const maBat = useMemo(() => new Set(p.lop.flatMap((l) => /^rung-xa:([^:]*):/.exec(l.tenTep ?? "")?.[1] ?? [])), [p.lop]);
+  const dangBat = (ma: string) => maBat.has(ma);
 
   const nap = async (fs: File[]) => {
     for (const f of fs) {
@@ -155,7 +160,7 @@ export function BangRungXa(p: Props) {
       const moi: LopDuLieu[] = [];
       const theoGoi = new Map<string, MoTaLopGoi[]>(), dtCua = new Map<MoTaLopGoi, DoiTuong[]>();
       for (const { g, l } of ds) (theoGoi.get(chuDeCua(g)) ?? theoGoi.set(chuDeCua(g), []).get(chuDeCua(g))!).push(l);
-      for (const [cd, ls] of theoGoi) (await goiGhi("giaiXa", [cd, x.ma, ls.map((l) => ({ l, tienTo: `rx${x.ma}${cd}${l.ma}` }))])).forEach((d, i) => dtCua.set(ls[i]!, d));
+      for (const [cd, ls] of theoGoi) (await goiDoc("giaiXa", [cd, x.ma, ls.map((l) => ({ l, tienTo: `rx${x.ma}${cd}${l.ma}` }))])).forEach((d, i) => dtCua.set(ls[i]!, d));
       for (const { g, l } of ds) {
         const dt = dtCua.get(l)!;
         if (!dt.length) continue;
@@ -210,16 +215,41 @@ export function BangRungXa(p: Props) {
     const lopChon = lopDangChon(x, dangDung);
     if (!lopChon.length && !dangChon("ranh")) return p.onBao("loi", "Chọn ít nhất một bản đồ ở bước 1 rồi tích xã.");
     if (!hoiBoNho(p.lop, `Bật thêm ${x.ten}`)) return;
-    datDang(`Đang mở ${x.ten}…`);
+    hangMo.current.push(x);
+    datDangMo((s) => new Set(s).add(x.ma));
+    if (!dangChayMo.current) await chayHangMo();
+  };
+  /** Mở các xã đang chờ. Xã tích thêm trong lúc mở thì gom vào lượt sau: đọc cùng lúc, thêm vào bản vẽ một lần (hoàn tác một lần). */
+  const chayHangMo = async () => {
+    dangChayMo.current = true;
     try {
-      const moi = await dungLop(x, lopChon, dangChon("ranh"), p.thuTuLop);
-      p.onThemLop(moi, `Bản đồ theo xã: bật ${x.ten} (${moi.length} lớp)`, moi.find((l) => l.tenTep?.endsWith(":ranh"))?.id);
-    } catch (e) {
-      p.onBao("loi", `Không mở được dữ liệu ${x.ten}: ${thongDiepLoi(e)}`);
+      while (hangMo.current.length) {
+        const dot = hangMo.current.splice(0), q = nay.current;
+        datDang(dot.length === 1 ? `Đang mở ${dot[0]!.ten}…` : `Đang mở ${dot.length} xã…`);
+        const kq = await Promise.allSettled(dot.map((x) => dungLop(x, q.lopDangChon(x, q.dangDung), !!q.dangDung.ranh, q.p.thuTuLop)));
+        const xong: XaHop[] = [], moi: LopDuLieu[] = [];
+        kq.forEach((r, i) => {
+          const x = dot[i]!, bo = boMo.current.delete(x.ma);
+          if (r.status === "rejected") q.p.onBao("loi", `Không mở được dữ liệu ${x.ten}: ${thongDiepLoi(r.reason)}`);
+          else if (!bo) (xong.push(x), moi.push(...r.value));
+        });
+        const ten = xong.length <= 3 ? xong.map((x) => x.ten).join(", ") : `${xong.length} xã (${xong.slice(0, 2).map((x) => x.ten).join(", ")}…)`;
+        if (moi.length) nay.current.p.onThemLop(moi, `Bản đồ theo xã: bật ${ten} (${moi.length} lớp)`, moi.filter((l) => l.tenTep?.endsWith(":ranh")).at(-1)?.id);
+        datDangMo((s) => new Set([...s].filter((ma) => !dot.some((x) => x.ma === ma))));
+      }
     } finally {
+      dangChayMo.current = false;
       datDang(null);
     }
   };
+  /** Bỏ tích xã còn đang chờ mở. */
+  const thoiMo = (x: XaHop) => {
+    const i = hangMo.current.findIndex((v) => v.ma === x.ma);
+    if (i >= 0) hangMo.current.splice(i, 1);
+    else boMo.current.add(x.ma);
+    datDangMo((s) => new Set([...s].filter((ma) => ma !== x.ma)));
+  };
+  nay.current = { p, dangDung, lopDangChon };
   // Bật xã theo yêu cầu từ danh sách lớp
   useEffect(() => {
     const y = p.yeuCau;
@@ -299,12 +329,8 @@ export function BangRungXa(p: Props) {
     if (!hoiBoNho(p.lop, `Thêm lớp ${ten} cho ${xaBat.length} xã`)) return datChon(chon);
     datDang(`Đang thêm lớp ${ten}…`);
     try {
-      const moi: LopDuLieu[] = [];
-      for (const x of xaBat) {
-        if (p.lop.some((l) => l.tenTep === tenTepCua(x))) continue;
-        if (gl && !gl.g.xa.some((v) => v.ma === x.ma)) continue;
-        moi.push(...(await dungLop(x, gl ? [gl] : [], !gl, p.thuTuLop + moi.length)));
-      }
+      const can = xaBat.filter((x) => !p.lop.some((l) => l.tenTep === tenTepCua(x)) && (!gl || gl.g.xa.some((v) => v.ma === x.ma)));
+      const moi = (await Promise.all(can.map((x, i) => dungLop(x, gl ? [gl] : [], !gl, p.thuTuLop + i)))).flat();
       if (moi.length) p.onChenLop(moi, `Bản đồ theo xã: thêm lớp ${ten} (${moi.length} lớp)`);
     } catch (e) {
       p.onBao("loi", `Không thêm được lớp ${ten}: ${thongDiepLoi(e)}`);
@@ -457,15 +483,15 @@ export function BangRungXa(p: Props) {
                 {tienDoTT}
                 <ul className="ds-xa">
                   {ds.map((x) => {
-                    const b = dangBat(x.ma);
+                    const cho = dangMo.has(x.ma), b = dangBat(x.ma);
                     const tong = Object.values(x.so).reduce((a, v) => a + v, 0);
                     return (
                       <li key={x.ma} className={b ? "dang-bat" : undefined}>
                         <label className="chk" title={Object.entries(x.so).map(([k, v]) => `${k}: ${v.toLocaleString("vi-VN")}`).join("\n")}>
-                          <input type="checkbox" checked={b} disabled={!!dang} onChange={() => (b ? tat(x) : void bat(x))} data-xa={x.ma} />
+                          <input type="checkbox" checked={b || cho} disabled={!!dang && !dangChayMo.current} onChange={() => (b ? tat(x) : cho ? thoiMo(x) : void bat(x))} data-xa={x.ma} />
                           <span className="ten">{x.ten}</span>
                           {p.xaCoDuLieu?.has(x.ma) && <span className="nhan-o-day" title={`Dữ liệu của bạn nằm ở xã này: ${p.xaCoDuLieu.get(x.ma)!.join(", ")}`}>{b ? <BieuTuong ten="viTri" co={14} /> : "có dữ liệu"}</span>}
-                          {b && <span className="nhan-bat">Đang bật</span>}
+                          {b ? <span className="nhan-bat">Đang bật</span> : cho && <span className="nhan-bat cho">Đang mở…</span>}
                           <span className="vien-so">{tong.toLocaleString("vi-VN")}</span>
                         </label>
                       </li>

@@ -5,7 +5,6 @@ import { goiNen } from "../nen/may-nen";
 import { taoLop, type DuAn, type LopDuLieu } from "../loi/kieu";
 import { tenHe } from "../loi/he-toa-do";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
-import { xuatLoiHinh } from "../loi/xuat/bao-cao";
 import { taiXuong } from "../tai-xuong";
 import type { PhienKiemTra } from "./HopPhanTich";
 
@@ -44,7 +43,7 @@ export function TabLoiHinh({ duAn, kiemTra: k, loiChon, onChonLoi, onThemLop, ba
   };
   const xuat = async () => {
     try {
-      const noi = await taiXuong(await xuatLoiHinh(k.tenLop, tenHe(k.he), k), `${k.tenLop.replace(/[\\/:*?"<>|]+/g, "_")}_loi-hinh-hoc.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      const noi = await taiXuong(await (await import("../loi/xuat/bao-cao")).xuatLoiHinh(k.tenLop, tenHe(k.he), k), `${k.tenLop.replace(/[\\/:*?"<>|]+/g, "_")}_loi-hinh-hoc.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       if (noi) bao("thong-tin", `Đã xuất danh sách lỗi: ${noi}`);
     } catch (e) {
       bao("loi", `Xuất Excel không thành công: ${thongDiepLoi(e)}`);

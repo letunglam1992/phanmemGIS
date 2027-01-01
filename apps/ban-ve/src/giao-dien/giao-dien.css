@@ -848,3 +848,10 @@ label.ap-dung-het { flex-wrap: wrap; border: 1px solid var(--vien); border-radiu
 .loc-ds .chk span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .loc-chan { display: flex; justify-content: flex-end; gap: 6px; }
 .loc-goi { margin: 0 0 8px; }
+
+/* Máy cấu hình yếu: bỏ chuyển động, bóng đổ, lớp mờ (vòng quay báo đang chạy vẫn giữ) */
+.may-yeu *, .may-yeu *::before, .may-yeu *::after { transition: none !important; backdrop-filter: none !important; }
+.may-yeu *:not(.quay) { animation: none !important; box-shadow: none !important; }
+.nhan-bat.cho { background: #b26a00; }
+.moc-cuon td { padding: 0; height: 1px; border: 0; }
+.kq-do-toc { white-space: pre-wrap; margin: 0; font: 13px/1.6 Consolas, "Be Vietnam Pro", monospace; user-select: text; }

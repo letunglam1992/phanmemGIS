@@ -226,6 +226,25 @@ Cùng máy ảo và dữ liệu như mục trên.
 - 3D (Chromium, dựng hình bằng phần mềm): có và không có địa hình, ẩn hiện lớp, phóng gần, về 2D rồi quay lại.
 - **Chưa kiểm**: trên Windows; máy có card đồ họa.
 
+## Tốc độ, bản 1.1.14
+Đo bằng Chromium trên máy chủ 4 luồng, không có card đồ họa, với gói quy hoạch tỉnh và hiện trạng rừng 2025 thật. Cùng kịch bản trước và sau; "máy yếu" là bộ xử lý giả lập chậm 4 lần, 10 xã nặng nhất (92.527 đối tượng).
+
+| Việc | 1.1.13 | 1.1.14 |
+|---|---|---|
+| Tích liên tiếp 20 xã nặng nhất (165.355 đối tượng) tới khi xong | 21,9 giây | 6,9 giây |
+| Giao diện khựng (cộng các lần trên 50 ms) khi bật 20 xã | 6.073 ms | 339 ms |
+| Bộ nhớ JavaScript của giao diện sau khi bật 20 xã | 218 MB | 114 MB |
+| Mở tab Bảng dữ liệu, máy yếu: lần khựng dài nhất | 1.912 ms | 377 ms |
+| Hiện hết, máy yếu | 592 ms | 227 ms |
+| Mở hộp chồng lấn, máy yếu | 511 ms | 88 ms |
+| Kéo bản đồ, máy yếu: trung bình mỗi khung, khung chậm nhất | 26 ms, 233 ms | 17 ms, 33 ms |
+| Phóng bản đồ, máy yếu: trung bình mỗi khung, khung chậm nhất | 34 ms, 200 ms | 27 ms, 117 ms |
+| Tệp mã chính | 5,86 MB | 1,92 MB |
+
+- `test/dot-30.test.ts`: bảng tọa độ cắt trang mọi cỡ bằng bảng đầy đủ (kể cả lỗ, phần thêm); diện tích đo khi hỏi tới bằng đo ngay; ước tính bộ nhớ cộng dồn bằng tính từ đầu; cài đặt, kết quả đo.
+- Playwright: tích 6 xã liền, bỏ tích xã đang chờ và xã đang đọc, tích lại; ẩn hết rồi hiện hết cho ảnh bản đồ giống từng điểm ảnh; bảng cuộn đủ 300 và 200 dòng; đo tốc độ, lưu tệp; bật chế độ máy yếu. 60 kịch bản đều đạt; sau chỉnh sửa cuối (giữ hình lớp ẩn, nhịp tự lưu) chạy lại 11 kịch bản liên quan, đều đạt.
+- **Chưa kiểm**: bản cài trên Windows, máy cấu hình thấp thật, màn hình phóng 125% ở chế độ máy yếu.
+
 ## Quét mọi bản đồ, lọc vùng đỏ, đọc PDF, tác động khi thay gói, mẫu tìm khu, bản 1.1.13
 - `test/dot-29.test.ts`: quét (chỗ trùng tính một lần, vùng có mặt ở hai xã tính một lần, điểm, đường, ranh hỏng), khớp với Hiện trạng dự án; so gói cũ, mới; lọc theo loại, diện tích; PDF nhiều trang, trang sau chỉ còn một hai dòng, hai bảng hai khu, xoay ngang, ảnh chụp, tệp hỏng.
 - Đối chiếu ngoài phần mềm: ranh 240,5 ha ở Phường Mộc Châu quét với gói Mộc Châu và quy hoạch tỉnh thật, 9 loại khớp shapely (lệch dưới 0,05 m²).

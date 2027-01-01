@@ -11,6 +11,7 @@ import { docKml, docKmz } from "./kml";
 import { nhapCad, type KetQuaNhapCad } from "./cad";
 import { docDwg, phienBanDwg } from "./dwg";
 import type { KetQuaKml } from "./kml";
+import { LoiNhap } from "./loi-nhap";
 
 export type KetQuaNhapTep =
   | { dang: "bang"; tenTep: string; nguon: "excel" | "csv" | "txt"; trang: { ten: string; bang: O[][] }[]; ghiChu: string }
@@ -18,7 +19,7 @@ export type KetQuaNhapTep =
   | { dang: "kml"; tenTep: string; nguon: "kml" | "kmz" | "gpx"; kq: KetQuaKml }
   | { dang: "anh"; tenTep: string; u8: Uint8Array; mime: string };
 
-export class LoiNhap extends Error {}
+export { LoiNhap };
 
 const duoi = (ten: string) => (/\.([a-z0-9]+)$/i.exec(ten)?.[1] ?? "").toLowerCase();
 const laZip = (u8: Uint8Array) => u8[0] === 0x50 && u8[1] === 0x4b && u8[2] === 0x03 && u8[3] === 0x04;

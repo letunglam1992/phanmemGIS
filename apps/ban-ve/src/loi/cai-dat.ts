@@ -18,8 +18,10 @@ export interface CaiDat {
   hienTaiXuong: boolean;
   /** Mở tệp bản vẽ khi tab đang làm đã có dữ liệu, hoặc mở nhiều tệp một lúc. */
   moTepVao: "hoi" | "tab-nay" | "tab-moi";
+  /** Máy cấu hình thấp: bỏ hiệu ứng, vẽ bản đồ ở độ nét thường, ít luồng vẽ, không giữ sẵn hình của lớp đang ẩn. */
+  mayYeu: boolean;
 }
-export const CAI_DAT_GOC: CaiDat = { heMacDinh: null, donViDt: "ca-hai", soLeM2: 2, soLeHa: 4, nen: "ve-tinh", netDay: 2, doDucNen: 0.25, hienNhan: true, nhanXa: true, tuBatXa: false, hienTaiXuong: true, moTepVao: "hoi" };
+export const CAI_DAT_GOC: CaiDat = { heMacDinh: null, donViDt: "ca-hai", soLeM2: 2, soLeHa: 4, nen: "ve-tinh", netDay: 2, doDucNen: 0.25, hienNhan: true, nhanXa: true, tuBatXa: false, hienTaiXuong: true, moTepVao: "hoi", mayYeu: false };
 const KHOA = "bvtd-cai-dat";
 export const SU_KIEN_CAI_DAT = "bvtd-doi-cai-dat";
 
@@ -27,7 +29,7 @@ const trong = (v: unknown, a: number, b: number, goc: number) => (typeof v === "
 /** Bỏ giá trị lạ (bản cũ, sửa tay) để không làm hỏng giao diện. */
 export function lamSachCaiDat(x: unknown): CaiDat {
   const o = (x && typeof x === "object" ? x : {}) as Partial<CaiDat>, g = CAI_DAT_GOC;
-  const bool = (k: "hienNhan" | "nhanXa" | "tuBatXa" | "hienTaiXuong") => (typeof o[k] === "boolean" ? o[k]! : g[k]);
+  const bool = (k: "hienNhan" | "nhanXa" | "tuBatXa" | "hienTaiXuong" | "mayYeu") => (typeof o[k] === "boolean" ? o[k]! : g[k]);
   return {
     heMacDinh: o.heMacDinh && typeof o.heMacDinh === "object" && typeof o.heMacDinh.loai === "string" ? o.heMacDinh : null,
     donViDt: o.donViDt === "m2" || o.donViDt === "ha" ? o.donViDt : "ca-hai",
@@ -36,7 +38,7 @@ export function lamSachCaiDat(x: unknown): CaiDat {
     nen: (["ngoai-tuyen", "ve-tinh", "ban-do", "dia-hinh", "khong"] as const).find((n) => n === o.nen) ?? g.nen,
     netDay: trong(o.netDay, 0.5, 10, g.netDay),
     doDucNen: trong(o.doDucNen, 0, 1, g.doDucNen),
-    hienNhan: bool("hienNhan"), nhanXa: bool("nhanXa"), tuBatXa: bool("tuBatXa"), hienTaiXuong: bool("hienTaiXuong"),
+    hienNhan: bool("hienNhan"), nhanXa: bool("nhanXa"), tuBatXa: bool("tuBatXa"), hienTaiXuong: bool("hienTaiXuong"), mayYeu: bool("mayYeu"),
     moTepVao: o.moTepVao === "tab-nay" || o.moTepVao === "tab-moi" ? o.moTepVao : "hoi",
   };
 }

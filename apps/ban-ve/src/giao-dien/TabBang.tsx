@@ -1,18 +1,20 @@
 /** Bảng dữ liệu của lớp: tìm, lọc, sắp xếp, sửa giá trị, thống kê theo trường, tô màu theo trường, tách lớp, xuất Excel. */
 import { chuDienTich } from "../loi/cai-dat";
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { COT_TINH, giaTri, heDo, lapBang, loc, mauTheoTruong, sangSo, sapXep, TEN_PHEP, thongKe, type DieuKien, type DongBang, type PhepLoc } from "../loi/bang-thuoc-tinh";
 import { tenHe } from "../loi/he-toa-do";
 import { tenCacCot, tenCot as tenTruong } from "../loi/ten-cot";
 import { taoId, taoLop, type DuAn, type LopDuLieu } from "../loi/kieu";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
-import { xuatBangThuocTinh, xuatThongKe } from "../loi/xuat/bao-cao";
 import { goiNen } from "../nen/may-nen";
 import { taiXuong } from "../tai-xuong";
 import type { DoiTuongChon } from "./BanDo2D";
 import { HopCot } from "./HopCot";
+import { useCuonDan } from "./cuon-dan";
 
 const TRANG = 200;
+/** Đến mức này thì đo diện tích ngay khi mở bảng. */
+const DO_NGAY = 1000;
 /** Lớp nhiều đối tượng hơn mức này không tự dò vùng tự cắt khi mở bảng (dùng nút "Kiểm tra lỗi hình"). */
 const GIOI_HAN_DO = 20_000;
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -66,7 +68,21 @@ function Bang({ duAn, lop, chon, suaLop, onThemLop, onChonDoiTuong, bao }: Props
   const moiCot = [...Object.keys(COT_TINH), ...cot];
   const tenMoiCot = [...Object.values(COT_TINH), ...tenCacCot(cot)];
   const soTrang = Math.max(1, Math.ceil(ds.length / TRANG)), tr = Math.min(trang, soTrang - 1);
-  const tongDt = useMemo(() => daLoc.reduce((s, r) => s + (r.dienTich ?? 0), 0), [daLoc]);
+  // Lớp nhiều đối tượng: đo diện tích từng đợt ngắn lúc rảnh, bảng hiện trước, tổng hiện sau.
+  const [daDo, datDaDo] = useState<DongBang[] | null>(null);
+  const doXong = dong.length <= DO_NGAY || daDo === dong || !!cotNhom;
+  useEffect(() => {
+    if (doXong) return;
+    let i = 0, hen = 0;
+    const lam = () => {
+      for (const t = performance.now(); i < dong.length && performance.now() - t < 10; i++) void dong[i]!.dienTich;
+      if (i < dong.length) hen = window.setTimeout(lam, 4);
+      else datDaDo(dong);
+    };
+    hen = window.setTimeout(lam, 50);
+    return () => clearTimeout(hen);
+  }, [dong, doXong]);
+  const tongDt = useMemo(() => (doXong ? daLoc.reduce((s, r) => s + (r.dienTich ?? 0), 0) : 0), [daLoc, doXong]);
   const ghiHong = soHong ? `CẢNH BÁO: ${soHong} vùng tự cắt/không hợp lệ, diện tích của các vùng này và tổng không đúng` : quaLon ? "Chưa dò vùng tự cắt; diện tích vùng tự cắt (nếu có) sẽ sai" : "";
   const moTaLoc = [tim.trim() && `tìm "${tim.trim()}"`, dk.cot && `${tenCot(dk.cot)} ${TEN_PHEP[dk.phep]}${dk.phep === "trong" || dk.phep === "co" ? "" : ` "${dk.gt}"`}`].filter(Boolean).join(", ");
 
@@ -99,6 +115,29 @@ function Bang({ duAn, lop, chon, suaLop, onThemLop, onChonDoiTuong, bao }: Props
     suaLop(lop.id, `Sửa "${tenCot(c)}" đối tượng ${r.i + 1}: ${cu === "" ? "(trống)" : cu} → ${moi === "" ? "(trống)" : moi}`, (l) => ({ ...l, doiTuong: l.doiTuong.map((d) => (d.id !== r.d.id ? d : c === "@nhan" ? { ...d, nhan: String(moi) || undefined } : { ...d, thuocTinh: { ...d.thuocTinh, [c]: moi } })) }));
   };
 
+  const trongTrang = Math.min(TRANG, Math.max(0, ds.length - tr * TRANG));
+  const { soDong, moc } = useCuonDan(trongTrang, `${tr}|${timCham}|${dkCham.cot}${dkCham.phep}${dkCham.gt}|${sx?.cot}${sx?.giam}`);
+  // việc khác trên màn hình (mở hộp, đổi lớp khác) không phải dựng lại các dòng
+  const f = useRef({ ghiO, onChonDoiTuong });
+  f.current = { ghiO, onChonDoiTuong };
+  const dtChon = chon?.dtId;
+  const cacDong = useMemo(
+    () =>
+      cotNhom ? null : ds.slice(tr * TRANG, tr * TRANG + soDong).map((r) => (
+              <tr key={r.d.id} className={dtChon === r.d.id ? "chon" : ""} onClick={() => f.current.onChonDoiTuong({ lopId: lop.id, dtId: r.d.id })}>
+                <td>{r.i + 1}</td>
+                {moiCot.map((c) => {
+                  const v = giaTri(r, c), tinh = c === "@dien-tich" || c === "@dai";
+                  if (sua?.id === r.d.id && sua.cot === c)
+                    return <td key={c}><input autoFocus defaultValue={String(v)} aria-label={`Sửa ${tenCot(c)}`} onClick={(e) => e.stopPropagation()} onBlur={(e) => f.current.ghiO(r, c, e.target.value)} onKeyDown={(e) => (e.key === "Enter" ? (e.target as HTMLInputElement).blur() : e.key === "Escape" ? datSua(null) : undefined)} /></td>;
+                  return <td key={c} onDoubleClick={() => !tinh && datSua({ id: r.d.id, cot: c })} title={tinh ? "Phần mềm tính từ hình học" : "Bấm đúp để sửa"}>{tinh ? (v === "" ? "" : so(v as number)) : hienSo(v)}</td>;
+                })}
+              </tr>
+                  )),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ds, tr, soDong, cot, sua, dtChon, cotNhom, lop.id],
+  );
+
   return (
     <>
       {moCot && <HopCot duAn={duAn} lop={lop} cot={cot} dong={dong} daLoc={daLoc} coLoc={coLoc} soHong={soHong} suaLop={suaLop} bao={bao} onDong={() => datMoCot(false)} />}
@@ -118,12 +157,12 @@ function Bang({ duAn, lop, chon, suaLop, onThemLop, onChonDoiTuong, bao }: Props
         )}
         {coLoc && <button className="nho" onClick={() => (datTim(""), datDk({ cot: "", phep: "=", gt: "" }))}>Bỏ lọc</button>}
         <span className="tt" data-dem-bang>
-          {coLoc ? `${daLoc.length.toLocaleString("vi-VN")}/` : ""}{dong.length.toLocaleString("vi-VN")} đối tượng{tongDt > 0 ? ` · tổng ${chuDienTich(tongDt)}` : ""}{he ? ` · đo trên ${tenHe(he)}` : " · chưa đo được diện tích: lớp cần có hệ tọa độ, dự án cần Hệ làm việc phẳng"}
+          {coLoc ? `${daLoc.length.toLocaleString("vi-VN")}/` : ""}{dong.length.toLocaleString("vi-VN")} đối tượng{!doXong && he ? " · đang cộng diện tích…" : tongDt > 0 ? ` · tổng ${chuDienTich(tongDt)}` : ""}{he ? ` · đo trên ${tenHe(he)}` : " · chưa đo được diện tích: lớp cần có hệ tọa độ, dự án cần Hệ làm việc phẳng"}
         </span>
         <span className="gian" />
         <button className="nho" onClick={() => datMoCot(true)} title="Thêm, tính cột; đặt nhãn bản đồ theo cột; nối Excel; đổi tên, xóa cột" data-nut="cot-nhan">Cột và nhãn…</button>
         <button className="nho" onClick={tachLop} disabled={!coLoc || !daLoc.length} title={coLoc ? "Tạo lớp mới từ các đối tượng đang lọc" : "Cần lọc hoặc tìm trước"} data-nut="tach-lop-loc">Tách thành lớp mới</button>
-        <button className="nho" onClick={() => void ghi("bảng dữ liệu", () => xuatBangThuocTinh(lop.ten, tenHe(lop.he), moTaLoc, moiCot.map((c, i) => [c, tenMoiCot[i]!]), ds, ghiHong), "du-lieu")} data-nut="xuat-thuoc-tinh">Xuất Excel</button>
+        <button className="nho" onClick={() => void ghi("bảng dữ liệu", async () => (await import("../loi/xuat/bao-cao")).xuatBangThuocTinh(lop.ten, tenHe(lop.he), moTaLoc, moiCot.map((c, i) => [c, tenMoiCot[i]!]), ds, ghiHong), "du-lieu")} data-nut="xuat-thuoc-tinh">Xuất Excel</button>
       </div>
       <div className="thanh-nho">
         <select aria-label="Thống kê theo trường" value={cotNhom} onChange={(e) => datCotNhom(e.target.value)} data-truong="tk-cot">
@@ -137,7 +176,7 @@ function Bang({ duAn, lop, chon, suaLop, onThemLop, onChonDoiTuong, bao }: Props
               {cot.filter((c) => c !== cotNhom).map((c) => <option key={c} value={c}>Cộng "{tenCot(c)}"</option>)}
             </select>
             <button className="nho" onClick={toMau} data-nut="to-mau-truong">Tô màu bản đồ theo trường này</button>
-            <button className="nho" onClick={() => void ghi("thống kê", () => xuatThongKe(lop.ten, tenHe(he), moTaLoc, tenCot(cotNhom), cotTong ? tenCot(cotTong) : null, nhom, ghiHong), "thong-ke")} data-nut="xuat-thong-ke">Xuất thống kê</button>
+            <button className="nho" onClick={() => void ghi("thống kê", async () => (await import("../loi/xuat/bao-cao")).xuatThongKe(lop.ten, tenHe(he), moTaLoc, tenCot(cotNhom), cotTong ? tenCot(cotTong) : null, nhom, ghiHong), "thong-ke")} data-nut="xuat-thong-ke">Xuất thống kê</button>
             <button className="nho" onClick={() => datCotNhom("")}>Đóng thống kê</button>
           </>
         )}
@@ -189,17 +228,8 @@ function Bang({ duAn, lop, chon, suaLop, onThemLop, onChonDoiTuong, bao }: Props
             </tr>
           </thead>
           <tbody>
-            {ds.slice(tr * TRANG, (tr + 1) * TRANG).map((r) => (
-              <tr key={r.d.id} className={chon?.dtId === r.d.id ? "chon" : ""} onClick={() => onChonDoiTuong({ lopId: lop.id, dtId: r.d.id })}>
-                <td>{r.i + 1}</td>
-                {moiCot.map((c) => {
-                  const v = giaTri(r, c), tinh = c === "@dien-tich" || c === "@dai";
-                  if (sua?.id === r.d.id && sua.cot === c)
-                    return <td key={c}><input autoFocus defaultValue={String(v)} aria-label={`Sửa ${tenCot(c)}`} onClick={(e) => e.stopPropagation()} onBlur={(e) => ghiO(r, c, e.target.value)} onKeyDown={(e) => (e.key === "Enter" ? (e.target as HTMLInputElement).blur() : e.key === "Escape" ? datSua(null) : undefined)} /></td>;
-                  return <td key={c} onDoubleClick={() => !tinh && datSua({ id: r.d.id, cot: c })} title={tinh ? "Phần mềm tính từ hình học" : "Bấm đúp để sửa"}>{tinh ? (v === "" ? "" : so(v as number)) : hienSo(v)}</td>;
-                })}
-              </tr>
-            ))}
+            {cacDong}
+            {soDong < trongTrang && <tr ref={moc} className="moc-cuon" key={`moc-${soDong}`}><td colSpan={moiCot.length + 1} /></tr>}
           </tbody>
         </table>
       )}

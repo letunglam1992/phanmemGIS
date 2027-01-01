@@ -32,7 +32,7 @@ function moCsdl(ten = khoaRieng(CSDL)): Promise<IDBDatabase> {
 type DsDoiTuong = DuAn["lop"][number]["doiTuong"];
 /** tachLop: đối tượng mỗi lớp lưu riêng, chia gói `lop:<phien>/<id>:<n>` (số gói ở `goi`); bản cũ không có `phien`: `lop:<id>:<n>`. */
 export type BanGhiTuLuu = { duAn: DuAn; luc: string; tachLop?: boolean; phien?: string; goi?: Record<string, number>; /** lần chạy đã ghi */ lan?: string; /** tab đã đóng */ dong?: boolean };
-const GOI_LUU = 20_000;
+const GOI_LUU = 4_000;
 const khoaGoi = (phien: string | undefined, id: string, n: number) => `lop:${phien ? `${phien}/` : ""}${id}:${n}`;
 const goiCua = (b: BanGhiTuLuu) => Object.entries(b.goi ?? {}).flatMap(([id, n]) => Array.from({ length: n }, (_, i) => khoaGoi(b.phien, id, i)));
 export interface BanTuLuu {
@@ -138,7 +138,8 @@ export async function datBanTuLuu(ds: BanTuLuu[], ten = khoaRieng(CSDL)): Promis
 
 /** Đối tượng từng lớp đã ghi lần trước của mỗi tab (so tham chiếu) + số gói — chỉ ghi lại lớp có dữ liệu đổi. */
 const daGhi = new Map<string, Map<string, { ds: unknown; goi: number }>>();
-const nghi = () => new Promise<void>((ok) => setTimeout(ok, 0));
+/** Nhường chỗ cho thao tác của người dùng, tối đa 0,1 giây. */
+const nghi = () => new Promise<void>((ok) => (typeof requestIdleCallback === "function" ? requestIdleCallback(() => ok(), { timeout: 100 }) : setTimeout(ok, 0)));
 interface ViecGhi { phien: string; duAn: DuAn; dong: boolean; /** bản tự lưu cũ mà tab này được khôi phục từ đó: ghi xong thì bỏ */ thay?: string }
 let dangGhi = false;
 const choGhi = new Map<string, ViecGhi>();

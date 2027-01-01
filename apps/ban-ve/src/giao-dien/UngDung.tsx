@@ -8,81 +8,48 @@ import { docBanTuLuu, dsTuLuu, duAnMoiTheoCaiDat, tabLanTruoc, TOI_DA_TAB, useDu
 import { ThanhTab } from "./ThanhTab";
 import { ChonHe } from "./ChonHe";
 import { Hop } from "./Hop";
+import { napSau } from "./nap-sau";
 import { CapNhat, useCapNhat } from "./CapNhat";
-import { HopBaoLoi } from "./HopBaoLoi";
-import { HopGioiThieu } from "./HopGioiThieu";
-import { HopCaiDat } from "./HopCaiDat";
-import { HopTaiKhoan } from "./HopTaiKhoan";
-import { HopBatDau, type DuAnTao } from "./HopBatDau";
+import type { DuAnTao } from "./HopBatDau";
 import { dongPhien, type TaiKhoan } from "../loi/tai-khoan";
 import { chiHien, doiNhom, gomNhom } from "../loi/nhom-lop";
 import { KeoRong, rongTrai } from "./KeoRong";
-import { HopHoSo } from "./HopHoSo";
-import { HuongDanBuoc } from "./HuongDanBuoc";
 import { BAI, type MaBai } from "./bai-huong-dan";
 import { duAnLuyenTap, laLuyenTap } from "../loi/luyen-tap";
 import { TaiXuongGanDay } from "./TaiXuongGanDay";
 import { useViTriXa, DongViTri } from "./vi-tri";
 import type { ChonToanTinh, LoChon, LopToanTinh, TienDoToanTinh } from "./toan-tinh-ban-do";
 import { loSangDoiTuong } from "../loi/rung/goi-du-lieu";
-import { HopThongKeXa } from "./HopThongKeXa";
 import { loaiLo, TheLo } from "./TheLo";
 import { chuDienTich, docCaiDat, luuCaiDat } from "../loi/cai-dat";
-import { HopNhapBang } from "./HopNhapBang";
-import { HopNhapCad, HopNhapMapInfo } from "./HopNhapKhac";
 import { theoMauCad, theoMauMif, type MauNhap } from "../loi/nhap/lop-tu-tep";
 import { tyLeBoNho } from "./bo-nho";
-import { HopAnh, type ThietLapAnh } from "./HopAnh";
-import { HopXuat } from "./HopXuat";
-import { HopHeToaDo } from "./HopHeToaDo";
-import { BanDoPhu } from "./BanDoPhu";
+import type { ThietLapAnh } from "./HopAnh";
 import { HopChongLan, phienConDung, type PhienPhanTich } from "./HopChongLan";
 import { BangDuoi, type Tab } from "./BangDuoi";
-import { HopKiemTra, HopXuLy, type PhienKiemTra } from "./HopPhanTich";
-import { HopXuatGis } from "./HopXuatGis";
-import { HopBanIn } from "./HopBanIn";
-import { HopTimKhu } from "./HopTimKhu";
-import { HopKiemHoSo } from "./HopKiemHoSo";
-import { HopNiemPhong } from "./HopNiemPhong";
+import type { PhienKiemTra } from "./HopPhanTich";
 import { DUOI_NIEM } from "../loi/niem-phong";
-import { HopPhieu } from "./HopPhieu";
-import { HopQuet } from "./HopQuet";
-import { HopTacDong } from "./HopTacDong";
 import { canXem, chuTacDong } from "./tac-dong";
 import { LocChongLan } from "./LocChongLan";
 import type { KetQuaChongLan } from "../loi/phan-tich/chong-lan";
 import { cacLoaiLoc, dangLoc, LOC_TRONG, locKetQua, traLoai, type LocKq } from "../loi/phan-tich/loc-ket-qua";
-import { HopDanhMuc } from "./HopDanhMuc";
-import { HopTimMo } from "./HopTimMo";
-import { HopSaoLuu } from "./HopSaoLuu";
-import { HopThuMucGoi } from "./HopThuMucGoi";
-import { HopGoiMang } from "./HopGoiMang";
 import { docTtNen, SU_KIEN_NEN } from "./kho-nen";
 import { kiemTraGoiMang } from "./goi-tren-mang";
 import { docThuMucGoi, tuNapGoi } from "./tu-nap-goi";
 import { useDoiChieuDanhMuc } from "./doi-chieu-tu-dong";
-import { HopHienTrang } from "./HopHienTrang";
-import { HopSoDo } from "./HopSoDo";
-import { HopChiTieu } from "./HopChiTieu";
-import { HopToaDoThua } from "./HopToaDoThua";
-import { HopGiaDat } from "./HopGiaDat";
 import { useNhanGia } from "./gia-dat";
-import { HopChepThuocTinh } from "./HopChepThuocTinh";
-import { HopThuHoi } from "./HopThuHoi";
-import { HopAnhHienTruong } from "./HopAnhHienTruong";
 import { ChonMau } from "./ChonMau";
 import { boGanDay, docGanDay, themGanDay } from "../loi/mau-luu";
 import { TEN_LOI } from "../loi/phan-tich/kiem-tra-hinh";
-import { nhapNhomTep, type KetQuaNhom } from "../loi/nhap/nhom";
+import type { KetQuaNhom } from "../loi/nhap/nhom";
 import { layGdalTrinhDuyet, type LopGdal } from "../loi/nhap/gdal-mapinfo";
-import { LoiNhap } from "../loi/nhap/tep";
+import { LoiNhap } from "../loi/nhap/loi-nhap";
 import { tachVanBan, type O } from "../loi/nhap/bang";
 import type { KetQuaNhapCad } from "../loi/nhap/cad";
 import { coNoiDung, DUOI_DU_AN, ghiDuAnDan } from "../loi/du-an";
 import { hamDoi, laHeDiaLy, tenHe, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import { TUY_CHON_BAN_VE } from "../loi/xuat/chung";
 import { doiHeDoiTuong } from "../loi/phan-tich/chuan-bi";
-import { HopTachThua } from "./HopTachThua";
 import type { ThaoTacBang, ThaoTacDinh } from "./sua-dinh-ban-do";
 import { gopVung, noiDuong, phaHinh } from "../loi/bien-tap";
 import { chepThuocTinh } from "../loi/bien-tap-ranh";
@@ -98,8 +65,6 @@ import { laBanCai, moBangUngDung, moTepLuu, taiXuong, type TepGhiDan } from "../
 import { BieuTuong } from "./BieuTuong";
 import { goiGhi, goiNen, huyViecNen, moDuAnNen, nenKhoiNen } from "../nen/may-nen";
 import { HopRung } from "./HopRung";
-import { HopAiToaDo } from "./HopAiToaDo";
-import { ThanhLichSu } from "./ThanhLichSu";
 import { BangRungXa } from "./BangRungXa";
 import { chuViKinh, MenuBanDo, type BamPhai } from "./MenuBanDo";
 import { MenuChuot, MucMenu } from "./MenuChuot";
@@ -108,11 +73,52 @@ import { cungHe, diemMau, ghiHeDaDung, laLopGoi, nhanHeTuLop } from "../loi/he-n
 import { TheGap, useMoThe } from "./TheGap";
 import { NhomCongCu, ThanhCongCu } from "./ThanhCongCu";
 import { OTim } from "./OTim";
-import { HopHuongDan } from "./HopHuongDan";
 import { DanhSachLop } from "./DanhSachLop";
 import type { MocWayback } from "../loi/nen/wayback";
-import { xuatBangToaDo } from "../loi/xuat/bao-cao";
 
+const HopBaoLoi = napSau(() => import("./HopBaoLoi"), "HopBaoLoi");
+const HopGioiThieu = napSau(() => import("./HopGioiThieu"), "HopGioiThieu");
+const HopCaiDat = napSau(() => import("./HopCaiDat"), "HopCaiDat");
+const HopTaiKhoan = napSau(() => import("./HopTaiKhoan"), "HopTaiKhoan");
+const HopBatDau = napSau(() => import("./HopBatDau"), "HopBatDau");
+const HopHoSo = napSau(() => import("./HopHoSo"), "HopHoSo");
+const HuongDanBuoc = napSau(() => import("./HuongDanBuoc"), "HuongDanBuoc");
+const HopThongKeXa = napSau(() => import("./HopThongKeXa"), "HopThongKeXa");
+const HopNhapBang = napSau(() => import("./HopNhapBang"), "HopNhapBang");
+const HopNhapCad = napSau(() => import("./HopNhapKhac"), "HopNhapCad");
+const HopNhapMapInfo = napSau(() => import("./HopNhapKhac"), "HopNhapMapInfo");
+const HopAnh = napSau(() => import("./HopAnh"), "HopAnh");
+const HopXuat = napSau(() => import("./HopXuat"), "HopXuat");
+const HopHeToaDo = napSau(() => import("./HopHeToaDo"), "HopHeToaDo");
+const BanDoPhu = napSau(() => import("./BanDoPhu"), "BanDoPhu");
+const HopKiemTra = napSau(() => import("./HopPhanTich"), "HopKiemTra");
+const HopXuLy = napSau(() => import("./HopPhanTich"), "HopXuLy");
+const HopXuatGis = napSau(() => import("./HopXuatGis"), "HopXuatGis");
+const HopBanIn = napSau(() => import("./HopBanIn"), "HopBanIn");
+const HopTimKhu = napSau(() => import("./HopTimKhu"), "HopTimKhu");
+const HopKiemHoSo = napSau(() => import("./HopKiemHoSo"), "HopKiemHoSo");
+const HopNiemPhong = napSau(() => import("./HopNiemPhong"), "HopNiemPhong");
+const HopPhieu = napSau(() => import("./HopPhieu"), "HopPhieu");
+const HopQuet = napSau(() => import("./HopQuet"), "HopQuet");
+const HopTacDong = napSau(() => import("./HopTacDong"), "HopTacDong");
+const HopDanhMuc = napSau(() => import("./HopDanhMuc"), "HopDanhMuc");
+const HopTimMo = napSau(() => import("./HopTimMo"), "HopTimMo");
+const HopSaoLuu = napSau(() => import("./HopSaoLuu"), "HopSaoLuu");
+const HopThuMucGoi = napSau(() => import("./HopThuMucGoi"), "HopThuMucGoi");
+const HopGoiMang = napSau(() => import("./HopGoiMang"), "HopGoiMang");
+const HopHienTrang = napSau(() => import("./HopHienTrang"), "HopHienTrang");
+const HopSoDo = napSau(() => import("./HopSoDo"), "HopSoDo");
+const HopChiTieu = napSau(() => import("./HopChiTieu"), "HopChiTieu");
+const HopToaDoThua = napSau(() => import("./HopToaDoThua"), "HopToaDoThua");
+const HopGiaDat = napSau(() => import("./HopGiaDat"), "HopGiaDat");
+const HopChepThuocTinh = napSau(() => import("./HopChepThuocTinh"), "HopChepThuocTinh");
+const HopThuHoi = napSau(() => import("./HopThuHoi"), "HopThuHoi");
+const HopAnhHienTruong = napSau(() => import("./HopAnhHienTruong"), "HopAnhHienTruong");
+const HopTachThua = napSau(() => import("./HopTachThua"), "HopTachThua");
+const HopAiToaDo = napSau(() => import("./HopAiToaDo"), "HopAiToaDo");
+const ThanhLichSu = napSau(() => import("./ThanhLichSu"), "ThanhLichSu");
+const HopHuongDan = napSau(() => import("./HopHuongDan"), "HopHuongDan");
+const HopDoTocDo = napSau(() => import("./HopDoTocDo"), "HopDoTocDo");
 const DiaCau3D = lazy(() => import("./DiaCau3D"));
 
 type HopMo =
@@ -124,6 +130,7 @@ type HopMo =
   | { loai: "xuat"; dinhDang: "cad" | "kml"; lop?: string[] }
   | { loai: "he"; lopId: string }
   | { loai: "chong-lan"; kieu?: "hai-lop"; lopA?: string }
+  | { loai: "do-toc-do" }
   | { loai: "kiem-tra" }
   | { loai: "xu-ly" }
   | { loai: "xuat-gis"; lop?: string[] }
@@ -227,6 +234,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   const [boNhacHe, datBoNhacHe] = useState<ReadonlySet<string>>(new Set());
   const [moBangLop, datMoBangLop] = useMoThe("bang-lop");
   const [caiDat, datCaiDat] = useState(docCaiDat);
+  useEffect(() => void document.documentElement.classList.toggle("may-yeu", caiDat.mayYeu), [caiDat.mayYeu]);
   const cn = useCapNhat();
   const [toanTinh, datToanTinh] = useState<ChonToanTinh | null>(null);
   const [batLon, datBatLon] = useState<"co" | "xa" | null>(null);
@@ -630,7 +638,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
         if (canGdal) datDang("Đang nạp GDAL (WebAssembly ~40 MB, lần đầu vài giây) để đọc MapInfo TAB / Shapefile…");
         else datDang(`Đang đọc ${can.map((t) => t.ten).join(", ")} ở luồng nền — vẫn thao tác được trên bản đồ…`);
         // Đọc DGN/DXF/KML/Excel ở luồng nền (không treo giao diện); chuyển giao bộ đệm tệp, không sao chép.
-        const r = await nhapNhomTep(can, layGdalTrinhDuyet, (ten, u8) => goiNen("nhapTep", [ten, u8], u8.byteOffset === 0 && u8.byteLength === u8.buffer.byteLength ? [u8.buffer as ArrayBuffer] : []));
+        const r = await (await import("../loi/nhap/nhom")).nhapNhomTep(can, layGdalTrinhDuyet, (ten, u8) => goiNen("nhapTep", [ten, u8], u8.byteOffset === 0 && u8.byteLength === u8.buffer.byteLength ? [u8.buffer as ArrayBuffer] : []));
         r.loi.forEach((l) => bao("loi", `${l.ten}: ${l.loi}`));
         if (r.loi.length) datHop({ loai: "thong-bao", tieuDe: "Không mở được một số tệp", noiDung: r.loi.map((l) => `${l.ten}: ${l.loi}`) });
         if (!r.ketQua.length) return;
@@ -1714,8 +1722,9 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
       }} the={hop.the} lopChon={lopChon} chon={chon} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "chi-tieu" && <HopChiTieu duAn={duAn} lopChon={lopChon} bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "bao-loi" && <HopBaoLoi nhatKy={kho.nhatKy} onDong={() => datHop(null)} trangThai={[`Dự án: ${duAn.lop.length} lớp, ${soDoiTuong.toLocaleString("vi-VN")} đối tượng; ${la3d ? "3D" : "2D"}; nền ${nen}`, `Loại tệp nguồn: ${[...new Set(duAn.lop.map((l) => l.nguon))].join(", ") || "chưa có"}`]} />}
+      {hop?.loai === "do-toc-do" && <HopDoTocDo banDo={() => ban2d.current} la3d={la3d} lop={duAn.lop} onDong={() => datHop(null)} />}
       {hop?.loai === "cai-dat" && (
-        <HopCaiDat cd={caiDat} chuaCoHe={!duAn.heLamViec} onDong={() => datHop(null)}
+        <HopCaiDat cd={caiDat} chuaCoHe={!duAn.heLamViec} onDoToc={() => datHop({ loai: "do-toc-do" })} onDong={() => datHop(null)}
           onLuu={(c, ap) => {
             try {
               luuCaiDat(c);

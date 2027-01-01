@@ -300,22 +300,32 @@ export function doiToaDoDs(ds: DoiTuong[], f: (p: ToaDo) => ToaDo): DoiTuong[] {
   });
 }
 
+let daUoc = { ds: new WeakSet<DoiTuong[]>(), so: 0, kho: new WeakSet<KhoHinh>(), tt: new WeakSet<object>(), tong: 0 };
 /**
  * Bộ nhớ ước tính (byte) của các lớp khi mở trên bản đồ: khoảng 26 byte mỗi đỉnh dạng gọn (hình và bản để vẽ), 75 byte mỗi đỉnh dạng thường,
  * 1,5 KB thuộc tính mỗi đối tượng. Chỉ dùng để nhắc trước khi hết bộ nhớ. Thử ngày 24/12/2026: ước tính chạm 2 GB (mức nhắc của máy từ 8 GB RAM)
  * khi bật 56 xã, 761.667 đối tượng; lúc đó cả phần mềm dùng khoảng 4,7 GB.
  */
 export function uocBoNho(lop: readonly Pick<LopDuLieu, "doiTuong">[]): number {
-  const kho = new Set<KhoHinh>(), tt = new Set<object>();
-  let s = 0;
-  for (const l of lop)
-    for (const d of l.doiTuong) {
+  // lần gọi trước chưa bớt lớp nào thì chỉ cộng thêm lớp mới: bật xã, ẩn hiện lớp gọi tới đây liên tục
+  const co = new Set(lop.map((l) => l.doiTuong));
+  let cu = 0;
+  for (const ds of co) if (daUoc.ds.has(ds)) cu++;
+  if (cu !== daUoc.so) daUoc = { ds: new WeakSet(), so: 0, kho: new WeakSet(), tt: new WeakSet(), tong: 0 };
+  const { kho, tt } = daUoc;
+  let s = daUoc.tong;
+  for (const ds of co) {
+    if (daUoc.ds.has(ds)) continue;
+    daUoc.ds.add(ds);
+    daUoc.so++;
+    for (const d of ds) {
       const v = viCua(d);
       if (!v) s += soDinhCua(d) * 75;
       else if (!kho.has(v.k)) kho.add(v.k), (s += v.k.so.length * 13);
       if (!tt.has(d.thuocTinh)) tt.add(d.thuocTinh), (s += 1500);
     }
-  return s;
+  }
+  return (daUoc.tong = s);
 }
 /** Dung lượng cho phép trước khi nhắc: một phần tư RAM của máy (trình duyệt báo tối đa 8 GB). */
 export const nguongBoNho = (ramGB: number | undefined) => (ramGB ?? 8) * 0.25 * 2 ** 30;
