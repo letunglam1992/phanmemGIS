@@ -1,5 +1,12 @@
 # Kiểm thử
 
+## Vùng biến động, so bằng thanh trượt, bản đồ cho điện thoại, bản 1.1.19 (01/01/2027)
+- Vùng biến động, chạy thật với kho ảnh Sentinel-2: khu 42 km² khoảng 9 giây; xã Mường La (341,66 km²) 35 giây, tải 372 MB. Tính lại độc lập bằng Python (rasterio, scipy) từ chính các cảnh đó: số vùng và số điểm ảnh từng loại khớp hoàn toàn, 60 vùng không vùng nào hỏng hình.
+- Kết quả phụ thuộc số ngày ảnh: cùng xã, cùng kỳ, ghép 4 ngày ra 666,71 ha, ghép 3 ngày ra 745,70 ha. Vì vậy phần mềm luôn ghép tới 4 ngày, ưu tiên ngày năm sau gần cùng thời điểm với năm trước, và cảnh báo khi hai năm lệch nhau từ 10 ngày.
+- Bản đồ cho điện thoại: mở tệp HTML trong Chromium giả lập Pixel 7, ngắt mạng: chạm xem thửa, đo, định vị chạy; không có yêu cầu mạng nào. Diện tích thửa có lỗ đúng, tọa độ đúng tới 1 cm, đổi vị trí GPS sang VN-2000 thêm sai số dưới 1 cm trên khu 60 km. KMZ đọc lại bằng GDAL, khung ảnh phủ kín đối tượng.
+- Thanh trượt: kéo bằng chuột, bằng phím, chọn hai mốc ảnh, chọn lớp, chụp ảnh ghép hai bên, chuyển 3D.
+- **Hạn chế**: chưa mở trên điện thoại thật và Windows thật. Trên điện thoại thật, trình duyệt có thể không cho tệp lưu trong máy dùng định vị. Ảnh cũ của Esri thử với ô ảnh giả vì môi trường kiểm thử không vào được máy chủ Esri. Độ đúng của vùng biến động so với thực địa chưa được kiểm chứng.
+
 ## Quét nhiều khu, so hai bản gói, PDF bản đồ rừng, mở bảng nhanh hơn, bản 1.1.18 (01/01/2027)
 Đo trong trình duyệt, 10 xã nặng nhất bật cùng lúc, CPU giảm 4 lần; số là lần khựng dài nhất.
 - Hiện hết: 375 → 54–89 ms. Ẩn hết: 169 → 54–58 ms. Mở Bảng dữ liệu: 442 → dưới 50–91 ms. Phóng bản đồ: 75–90 ms. Nguyên nhân trước đây: gửi hình của mọi lớp sang luồng vẽ trong một lần, dựng đủ dòng bảng ngay khi mở, tự lưu ghi gói lớn. Nay chia thành từng phần nhỏ.
@@ -264,6 +271,7 @@ Cùng máy ảo và dữ liệu như mục trên.
 | Phóng bản đồ, máy yếu: trung bình mỗi khung, khung chậm nhất | 34 ms, 200 ms | 27 ms, 117 ms |
 | Tệp mã chính | 5,86 MB | 1,92 MB |
 
+- `test/dot-31.test.ts`: tìm cảnh Sentinel-2, ghép mốc, khoanh vùng có lỗ, mặt nạ khu; tệp HTML, KMZ cho điện thoại.
 - `test/dot-30.test.ts`: bảng tọa độ cắt trang mọi cỡ bằng bảng đầy đủ (kể cả lỗ, phần thêm); diện tích đo khi hỏi tới bằng đo ngay; ước tính bộ nhớ cộng dồn bằng tính từ đầu; cài đặt, kết quả đo.
 - Playwright: tích 6 xã liền, bỏ tích xã đang chờ và xã đang đọc, tích lại; ẩn hết rồi hiện hết cho ảnh bản đồ giống từng điểm ảnh; bảng cuộn đủ 300 và 200 dòng; đo tốc độ, lưu tệp; bật chế độ máy yếu. 60 kịch bản đều đạt; sau chỉnh sửa cuối (giữ hình lớp ẩn, nhịp tự lưu) chạy lại 11 kịch bản liên quan, đều đạt.
 - **Chưa kiểm**: bản cài trên Windows, máy cấu hình thấp thật, màn hình phóng 125% ở chế độ máy yếu.

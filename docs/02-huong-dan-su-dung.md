@@ -127,6 +127,14 @@ Tên cũ và tên mới (từ bản 1.0.22):
 
 Thanh thứ hai có ô Hệ làm việc, các nút chọn, đo, vẽ, biên tập, Hoàn tác/Làm lại (Ctrl+Z / Ctrl+Y), bản đồ nền, 2D/3D và ô tìm.
 
+### So bằng thanh trượt
+Nút có vạch đứng trên thanh bản đồ, cạnh 2D và 3D. Hai bản đồ nằm trên một khung, kéo vạch sang trái, phải để so; khi vạch đang chọn thì dùng được phím mũi tên.
+- **Trái**, **Phải**: chọn nền hoặc ảnh vệ tinh của từng mốc cũ. Cần mạng để tải ảnh cũ.
+- Ô thứ ba chọn lớp bên phải: như bên trái, chọn lớp khác, hoặc lấy cả một tab khác đang mở.
+- Nút chụp ảnh bản đồ lưu cả hai bên như đang thấy.
+
+Ảnh hai mốc có thể lệch nhau vài mét, nên đừng coi chỗ lệch nhỏ ở mép nhà, mép đường là thay đổi.
+
 ## 9. Mở nhiều dự án bằng tab
 Dải trên cùng: mỗi tab là một dự án riêng, có lớp dữ liệu, hoàn tác, tệp lưu, kết quả kiểm tra và vị trí bản đồ của nó. Chấm vàng: chưa lưu ra tệp.
 - **Mở tab**: nút **+** hoặc Ctrl+T (tab trống), nút Mới, hoặc mở tệp `.bvtd`. Tối đa 12 tab. Dự án đã mở sẵn thì phần mềm chuyển tới tab đó.
@@ -225,6 +233,18 @@ Chỗ trùng nhau trong cùng một loại chỉ tính một lần. Chạm khôn
 
 ### So hai bản của một gói bản đồ
 Nút **So hai bản của gói** (nhóm Bản đồ tỉnh): chọn bản cũ và bản mới, mỗi bản lấy từ gói đã nạp trong máy hoặc từ tệp `.gpmbrung`. Phần mềm tính phần diện tích đổi từ loại nào sang loại nào, theo từng xã; chỗ bản cũ hoặc bản mới không có dữ liệu ghi "(không có)". Lọc được một xã, **xuất Excel**, hoặc **đưa phần đổi lên bản đồ**. Mảnh không quá 0,5 m² coi là sai số khi cắt hình, không kể. So gói quy hoạch cả tỉnh mất khoảng 25 giây.
+
+### Vùng biến động trên ảnh vệ tinh
+Bản đồ tỉnh → **Vùng biến động**. So ảnh Sentinel-2 của hai năm, khoanh chỗ giảm hoặc tăng thực vật, thành hoặc hết mặt nước, và tính ha. Cần mạng Internet, không cần tài khoản.
+1. Chọn khu: vùng đang chọn, ranh của một lớp, một xã, hoặc phần bản đồ đang xem (tối đa 1.200 km² một lượt).
+2. Chọn năm trước, năm sau và các tháng. Hai năm dùng cùng các tháng để bớt nhầm do mùa vụ; tháng 11 đến tháng 3 ít mây nhất.
+3. Bấm **Tìm vùng biến động**. Khu nhỏ mất khoảng 10 giây, xã rộng dưới 1 phút, tùy mạng.
+4. Đổi mức chênh hoặc bỏ vùng nhỏ rồi bấm **Khoanh lại**: không tải lại ảnh.
+5. **Xuất Excel**, hoặc **Đưa lên bản đồ** kèm ảnh hai mốc để xem lại bằng mắt.
+
+Mỗi năm ghép tối đa 4 ngày ít mây, nên một ngày còn sót mây ít làm sai. Mức chênh 0,25 và cỡ 0,5 ha là mức đặt sẵn để lọc bớt nhiễu, không phải ngưỡng theo quy định. Kết quả chỉ gợi ý chỗ cần kiểm tra: cây theo vụ, cháy, nước hồ lên xuống đều làm ảnh đổi. Ảnh 10 m không dùng để xác định ranh hay thay đo đạc.
+
+Phần mềm chỉ gửi vị trí ô ảnh cần tải tới kho ảnh mở của AWS, không gửi ranh, tên hay dữ liệu dự án.
 
 ## 18. So hai lớp, kiểm tra chồng lấn
 Phạm vi: tất cả lớp, hai bản vẽ, các lớp chọn, trong cùng lớp, vùng khoanh trên bản đồ. Ngưỡng dung sai (m), bỏ qua loại đối tượng.
@@ -397,6 +417,13 @@ Cần giữ cả thuộc tính lẫn màu thì gửi tệp dự án `.bvtd`; c�
 Bản cài: mọi lệnh xuất mở hộp thoại chọn nơi lưu — không ghi đè tệp gốc nếu không xác nhận.
 
 **Tải xuống gần đây** (nút mũi tên xuống): sau mỗi lần xuất, khung này tự hiện tên tệp, nơi lưu, dung lượng. Bản cài: bấm tên tệp để mở, bấm nút thư mục để mở đúng thư mục chứa tệp. "Xóa danh sách" không xóa tệp. Bản chạy bằng trình duyệt không biết đường dẫn nên chỉ ghi tên tệp.
+
+### Bản đồ cho điện thoại
+In & xuất tệp → **Bản đồ điện thoại**. Gom các lớp và ảnh nền của một khu vào một tệp, xem được khi không có mạng. Chép tệp sang điện thoại bằng dây cáp, Zalo hoặc thư.
+- **HTML**: mở bằng Chrome trên Android. Kéo, phóng, bật tắt lớp, chạm để xem X, Y, diện tích và thuộc tính, đo khoảng cách và diện tích. Nút **Vị trí** chỉ chạy khi trình duyệt cho tệp lưu trong máy dùng định vị; nếu không được thì dùng tệp KMZ.
+- **KMZ**: mở bằng Google Earth hoặc ứng dụng bản đồ đọc KMZ. Dùng cho iPhone hoặc khi cần thấy mình đang đứng đâu.
+
+Đối tượng chạm khu được giữ nguyên hình, không cắt. Khu rộng nhất 60 km mỗi chiều. Tệp không có mật khẩu: ai có tệp đều xem được. Bỏ tích lớp không cần, bỏ bảng thuộc tính nếu có tên chủ đất, và xóa tệp khỏi điện thoại khi xong việc.
 
 ## 27. Cập nhật phần mềm
 Khi có bản mới, góc phải thanh trạng thái hiện nút cam **"Cập nhật phần mềm (x.y.z)"**. Bấm → xem nội dung thay đổi → **Cập nhật ngay**: phần mềm tải bộ cài, kiểm tra chữ ký số, cài đè rồi tự mở lại; dữ liệu, gói bản đồ theo xã, thiết lập giữ nguyên. Nên Lưu dự án trước. Bấm số phiên bản ở góc phải, hoặc nút Giới thiệu, để kiểm tra thủ công. Máy không ra được Internet thì cài tay bộ cài như cũ.

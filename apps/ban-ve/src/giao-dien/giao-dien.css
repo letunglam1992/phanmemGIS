@@ -172,6 +172,20 @@ details summary { cursor: pointer; font-size: 12px; color: var(--chu-phu); }
 .ban-do-phu > header label { margin: 0 auto 0 0; white-space: nowrap; font-size: 12.5px; }
 .ban-do-phu > header button { flex: none; white-space: nowrap; }
 .ban-do-phu > header .nut-vuong { width: 28px; height: 26px; }
+.so-truot { position: absolute; inset: 0; pointer-events: none; --vach: 50%; }
+.so-truot > .nua-phai { position: absolute; inset: 0; background: #22302a; clip-path: inset(0 0 0 var(--vach)); pointer-events: auto; }
+.so-truot .ol-scale-line { display: none; }
+.so-truot > .vach { position: absolute; top: 0; bottom: 0; left: var(--vach); width: 28px; margin-left: -14px; cursor: ew-resize; touch-action: none; pointer-events: auto; display: grid; place-items: center; }
+.so-truot > .vach::before { content: ""; position: absolute; top: 0; bottom: 0; left: 12px; width: 4px; background: #fff; box-shadow: 0 0 0 1px #0006; }
+.so-truot > .vach > span { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--dau-2); color: #fff; box-shadow: 0 0 0 3px #fff, 0 1px 6px #0007; }
+.so-truot > .vach:focus-visible { outline: none; }
+.so-truot > .vach:focus-visible > span { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--dau-2); }
+.so-truot > .thanh-so { position: absolute; z-index: 1; left: 50%; top: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: calc(100% - 20px); padding: 5px 8px; background: var(--mat); border: 1px solid var(--vien); border-radius: var(--r-md); box-shadow: 0 2px 8px #0004; pointer-events: auto; }
+.so-truot > .thanh-so > label { margin: 0; display: flex; flex-direction: row; align-items: center; gap: 5px; white-space: nowrap; font-weight: 600; }
+.so-truot > .thanh-so select { min-width: 0; width: 172px; }
+.so-truot > .thanh-so button { flex: none; white-space: nowrap; }
+.so-truot .chon-lop-so { position: absolute; right: 0; top: calc(100% + 6px); width: 300px; max-height: 260px; overflow: auto; padding: 8px 10px; background: var(--mat); border: 1px solid var(--vien); border-radius: var(--r-md); box-shadow: 0 2px 10px #0004; display: flex; flex-direction: column; gap: 4px; }
+.so-truot > .ghi-so { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); max-width: calc(100% - 20px); padding: 2px 10px; background: var(--mat); border-radius: 999px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .khung-phu { position: relative; flex: 1; min-height: 0; }
 .nhac-phu { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 5px 11px; border-radius: var(--r-md); background: rgba(13, 51, 39, .92); color: #fff; font-size: 12.5px; }
 .hai-man > .goi-y-che-do, .hai-man > .ket-qua-do, .hai-man > .nhac-he { left: 25%; max-width: calc(50% - 24px); }

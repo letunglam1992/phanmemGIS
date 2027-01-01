@@ -60,6 +60,12 @@ npm -w @gpmb/ban-ve run mau
 - Hướng dẫn F1 đọc thẳng `docs/02-huong-dan-su-dung.md` lúc dựng: sửa tài liệu là sửa luôn hướng dẫn. Mỗi mục là một tiêu đề `##`.
 - Tên cột hiển thị: `src/loi/ten-cot.ts`; tệp GIS xuất ra giữ tên trường gốc.
 
+## Vùng biến động, bản đồ cho điện thoại
+- `loi/bien-dong/sentinel.ts` tìm và đọc cảnh từ bucket `sentinel-cogs` (không cần khóa), chỉ đọc đoạn ảnh cần. Đổi kho thì sửa `KHO_SENTINEL` và `connect-src` trong `tauri.conf.json`.
+- `loi/bien-dong/khoanh.ts` ghép mốc, khoanh vùng; `nen/bien-dong-nen.ts` giữ ảnh đã đọc ở luồng nền để khoanh lại không phải tải.
+- `dien-thoai/xem.html`, `xem.js` là khuôn của tệp HTML xuất ra; không dùng thư viện ngoài, CSP trong tệp chặn mọi yêu cầu mạng. `loi/xuat/dien-thoai.ts` nhét dữ liệu nén vào khuôn.
+- So bằng thanh trượt: `SoTruot.tsx`, hai bản đồ dùng chung một `View`, bản bên phải cắt bằng `clip-path`.
+
 ## Tài nguyên lớn
 `vite.config.ts` phục vụ/chép lúc dựng: `/cesium/`, `/gdal/` (gdal3.js ~40 MB WebAssembly), `/ocr/` (Tesseract + dữ liệu tiếng Việt), `/phong/`, `/fonts/` (thư mục `apps/ban-ve/tai-nguyen/`). Không tải gì từ Internet lúc chạy, trừ nền bản đồ.
 

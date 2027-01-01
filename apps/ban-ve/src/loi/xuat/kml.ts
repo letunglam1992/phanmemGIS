@@ -23,7 +23,15 @@ export interface LopKml {
   /** Đối tượng ở hệ gốc (cùng thứ tự) — để ghi tọa độ gốc vào mô tả; có thể bỏ. */
   goc?: DoiTuong[];
   tenHeGoc?: string;
+  /** false: lớp có trong tệp nhưng tắt sẵn. */
+  hien?: boolean;
+  /** Không ghi bảng thuộc tính. */
+  boThuocTinh?: boolean;
 }
+
+/** Ảnh phủ mặt đất trong KMZ; khung [Tây, Nam, Đông, Bắc] theo độ WGS-84. */
+export interface AnhKml { ten: string; tep: string; khung: [number, number, number, number]; noiDung: Uint8Array }
+export interface ThemKml { anh: AnhKml[]; ghiChu: string[] }
 
 /** Bỏ ký tự điều khiển (chữ từ bản vẽ CAD hay lẫn): XML không cho phép, Google Earth từ chối cả tệp. */
 export const xmlThoat = (s: string) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "").replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]!);
@@ -54,11 +62,13 @@ function moTa(dt: DoiTuong, goc: DoiTuong | undefined, tenHe: string | undefined
   return `<![CDATA[<table border="1" cellpadding="2" style="border-collapse:collapse">${dong.join("")}</table>]]>`;
 }
 
-export function ghiKml(tenTaiLieu: string, dsLop: LopKml[]): string {
+export function ghiKml(tenTaiLieu: string, dsLop: LopKml[], them?: ThemKml): string {
   const o: string[] = [];
   o.push('<?xml version="1.0" encoding="UTF-8"?>');
   o.push('<kml xmlns="http://www.opengis.net/kml/2.2">');
   o.push(`<Document><name>${xmlThoat(tenTaiLieu)}</name>`);
+  if (them?.ghiChu.length) o.push(`<description>${xmlThoat(them.ghiChu.join("\n"))}</description>`);
+  for (const a of them?.anh ?? []) o.push(`<GroundOverlay><name>${xmlThoat(a.ten)}</name><drawOrder>0</drawOrder><Icon><href>${a.tep}</href></Icon><LatLonBox><north>${a.khung[3]}</north><south>${a.khung[1]}</south><east>${a.khung[2]}</east><west>${a.khung[0]}</west></LatLonBox></GroundOverlay>`);
   const kieu = (id: string, l: LopKml, diem: string, nen: string | null) =>
     `<Style id="${id}"><IconStyle><color>${mauKml(diem, l.doDuc)}</color><scale>0.8</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle>` +
     `<LabelStyle><scale>0.8</scale></LabelStyle><LineStyle><color>${mauKml(nen === null || diem === l.mau ? l.mau : diem, l.doDuc)}</color><width>${l.netDay}</width></LineStyle>` +
@@ -75,10 +85,10 @@ export function ghiKml(tenTaiLieu: string, dsLop: LopKml[]): string {
     return (d: DoiTuong) => da.get(mt.bang[String(d.thuocTinh[mt.truong] ?? "")] ?? mt.khac ?? l.mau)!;
   });
   dsLop.forEach((l, i) => {
-    o.push(`<Folder><name>${xmlThoat(l.ten)}</name>`);
+    o.push(`<Folder><name>${xmlThoat(l.ten)}</name>${l.hien === false ? "<visibility>0</visibility>" : ""}`);
     l.doiTuong.forEach((d, j) => {
       const ten = d.nhan ?? String(d.thuocTinh.ten ?? "");
-      const ed = Object.entries(d.thuocTinh)
+      const ed = Object.entries(l.boThuocTinh ? {} : d.thuocTinh)
         .filter(([, v]) => v !== "" && v !== undefined)
         .map(([k, v]) => `<Data name="${xmlThoat(k)}"><value>${xmlThoat(String(v))}</value></Data>`)
         .join("");
@@ -103,7 +113,7 @@ export function ghiKml(tenTaiLieu: string, dsLop: LopKml[]): string {
           if (d.phanThem?.length) hinh = `<MultiGeometry>${hinh}</MultiGeometry>`;
           break;
       }
-      o.push(`<Placemark>${ten ? `<name>${xmlThoat(ten)}</name>` : ""}<description>${moTa(d, l.goc?.[j], l.tenHeGoc)}</description><styleUrl>#${kieuCua[i]!(d)}</styleUrl>${ed ? `<ExtendedData>${ed}</ExtendedData>` : ""}${hinh}</Placemark>`);
+      o.push(`<Placemark>${ten ? `<name>${xmlThoat(ten)}</name>` : ""}${l.hien === false ? "<visibility>0</visibility>" : ""}${l.boThuocTinh ? "" : `<description>${moTa(d, l.goc?.[j], l.tenHeGoc)}</description>`}<styleUrl>#${kieuCua[i]!(d)}</styleUrl>${ed ? `<ExtendedData>${ed}</ExtendedData>` : ""}${hinh}</Placemark>`);
     });
     o.push("</Folder>");
   });
@@ -111,6 +121,6 @@ export function ghiKml(tenTaiLieu: string, dsLop: LopKml[]): string {
   return o.join("\n");
 }
 
-export function ghiKmz(tenTaiLieu: string, dsLop: LopKml[]): Uint8Array {
-  return zipSync({ "doc.kml": strToU8(ghiKml(tenTaiLieu, dsLop)) }, { level: 6 });
+export function ghiKmz(tenTaiLieu: string, dsLop: LopKml[], them?: ThemKml): Uint8Array {
+  return zipSync({ "doc.kml": strToU8(ghiKml(tenTaiLieu, dsLop, them)), ...Object.fromEntries((them?.anh ?? []).map((a) => [a.tep, [a.noiDung, { level: 0 }] as [Uint8Array, { level: 0 }]])) }, { level: 6 });
 }

@@ -16,7 +16,9 @@ import { chuoiProj, laHeDiaLy, tenHe } from "../loi/he-toa-do";
 import type { KetQuaThua } from "../loi/gia-dat/tinh-tien";
 import type { BangDo, DangTep } from "../loi/xuat/toa-do-thua";
 import type { ThongTinTien } from "../loi/xuat/tien-dat-xuat";
-import { cacPhanVung, dienTichDoiTuong, type DoiTuong, type DuAn, type LopDuLieu } from "../loi/kieu";
+import { cacPhanVung, dienTichDoiTuong, type DoiTuong, type DuAn, type LopDuLieu, type ToaDo } from "../loi/kieu";
+import type { Canh } from "../loi/bien-dong/sentinel";
+import type { VaoDienThoai } from "../loi/xuat/dien-thoai";
 import type { BanDoPdf } from "../loi/rung/bao-cao-rung-pdf";
 import type { MoTaLopGoi } from "../loi/rung/goi-du-lieu";
 import type { TuyChonBanVe } from "../loi/xuat/chung";
@@ -53,6 +55,13 @@ const theoHe = (l: LopDuLieu, he: HeToaDo) => (chuoiProj(l.he!) === chuoiProj(he
 
 /** Việc so hai gói đang dở (soGoiMo → soGoiXa từng xã → soGoiXong). */
 let dangSoGoi: import("./so-goi-nen").SoGoi | null = null;
+
+/** Việc khoanh vùng biến động đang mở: ảnh đã đọc giữ ở đây để đổi mức chênh không phải tải lại. */
+let bienDong: import("./bien-dong-nen").BienDong | null = null;
+const dangBienDong = () => {
+  if (!bienDong) throw new Error("Ảnh đã đọc không còn trong bộ nhớ. Bấm tìm lại.");
+  return bienDong;
+};
 
 export const HAM = {
   /** Mã các vùng tự cắt/không hợp lệ: diện tích tính theo đỉnh của chúng không dùng được. */
@@ -124,6 +133,34 @@ export const HAM = {
     const [cu, moi] = [await mo(hai[0]), await mo(hai[1])];
     dangSoGoi = new SoGoi(cu, moi);
     return { cu: cu.chiMuc, moi: moi.chiMuc, xa: dangSoGoi.xa };
+  },
+  /** Vùng biến động giữa hai mốc ảnh: mở khu (WGS-84) và tìm ngày ảnh của hai mốc → đọc từng ngày → khoanh. */
+  async bienDongMo(vung: ToaDo[][][], moc: [{ nam: number; thang: number[] }, { nam: number; thang: number[] }]) {
+    bienDong = null;
+    const b = new (await import("./bien-dong-nen")).BienDong(vung);
+    const [cu, moi] = await Promise.all(moc.map((m) => b.tim(m.nam, m.thang)));
+    bienDong = b;
+    return [cu!, moi!] as const;
+  },
+  async bienDongNgay(moc: 0 | 1, canh: Canh[]) {
+    return dangBienDong().docNgay(moc, canh);
+  },
+  bienDongKhoanh(nguong: number, toiThieu: number, he: HeToaDo, ranh: RanhMa[]) {
+    return dangBienDong().khoanh(nguong, toiThieu, he, ranh);
+  },
+  async bienDongAnh() {
+    const b = dangBienDong();
+    return { he: b.heAnh, anh: [await b.anh(0), await b.anh(1)] as const };
+  },
+  /** Bản đồ một khu cho điện thoại: một tệp HTML tự xem, hoặc KMZ có ảnh nền. */
+  async dienThoai(dang: "html" | "kmz", v: VaoDienThoai) {
+    const m = await import("../loi/xuat/dien-thoai");
+    if (dang === "kmz") return m.lapKmz(v);
+    const [html, ma] = await Promise.all([import("../dien-thoai/xem.html?raw"), import("../dien-thoai/xem.js?raw")]);
+    return m.lapHtml(v, { html: html.default, ma: ma.default });
+  },
+  bienDongDong() {
+    bienDong = null;
   },
   async soGoiXa(ma: string) {
     return dangSoGoi!.soXa(ma);
