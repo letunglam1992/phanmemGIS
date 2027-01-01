@@ -95,7 +95,7 @@ Công cụ: chọn (xem thuộc tính), đo dài, đo diện tích, vẽ điểm
 **Dùng khi không có mạng**: bấm nút mũi tên tải xuống trong hộp "Bản đồ theo xã", mục "Ảnh nền, độ cao dùng khi không có mạng", bấm **Tải về** (khoảng 82 MB, một lần) hoặc nạp tệp `.gisnen` chép từ máy khác. Sau đó chọn nền "Ảnh vệ tinh ngoại tuyến": xem 2D, 3D có núi và in bản đồ không cần mạng. Ảnh Sentinel-2 mỗi điểm 10 m, đủ nhận ra đường, sông, khu dân cư, không thấy rõ từng nhà. Chỉ phủ tỉnh Sơn La. Đang dùng nền trực tuyến mà mất mạng, phần mềm hiện dòng nhắc có nút chuyển.
 Đo đạc tính trên mặt phẳng của hệ làm việc (nếu đã chọn), nếu không tính trắc địa trên mặt cầu — kết quả ghi rõ cách tính.
 - **Phóng sâu**: ảnh vệ tinh Esri cho phóng tới mức 20; nơi máy chủ chưa có ô ảnh ở mức đó ("Map data not yet available"), phần mềm lấy ô ảnh mức thấp hơn (tới 6 mức) phóng to lên thay vì để ô xám.
-- **Ảnh theo thời gian** (nút đồng hồ trên thanh bản đồ, như ảnh lịch sử của Google Earth): thanh trượt hiện ngay trên thanh bản đồ (bấm lại nút đồng hồ hoặc × để ẩn); kéo (cũ → mới) hoặc bấm ‹ › để đổi mốc ảnh Esri World Imagery Wayback, bấm ô ngày mốc để mở chi tiết; mặc định chỉ liệt kê các mốc có ảnh thay đổi tại tâm bản đồ ("Dò lại tại đây" sau khi di chuyển). Dòng dưới ghi ngày phát hành, ngày chụp, nguồn, độ phân giải theo siêu dữ liệu Esri. "Ảnh hiện hành" để trở lại. Chỉ có ở bản đồ 2D.
+- **Ảnh theo thời gian** (nút đồng hồ trên thanh bản đồ, như ảnh lịch sử của Google Earth): thanh trượt hiện ngay trên thanh bản đồ (bấm lại nút đồng hồ hoặc × để ẩn); kéo (cũ → mới) hoặc bấm ‹ › để đổi mốc ảnh Esri World Imagery Wayback, bấm ô ngày mốc để mở chi tiết; mặc định chỉ liệt kê các mốc có ảnh thay đổi tại tâm bản đồ ("Dò lại tại đây" sau khi di chuyển). Dòng dưới ghi ngày phát hành, ngày chụp, nguồn, độ phân giải theo siêu dữ liệu Esri. "Ảnh hiện hành" để trở lại. Dùng được ở cả bản đồ 2D và 3D.
 
 ## 8. Thanh công cụ
 Một hàng gồm bảy nhóm. Bấm tên nhóm để xổ bảng nút; đang mở một nhóm thì rê chuột sang tên nhóm khác là đổi. Bấm một nút, bấm ra ngoài hoặc Esc thì bảng đóng. Bàn phím: mũi tên trái, phải đổi nhóm; mũi tên xuống, lên chọn nút.
@@ -220,6 +220,11 @@ Bật theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng, **hi�
 Nút **Quét mọi bản đồ** (nhóm Bản đồ tỉnh), hoặc bấm chuột phải vào ranh rồi chọn "Quét ranh này với mọi bản đồ…". Chọn ranh rồi bấm **Quét**: phần mềm dò tất cả gói đã nạp, không cần bật bản đồ nào.
 Bảng kết quả ghi từng bản đồ chạm ranh, từng loại, diện tích trong ranh và tỷ lệ; đường ghi chiều dài, điểm ghi số lượng; mỏ, khu thì có tên. Dòng "Bản đồ này không có dữ liệu" là phần ranh mà bản đồ không phủ. Các bản đồ không chạm gom ở cuối bảng. **Xuất Excel**, **Đưa phần chạm lên bản đồ**, **Lập báo cáo hiện trạng**.
 Chỗ trùng nhau trong cùng một loại chỉ tính một lần. Chạm không quá 0,05 m² coi là sai số khi cắt hình, không kể.
+
+**Nhiều khu một lượt**: trong hộp Quét chọn "Nhiều khu: mỗi vùng trong lớp" hoặc "Nhiều khu: mỗi lớp". Kết quả là bảng tổng hợp, mỗi khu một dòng; bấm **Xem** để mở chi tiết từng khu. **Xuất Excel** lấy bảng tổng hợp và chi tiết; phiếu Word từng khu kèm sơ đồ vị trí được gom trong một tệp ZIP. Khu trùng tên được đánh số "(2)", "(3)".
+
+### So hai bản của một gói bản đồ
+Nút **So hai bản của gói** (nhóm Bản đồ tỉnh): chọn bản cũ và bản mới, mỗi bản lấy từ gói đã nạp trong máy hoặc từ tệp `.gpmbrung`. Phần mềm tính phần diện tích đổi từ loại nào sang loại nào, theo từng xã; chỗ bản cũ hoặc bản mới không có dữ liệu ghi "(không có)". Lọc được một xã, **xuất Excel**, hoặc **đưa phần đổi lên bản đồ**. Mảnh không quá 0,5 m² coi là sai số khi cắt hình, không kể. So gói quy hoạch cả tỉnh mất khoảng 25 giây.
 
 ## 18. So hai lớp, kiểm tra chồng lấn
 Phạm vi: tất cả lớp, hai bản vẽ, các lớp chọn, trong cùng lớp, vùng khoanh trên bản đồ. Ngưỡng dung sai (m), bỏ qua loại đối tượng.
@@ -363,6 +368,7 @@ Tệp chỉ được đọc, không sửa; bảng thuộc tính đọc ở luồ
 
 **Xuất báo cáo Excel**: cấu trúc dữ liệu, 03 loại rừng, hiện trạng, bảng chéo, biến động, theo huyện, danh sách cần kiểm tra,
 đối chiếu diện tích. Báo cáo chỉ thống kê số liệu, **không kết luận vi phạm pháp luật**.
+**Xuất báo cáo PDF kèm bản đồ**: cùng số liệu với bản Excel, kèm bản đồ quy hoạch 03 loại rừng và bản đồ hiện trạng (có chú giải, thước tỷ lệ, hướng Bắc). Bảng dài chỉ in 300 dòng đầu, bản Excel có đủ.
 
 ## 26. Xuất
 - **Xuất CAD**: DGN (MicroStation V7), DXF (R12), DWG (ghi trực tiếp, định dạng AutoCAD 2000 — mọi bản AutoCAD từ 2000 trở lên mở được, chữ tiếng Việt ghi dạng \\U+XXXX; khi mở, bản vẽ hiện ngay vùng có dữ liệu). Chọn lớp, Level DGN, giữ hệ gốc hoặc chuyển sang hệ chọn, chiều cao chữ, cỡ ký hiệu, bỏ dấu tiếng Việt, một tệp hay mỗi lớp một tệp. Màu theo loại (rừng, quy hoạch, thửa) giữ nguyên: DGN ghi kèm bảng màu đúng mã, DXF và DWG lấy màu gần nhất trong 255 màu AutoCAD. DGN mở ra ở khung nhìn chứa trọn bản vẽ.

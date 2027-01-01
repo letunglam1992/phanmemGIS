@@ -5,6 +5,10 @@ import { chieuKho, taoLopNang, veLopNang, type KhoVe, type KieuVe, type LopNang 
 
 export type ViecNang =
   | { viec: "kho"; id: number; k: KhoHinh; he: HeToaDo }
+  /** kho lớn gửi từng phần: mở chỗ, chép từng đoạn, rồi chiếu */
+  | { viec: "khoMo"; id: number; kieu: "i32" | "f64"; so: number }
+  | { viec: "khoPhan"; id: number; p: number; q: KhoHinh["so"] }
+  | { viec: "khoXong"; id: number; k: Omit<KhoHinh, "so">; he: HeToaDo }
   | { viec: "boKho"; id: number }
   | { viec: "lop"; id: number; kho: number[]; h: Uint16Array; v0: Uint32Array; v1: Uint32Array; loai: Uint8Array }
   | { viec: "boLop"; id: number }
@@ -12,7 +16,7 @@ export type ViecNang =
 /** Ảnh phần lớp trong khung; `khung` là khung của chính ảnh đó. */
 export interface AnhNang { anh: ImageBitmap; khung: [number, number, number, number] }
 
-const kho = new Map<number, KhoVe>(), lop = new Map<number, LopNang>();
+const dangNhan = new Map<number, KhoHinh["so"]>(), kho = new Map<number, KhoVe>(), lop = new Map<number, LopNang>();
 function ve(v: Extract<ViecNang, { viec: "ve" }>): AnhNang | null {
   const l = lop.get(v.lop)!, r = v.res / v.pr, le = (Math.max(v.kieu.netDay, v.kieu.coKyHieu) + 2) * v.res, K = l.khungLop, k = v.khung;
   // cắt theo khung lớp, bám đúng lưới điểm ảnh của khung nhìn
@@ -27,7 +31,13 @@ self.onmessage = (e: MessageEvent<ViecNang>) => {
   const v = e.data, w = self as unknown as Worker;
   try {
     if (v.viec === "kho") kho.set(v.id, chieuKho(v.k, v.he));
-    else if (v.viec === "boKho") kho.delete(v.id);
+    else if (v.viec === "khoMo") dangNhan.set(v.id, v.kieu === "i32" ? new Int32Array(v.so) : new Float64Array(v.so));
+    else if (v.viec === "khoPhan") dangNhan.get(v.id)!.set(v.q, v.p);
+    else if (v.viec === "khoXong") {
+      const so = dangNhan.get(v.id)!;
+      dangNhan.delete(v.id);
+      kho.set(v.id, chieuKho({ ...v.k, so }, v.he));
+    } else if (v.viec === "boKho") kho.delete(v.id);
     else if (v.viec === "lop") lop.set(v.id, taoLopNang(v.kho.map((i) => kho.get(i)!), v.h, v.v0, v.v1, v.loai));
     else if (v.viec === "boLop") lop.delete(v.id);
     else {

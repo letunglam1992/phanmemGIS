@@ -1,5 +1,14 @@
 # Kiểm thử
 
+## Quét nhiều khu, so hai bản gói, PDF bản đồ rừng, mở bảng nhanh hơn, bản 1.1.18 (01/01/2027)
+Đo trong trình duyệt, 10 xã nặng nhất bật cùng lúc, CPU giảm 4 lần; số là lần khựng dài nhất.
+- Hiện hết: 375 → 54–89 ms. Ẩn hết: 169 → 54–58 ms. Mở Bảng dữ liệu: 442 → dưới 50–91 ms. Phóng bản đồ: 75–90 ms. Nguyên nhân trước đây: gửi hình của mọi lớp sang luồng vẽ trong một lần, dựng đủ dòng bảng ngay khi mở, tự lưu ghi gói lớn. Nay chia thành từng phần nhỏ.
+- Bộ nhớ của tiến trình giao diện: bật 20 xã 1.363 MB, cao nhất khi lưu 1.709 MB (tệp 134 MB, 12,5 giây). Phiếu cũ trên Windows ghi 5.275 MB; hai cách đo khác nhau nên chỉ so gần đúng.
+- `tools/do-toc`: đo sáu việc trên dữ liệu tự sinh (30 lớp, 5 triệu đỉnh), so với `moc.json`, chạy ở mỗi lần đẩy mã. Chậm hơn mốc 1,5 lần và quá 50 ms thì cảnh báo, không chặn phát hành. Thử với bản 1.1.17: báo đúng mục Bảng dữ liệu (157 ms so với mốc 49 ms).
+- So hai bản gói: 76 xã không lỗi. Đối chiếu bằng shapely 468 số: 465 khớp, 3 số lệch nhiều nhất 18,8 m² trên vùng 80 đến 1.046 ha. Bản mới dùng để thử là gói có đổi loại nhân tạo; 84 vùng không dựng được hình thì phần mềm nêu số.
+- Quét bốn khu với sáu bản đồ: 3,4 giây; bốn phiếu Word: 1,2 giây.
+- **Hạn chế**: chưa chạy trên Windows thật. PDF bản đồ rừng mới thử với bộ mẫu, chưa thử bảng MapInfo toàn tỉnh. Ảnh theo thời gian trên 3D thử với ô ảnh giả vì môi trường kiểm thử không vào được máy chủ Esri. Phép đo trong CI không bắt được mức khựng của "Hiện hết" như dữ liệu thật.
+
 ## Dễ dùng: màn hình nhỏ, bàn phím, lời báo lỗi, bản 1.1.17 (01/01/2027)
 - Làm năm việc như người mới, đếm mọi lần bấm: mở bản vẽ và khai hệ 3; nạp gói bản đồ 3 (một lần cho mỗi máy); kiểm khu đất chồng quy hoạch nào 3; xuất báo cáo Word 4; in sơ đồ khu đất 3; gửi bản vẽ DGN 3. Chỗ dễ nhầm nhất là nút chính nhập bản vẽ khi chưa khai hệ; nay nút chính chỉ hiện sau khi đã chọn hệ.
 - Mở hết các hộp thoại ở năm cỡ cửa sổ (1366×768 và 1920×1080 ở mức phóng 100%, 125%, 150%): không hộp nào tràn. Cửa sổ 911×440 trước đây không còn chỗ cho bản đồ, nay còn 651×150.

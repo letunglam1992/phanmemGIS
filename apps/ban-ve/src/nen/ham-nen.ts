@@ -17,6 +17,7 @@ import type { KetQuaThua } from "../loi/gia-dat/tinh-tien";
 import type { BangDo, DangTep } from "../loi/xuat/toa-do-thua";
 import type { ThongTinTien } from "../loi/xuat/tien-dat-xuat";
 import { cacPhanVung, dienTichDoiTuong, type DoiTuong, type DuAn, type LopDuLieu } from "../loi/kieu";
+import type { BanDoPdf } from "../loi/rung/bao-cao-rung-pdf";
 import type { MoTaLopGoi } from "../loi/rung/goi-du-lieu";
 import type { TuyChonBanVe } from "../loi/xuat/chung";
 import type { ThongTinBaoCao } from "../loi/xuat/bao-cao";
@@ -49,6 +50,9 @@ function heTinh(ds: LopDuLieu[], heDuAn: HeToaDo | null): HeToaDo {
   return h && !laHeDiaLy(h) && ds.every((l) => l.he && chuoiProj(l.he) === chuoiProj(h)) ? h : chonHePhanTich(ds, heDuAn);
 }
 const theoHe = (l: LopDuLieu, he: HeToaDo) => (chuoiProj(l.he!) === chuoiProj(he) ? l.doiTuong : doiHeDoiTuong(l.doiTuong, l.he!, he));
+
+/** Việc so hai gói đang dở (soGoiMo → soGoiXa từng xã → soGoiXong). */
+let dangSoGoi: import("./so-goi-nen").SoGoi | null = null;
 
 export const HAM = {
   /** Mã các vùng tự cắt/không hợp lệ: diện tích tính theo đỉnh của chúng không dùng được. */
@@ -103,6 +107,31 @@ export const HAM = {
   async quetGoi(ranh: RanhQuet[], he: HeToaDo, tc: { chuDe?: string[]; canManh?: boolean }) {
     const [{ quetGoi }, k] = await Promise.all([import("./quet-nen"), import("../giao-dien/kho-rung")]);
     return quetGoi(ranh, he, tc, { cacGoi: k.docCacGoiRung, xa: k.docXaRung });
+  },
+  /** So hai bản của một gói bản đồ: mở hai bên, so từng xã, rồi gộp. Giữ trạng thái ở luồng nền giữa các lần gọi. */
+  async soGoiMo(...hai: [cu: { tep: File } | { chuDe: string }, moi: { tep: File } | { chuDe: string }]) {
+    const [{ SoGoi }, k, g] = await Promise.all([import("./so-goi-nen"), import("../giao-dien/kho-rung"), import("../loi/rung/goi-du-lieu")]);
+    dangSoGoi = null;
+    const mo = async (n: (typeof hai)[number]) => {
+      if ("tep" in n) {
+        const m = g.moGoi(new Uint8Array(await n.tep.arrayBuffer()));
+        return { chiMuc: m.chiMuc, xa: async (ma: string) => g.giaiMaXa(m.khoi[ma]!) };
+      }
+      const chiMuc = (await k.docCacGoiRung()).find((x) => g.chuDeCua(x) === n.chuDe);
+      if (!chiMuc) throw new Error("Gói này không còn trong máy.");
+      return { chiMuc, xa: (ma: string) => k.docXaRung(n.chuDe, ma) };
+    };
+    const [cu, moi] = [await mo(hai[0]), await mo(hai[1])];
+    dangSoGoi = new SoGoi(cu, moi);
+    return { cu: cu.chiMuc, moi: moi.chiMuc, xa: dangSoGoi.xa };
+  },
+  async soGoiXa(ma: string) {
+    return dangSoGoi!.soXa(ma);
+  },
+  async soGoiXong(ranhXa: RanhXa[]) {
+    const r = dangSoGoi!.ketThuc(ranhXa);
+    dangSoGoi = null;
+    return r;
   },
   async soLieuRanh(ds: DoiTuong[], he: HeToaDo, heTinh: HeToaDo) {
     return (await import("./phieu-nen")).soLieuRanh(ds, he, heTinh);
@@ -247,6 +276,10 @@ export const HAM = {
   async rungBaoCao(kq: KetQuaRung, ch: CauHinhRung, tt: ThongTinBaoCaoRung, hh: DoiChieuHinhHoc | null) {
     const { xuatBaoCaoRung } = await import("../loi/rung/bao-cao-rung");
     return xuatBaoCaoRung(kq, ch, tt, hh);
+  },
+  async rungBaoCaoPdf(kq: KetQuaRung, ch: CauHinhRung, tt: ThongTinBaoCaoRung, hh: DoiChieuHinhHoc | null, banDo: BanDoPdf[], phong: { thuong: Uint8Array; dam: Uint8Array }) {
+    const { xuatBaoCaoRungPdf } = await import("../loi/rung/bao-cao-rung-pdf");
+    return xuatBaoCaoRungPdf(kq, ch, tt, hh, banDo, phong);
   },
   /** Các lớp của một xã trong gói đã nạp, tọa độ ở dạng gọn, các lớp chung một kho hình. */
   async giaiXa(chuDe: string, ma: string, lop: { l: MoTaLopGoi; tienTo: string }[]) {

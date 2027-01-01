@@ -18,8 +18,11 @@ const DO_NGAY = 1000;
 /** Lớp nhiều đối tượng hơn mức này không tự dò vùng tự cắt khi mở bảng (dùng nút "Kiểm tra lỗi hình"). */
 const GIOI_HAN_DO = 20_000;
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-const so = (v: number, d = 2) => v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
-const hienSo = (v: string | number) => (typeof v === "number" ? v.toLocaleString("vi-VN", { maximumFractionDigits: 6, useGrouping: false }) : v);
+const boSo = new Map<number, Intl.NumberFormat>(), SO_THUONG = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6, useGrouping: false });
+const so = (v: number, d = 2) => (boSo.get(d) ?? boSo.set(d, new Intl.NumberFormat("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d })).get(d)!).format(v);
+const hienSo = (v: string | number) => (typeof v === "number" ? SO_THUONG.format(v) : v);
+/** Dò vùng tự cắt: gửi sang luồng nền từng đợt chừng này đối tượng. */
+const DOT_DO = 1000;
 const tenCot = (c: string) => (COT_TINH as Record<string, string>)[c] ?? tenTruong(c);
 
 interface Props {
@@ -60,8 +63,16 @@ function Bang({ duAn, lop, chon, suaLop, onThemLop, onChonDoiTuong, bao }: Props
   useEffect(() => {
     let con = true;
     datHong(new Set());
-    if (!quaLon) goiNen("vungHong", [lop.doiTuong]).then((r) => con && datHong(new Set(r)), () => undefined);
-    return () => void (con = false);
+    const lam = async () => {
+      const r: string[] = [];
+      for (let i = 0; i < lop.doiTuong.length; i += DOT_DO) {
+        r.push(...(await goiNen("vungHong", [lop.doiTuong.slice(i, i + DOT_DO)])));
+        if (!con) return;
+      }
+      datHong(new Set(r));
+    };
+    const hen = quaLon ? 0 : window.setTimeout(() => void lam().catch(() => undefined), 60);
+    return () => (clearTimeout(hen), void (con = false));
   }, [lop.doiTuong, quaLon]);
   const soHong = useMemo(() => (hong.size ? daLoc.filter((r) => hong.has(r.d.id)).length : 0), [daLoc, hong]);
   useEffect(() => datTrang(0), [timCham, dkCham, sx]);

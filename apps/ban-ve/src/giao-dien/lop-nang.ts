@@ -40,6 +40,8 @@ interface May {
   dinh: number;
   dang: number;
   cho: YeuCau[];
+  /** việc chưa gửi sang luồng, đúng thứ tự */
+  ra: (() => void)[];
 }
 interface YeuCau { v: Extract<ViecNang, { viec: "ve" }>; /** yêu cầu mới cùng khóa thay yêu cầu cũ còn chờ */ khoa: string; ok(a: AnhNang | null): void; loi(e: Error): void }
 interface DangKy { id: number; m: May; n: number; kho: { k: KhoHinh; he: string }[]; dinh: number }
@@ -49,6 +51,7 @@ export const DA_BO = "Đã bỏ";
 
 function sap(m: May, loi: Error) {
   m.w.terminate();
+  m.ra = [];
   may = may.filter((x) => x !== m);
   for (const [ds, t] of lopDk) {
     for (const [he, d] of t) if (d.m === m) t.delete(he);
@@ -59,7 +62,7 @@ function sap(m: May, loi: Error) {
 }
 const dangCua = new Map<number, May>();
 function taoMay(): May {
-  const m: May = { w: new Worker(new URL("../nen/ve-nang.worker.ts", import.meta.url), { type: "module", name: "ban-ve-lop-nang" }), kho: new Map(), dinh: 0, dang: 0, cho: [] };
+  const m: May = { w: new Worker(new URL("../nen/ve-nang.worker.ts", import.meta.url), { type: "module", name: "ban-ve-lop-nang" }), kho: new Map(), dinh: 0, dang: 0, cho: [], ra: [] };
   m.w.onmessage = (e: MessageEvent<{ so: number; kq?: AnhNang | null; loi?: string }>) => {
     const y = cho.get(e.data.so);
     cho.delete(e.data.so);
@@ -74,7 +77,31 @@ function taoMay(): May {
   may.push(m);
   return m;
 }
-const gui = (m: May, v: ViecNang, chuyen: Transferable[] = []) => m.w.postMessage(v, chuyen);
+/**
+ * Gửi kho hình là sao chép hàng chục MB: hiện cả trăm lớp một lúc sẽ khựng giao diện. Kho gửi từng phần 1 MB, mỗi đợt vài ms;
+ * việc đến sau xếp hàng chờ để luồng vẽ nhận đúng thứ tự.
+ */
+const DOT_GUI = 5, PHAN_GUI = 1 << 18;
+function gui(m: May, v: ViecNang) {
+  const dau = !m.ra.length;
+  if (v.viec !== "kho") {
+    if (dau) return m.w.postMessage(v);
+    return void m.ra.push(() => m.w.postMessage(v));
+  }
+  const { so } = v.k, kieu = so instanceof Int32Array ? "i32" : "f64", { chia, gocX, gocY, dau: moc } = v.k;
+  m.ra.push(() => m.w.postMessage({ viec: "khoMo", id: v.id, kieu, so: so.length } satisfies ViecNang));
+  for (let p = 0; p < so.length; p += PHAN_GUI)
+    m.ra.push(() => {
+      const q = so.slice(p, p + PHAN_GUI);
+      m.w.postMessage({ viec: "khoPhan", id: v.id, p, q } satisfies ViecNang, [q.buffer as ArrayBuffer]);
+    });
+  m.ra.push(() => m.w.postMessage({ viec: "khoXong", id: v.id, k: { chia, gocX, gocY, dau: moc }, he: v.he } satisfies ViecNang));
+  if (dau) setTimeout(() => guiDan(m), 0);
+}
+function guiDan(m: May) {
+  for (const t = performance.now(); m.ra.length && performance.now() - t < DOT_GUI; ) m.ra.shift()!();
+  if (m.ra.length) setTimeout(() => guiDan(m), 0);
+}
 function chay(m: May) {
   while (m.dang < 1 && m.cho.length) {
     const y = m.cho.shift()!;
@@ -161,15 +188,18 @@ function boDangKy(ds: DoiTuong[], he: HeToaDo) {
 }
 
 /* ------------------------------------------------------------------ một bản đồ */
-const boKieu = new WeakMap<LopDuLieu, KieuVe>();
+/** Ẩn, hiện lớp tạo bản ghi lớp mới nhưng đối tượng và kiểu giữ nguyên: nhớ theo hai thứ đó. */
+const boKieu = new WeakMap<DoiTuong[], { kieu: LopDuLieu["kieu"]; r: KieuVe }>();
 function kieuVe(l: LopDuLieu): KieuVe {
-  let r = boKieu.get(l);
+  const nho = boKieu.get(l.doiTuong);
+  let r = nho?.kieu === l.kieu ? nho.r : null;
   if (!r) {
     const k = l.kieu, mt = k.mauTheo, bang: string[] = [], chiSo = new Map<string, number>(), mau = new Uint16Array(l.doiTuong.length);
     const so = (m: string) => chiSo.get(m) ?? (chiSo.set(m, bang.push(m) - 1), bang.length - 1);
     if (!mt) so(k.mau);
     else l.doiTuong.forEach((d, i) => (mau[i] = so(mt.bang[String(d.thuocTinh[mt.truong] ?? "")] ?? mt.khac ?? k.mau)));
-    boKieu.set(l, (r = { mau, bang, doDuc: k.doDuc, doDucNen: k.doDucNen, netDay: k.netDay, kieuNet: k.kieuNet, coKyHieu: k.coKyHieu }));
+    r = { mau, bang, doDuc: k.doDuc, doDucNen: k.doDucNen, netDay: k.netDay, kieuNet: k.kieuNet, coKyHieu: k.coKyHieu };
+    boKieu.set(l.doiTuong, { kieu: k, r });
   }
   return r;
 }

@@ -25,6 +25,8 @@ import { NGUON_NEN, type ApiBanDo, type DoiTuongChon, type NenBanDo } from "./Ba
 interface Props {
   duAn: DuAn;
   nen: NenBanDo;
+  /** mốc ảnh vệ tinh cũ đang xem; null: ảnh hiện hành */
+  anhLichSu: { url: string; ngay: string } | null;
   ketQua: KetQuaChongLan[];
   heKetQua: HeToaDo | null;
   /** Đối tượng đang chọn (ở 2D, bảng thuộc tính hoặc 3D): tô sáng. */
@@ -36,7 +38,7 @@ interface Props {
   onConTro(lonLat: [number, number] | null): void;
 }
 
-export type ApiDiaCau = Pick<ApiBanDo, "chupAnh" | "phongToiLonLat" | "phongToiKhung"> & { phongToi(lopId?: string): void };
+export type ApiDiaCau = Pick<ApiBanDo, "chupAnh" | "phongToiLonLat" | "phongToiKhung" | "tamNhin"> & { phongToi(lopId?: string): void };
 
 const mau = (hex: string, a: number) => Cesium.Color.fromCssColorString(hex).withAlpha(a);
 
@@ -200,11 +202,11 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
     anhNen.current = null;
     if (p.nen !== "khong") {
       const c = NGUON_NEN[p.nen];
-      const np = new Cesium.UrlTemplateImageryProvider({ url: c.url, maximumLevel: c.toiDa, credit: c.ghiNguon });
+      const np = new Cesium.UrlTemplateImageryProvider({ url: (p.nen === "ve-tinh" && p.anhLichSu?.url) || c.url, maximumLevel: c.toiDa, credit: c.ghiNguon });
       if (p.nen === "ngoai-tuyen") np.requestImage = (x, y, z) => veONgoaiTuyen(z, x, y);
       anhNen.current = v.imageryLayers.addImageryProvider(np, 0);
     }
-  }, [p.nen]);
+  }, [p.nen, p.anhLichSu]);
 
   useEffect(() => {
     const v = viewer.current!;
@@ -355,6 +357,13 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
     phongToiLonLat(lon, lat) {
       if (coDiaHinh.current && viewer.current) void bay(new Cesium.BoundingSphere(Cesium.Cartesian3.fromDegrees(lon, lat), 600), 1);
       else viewer.current?.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lon, lat, 1500), duration: 1 });
+    },
+    tamNhin() {
+      const v = viewer.current!, r = v.canvas, tam = new Cesium.Cartesian2(r.clientWidth / 2, r.clientHeight / 2), tia = v.camera.getPickRay(tam);
+      // nhìn lên trời: lấy chỗ ngay dưới máy ảnh
+      const c = (tia && v.scene.globe.pick(tia, v.scene)) || v.camera.positionWC, g = Cesium.Cartographic.fromCartesian(c), xa = c === v.camera.positionWC ? g.height : Cesium.Cartesian3.distance(v.camera.positionWC, c);
+      const mPx = (Math.max(1, xa) * 2 * Math.tan((v.camera.frustum as Cesium.PerspectiveFrustum).fovy! / 2)) / r.clientHeight;
+      return { lon: Cesium.Math.toDegrees(g.longitude), lat: Cesium.Math.toDegrees(g.latitude), z: Math.min(20, Math.max(1, Math.log2((156543.034 * Math.cos(g.latitude)) / mPx))) };
     },
     async chupAnh() {
       const v = viewer.current!;

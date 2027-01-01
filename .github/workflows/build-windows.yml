@@ -36,6 +36,24 @@ jobs:
       - run: pip install -r apps/ban-ve/tools/doi-chieu/requirements.txt
       - run: npm run doi-chieu
 
+  # Đo tốc độ giao diện trên dữ liệu tự sinh, so với apps/ban-ve/tools/do-toc/moc.json. Chỉ cảnh báo, không chặn phát hành.
+  toc-do:
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm -w @gpmb/ban-ve run build
+      - run: npm install --prefix "$RUNNER_TEMP/pw" playwright-core@1.63.0
+      - name: Đo và so với mốc
+        env:
+          KENH: chrome
+        run: PLAYWRIGHT="$RUNNER_TEMP/pw/node_modules/playwright-core" node apps/ban-ve/tools/do-toc/do.cjs apps/ban-ve/dist
+
   dong-goi-windows:
     needs: [kiem-thu, doi-chieu]
     runs-on: windows-latest
