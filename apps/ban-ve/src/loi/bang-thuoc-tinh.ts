@@ -1,5 +1,5 @@
 /** Bảng thuộc tính của lớp: cột, lọc, sắp xếp, thống kê theo trường, tô màu theo trường. Hàm thuần — không sửa dữ liệu vào. */
-import { hamDoi, laHeDiaLy, type HeToaDo } from "./he-toa-do";
+import { chuoiProj, hamDoi, laHeDiaLy, type HeToaDo } from "./he-toa-do";
 import { chieuDai, dienTichDoiTuong, doiToaDo, vanhCua, type DoiTuong, type KieuHienThi } from "./kieu";
 
 export interface DongBang {
@@ -14,6 +14,14 @@ export interface DongBang {
 export function heDo(heLop: HeToaDo | null, heDuAn: HeToaDo | null): HeToaDo | null {
   if (heLop && !laHeDiaLy(heLop)) return heLop;
   return heLop && heDuAn && !laHeDiaLy(heDuAn) ? heDuAn : null;
+}
+
+/** Lớp và Hệ làm việc cùng là hệ phẳng nhưng khác nhau: diện tích đo trên hai hệ lệch nhau chút ít do hệ số chiếu. */
+export const khacHeLamViec = (heLop: HeToaDo | null, he: HeToaDo | null): boolean => !!heLop && !!he && !laHeDiaLy(heLop) && !laHeDiaLy(he) && chuoiProj(heLop) !== chuoiProj(he);
+/** Câu giải thích khi phép tính chạy trên hệ khác hệ của lớp; rỗng nếu không có lớp nào khác. */
+export function chuKhacHe(ds: { ten: string; he: HeToaDo | null }[], he: HeToaDo | null): string {
+  const k = ds.filter((l) => khacHeLamViec(l.he, he)).map((l) => `"${l.ten}"`);
+  return k.length ? ` Lớp ${k.slice(0, 3).join(", ")}${k.length > 3 ? ` và ${k.length - 3} lớp khác` : ""} dùng hệ khác, nên diện tích ở đây lệch chút ít so với diện tích ghi ở thuộc tính và sơ đồ khu đất (tính trên hệ của lớp).` : "";
 }
 
 /** Diện tích, chiều dài/chu vi của một đối tượng, đo trong hệ `do` (đổi hệ trên bản sao). */

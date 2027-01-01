@@ -8,7 +8,8 @@
 import { ACadVersion, CadDocument, Circle, Color, Layer, LineType, LineTypeSegment, LwPolyline, LwPolylineVertex, Point, TextEntity, TextStyle, XY, XYZ, DwgWriter } from "@node-projects/acad-ts";
 import { chuDxf, mauAci, tenLopDxf } from "./dxf";
 import { mauDoiTuong, nhanDiem, TUY_CHON_BAN_VE, type LopXuat, type TuyChonBanVe } from "./chung";
-import { khungBao, moiToaDo, vanhCua, type ToaDo } from "../kieu";
+import { choNhan } from "./cho-nhan";
+import { moiToaDo, vanhCua, type ToaDo } from "../kieu";
 
 export type PhienBanDwg = "2018" | "2013" | "2010" | "2007" | "2004" | "2000";
 const MA_PHIEN_BAN: Record<PhienBanDwg, ACadVersion> = {
@@ -98,13 +99,11 @@ export function ghiDwg(dsLop: LopXuat[], tuyChon: Partial<TuyChonBanVe> = {}, ph
         }
         case "duong":
           poly(lop, d.toaDo, false);
+          if (tc.hienNhan && d.nhan) chu(lop, ...choNhan(d), d.nhan, tc.chieuCaoChu);
           break;
         case "vung":
           for (const v of vanhCua(d)) poly(lop, v, true);
-          if (tc.hienNhan && d.nhan) {
-            const kb = khungBao(d.toaDo)!;
-            chu(lop, (kb[0] + kb[2]) / 2, (kb[1] + kb[3]) / 2, d.nhan, tc.chieuCaoChu);
-          }
+          if (tc.hienNhan && d.nhan) chu(lop, ...choNhan(d), d.nhan, tc.chieuCaoChu);
           break;
       }
     }

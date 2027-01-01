@@ -1,4 +1,5 @@
 /** Kiểm hồ sơ ranh đất khi mới nhận: kéo cả thư mục vào, chọn phần nào là ranh, ra danh sách nghi vấn và dự thảo công văn. */
+import { chuDienTich } from "../loi/cai-dat";
 import { useRef, useState } from "react";
 import { goiNen, huyViecNen } from "../nen/may-nen";
 import { layGdalTrinhDuyet } from "../loi/nhap/gdal-mapinfo";
@@ -191,7 +192,7 @@ export function HopKiemHoSo({ heDuAn, thuTuLop, bao, onThemLop, onDong }: { heDu
       <div data-kq-ho-so={kq.nghi.length}>
         <p>{kq.nghi.length ? <><b>{kq.nghi.filter((n) => n.muc === "lam-ro").length}</b> nội dung cần làm rõ, {kq.nghi.filter((n) => n.muc !== "lam-ro").length} lưu ý.</> : <b>Không thấy nghi vấn nào trong các mục phần mềm kiểm được.</b>} <span className="tt">Đây là nghi vấn để kiểm tra lại, số liệu hồ sơ giữ nguyên.</span></p>
         <table className="bang"><thead><tr><th>Ranh đã kiểm</th><th>Hệ dùng để kiểm</th><th className="phai">Số vùng</th><th className="phai">Diện tích tính (m²)</th><th>Nằm ở</th></tr></thead>
-          <tbody>{kq.muc.map((m) => <tr key={m.id}><td>{m.tep}{m.ten ? ` · ${m.ten}` : ""}</td><td>{m.he}</td><td className="phai">{m.soVung || ""}</td><td className="phai">{m.dienTich === null ? "" : f(m.dienTich)}</td><td>{m.viTri}</td></tr>)}</tbody></table>
+          <tbody>{kq.muc.map((m) => <tr key={m.id}><td>{m.tep}{m.ten ? ` · ${m.ten}` : ""}</td><td>{m.he}</td><td className="phai">{m.soVung || ""}</td><td className="phai">{m.dienTich === null ? "" : chuDienTich(m.dienTich)}</td><td>{m.viTri}</td></tr>)}</tbody></table>
         {kq.dtTrongVanBan.length > 0 && <p className="tt">Diện tích đọc được trong văn bản: {[...new Set(kq.dtTrongVanBan.map((x) => x.chu))].slice(0, 15).join("; ")}.</p>}
         {kq.nghi.length > 0 && <table className="bang bang-nghi"><thead><tr><th>Đưa vào công văn</th><th>Loại</th><th>Tệp</th><th>Nội dung</th></tr></thead>
           <tbody>{kq.nghi.map((n, i) => <tr key={i} data-nghi={n.ma}><td><input type="checkbox" checked={dua.has(i)} aria-label={`Đưa vào công văn: ${TEN_NGHI[n.ma]}, ${n.tep}`} onChange={(e) => datDua(bat(dua, i, e.target.checked))} /></td><td><span className={`muc ${n.muc === "lam-ro" ? "cao" : "thap"}`}>{TEN_NGHI[n.ma]}</span></td><td>{n.tep}</td><td>{n.noiDung}</td></tr>)}</tbody></table>}

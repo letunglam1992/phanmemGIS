@@ -16,7 +16,7 @@ import { cacPhanVung, doiVanh, taoId, vanhCua, type DoiTuong, type DuAn, type Lo
 import { TabBang } from "./TabBang";
 import { TabLoiHinh } from "./TabLoiHinh";
 import type { PhienKiemTra } from "./HopPhanTich";
-import { doDoiTuong, heDo } from "../loi/bang-thuoc-tinh";
+import { doDoiTuong, heDo, khacHeLamViec } from "../loi/bang-thuoc-tinh";
 import type { DongNhatKy } from "../loi/du-an";
 import { chuDienTich } from "../loi/cai-dat";
 import { taiXuong } from "../tai-xuong";
@@ -259,6 +259,7 @@ function TabThuocTinh({ duAn, chon }: Props) {
   // Lớp ở hệ địa lý (độ): đo trên hệ làm việc phẳng của dự án nếu có.
   const he = heDo(lop.he, duAn.heLamViec);
   const { dienTich: dt, dai: cd } = doDoiTuong(d, lop.he, he);
+  const dtLv = khacHeLamViec(lop.he, duAn.heLamViec) ? doDoiTuong(d, lop.he, duAn.heLamViec).dienTich : null;
   const anh = lop.anhChup?.[String(d.thuocTinh.anh)];
   return (
     <div className={anh ? "tt-co-anh" : undefined}>
@@ -269,6 +270,7 @@ function TabThuocTinh({ duAn, chon }: Props) {
         <tr><th>Loại</th><td>{TEN_LOAI[d.loai]} · {vanhCua(d).reduce((s, v) => s + v.length, 0)} đỉnh{d.phanThem?.length ? ` · ${d.phanThem.length + 1} phần` : ""}{cacPhanVung(d).some((x) => x.lo?.length) ? ` · ${cacPhanVung(d).reduce((s, x) => s + (x.lo?.length ?? 0), 0)} lỗ` : ""}</td></tr>
         {d.nhan && <tr><th>Nhãn</th><td>{d.nhan}</td></tr>}
         {dt !== null && <tr><th>Diện tích (phẳng)</th><td>{chuDienTich(dt)}{he !== lop.he ? ` — trên ${tenHe(he)}` : ""}</td></tr>}
+        {dtLv !== null && <tr title="Chồng lấn, Hiện trạng dự án tính trên Hệ làm việc"><th>Theo Hệ làm việc</th><td data-dt-lv>{chuDienTich(dtLv)}, {tenHe(duAn.heLamViec)}</td></tr>}
         {cd !== null && <tr><th>{d.loai === "vung" ? "Chu vi" : "Chiều dài"} (phẳng)</th><td>{so(cd, 3)} m</td></tr>}
         {!he && (d.loai === "vung" || d.loai === "duong") && <tr><th>Diện tích, chiều dài</th><td>Chưa tính được: {lop.he ? "chọn Hệ làm việc phẳng (VN-2000/UTM) cho dự án" : "khai báo hệ tọa độ cho lớp"}.</td></tr>}
         {Object.entries(d.thuocTinh).map(([k, v]) => { const m = lop.kieu.mauTheo; return <tr key={k}><th title={tenCot(k) !== k ? `Tên trường gốc: ${k}` : undefined}>{tenCot(k)}</th><td>{(m?.truong === k && m.nhan?.[String(v)]) || String(v)}</td></tr>; })}

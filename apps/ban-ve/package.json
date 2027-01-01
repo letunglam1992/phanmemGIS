@@ -11,7 +11,8 @@
     "test": "vitest run --dir test",
     "typecheck": "tsc --noEmit",
     "tauri": "tauri",
-    "mau": "vite-node tools/tao-du-lieu-mau.ts"
+    "mau": "vite-node tools/tao-du-lieu-mau.ts",
+    "doi-chieu": "vite-node tools/doi-chieu/tinh.ts .doi-chieu && python3 tools/doi-chieu/doi-chieu.py .doi-chieu"
   },
   "dependencies": {
     "@gpmb/gis": "*",

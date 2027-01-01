@@ -20,8 +20,24 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  # Tính lại diện tích, chồng lấn, chuyển hệ và đọc lại mọi tệp xuất bằng thư viện khác (shapely, PROJ, GDAL, ezdxf)
+  doi-chieu:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: npm ci
+      - run: pip install -r apps/ban-ve/tools/doi-chieu/requirements.txt
+      - run: npm run doi-chieu
+
   dong-goi-windows:
-    needs: [kiem-thu]
+    needs: [kiem-thu, doi-chieu]
     runs-on: windows-latest
     permissions:
       contents: write

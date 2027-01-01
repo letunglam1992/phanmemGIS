@@ -164,7 +164,7 @@ export function HopXuat(p: Props) {
                   <label>Phông chữ (STYLE DXF)<input value={tc.phong} onChange={(e) => datTc({ ...tc, phong: e.target.value })} /></label>
                 )}
               </div>
-              <label className="chk"><input type="checkbox" checked={tc.hienNhan} onChange={(e) => datTc({ ...tc, hienNhan: e.target.checked })} /> Ghi nhãn tên điểm</label>
+              <label className="chk"><input type="checkbox" checked={tc.hienNhan} onChange={(e) => datTc({ ...tc, hienNhan: e.target.checked })} /> Ghi nhãn (tên điểm, thửa, tuyến)</label>
               <label className="chk"><input type="checkbox" checked={tc.nhanToaDo} onChange={(e) => datTc({ ...tc, nhanToaDo: e.target.checked })} /> Ghi kèm tọa độ X, Y cạnh điểm</label>
               {dd === "dgn" && (
                 <label className="chk" title="Chữ có dấu được ghi theo cách MicroStation lưu chữ Unicode (đã kiểm bằng GDAL; chưa kiểm trên MicroStation thật)">

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { docDgn, docDxf, vaxDouble } from "@gpmb/gis";
+import { bangMauAci, docDgn, docDxf, vaxDouble } from "@gpmb/gis";
 import { ghiDgn, vaxTuIeee } from "../src/loi/xuat/dgn";
+import { choNhan } from "../src/loi/xuat/cho-nhan";
 import { ghiDxf } from "../src/loi/xuat/dxf";
 import type { LopXuat } from "../src/loi/xuat/chung";
 import { ghiDwg } from "../src/loi/xuat/dwg";
@@ -222,5 +223,20 @@ describe("Mở DWG trực tiếp (không cần ODA)", () => {
     if (kq.dang !== "cad") throw new Error("không phải cad");
     expect(kq.kq.doiTuong.length).toBeGreaterThan(90);
     expect(kq.kq.canhBao.join(" ")).toMatch(/Bỏ qua phần tử chưa hỗ trợ/);
+  });
+});
+
+describe("đối chiếu độc lập (đợt 31)", () => {
+  it("bảng màu AutoCAD đúng bảng chuẩn", () => {
+    const b = bangMauAci();
+    // giá trị tra từ bảng màu của ezdxf 1.4.5
+    expect([1, 11, 12, 16, 19, 30, 36, 76].map((i) => b[i])).toEqual(["#ff0000", "#ff7f7f", "#a50000", "#4c0000", "#261313", "#ff7f00", "#4c2600", "#264c00"]);
+  });
+  it("nhãn: giữa chiều dài đường; vùng lõm thì nằm trong vùng", () => {
+    const d = (loai: "duong" | "vung", toaDo: [number, number][]) => choNhan({ id: "", loai, toaDo, thuocTinh: {} });
+    expect(d("duong", [[0, 0], [10, 0], [10, 30]])).toEqual([10, 10]);
+    expect(d("vung", [[0, 0], [10, 0], [10, 10], [0, 10]])).toEqual([5, 5]);
+    const u = d("vung", [[0, 0], [30, 0], [30, 30], [20, 30], [20, 5], [10, 5], [10, 30], [0, 30]]);
+    expect(u[1] < 5 || u[0] < 10 || u[0] > 20).toBe(true);
   });
 });

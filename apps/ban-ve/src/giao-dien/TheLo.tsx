@@ -1,4 +1,5 @@
 /** Thẻ thông tin lô bấm trên bản đồ 75 xã: thuộc tính, diện tích tính từ hình gốc, đưa lô vào dự án hoặc bật xã. */
+import { chuDienTich } from "../loi/cai-dat";
 import type { MoTaLopGoi } from "../loi/rung/goi-du-lieu";
 import { tenCot } from "../loi/ten-cot";
 import type { LoChon } from "./toan-tinh-ban-do";
@@ -16,7 +17,7 @@ export function TheLo({ ds, onDong, onThem, onBatXa }: { ds: LoChon[]; onDong():
             <summary><span className="o-mau" style={{ background: c.x.l.bang[String(c.lo.thuocTinh[c.x.l.truongMau] ?? "")]?.mau.replace("none", "transparent") ?? c.x.l.mauKhac ?? "#9e9e9e" }} /> <b>{loaiLo(c.x.l, c.lo.thuocTinh)}</b><br /><small>{c.x.l.tenNgan ?? c.x.l.ten}</small></summary>
             <table>
               <tbody>
-                {c.lo.dienTich > 0 && <tr><th>Diện tích tính từ hình</th><td data-dt-lo={c.lo.dienTich.toFixed(2)}>{f(c.lo.dienTich, 1)} m² ({f(c.lo.dienTich / 1e4, 4)} ha)</td></tr>}
+                {c.lo.dienTich > 0 && <tr><th>Diện tích tính từ hình</th><td data-dt-lo={c.lo.dienTich.toFixed(2)}>{chuDienTich(c.lo.dienTich)}</td></tr>}
                 {Object.entries(c.lo.thuocTinh).filter(([k]) => !AN.has(k)).map(([k, v]) => <tr key={k}><th>{tenCot(k)}</th><td>{typeof v === "number" ? v.toLocaleString("vi-VN", { maximumFractionDigits: 4, useGrouping: Math.abs(v) >= 1e4 && !/ma|so|stt/i.test(k) }) : v}</td></tr>)}
               </tbody>
             </table>

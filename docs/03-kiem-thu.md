@@ -1,5 +1,12 @@
 # Kiểm thử
 
+## Đối chiếu độc lập, khứ hồi mọi định dạng, một con số cho mọi nơi, bản 1.1.16 (01/01/2027)
+- `npm run doi-chieu` (khoảng 15 giây): phần mềm tính 400 cặp hình khó và xuất mọi định dạng, sau đó shapely, PROJ, GDAL, ezdxf, openpyxl tính lại và đọc lại. 43 mục, mỗi mục có ngưỡng kèm lý do, vượt ngưỡng thì lệnh báo lỗi. Chạy trong CI, không đạt thì không đóng gói bộ cài.
+- Kết quả: diện tích và chồng lấn lệch dưới 0,0000001 m²; chuyển hệ lệch dưới 0,00000001 m; SHP, GeoPackage, DXF, DWG giữ nguyên tọa độ; MapInfo TAB lệch 0,000002 m.
+- Lỗi tìm ra và đã sửa: bảng màu AutoCAD trong phần mềm lệch so với bảng thật nên một số màu chọn sai mã gần nhất; đối tượng đường không có nhãn khi xuất DGN, DXF, DWG.
+- `test/mot-con-so.test.ts`: cùng một thửa, 10 cách tính trong phần mềm khớp nhau dưới 0,001 m²; Word và Excel ghi cùng số. Khi hệ của lớp khác Hệ làm việc, màn hình ghi rõ hai diện tích thuộc hệ nào.
+- **Hạn chế**: DWG chỉ đọc lại bằng thư viện của phần mềm, chưa mở bằng AutoCAD thật. Nhãn DGN có dấu kiểm trực tiếp trong tệp vì GDAL không giải mã được.
+
 ## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 312 kiểm thử (+7 với tệp thật khi đặt `BVTD_DWG_MAU`, `BVTD_LIBREDWG`, `BVTD_DWG_MPOLYGON`)
 | Tệp | Nội dung |
 |---|---|

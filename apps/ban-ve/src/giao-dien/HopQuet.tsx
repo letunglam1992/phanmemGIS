@@ -1,4 +1,5 @@
 /** Quét một ranh với mọi gói bản đồ đã nạp, không cần bật bản đồ nào: chạm bản đồ nào, loại nào, bao nhiêu. */
+import { chuDienTich } from "../loi/cai-dat";
 import { useMemo, useState } from "react";
 import { goiNen, huyViecNen } from "../nen/may-nen";
 import type { KetQuaQuet, LopQuet, MucQuet } from "../nen/quet-nen";
@@ -12,7 +13,7 @@ import type { DoiTuongChon } from "./BanDo2D";
 import { Hop } from "./Hop";
 
 const f = (v: number, n = 1) => v.toLocaleString("vi-VN", { minimumFractionDigits: n, maximumFractionDigits: n });
-const chuSo = (m: MucQuet) => [m.dienTich > 0 && `${f(m.dienTich)} m²`, m.dai > 0 && `${f(m.dai)} m đường`, m.soDiem > 0 && `${m.soDiem} điểm`].filter(Boolean).join(", ");
+const chuSo = (m: MucQuet) => [m.dienTich > 0 && `${f(m.dienTich, 2)} m²`, m.dai > 0 && `${f(m.dai)} m đường`, m.soDiem > 0 && `${m.soDiem} điểm`].filter(Boolean).join(", ");
 const ngay = (s: string) => s.slice(0, 10).split("-").reverse().join("/");
 
 export function HopQuet({ duAn, lopChon, chon, bao, onThemLop, onHienTrang, onNapGoi, onDong }: {
@@ -77,14 +78,14 @@ export function HopQuet({ duAn, lopChon, chon, bao, onThemLop, onHienTrang, onNa
       <Hop tieuDe={`Quét mọi bản đồ: ${k.ten}`} rong={940} onDong={dong}
         chan={<>{chung}<button onClick={() => (datKq(null), datLoi(null))} disabled={!!dang}>Quét ranh khác</button><button onClick={() => onHienTrang(kq.lopId)} disabled={!!dang} title="Lập báo cáo Word, Excel chi tiết theo lô, theo xã" data-nut="quet-hien-trang">Lập báo cáo hiện trạng…</button><button onClick={() => void excel()} disabled={!!dang || !k.lop.length} data-nut="quet-excel">Xuất Excel</button><button className="chinh" onClick={len} disabled={!!dang || !k.manh?.length} data-nut="quet-len">Đưa phần chạm lên bản đồ</button></>}>
         <div data-kq-quet={cham.length}>
-          <p>Ranh rộng <b>{f(k.dienTich)} m²</b> ({f(k.dienTich / 1e4, 4)} ha). {!k.lop.length ? <b>Máy chưa nạp gói bản đồ nào.</b> : cham.length ? <>Chạm <b>{cham.length}</b> trong {k.lop.length} bản đồ đã nạp.</> : <b>Không chạm bản đồ nào trong {k.lop.length} bản đồ đã nạp.</b>}</p>
+          <p>Ranh rộng <b>{chuDienTich(k.dienTich)}</b>. {!k.lop.length ? <b>Máy chưa nạp gói bản đồ nào.</b> : cham.length ? <>Chạm <b>{cham.length}</b> trong {k.lop.length} bản đồ đã nạp.</> : <b>Không chạm bản đồ nào trong {k.lop.length} bản đồ đã nạp.</b>}</p>
           {!k.lop.length && <p><button onClick={onNapGoi}>Nạp gói bản đồ…</button></p>}
           {cham.length > 0 && (
             <table className="bang bang-ht bang-phieu">
               <thead><tr><th>Bản đồ</th><th style={{ textAlign: "left" }}>Loại</th><th className="phai">Phần trong ranh</th><th className="phai">Tỷ lệ</th></tr></thead>
               <tbody>{cham.flatMap((l) => [
                 ...l.muc.map((m, i) => <tr key={`${l.chuDe}:${l.ma}:${m.khoa}`} data-quet={`${l.chuDe}:${l.ma}`}><td>{!i && <b title={`Gói lập ${ngay(l.ngayTao)}`}>{moTa(l)}</b>}</td><td><span className="o-mau" style={m.mau === "none" ? { background: "transparent", border: "1px solid #999" } : { background: m.mau }} /> {m.nhan}{m.ten.length > 0 && <small className="tt"> {m.ten.join("; ")}{m.so > m.ten.length ? "…" : ""}</small>}</td><td className="phai">{chuSo(m)}</td><td className="phai">{m.dienTich ? `${f((m.dienTich / k.dienTich) * 100, 2)}%` : ""}</td></tr>),
-                ...(l.khong !== null && l.khong > 0.5 ? [<tr key={`${l.chuDe}:${l.ma}:-`}><td /><td className="tt">Bản đồ này không có dữ liệu</td><td className="phai tt">{f(l.khong)} m²</td><td className="phai tt">{f((l.khong / k.dienTich) * 100, 2)}%</td></tr>] : []),
+                ...(l.khong !== null && l.khong > 0.5 ? [<tr key={`${l.chuDe}:${l.ma}:-`}><td /><td className="tt">Bản đồ này không có dữ liệu</td><td className="phai tt">{f(l.khong, 2)} m²</td><td className="phai tt">{f((l.khong / k.dienTich) * 100, 2)}%</td></tr>] : []),
               ])}</tbody>
             </table>
           )}
