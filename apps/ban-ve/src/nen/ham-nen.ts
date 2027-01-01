@@ -26,6 +26,7 @@ import type { NguonKhu, TieuChiKhu } from "./tim-khu-nen";
 import type { DoCaoLuoi } from "../loi/phan-tich/tim-khu";
 import type { KhaiHoSo, MucHinh, VanBanDoc } from "../loi/ho-so/kiem-dau-vao";
 import type { PhieuVao } from "./phieu-nen";
+import type { RanhQuet } from "./quet-nen";
 import type { VaoChongLan, VaoHienTrang } from "./niem-phong-nen";
 import type { DuAnDanhMuc } from "../loi/danh-muc";
 import type { ChonNguon, RanhVao, RanhXa } from "./hien-trang-nen";
@@ -97,6 +98,11 @@ export const HAM = {
   async phieu(v: PhieuVao, ranhXa: RanhXa[], dm: DuAnDanhMuc[]) {
     const [{ tinhPhieu }, k] = await Promise.all([import("./phieu-nen"), import("../giao-dien/kho-rung")]);
     return tinhPhieu(v, ranhXa, dm, { cacGoi: k.docCacGoiRung, xa: k.docXaRung });
+  },
+  /** Quét ranh với mọi gói đã nạp (hoặc các chủ đề chỉ định). */
+  async quetGoi(ranh: RanhQuet[], he: HeToaDo, tc: { chuDe?: string[]; canManh?: boolean }) {
+    const [{ quetGoi }, k] = await Promise.all([import("./quet-nen"), import("../giao-dien/kho-rung")]);
+    return quetGoi(ranh, he, tc, { cacGoi: k.docCacGoiRung, xa: k.docXaRung });
   },
   async soLieuRanh(ds: DoiTuong[], he: HeToaDo, heTinh: HeToaDo) {
     return (await import("./phieu-nen")).soLieuRanh(ds, he, heTinh);

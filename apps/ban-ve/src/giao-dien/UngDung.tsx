@@ -46,6 +46,12 @@ import { HopKiemHoSo } from "./HopKiemHoSo";
 import { HopNiemPhong } from "./HopNiemPhong";
 import { DUOI_NIEM } from "../loi/niem-phong";
 import { HopPhieu } from "./HopPhieu";
+import { HopQuet } from "./HopQuet";
+import { HopTacDong } from "./HopTacDong";
+import { canXem, chuTacDong } from "./tac-dong";
+import { LocChongLan } from "./LocChongLan";
+import type { KetQuaChongLan } from "../loi/phan-tich/chong-lan";
+import { cacLoaiLoc, dangLoc, LOC_TRONG, locKetQua, traLoai, type LocKq } from "../loi/phan-tich/loc-ket-qua";
 import { HopDanhMuc } from "./HopDanhMuc";
 import { HopTimMo } from "./HopTimMo";
 import { HopSaoLuu } from "./HopSaoLuu";
@@ -131,6 +137,8 @@ type HopMo =
   | { loai: "hien-trang" }
   | { loai: "phieu"; dan?: string }
   | { loai: "kiem-ho-so" }
+  | { loai: "quet" }
+  | { loai: "tac-dong" }
   | { loai: "tim-khu" }
   | { loai: "niem-phong"; tep?: File }
   | { loai: "danh-muc" }
@@ -160,6 +168,7 @@ type HopMo =
   | { loai: "ban-in"; khungNhin: [number, number, number, number] }
   | { loai: "thong-bao"; tieuDe: string; noiDung: string[] };
 
+const KQ_RONG: KetQuaChongLan[] = [];
 /** Phần giao diện riêng của mỗi tab. */
 interface GiaoDienTab { phien: PhienPhanTich | null; kqChon: string | null; phamVi: ToaDo[] | null; kiemTra: PhienKiemTra | null; loiChon: number | null; chon: DoiTuongChon | null; lopChon: string | null; tam: { lon: number; lat: number; z: number } }
 /** Tệp chờ đưa vào bản đồ; `tabMoi`: mở một tab mang tên này trước. */
@@ -269,6 +278,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   const [ketQuaDo, datKetQuaDo] = useState<KetQuaDo | null>(null);
   const [phien, datPhien] = useState<PhienPhanTich | null>(null);
   const [kqChon, datKqChon] = useState<string | null>(null);
+  const [locDat, datLocDat] = useState<{ luc: PhienPhanTich["luc"]; loc: LocKq } | null>(null), [moLoc, datMoLoc] = useState(false);
   const [phamVi, datPhamVi] = useState<ToaDo[] | null>(null);
   const [dang, datDang] = useState<string | null>(null);
   const dangLuu = useRef(false);
@@ -315,7 +325,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
     const h = setTimeout(async () => {
       try {
         const r = await tuNapGoi(t.duongDan, (s) => datNapGoi(s));
-        if (r?.daNap.length) bao("thong-tin", `Đã tự nạp gói bản đồ mới: ${r.daNap.join(", ")}.`);
+        if (r?.daNap.length) bao(r.tacDong.some(canXem) ? "canh-bao" : "thong-tin", [`Đã tự nạp gói bản đồ mới: ${r.daNap.join(", ")}.`, ...r.tacDong.map(chuTacDong)].join(" "));
         if (r?.loi.length) bao("canh-bao", `Chưa nạp được gói mới: ${r.loi.join("; ")}`);
         r?.ds.filter((g) => g.tt === "loi" && !r.loi.length).forEach((g) => ghiNhatKy("canh-bao", `Thư mục gói bản đồ, ${g.tep}: ${g.loi}`));
       } catch (e) {
@@ -1123,7 +1133,12 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   const lopChuaHe = duAn.lop.filter((l) => !l.he && (l.doiTuong.length || l.anh)).length;
 
   /** Thoát kiểm tra chồng lấn: bỏ vùng đỏ, bảng kết quả, phạm vi khoanh; không đụng tới lớp dữ liệu. */
-  const thoatChongLan = () => (datPhien(null), datKqChon(null), datPhamVi(null));
+  const thoatChongLan = () => (datPhien(null), datKqChon(null), datPhamVi(null), datMoLoc(false));
+  // Lọc vùng đỏ: gắn với đúng lần kiểm tra, chạy lại hoặc sang dự án khác thì hiện đủ
+  const loc = phien && locDat?.luc === phien.luc ? locDat.loc : LOC_TRONG;
+  const traLoaiKq = useMemo(() => (phien ? traLoai(phien.ketQua, duAn.lop) : null), [phien, duAn.lop]);
+  const loaiLoc = useMemo(() => (phien && moLoc ? cacLoaiLoc(phien.ketQua, traLoaiKq!) : []), [phien, traLoaiKq, moLoc]);
+  const ketQuaHien = useMemo(() => (phien ? locKetQua(phien.ketQua, loc, traLoaiKq!) : KQ_RONG), [phien, loc, traLoaiKq]);
   type TuyNut = { tieuDe?: string; tat?: boolean; chon?: boolean; ma?: string };
   const nut = (nhan: string, bieuTuong: string, f: () => void, o: TuyNut = {}) => (
     <button className={`nut-cong-cu${o.chon ? " chon" : ""}`} onClick={f} disabled={o.tat} title={o.tieuDe ?? nhan} data-nut={o.ma}>
@@ -1188,6 +1203,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
         <NhomCongCu ten="Bản đồ tỉnh" bieuTuong="banDo">
           {nut("Bản đồ theo xã", "rung", () => datMoChonXa(true), { tieuDe: "Chọn bản đồ và xã cần xem: quy hoạch 3 loại rừng, hiện trạng rừng (2023, 2025), quy hoạch tỉnh, mỏ khoáng sản, ranh giới xã (gói dữ liệu nạp sẵn trong máy)", ma: "rung-xa", chon: moChonXa })}
           {nut("Kiểm tra vị trí", "viTri", () => datHop({ loai: "phieu" }), { tieuDe: "Dán tọa độ hoặc chọn ranh: ra một trang về xã, loại rừng, quy hoạch, mỏ, dự án và khoảng cách gần nhất", ma: "phieu" })}
+          {nut("Quét mọi bản đồ", "lop", () => datHop({ loai: "quet" }), { tat: !soDoiTuong, tieuDe: "Chọn ranh: phần mềm tự dò mọi gói bản đồ đã nạp, kê chạm bản đồ nào, loại nào, bao nhiêu m²", ma: "quet" })}
           {nut("Tìm mỏ", "traCuu", () => datHop({ loai: "tim-mo" }), { tieuDe: "Tìm mỏ khoáng sản toàn tỉnh theo tên, mã, loại, xã; xuất Excel", ma: "tim-mo" })}
           {nut("Bản đồ rừng MapInfo", "caiDat", () => (datRungDaMo(true), datHop({ loai: "rung" })), { tieuDe: "Quản lý bản đồ rừng MapInfo: phân tích, tách 03 loại rừng, rừng tự nhiên/trồng, thống kê, xuất GeoPackage, tách gói theo xã", ma: "ban-do-rung" })}
         </NhomCongCu>
@@ -1308,7 +1324,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
           <h2><button onClick={() => datMoBangLop(!moBangLop)} aria-expanded={moBangLop} data-nut="gap-bang-lop"><BieuTuong ten="lopDac" co={22} /><span>Bản đồ &amp; Lớp dữ liệu</span><BieuTuong ten={moBangLop ? "len" : "xuong"} co={18} /></button></h2>
           <div className="than-bang" hidden={!moBangLop} onContextMenu={(e) => { if ((e.target as HTMLElement).closest("input:not([type=checkbox]),textarea")) return; e.preventDefault(); datMenuBang({ x: e.clientX, y: e.clientY }); }}>
             <BangRungXa moHop={moChonXa && !hop} onMoHop={datMoChonXa} lop={duAn.lop} thuTuLop={duAn.lop.length} onThemLop={themLop} onBao={bao} onThuMuc={() => datHop({ loai: "thu-muc-goi" })}
-              onGoiMang={() => datHop({ loai: "goi-mang" })} goiCoMoi={goiCoMoi} onThongKe={(lop) => datHop({ loai: "thong-ke-xa", lop })}
+              onTacDong={() => datHop({ loai: "tac-dong" })} onGoiMang={() => datHop({ loai: "goi-mang" })} goiCoMoi={goiCoMoi} onThongKe={(lop) => datHop({ loai: "thong-ke-xa", lop })}
               onThayLop={(thay, moTa) => capNhat(moTa, (da) => ({ ...da, lop: da.lop.map((l) => {
                 const m = thay.get(l.id), mt = m?.kieu.mauTheo, cu = l.kieu.mauTheo;
                 if (!m) return l;
@@ -1441,7 +1457,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
                 onLoToanTinh={datDsLo}
                 loSang={dsLo[0] ?? null}
                 chon={chon}
-                ketQua={phien?.ketQua ?? []}
+                ketQua={ketQuaHien}
                 heKetQua={phien?.he ?? null}
                 ketQuaChon={kqChon}
                 phamVi={phamVi}
@@ -1467,14 +1483,16 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
             {dsLo.length > 0 && !la3d && <TheLo ds={dsLo} onDong={() => datDsLo([])} onBatXa={(c) => datYeuCauXa({ ma: c.lo.ma, ten: c.tenXa, duoiLop: "", lan: Date.now() })} onThem={themLo} />}
             {la3d && (
               <Suspense fallback={<div className="tt giua">Đang nạp địa cầu 3D…</div>}>
-                <DiaCau3D ref={ban3d} onChuotPhai={datBamPhai} chon={chon} duAn={duAn} nen={nen} ketQua={phien?.ketQua ?? []} heKetQua={phien?.he ?? null} onChon={(c) => (datChon(c), c && (datLopChon(c.lopId), datTab("thuoc-tinh")))} onConTro={datConTro} onCanhBao={(s) => bao("canh-bao", s)} />
+                <DiaCau3D ref={ban3d} onChuotPhai={datBamPhai} chon={chon} duAn={duAn} nen={nen} ketQua={ketQuaHien} heKetQua={phien?.he ?? null} onChon={(c) => (datChon(c), c && (datLopChon(c.lopId), datTab("thuoc-tinh")))} onConTro={datConTro} onCanhBao={(s) => bao("canh-bao", s)} />
               </Suspense>
             )}
             {!!phien?.ketQua.length && (
               <div className={`kq-tren-bd${cheDo === "bien-tap" || chiBanDo ? " phai" : ""}${cheDo !== "chon" || ketQuaDo ? " thap" : ""}`} role="status" data-khung="kq-chong-lan">
-                <i aria-hidden /><b>Chồng lấn: {phien.ketQua.length.toLocaleString("vi-VN")} kết quả</b>
+                <i aria-hidden /><b>Chồng lấn: {ketQuaHien.length < phien.ketQua.length && `${ketQuaHien.length.toLocaleString("vi-VN")}/`}{phien.ketQua.length.toLocaleString("vi-VN")} kết quả</b>
+                <button className={`nho${dangLoc(loc) ? " dang-loc" : ""}`} onClick={() => datMoLoc(!moLoc)} aria-expanded={moLoc} title="Chọn vùng đỏ nào hiện trên bản đồ: theo loại, theo diện tích" data-nut="loc-chong-lan">{dangLoc(loc) ? "Đang lọc" : "Lọc"}</button>
                 <button className="nho" onClick={() => (datTab("ket-qua"), datAnBang(false), chiBanDo && doiChiBanDo())} data-nut="kq-xem-bang">Xem bảng</button>
                 <button className="nho chinh" onClick={thoatChongLan} title="Bỏ các vùng đỏ và bảng kết quả. Lớp dữ liệu giữ nguyên; muốn xem lại thì chạy kiểm tra lại" data-nut="thoat-chong-lan"><BieuTuong ten="tat" co={14} /> Thoát kiểm tra</button>
+                {moLoc && <LocChongLan key={String(phien.luc)} loc={loc} loai={loaiLoc} coHep={phien.thongKe.daiHep.so > 0} coSaiSo={!!phien.thongKe.mucTin} onDoi={(l) => datLocDat({ luc: phien.luc, loc: l })} onDong={() => datMoLoc(false)} />}
               </div>
             )}
             {(lopChuaHe > 0 || nhacHe) && (
@@ -1519,7 +1537,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
           onChonDoiTuong={(c) => (datChon(c), toiDoiTuong(c.lopId, c.dtId))}
           onChonKetQua={(k) => (datKqChon(k.id), ban2d.current?.phongToiKetQua(k), toi3d(phien?.he, k.hinh?.phan.map((p) => ({ id: "", loai: "duong", toaDo: p.ngoai, thuocTinh: {} }))))}
           onNiem={(maNiem) => datPhien((p) => p && { ...p, maNiem })}
-          onXoaKetQua={thoatChongLan}
+          onXoaKetQua={thoatChongLan} loc={loc} onLoc={(l) => phien && datLocDat({ luc: phien.luc, loc: l })} ketQuaHien={ketQuaHien}
           kiemTra={kiemTra}
           loiChon={loiChon}
           onChonLoi={(i) => {
@@ -1559,6 +1577,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
           onChon={(c) => (datChon(c), datLopChon(c.lopId), xemBang("thuoc-tinh"))}
           onPhongDt={(c) => (datChon(c), datLopChon(c.lopId), toiDoiTuong(c.lopId, c.dtId))}
           onPhieu={(c) => { if (c) (datChon(c), datLopChon(c.lopId), datHop({ loai: "phieu" })); else datHop({ loai: "phieu", dan: chuViKinh(bamPhai.lonLat!) }); }}
+          onQuet={(c) => (datChon(c), datLopChon(c.lopId), datHop({ loai: "quet" }))}
           onTach={(c) => (datChon(c), datLopChon(c.lopId), moTachThua(c))}
           onXoaDt={(c) => {
             const l = duAn.lop.find((x) => x.id === c.lopId), d = l?.doiTuong.find((x) => x.id === c.dtId);
@@ -1653,9 +1672,11 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
         return l && d ? <HopTachThua lop={l} d={d} onDong={() => datHop(null)} onXong={(con) => (apTach(l, d, con), datHop(null))} onVe={() => ((thuaTach.current = { lopId: l.id, dtId: d.id }), datHop(null), datCheDo("tach-duong"))} /> : null;
       })()}
       {hop?.loai === "hien-trang" && <HopHienTrang duAn={duAn} lopChon={lopChon} chon={chon} bao={bao} onThemLop={themLop} onDong={() => datHop(null)} />}
-      {hop?.loai === "tim-khu" && <HopTimKhu duAn={duAn} bao={bao} onThemLop={themLop} onDong={() => datHop(null)} />}
+      {hop?.loai === "tim-khu" && <HopTimKhu duAn={duAn} bao={bao} onThemLop={themLop} onHienTrang={(l, dtId, moTa) => (themLop([l], moTa, l.id), datLopChon(l.id), datChon(dtId ? { lopId: l.id, dtId } : null), datHop({ loai: "hien-trang" }))} onDong={() => datHop(null)} />}
       {hop?.loai === "kiem-ho-so" && <HopKiemHoSo heDuAn={duAn.heLamViec} thuTuLop={thuTuLop} bao={bao} onThemLop={themLop} onDong={() => datHop(null)} />}
       {hop?.loai === "niem-phong" && <HopNiemPhong tep={hop.tep} bao={bao} onThemLop={themLop} onDong={() => datHop(null)} />}
+      {hop?.loai === "quet" && <HopQuet duAn={duAn} lopChon={lopChon} chon={chon} bao={bao} onThemLop={themLop} onHienTrang={(id) => (datLopChon(id), datHop({ loai: "hien-trang" }))} onNapGoi={() => (datHop(null), datMoChonXa(true))} onDong={() => datHop(null)} />}
+      {hop?.loai === "tac-dong" && <HopTacDong bao={bao} onDong={() => datHop(null)} />}
       {hop?.loai === "phieu" && <HopPhieu dan={hop.dan} duAn={duAn} heGoiY={heGoiY} lopChon={lopChon} chon={chon} bao={bao} onThemLop={themLop} onDong={() => datHop(null)} />}
       {hop?.loai === "danh-muc" && <HopDanhMuc duAn={duAn} lopChon={lopChon} bao={bao} onThemLop={themLop} onDong={() => datHop(null)} />}
       {hop?.loai === "tim-mo" && <HopTimMo thuTuLop={thuTuLop} bao={bao} onThemLop={themLop} onPhongToi={(lon, lat, z) => (ban2d.current?.phongToiLonLat(lon, lat, z), ban3d.current?.phongToiLonLat(lon, lat))} onMoBangXa={() => datMoChonXa(true)} onDong={() => datHop(null)} />}

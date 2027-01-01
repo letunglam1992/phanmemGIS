@@ -16,6 +16,7 @@ Mã nguồn phần mềm: bản quyền Lê Tùng Lâm – Sở Nông nghiệp v
 | Tệp mẫu DGN V7 (seed_2d.dgn) của GDAL | — | MIT | Khung tệp DGN khi xuất |
 | exceljs | 4.4.0 | MIT | Excel |
 | pdf-lib, @pdf-lib/fontkit | 1.17.1 / 1.1.1 | MIT | PDF |
+| pdfjs-dist | 4.10.38 | Apache-2.0 | Đọc chữ trong PDF khi kiểm hồ sơ |
 | fflate | 0.8.3 | MIT | KMZ (zip) |
 | geotiff.js | — | MIT | GeoTIFF |
 | exifr | 7.1.3 | MIT | GPS trong ảnh |

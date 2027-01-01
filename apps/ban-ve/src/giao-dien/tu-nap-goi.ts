@@ -6,6 +6,8 @@ import { chuDeCua, kiemPhienBanGoi, type ChiMucGoiRung } from "../loi/rung/goi-d
 import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { docChuZip, docMucZip, mucLucZip, type NguonDoan } from "../loi/zip-doan";
 import { docCacGoiRung, ghiGoiTheoXa } from "./kho-rung";
+import { napKemTacDong } from "./tac-dong";
+import type { TacDong } from "../loi/tac-dong";
 
 const KHOA = "bvtd-thu-muc-goi";
 interface TepNho { co: number; sua: number; chuDe: string; ten: string; ngayTao: string; daNap?: boolean }
@@ -63,30 +65,32 @@ export async function xemThuMuc(duongDan: string): Promise<GoiThay[]> {
   luuThuMucGoi({ ...docThuMucGoi(), duongDan, tep });
   return kq;
 }
-export async function napTuThuMuc(duongDan: string, x: GoiThay, tienDo: (xong: number, tong: number) => void): Promise<void> {
+export async function napTuThuMuc(duongDan: string, x: GoiThay, tienDo: (xong: number, tong: number) => void, bao?: (s: string) => void): Promise<TacDong | null> {
   const n = nguonTep(duongDan, x.tep, x.co), ml = await mucLucZip(n), cm = JSON.parse((await docChuZip(n, ml, "chi-muc.json"))!) as ChiMucGoiRung;
-  await ghiGoiTheoXa(cm, (xa) => docMucZip(n, ml.get(xa.tep)!), tienDo);
+  const r = await napKemTacDong(cm, () => ghiGoiTheoXa(cm, (xa) => docMucZip(n, ml.get(xa.tep)!), tienDo), bao);
   const t = docThuMucGoi();
   if (t.tep[x.tep]) luuThuMucGoi({ ...t, tep: { ...t.tep, [x.tep]: { ...t.tep[x.tep]!, daNap: true } } });
+  return r.tacDong;
 }
 let dangChay = false;
 /** Kiểm tra rồi nạp hết gói mới. Trả tên gói đã nạp và lỗi từng gói; đang chạy lần khác thì null. */
-export async function tuNapGoi(duongDan: string, bao: (s: string) => void): Promise<{ ds: GoiThay[]; daNap: string[]; loi: string[] } | null> {
+export async function tuNapGoi(duongDan: string, bao: (s: string) => void): Promise<{ ds: GoiThay[]; daNap: string[]; loi: string[]; tacDong: TacDong[] } | null> {
   if (dangChay) return null;
   dangChay = true;
   try {
     bao("Đang xem thư mục gói bản đồ…");
-    const ds = await xemThuMuc(duongDan), daNap: string[] = [], loi: string[] = [];
+    const ds = await xemThuMuc(duongDan), daNap: string[] = [], loi: string[] = [], tacDong: TacDong[] = [];
     for (const x of ds.filter((g) => g.tt === "moi"))
       try {
-        await napTuThuMuc(duongDan, x, (i, n) => bao(`Đang nạp gói "${x.ten}": ${i}/${n} xã…`));
+        const td = await napTuThuMuc(duongDan, x, (i, n) => bao(`Đang nạp gói "${x.ten}": ${i}/${n} xã…`), bao);
+        if (td) tacDong.push(td);
         x.tt = "da-co";
         daNap.push(x.ten);
       } catch (e) {
         loi.push(`${x.tep}: ${thongDiepLoi(e)}`);
         Object.assign(x, { tt: "loi", loi: thongDiepLoi(e) });
       }
-    return { ds, daNap, loi };
+    return { ds, daNap, loi, tacDong };
   } finally {
     dangChay = false;
   }

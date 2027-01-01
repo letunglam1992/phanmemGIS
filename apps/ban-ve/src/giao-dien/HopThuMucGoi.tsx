@@ -3,6 +3,7 @@ import { useState } from "react";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { laBanCai } from "../tai-xuong";
 import { Hop } from "./Hop";
+import { canXem, chuTacDong } from "./tac-dong";
 import { chonThuMucGoi, docThuMucGoi, luuThuMucGoi, TEN_TRANG_THAI, tuNapGoi, type GoiThay } from "./tu-nap-goi";
 
 export function HopThuMucGoi({ bao, onDong }: { bao(muc: "thong-tin" | "canh-bao" | "loi", s: string): void; onDong(): void }) {
@@ -24,7 +25,7 @@ export function HopThuMucGoi({ bao, onDong }: { bao(muc: "thong-tin" | "canh-bao
       const r = await tuNapGoi(d, datDang);
       if (!r) return datLoi("Phần mềm đang nạp gói từ thư mục này, đợi xong rồi kiểm tra lại.");
       datDs(r.ds);
-      if (r.daNap.length) bao("thong-tin", `Đã nạp gói bản đồ mới: ${r.daNap.join(", ")}.`);
+      if (r.daNap.length) bao(r.tacDong.some(canXem) ? "canh-bao" : "thong-tin", [`Đã nạp gói bản đồ mới: ${r.daNap.join(", ")}.`, ...r.tacDong.map(chuTacDong)].join(" "));
     } catch (e) {
       datLoi(thongDiepLoi(e));
     } finally {

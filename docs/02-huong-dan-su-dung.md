@@ -103,7 +103,7 @@ Bên phải là năm nút hay dùng, luôn hiện: Mở, Lưu, Bản đồ theo 
 - **Tệp**: Mới (Ctrl+N), Mở (Ctrl+O), Lưu (Ctrl+S, lần sau ghi lại đúng tệp đã chọn), Lưu thành (Ctrl+Shift+S), Đóng.
 - **Tọa độ**: Nhập tọa độ, Tọa độ từ ảnh (AI), Vẽ thửa, xuất tọa độ, Chuyển hệ tọa độ.
 - **Kiểm tra & xử lý**: Kiểm tra chồng lấn, So hai lớp, So ranh cũ, mới, Kiểm tra lỗi hình, Cắt, gộp lớp.
-- **Bản đồ tỉnh**: Bản đồ theo xã, Kiểm tra vị trí, Tìm mỏ, Bản đồ rừng MapInfo.
+- **Bản đồ tỉnh**: Bản đồ theo xã, Kiểm tra vị trí, Quét mọi bản đồ, Tìm mỏ, Bản đồ rừng MapInfo.
 - **Đất đai**: Tra giá đất, Tính tiền đất, Chỉ tiêu sử dụng đất, Thống kê thu hồi.
 - **Hồ sơ dự án**: Danh mục dự án, Hiện trạng dự án, Sơ đồ khu đất, Ảnh hiện trường, Tìm khu đất, Kiểm hồ sơ, Trọn bộ hồ sơ.
 - **In & xuất tệp**: In bản đồ, Bảng tọa độ (Excel các lớp đang hiện), Xuất CAD, Xuất KML, Xuất GIS, Mở Google Earth.
@@ -159,6 +159,7 @@ Phạm vi: tất cả lớp, hai bản vẽ, các lớp chọn, trong cùng lớ
 - **Từng cặp**: mặc định chỉ liệt kê chỗ có diện tích chồng; chọn "Mọi loại" để thấy cả chung ranh, chạm điểm, giao cắt.
 - Số mét vuông ghi ngay trên phần chồng ở bản đồ khi phóng đủ gần.
 - **Dải hẹp dọc ranh**: chỗ chồng không nơi nào rộng quá ngưỡng khoảng cách, thường do hai bản vẽ lệch nhau rất nhỏ. Phần mềm đánh dấu và cộng riêng để tham khảo, vẫn tính trong tổng.
+- **Lọc**: nút **Lọc** trên khung "Chồng lấn: … kết quả" chọn vùng đỏ nào hiện: ẩn chỗ nhỏ hơn số m² tự nhập, ẩn dải hẹp dọc ranh, bỏ tích loại không cần xem. Cùng một bản đồ bật ở nhiều xã thì mỗi loại chỉ có một dòng. Chỉ đổi phần hiện trên bản đồ và danh sách từng cặp; tổng diện tích, báo cáo vẫn tính đủ. Xuất PDF khi đang lọc thì báo cáo ghi rõ ảnh bản đồ chỉ vẽ một phần kết quả. Kiểm tra lại thì bộ lọc trở về hiện hết.
 - **Thoát kiểm tra**: khi đang có kết quả, góc trái trên của bản đồ có khung "Chồng lấn: … kết quả" với nút **Thoát kiểm tra**: bỏ mọi vùng đỏ và bảng kết quả, lớp dữ liệu giữ nguyên. Nút này cũng có ở bảng kết quả và menu chuột phải trên bản đồ. Cần báo cáo thì xuất Excel, PDF trước khi thoát.
 - **Đưa lên bản đồ**: tạo lớp "Phần chồng lấn" có diện tích, tên hai đối tượng, để in, xuất CAD, GIS. **Xuất Excel, PDF** có bảng theo lớp, theo đối tượng (Excel).
 - Có khoanh vùng thì diện tích chỉ tính phần trong vùng khoanh. Sửa bản vẽ sau khi kiểm tra thì có dòng báo số liệu đã cũ, bấm **Kiểm tra lại**.
@@ -212,10 +213,11 @@ Báo cáo chỉ nêu số liệu và nguồn, không kết luận về sự phù
 **Biến động giữa hai bản đồ** (cuối kết quả từng dự án): chọn bản đồ trước, bản đồ sau → bảng chuyển đổi (ha) giữa các loại, xuất Excel, đưa các khoảnh thay đổi lên bản đồ. Khác loại có thể do hai bản đồ phân loại hoặc vẽ ranh lô khác nhau, không phải lúc nào cũng là thay đổi thật.
 
 ## 6g. Kiểm hồ sơ đầu vào
-Nút **Kiểm hồ sơ**: kéo cả thư mục hồ sơ vào hộp, hoặc bấm Chọn thư mục, Chọn tệp. Đọc được bảng tọa độ trong Excel, Word (.docx), CSV; bản vẽ DGN, DWG, DXF; KML; Shapefile, MapInfo. Tệp PDF, Word cũ (.doc) và ảnh được liệt kê là chưa đọc được. Tệp chỉ đọc trên máy, không gửi đi đâu.
+Nút **Kiểm hồ sơ**: kéo cả thư mục hồ sơ vào hộp, hoặc bấm Chọn thư mục, Chọn tệp. Đọc được bảng tọa độ trong Excel, Word (.docx), CSV; PDF có chữ; bản vẽ DGN, DWG, DXF; KML; Shapefile, MapInfo. Word cũ (.doc) và ảnh được liệt kê là chưa đọc được. Tệp chỉ đọc trên máy, không gửi đi đâu.
 1. Xem lại phần nào là ranh khu đất. Bản vẽ được tích sẵn lớp có chữ "ranh".
 2. Chọn hệ tọa độ ghi trong hồ sơ (hồ sơ không ghi thì để chưa khai báo), xã, diện tích ghi trong hồ sơ và mức chênh bỏ qua.
 3. Bấm **Kiểm tra**.
+**Tệp PDF**: lấy thẳng chữ trong tệp và dựng lại bảng tọa độ, kể cả bảng dài nhiều trang, trang xoay ngang. Trang chỉ là ảnh chụp thì không có chữ để đọc: phần mềm nêu số trang, khi cần thì chụp trang đó và dùng Tọa độ từ ảnh. PDF quét đã qua máy nhận dạng chữ thì bảng được ghi chú "cần đối chiếu từng số". PDF đặt mật khẩu phải mở khóa trước; tệp trên 300 trang chỉ đọc 300 trang đầu và có báo. Sau khi đọc nên so số điểm với bảng trong hồ sơ.
 Các nghi vấn phần mềm tìm: đảo cột X, Y; kinh tuyến trục khai không khớp địa bàn hoặc khác thuyết minh; khu đất nằm ngoài xã đã khai; thiếu hệ tọa độ; tọa độ giả định; ranh chưa khép kín, tự cắt; ô tọa độ trống hoặc không phải số; chiều dài cạnh ghi khác chiều dài tính; diện tích ghi khác diện tích tính; ranh ở các tệp khác nhau.
 Phần mềm chỉ nêu nghi vấn, không sửa số liệu, không tự gán hệ tọa độ. **Xuất Excel** ra danh sách. **Soạn công văn** tạo dự thảo Word gồm các nội dung đã tích; số, ngày, thời hạn, căn cứ pháp lý để trống cho người soạn điền.
 
@@ -223,8 +225,14 @@ Phần mềm chỉ nêu nghi vấn, không sửa số liệu, không tự gán h
 Nút **Tìm khu đất**: tìm trong một xã những chỗ thỏa mọi tiêu chí. Không có tiêu chí nào đặt sẵn.
 - **Kích thước**: diện tích tối thiểu (bắt buộc), bề rộng tối thiểu, độ dốc tối đa.
 - **Điều kiện theo bản đồ**: bấm Thêm điều kiện, chọn **Phải nằm trong** (ví dụ loại đất quy hoạch), **Phải tránh** (rừng tự nhiên, mỏ) hoặc **Phải ở gần** (đường, nhập khoảng cách), chọn bản đồ rồi tích các loại. Dùng được gói bản đồ đã nạp và lớp đang mở.
-Kết quả có bảng diện tích còn lại sau từng điều kiện (biết điều kiện nào loại nhiều nhất) và tối đa 200 khu lớn nhất. **Đưa lên bản đồ**, **Xuất Excel**.
+Kết quả có bảng diện tích còn lại sau từng điều kiện (biết điều kiện nào loại nhiều nhất) và tối đa 200 khu lớn nhất. **Đưa lên bản đồ**, **Xuất Excel**. Nút **Lập hiện trạng…** ở từng khu đưa khu đó lên bản vẽ rồi mở Hiện trạng dự án với đúng ranh ấy.
+**Lưu bộ tiêu chí**: bấm **Lưu thành mẫu…** để giữ kích thước và các điều kiện; lần sau chọn mẫu, chỉ cần chọn xã và hệ tọa độ. Xã đang chọn thiếu loại nào của mẫu thì loại đó không hiện, sang xã khác có thì tự tích lại. Máy chưa có bản đồ ghi trong mẫu thì phần mềm nêu tên bản đồ đó.
 Khu gợi ý tính trên lưới ô 2 đến 10 m (xã rất rộng thì ô lớn hơn) nên ranh, diện tích là gần đúng; dải hẹp dưới một phần ba ô có thể bị bỏ qua. Độ dốc lấy từ dữ liệu SRTM lưới khoảng 30 m, chỉ để tham khảo. Chỗ bản đồ cần tránh không có dữ liệu được coi là không vướng. Chọn được khu nào thì đối chiếu lại bằng Hiện trạng dự án và khảo sát thực địa.
+
+## 6i. Quét mọi bản đồ
+Nút **Quét mọi bản đồ** (nhóm Bản đồ tỉnh), hoặc bấm chuột phải vào ranh rồi chọn "Quét ranh này với mọi bản đồ…". Chọn ranh rồi bấm **Quét**: phần mềm dò tất cả gói đã nạp, không cần bật bản đồ nào.
+Bảng kết quả ghi từng bản đồ chạm ranh, từng loại, diện tích trong ranh và tỷ lệ; đường ghi chiều dài, điểm ghi số lượng; mỏ, khu thì có tên. Dòng "Bản đồ này không có dữ liệu" là phần ranh mà bản đồ không phủ. Các bản đồ không chạm gom ở cuối bảng. **Xuất Excel**, **Đưa phần chạm lên bản đồ**, **Lập báo cáo hiện trạng**.
+Chỗ trùng nhau trong cùng một loại chỉ tính một lần. Chạm không quá 0,05 m² coi là sai số khi cắt hình, không kể.
 
 ## 6e. Kiểm tra vị trí, danh mục dự án, tìm mỏ
 **Kiểm tra vị trí**: dán tọa độ (một điểm hoặc cả ranh) hay lấy từ lớp trên bản đồ. Kết quả một trang: diện tích, xã, loại rừng, quy hoạch, từng khu mỏ, dự án trong danh mục và khoảng cách gần nhất trong bán kính 1–20 km. Ô "Khoảng cách cần xét" do người dùng nhập kèm căn cứ, để trống được; phần mềm không tự đặt mức. Xuất được ra Word. Bản vẽ quy hoạch tỉnh chỉ xét chỗ nằm trong, không tính khoảng cách.
@@ -268,6 +276,8 @@ Bật theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng, **hi�
 - Khu du lịch Mộc Châu theo chuyên đề (gói riêng, cùng bản vẽ QH 05A): phân khu, nét đường giao thông, số hiệu đường, đường dây 110 kV và 500 kV, điểm du lịch, sân golf, công trình, khoáng sản. Nét đường có thể gồm nhiều nét song song cho một con đường, không dùng để tính chiều dài hay hành lang an toàn. Sân golf chỉ có ký hiệu, bản vẽ không vẽ ranh. Tên lấy từ chữ gần ký hiệu nhất, có thể không phải tên của ký hiệu đó.
 - Mỏ khoáng sản: khu vực mỏ có ranh và điểm mỏ (chỉ có tọa độ điểm) là hai lớp riêng, màu theo loại khoáng sản, nhãn là mã mỏ và loại. Mỏ nằm trên nhiều xã có mặt ở mọi xã đó. Bấm vào mỏ để xem tên, diện tích theo Biểu, ghi chú, nội dung cần kiểm tra lại (`CAN_KT`). Trong "Hiện trạng dự án", điểm mỏ nằm trong ranh được đếm và liệt kê, không có diện tích. Mỏ chưa có tọa độ không hiện trên bản đồ.
 **Tự nạp từ thư mục**: bấm nút hình thư mục cạnh "Nạp thêm gói bản đồ", chọn thư mục chứa các tệp `.gpmbrung`, ví dụ thư mục Google Drive trên máy (ổ `J:`, `G:`…). Mỗi lần mở, phần mềm xem thư mục; gói có ngày lập mới hơn gói trong máy thì tự nạp. Tệp phải nằm ngay trong thư mục đó. Phần mềm chỉ đọc, không sửa hay xóa gì. Gói đã xóa khỏi máy không tự nạp lại; muốn dùng lại thì chọn tệp bằng nút nạp gói.
+**Chỉ bày bản đồ có dữ liệu ở xã đang chọn**: khi đã tích xã, bước 1 tự ẩn các bản đồ không có dữ liệu ở xã đó và ghi đang ẩn mấy bản đồ; bấm **Hiện hết** để thấy đủ. Bản đồ đang tích luôn được giữ lại.
+**Dự án bị ảnh hưởng khi thay gói**: nạp gói mới thay gói cũ cùng chủ đề thì phần mềm tính lại các ranh trong Danh mục dự án với gói cũ và gói mới. Dự án nào đổi số liệu thì có dòng nhắc; bấm **Xem** để thấy từng loại tăng, giảm bao nhiêu, xuất được Excel. Chênh không quá 0,5 m² (hoặc 0,5 m) coi như không đổi. Xóa gói cũ rồi mới nạp gói mới thì không còn số cũ để so. Dự án chưa lưu vào danh mục thì không xét.
 **Hiện toàn bộ 75 xã, phường**: tích ô này ở bước 2 của hộp chọn để hiện cùng lúc bản đồ cả tỉnh theo các lớp đang tích. Lần đầu mất khoảng nửa phút đến vài phút tùy máy, lần sau nhanh hơn. Chế độ này chỉ có ở bản đồ 2D. Muốn sửa hình, xuất tệp thì tích riêng xã đó.
 - **Bấm vào một chỗ** trên bản đồ: thẻ bên phải liệt kê từng lớp có lô ở đó, kèm thuộc tính và diện tích tính từ hình gốc. **Thêm lô này vào dự án** đưa lô thành một lớp riêng; **Bật lớp của xã** thì bật xã đó như tích ở danh sách.
 - **Diện tích theo xã, xuất Excel**: bảng loại × xã của các lớp đang tích, cả tỉnh hoặc một xã. Gói quy hoạch, mỏ chỉ tính phần nằm trong ranh xã; gói rừng cộng nguyên diện tích lô theo tên xã trong dữ liệu. Lô vẽ chồng lên nhau thì diện tích bị cộng nhiều lần, nên có cột diện tích xã để so. Đây là số đo trên bản đồ, không phải số liệu kiểm kê. Cạnh cột Cộng có cột đối chiếu: gói quy hoạch, mỏ là **Đã trừ phần chồng** (chỗ nhiều vùng vẽ đè nhau tính một lần); gói rừng là **Nằm trong ranh xã** (bỏ phần lô vẽ ra ngoài ranh). Dưới bảng ghi tên các xã không có dữ liệu, xã chỉ có điểm hoặc đường nên không có diện tích.

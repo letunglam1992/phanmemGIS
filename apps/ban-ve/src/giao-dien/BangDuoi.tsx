@@ -10,6 +10,7 @@ import { docSo } from "../loi/nhap/bang";
 import { laHeDiaLy, tenHe } from "../loi/he-toa-do";
 import { TabKetQua } from "./BangChongLan";
 import type { KetQuaChongLan } from "../loi/phan-tich/chong-lan";
+import type { LocKq } from "../loi/phan-tich/loc-ket-qua";
 import { goiGhi } from "../nen/may-nen";
 import { cacPhanVung, doiVanh, taoId, vanhCua, type DoiTuong, type DuAn, type LopDuLieu } from "../loi/kieu";
 import { TabBang } from "./TabBang";
@@ -47,6 +48,9 @@ interface Props {
   onChonDoiTuong(c: DoiTuongChon): void;
   onChonKetQua(k: KetQuaChongLan): void;
   onXoaKetQua(): void;
+  loc: LocKq;
+  onLoc(l: LocKq): void;
+  ketQuaHien: KetQuaChongLan[];
   onNiem(ma: string): void;
   onChayLai(): void;
   chupBanDo(): Promise<Uint8Array>;

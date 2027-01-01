@@ -8,6 +8,7 @@ import { tachTheoLop } from "../loi/nhap/cad";
 import { soVn as so } from "../loi/phan-tich/chi-tieu";
 import { khongDau, type O } from "../loi/nhap/bang";
 import { docDocx } from "../loi/ho-so/doc-docx";
+import { docPdf } from "../loi/ho-so/doc-pdf";
 import { kinhTuyenTrongChu, mucTuBang, TEN_NGHI, type KetQuaHoSo, type MucHinh, type VanBanDoc } from "../loi/ho-so/kiem-dau-vao";
 import { congVan } from "../loi/ho-so/cong-van";
 import { tenHe, WGS84, type HeToaDo } from "../loi/he-toa-do";
@@ -40,7 +41,10 @@ async function duyet(e: FileSystemEntry): Promise<Tep[]> {
 }
 const hangChu = (b: O[][]) => b.map((h) => h.filter((o) => o !== null && String(o).trim()).join(" ")).filter(Boolean);
 
-async function docHoSo(ds: Tep[]): Promise<DaDoc> {
+/** [2,3,4,7] → "2-4, 7" */
+const chuTrang = (a: number[]) => a.reduce<number[][]>((k, t) => { const c = k[k.length - 1]; if (c && c[1]! + 1 === t) c[1] = t; else k.push([t, t]); return k; }, []).map(([p, q]) => (p === q ? p : `${p}-${q}`)).join(", ");
+
+async function docHoSo(ds: Tep[], bao: (s: string) => void): Promise<DaDoc> {
   const kq: DaDoc = { muc: [], vanBan: [], hong: [], soTep: ds.length }, vao: TepVao[] = [];
   const bang = (tep: string, ten: string, b: O[][]) => { const m = mucTuBang(tep, ten, b); if (m) kq.muc.push(m); };
   for (const { ten, tep } of ds) {
@@ -48,9 +52,21 @@ async function docHoSo(ds: Tep[]): Promise<DaDoc> {
     if (/(^|\/)(~\$|\.|Thumbs\.db$|desktop\.ini$)/i.test(ten)) { kq.soTep--; continue; }
     if (!tep.size) { kq.hong.push({ ten, loi: "Tệp rỗng (0 byte)" }); continue; }
     if (tep.size > NANG) { kq.hong.push({ ten, loi: `Tệp quá lớn để kiểm ở đây (${Math.round(tep.size / 2 ** 20)} MB), mở riêng bằng nút Mở` }); continue; }
-    if (d === "pdf") { kq.hong.push({ ten, loi: "Chưa đọc được nội dung PDF; nếu có bảng tọa độ thì chụp lại và dùng Tọa độ từ ảnh" }); continue; }
     if (d === "doc") { kq.hong.push({ ten, loi: "Tệp Word cũ (.doc), mở bằng Word rồi lưu lại dạng .docx để kiểm" }); continue; }
     const u8 = new Uint8Array(await tep.arrayBuffer());
+    if (d === "pdf") {
+      try {
+        const x = await docPdf(u8, (t, n) => bao(`Đang đọc ${ten}: trang ${t}/${n}…`));
+        x.bang.forEach((b) => bang(ten, `trang ${b.trang}${b.nhanDang ? " (chữ máy nhận dạng từ bản chụp, cần đối chiếu từng số)" : ""}`, b.bang));
+        if (x.doan.length) kq.vanBan.push({ tep: ten, doan: x.doan });
+        if (x.trangAnh.length) kq.hong.push({ ten, loi: `${x.trangAnh.length === x.soTrang ? "PDF là bản chụp, không có chữ để đọc" : `Trang ${chuTrang(x.trangAnh)} là ảnh chụp, không có chữ để đọc`}; nếu có bảng tọa độ thì chụp trang đó và dùng Tọa độ từ ảnh` });
+        else if (!x.doan.length) kq.hong.push({ ten, loi: "PDF không có chữ nào đọc được" });
+        if (x.boQua) kq.hong.push({ ten, loi: `PDF dài ${x.soTrang} trang, mới đọc ${x.soTrang - x.boQua} trang đầu` });
+      } catch (e) {
+        kq.hong.push({ ten, loi: thongDiepLoi(e) });
+      }
+      continue;
+    }
     if (d === "docx" || d === "docm") {
       try {
         const x = docDocx(u8);
@@ -124,7 +140,7 @@ export function HopKiemHoSo({ heDuAn, thuTuLop, bao, onThemLop, onDong }: { heDu
     // cả hồ sơ nằm trong một thư mục: tên thư mục đó không cần lặp lại ở mọi tệp
     const chung = goc[0]!.ten.split("/")[0]!, bo = goc.every((x) => x.ten.startsWith(`${chung}/`)), ds = bo ? goc.map((x) => ({ ...x, ten: x.ten.slice(chung.length + 1) })) : goc;
     datDsXa((await taiRanh()).map((x) => x.ten).sort((a, b) => a.localeCompare(b, "vi")));
-    const d = await docHoSo(ds);
+    const d = await docHoSo(ds, datDang);
     datDoc(d), datTich(tichSan(d.muc)), datKq(null);
   }));
   const tuO = (l: FileList | null) => nap([...(l ?? [])].map((t) => ({ ten: t.webkitRelativePath || t.name, tep: t })));
@@ -194,7 +210,7 @@ export function HopKiemHoSo({ heDuAn, thuTuLop, bao, onThemLop, onDong }: { heDu
         else nap(t.map((x) => ({ ten: x.name, tep: x })));
       }}>
         <b>{doc ? `Đã đọc ${doc.soTep} tệp` : "Kéo cả thư mục hồ sơ vào đây"}</b>
-        <span className="tt">Bảng tọa độ Excel, Word, CSV; bản vẽ DGN, DWG, DXF; KML; Shapefile, MapInfo. Tệp chỉ được đọc trên máy này, không gửi đi đâu.</span>
+        <span className="tt">Bảng tọa độ Excel, Word, PDF có chữ, CSV; bản vẽ DGN, DWG, DXF; KML; Shapefile, MapInfo. Tệp chỉ được đọc trên máy này, không gửi đi đâu.</span>
         <span className="hang-nut"><button onClick={() => oThuMuc.current?.click()} disabled={!!dang}>Chọn thư mục…</button><button onClick={() => oTep.current?.click()} disabled={!!dang}>Chọn tệp…</button></span>
       </div>
       {doc && <>
@@ -202,7 +218,7 @@ export function HopKiemHoSo({ heDuAn, thuTuLop, bao, onThemLop, onDong }: { heDu
           <legend>Phần nào là ranh khu đất</legend>
           {!doc.muc.length && <p className="tt">Không thấy bảng tọa độ hay hình ranh nào trong các tệp.</p>}
           <div className="ds-chon">{doc.muc.map((m) => <label key={m.id} className="chk" data-muc-hs={`${m.tep}|${m.ten}`}><input type="checkbox" checked={tich.has(m.id)} onChange={(e) => datTich(bat(tich, m.id, e.target.checked))} /> {m.tep}{m.ten ? ` · ${m.ten}` : ""} <small className="tt">({m.ds.length} đối tượng{m.he ? `, ${tenHe(m.he)}` : ""})</small></label>)}</div>
-          {doc.hong.length > 0 && <details><summary>{doc.hong.length} tệp chưa đọc được</summary>{doc.hong.map((h) => <p key={h.ten} className="tt">{h.ten}: {h.loi}</p>)}</details>}
+          {doc.hong.length > 0 && <details open><summary>{doc.hong.length} tệp chưa đọc được hết</summary>{doc.hong.map((h) => <p key={h.ten} className="tt">{h.ten}: {h.loi}</p>)}</details>}
         </fieldset>
         <div className="luoi-2">
           <fieldset><legend>Hệ tọa độ ghi trong hồ sơ</legend><ChonHe giaTri={he} onDoi={datHe} nhan="Hệ tọa độ" /><small className="tt">Dùng cho bảng và bản vẽ không tự ghi hệ. Hồ sơ không ghi thì để chưa khai báo.</small>{ktt.length > 0 && <p className="tt" data-ktt-doc>Văn bản trong hồ sơ ghi kinh tuyến trục: <b>{ktt.map((k) => `${Math.floor(k)}°${String(Math.round((k % 1) * 60)).padStart(2, "0")}'`).join(", ")}</b>.</p>}</fieldset>

@@ -626,7 +626,7 @@ table.bang-phieu td:first-child { min-width: 130px; }
 .bang-lop input[type="checkbox"] { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--bang); }
 .rung-xa .cac-o { display: grid; grid-template-columns: 1.2fr 1fr; gap: 7px 8px; }
 .rung-xa .hang-nap { display: flex; gap: 6px; }
-.rung-xa .nhac-goi { margin: 6px 0; padding: 7px 9px; border-left: 3px solid #f9a825; background: #fff8e1; color: #4e3b00; border-radius: 4px; line-height: 1.45; }
+.rung-xa .nhac-goi, .nhac-goi[data-dang-loc] { margin: 6px 0; padding: 7px 9px; border-left: 3px solid #f9a825; background: #fff8e1; color: #4e3b00; border-radius: 4px; line-height: 1.45; }
 .rung-xa .hang-nap .nut-tep { flex: 1; justify-content: center; border-color: var(--bang); color: var(--bang); font-weight: 700; }
 .rung-xa .hang-nap .nut-tep:hover { background: var(--chinh-nhat); }
 .rung-xa .hang-nap button { padding: 4px 10px; display: grid; place-items: center; color: var(--bang); }
@@ -835,3 +835,16 @@ label.ap-dung-het { flex-wrap: wrap; border: 1px solid var(--vien); border-radiu
 .mep-tren { left: 50%; top: 0; transform: translateX(-50%); width: 52px; height: 16px; border-top: 0; border-radius: 0 0 8px 8px; }
 .mep-trai:hover:not(:disabled), .mep-tren:hover:not(:disabled) { background: #cbe2d6; }
 .hien-lai-thanh { position: absolute; z-index: 6; left: 12px; top: 12px; display: flex; align-items: center; gap: 7px; background: rgba(255, 255, 255, .94); box-shadow: var(--bong); }
+.kq-tren-bd button.dang-loc { border-color: var(--chinh); background: var(--chinh-nhat, #cfe5d8); font-weight: 600; }
+.loc-cl { position: fixed; z-index: 30; width: 380px; max-width: calc(100vw - 16px); display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--mat); border: 1px solid var(--vien-dam); border-radius: var(--bo); box-shadow: var(--bong-3); }
+.loc-cl .loc-so { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; margin: 0; }
+.loc-cl .loc-so span { white-space: nowrap; }
+.loc-cl .loc-so input { width: 150px; margin: 0; }
+.loc-cl > * { flex: none; }
+.loc-dau { display: flex; align-items: center; gap: 6px; }
+.loc-dau b { flex: 1; }
+.loc-cl .loc-ds { flex: 0 1 auto; min-height: 60px; max-height: 300px; overflow: auto; border-top: 1px solid var(--vien); border-bottom: 1px solid var(--vien); padding: 4px 0; }
+.loc-ds .chk { display: flex; align-items: baseline; gap: 7px; padding: 3px 2px; }
+.loc-ds .chk span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.loc-chan { display: flex; justify-content: flex-end; gap: 6px; }
+.loc-goi { margin: 0 0 8px; }

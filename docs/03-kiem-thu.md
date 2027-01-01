@@ -226,6 +226,13 @@ Cùng máy ảo và dữ liệu như mục trên.
 - 3D (Chromium, dựng hình bằng phần mềm): có và không có địa hình, ẩn hiện lớp, phóng gần, về 2D rồi quay lại.
 - **Chưa kiểm**: trên Windows; máy có card đồ họa.
 
+## Quét mọi bản đồ, lọc vùng đỏ, đọc PDF, tác động khi thay gói, mẫu tìm khu, bản 1.1.13
+- `test/dot-29.test.ts`: quét (chỗ trùng tính một lần, vùng có mặt ở hai xã tính một lần, điểm, đường, ranh hỏng), khớp với Hiện trạng dự án; so gói cũ, mới; lọc theo loại, diện tích; PDF nhiều trang, trang sau chỉ còn một hai dòng, hai bảng hai khu, xoay ngang, ảnh chụp, tệp hỏng.
+- Đối chiếu ngoài phần mềm: ranh 240,5 ha ở Phường Mộc Châu quét với gói Mộc Châu và quy hoạch tỉnh thật, 9 loại khớp shapely (lệch dưới 0,05 m²).
+- Playwright: quét, đưa lên bản đồ, sang Hiện trạng; thay gói quy hoạch tỉnh bằng gói đã đổi màu để thử, có cảnh báo và Excel; ẩn bản đồ không có dữ liệu ở Tà Xùa; lọc vùng đỏ; PDF do LibreOffice xuất từ Word (45 điểm, dấu chấm và dấu phẩy); lưu mẫu, đổi xã, lập hiện trạng cho khu tìm được.
+- Hạn chế: PDF nhúng thiếu phông có thể sai dấu tiếng Việt ở phần chữ, số không bị ảnh hưởng.
+- **Chưa kiểm**: PDF hồ sơ thật của chủ đầu tư, PDF quét có lớp nhận dạng chữ; trên Windows.
+
 ## Thoát kiểm tra chồng lấn, bản 1.1.12
 - Playwright: thoát từ nút trên bản đồ, bảng kết quả, menu chuột phải; đếm điểm ảnh đỏ trên bản đồ về 0; lớp dữ liệu và lớp "Phần chồng lấn" đã đưa lên còn nguyên; chạy lại kiểm tra ra cùng số.
 

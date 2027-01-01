@@ -61,14 +61,18 @@ export async function docCacGoiRung(): Promise<ChiMucGoiRung[]> {
 
 /** Nạp tệp .gpmbrung: kiểm gói, xóa gói cũ CÙNG chủ đề (gói chủ đề khác giữ nguyên), ghi chỉ mục + khối từng xã. */
 export async function napGoiRung(u8: Uint8Array): Promise<ChiMucGoiRung> {
-  const { chiMuc, khoi } = moGoi(u8);
+  const g = moGoi(u8);
+  await ghiGoiDaMo(g);
+  return g.chiMuc;
+}
+/** Ghi gói đã mở, kiểm xong (tách riêng để quét số liệu cũ trước khi gói cũ bị thay). */
+export async function ghiGoiDaMo({ chiMuc, khoi }: ReturnType<typeof moGoi>): Promise<void> {
   const cd = chuDeCua(chiMuc);
   await xoaGoiRung(cd);
   await giaoDich("readwrite", (k) => {
     for (const [ma, b] of Object.entries(khoi)) k.put(b.slice(), `${cd}:xa:${ma}`);
     k.put(chiMuc, `chi-muc:${cd}`);
   });
-  return chiMuc;
 }
 
 export const SU_KIEN_GOI = "bvtd-doi-goi";
