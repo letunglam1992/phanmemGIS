@@ -6,7 +6,7 @@
 import {
   CadHatchTemplate, DwgObjectReader, DwgReader, DxfWriter, Hatch, HatchPattern, Region, type XYZ,
 } from "@node-projects/acad-ts";
-import { MAU_MPOLYGON } from "@gpmb/gis";
+import { MAU_MPOLYGON, moRongBulge } from "@gpmb/gis";
 
 const TEN_PHIEN_BAN: Record<string, string> = {
   AC1012: "R13", AC1014: "R14", AC1015: "AutoCAD 2000", AC1018: "AutoCAD 2004", AC1021: "AutoCAD 2007",
@@ -37,13 +37,14 @@ export function kiemTraCatCut(u8: Uint8Array): void {
 
 /** Bộ đọc dòng bit của acad-ts (chỉ phần dùng ở đây). */
 interface DongBit {
-  readBit(): boolean; readBitLong(): number; readBitDouble(): number;
-  read2RawDouble(): { x: number; y: number }; read3BitDouble(): XYZ;
+  readBit(): boolean; readBitShort(): number; readBitLong(): number; readBitDouble(): number;
+  read2RawDouble(): { x: number; y: number }; read3BitDouble(): XYZ; readVariableText(): string;
+  positionInBits(): number; isEmpty: boolean;
 }
 interface BoDocDoiTuong {
-  _objectReader: DongBit; _mergedReaders: { readCmColor(): unknown };
-  r2004Plus: boolean;
-  _readCommonEntityData(t: unknown): void; _handleReference(): number;
+  _objectReader: DongBit; _textReader: DongBit; _handlesReader: DongBit; _mergedReaders: { readCmColor(): unknown };
+  r2004Plus: boolean; r2007Plus: boolean;
+  _readCommonEntityData(t: unknown): void; _readEntityMode(t: unknown): void; _handleReference(): number;
 }
 /** Phần tử thư viện không đọc được trong lượt đọc hiện tại: tên loại → số lượng. Thư viện lặng lẽ bỏ chúng nên phải tự đếm để báo. */
 let khongDoc: Map<string, number> | null = null;
@@ -52,40 +53,79 @@ let vungNgoai: Float64Array[][] = [];
 const TOI_DA = 1_000_000;
 
 /**
- * MPOLYGON (vùng của AutoCAD Map 3D, Civil 3D): acad-ts chưa có loại này. Cách ghi dò từ bản vẽ thật AutoCAD 2010 (16 627 vùng, đọc hết, khớp
- * tới bit cuối của phần ranh): phiên bản = 1, tô chuyển màu, cao độ, pháp tuyến, cờ tô, số vành; mỗi vành: hai cờ, số đỉnh, các đỉnh.
- * Hai cờ của vành luôn bằng 0 trong mẫu có được: một trong hai là "có cung" nhưng chưa biết cờ nào → gặp cờ khác 0 thì từ chối, không đoán.
- * Đỉnh để riêng ở `vungNgoai`, không ghi ra DXF: bản vẽ hàng triệu đỉnh qua văn bản DXF tốn hơn 4 GB bộ nhớ. DXF chỉ mang một HATCH rỗng trỏ tới.
+ * MPOLYGON (vùng của AutoCAD Map 3D, Civil 3D): acad-ts chưa có loại này. Cách ghi dò từ bản vẽ thật DWG 2004, 2007, 2018, gần giống HATCH:
+ * - phiên bản = 1; (từ 2004) tô chuyển màu, tên kiểu chuyển màu; cao độ, pháp tuyến, tên mẫu tô, cờ tô đặc, số vành;
+ * - mỗi vành: hai cờ, số đỉnh, các đỉnh (2 RawDouble). Cờ thứ hai = 1 là vành có cung: sau mỗi đỉnh có thêm độ phồng (BitDouble), cung đổi sang đoạn thẳng;
+ * - phần cuối: kiểu tô (một BitShort, HATCH có hai); nếu không tô đặc: góc, tỷ lệ, cờ kẻ đôi, các họ nét kẻ; màu nền; vectơ dời (2 RawDouble); số vành suy biến.
+ * Đỉnh ghi tương đối thì tọa độ thật = đỉnh + vectơ dời; đỉnh ghi tọa độ thật thì vectơ bằng 0, nên luôn cộng.
+ * Phần cuối phải dừng đúng chỗ bắt đầu dòng chữ (từ 2007) hoặc dòng mã tham chiếu (trước 2007); lệch một bit là cấu trúc khác → từ chối, không đoán.
+ * DWG 2010: phần ranh đã khớp 16 627 vùng thật, phần cuối chưa đối chiếu. Chưa gặp trong mẫu thật: vùng tô đặc (đọc theo quy tắc của HATCH), DWG 2000 trở về trước,
+ * cờ thứ nhất của vành khác 0 (từ chối).
+ * Đỉnh để riêng ở `ra`, không ghi ra DXF: bản vẽ hàng triệu đỉnh qua văn bản DXF tốn hơn 4 GB bộ nhớ. DXF chỉ mang một HATCH rỗng trỏ tới.
  */
-function docMPolygon(r: BoDocDoiTuong): unknown {
+export function docMPolygon(r: BoDocDoiTuong, ra = vungNgoai): unknown {
   const h = new Hatch(), t = new CadHatchTemplate(h), d = r._objectReader;
-  r._readCommonEntityData(t);
+  // Chỗ kết thúc dòng chính chỉ lấy được trước khi phần dữ liệu chung đọc sang dòng mã tham chiếu, dòng chữ
+  let cuoi = -1;
+  const docCheDo = r._readEntityMode;
+  r._readEntityMode = (x) => {
+    cuoi = !r.r2007Plus ? r._handlesReader.positionInBits() : r._textReader.isEmpty ? r._handlesReader.positionInBits() - 1 : r._textReader.positionInBits();
+    docCheDo.call(r, x);
+  };
+  try {
+    r._readCommonEntityData(t);
+  } finally {
+    r._readEntityMode = docCheDo;
+  }
   const loi = () => new RangeError("MPOLYGON");
-  const dem = (toiDa: number) => { const n = d.readBitLong(); if (n < 0 || n > toiDa) throw loi(); return n; };
+  const dem = (toiDa: number, n = d.readBitLong()) => { if (n < 0 || n > toiDa) throw loi(); return n; };
   if (d.readBitLong() !== 1) throw loi();
   if (r.r2004Plus) {
     d.readBitLong(); d.readBitLong(); d.readBitDouble(); d.readBitDouble(); d.readBitLong(); d.readBitDouble();
     for (let n = dem(100); n > 0; n--) { d.readBitDouble(); r._mergedReaders.readCmColor(); }
+    r._textReader.readVariableText();
   }
   h.elevation = d.readBitDouble();
   h.normal = d.read3BitDouble();
-  d.readBit();
+  r._textReader.readVariableText();
+  const toDac = d.readBit();
   const hop = (x: number) => Number.isFinite(x) && Math.abs(x) < 1e9 && (x === 0 || Math.abs(x) > 1e-20);
-  const vanh: Float64Array[] = [];
+  const vanh: { ds: Float64Array; phong: Float64Array | null }[] = [];
   for (let v = dem(100_000); v > 0; v--) {
-    const [c1, c2] = [d.readBit(), d.readBit()];
-    if (c1 || c2) throw loi();
-    const n = dem(TOI_DA), ds = new Float64Array(n * 2);
+    const [coKhac, coCung] = [d.readBit(), d.readBit()];
+    if (coKhac) throw loi();
+    const n = dem(TOI_DA), ds = new Float64Array(n * 2), phong = coCung ? new Float64Array(n) : null;
     for (let k = 0; k < n; k++) {
       const q = d.read2RawDouble();
       if (!hop(q.x) || !hop(q.y)) throw loi();
       ds[2 * k] = q.x;
       ds[2 * k + 1] = q.y;
+      if (phong && !Number.isFinite((phong[k] = d.readBitDouble()))) throw loi();
     }
-    vanh.push(ds);
+    vanh.push({ ds, phong });
   }
+  d.readBitShort();
+  if (!toDac) {
+    d.readBitDouble(); d.readBitDouble(); d.readBit();
+    for (let n = dem(10_000, d.readBitShort()); n > 0; n--) {
+      for (let k = 0; k < 5; k++) d.readBitDouble(); // góc, điểm gốc, bước dời của họ nét
+      for (let k = dem(10_000, d.readBitShort()); k > 0; k--) d.readBitDouble();
+    }
+  }
+  r._mergedReaders.readCmColor();
+  const doi = d.read2RawDouble();
+  d.readBitLong();
+  if (d.positionInBits() !== cuoi || !hop(doi.x) || !hop(doi.y)) throw loi();
+  const ranh = vanh.map(({ ds, phong }) => {
+    for (let k = 0; k < ds.length; k += 2) {
+      ds[k]! += doi.x;
+      ds[k + 1]! += doi.y;
+    }
+    if (!phong) return ds;
+    return Float64Array.from(moRongBulge(Array.from(phong, (bulge, k) => ({ d: { x: ds[2 * k]!, y: ds[2 * k + 1]! }, bulge })), true).flatMap((p) => [p.x, p.y]));
+  });
   h.isSolid = true;
-  h.pattern = new HatchPattern(MAU_MPOLYGON + (vungNgoai.push(vanh) - 1));
+  h.pattern = new HatchPattern(MAU_MPOLYGON + (ra.push(ranh) - 1));
   return t;
 }
 const goc = DwgObjectReader.prototype as unknown as { _readUnknownEntity(lop: { dxfName?: string } | null): unknown };
