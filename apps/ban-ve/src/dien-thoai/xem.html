@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>__TEN__</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font:15px/1.4 system-ui,"Segoe UI",Roboto,sans-serif;color:#17332a;background:#e9efec}
+#kh{position:fixed;inset:0;overflow:hidden;touch-action:none}#kh canvas{position:absolute;left:0;top:0;transform-origin:0 0}
+header{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:#0b6b46;color:#fff}
+header b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button{font:inherit;min-height:44px;min-width:44px;border:1px solid #9db8ac;border-radius:8px;background:#fff;color:#17332a;padding:0 12px}
+button[aria-pressed=true]{background:#0b6b46;color:#fff;border-color:#0b6b46}button:focus-visible{outline:3px solid #f5b301;outline-offset:1px}
+#cc{position:fixed;right:10px;bottom:calc(64px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+#cc button{box-shadow:0 1px 4px #0005;font-weight:600}
+#tl{position:fixed;left:10px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(100% - 90px);background:#fffffff0;border-radius:8px;padding:5px 9px;font-size:13px;box-shadow:0 1px 4px #0004}
+#tl i{display:block;height:5px;border:1.5px solid #17332a;border-top:0;margin-bottom:2px}
+.bang{position:fixed;left:0;right:0;bottom:0;max-height:58%;overflow:auto;background:#fff;border-radius:14px 14px 0 0;box-shadow:0 -3px 16px #0005;padding:10px 14px calc(14px + env(safe-area-inset-bottom))}
+.bang[hidden]{display:none}.bang .dau{display:flex;align-items:center;gap:8px;position:sticky;top:-10px;background:#fff;margin-top:-10px;padding-top:10px}.bang .dau b{flex:1}
+.bang label:not(.cot){display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid #e1e9e5}.bang input[type=checkbox],.bang input[type=radio]{width:22px;height:22px;flex:none;accent-color:#0b6b46}.bang label.cot{display:block;border-top:1px solid #e1e9e5;padding:8px 0}.bang textarea,.bang input[type=text]{display:block;width:100%;font:inherit;border:1px solid #9db8ac;border-radius:8px;padding:9px;margin-top:4px;background:#fff;color:inherit}.nutH{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.chinh{background:#0b6b46;color:#fff;border-color:#0b6b46;font-weight:600}.xoa{color:#b3261e;border-color:#b3261e}.dong{display:flex;width:100%;gap:10px;align-items:center;text-align:left;border:0;border-top:1px solid #e1e9e5;border-radius:0;padding:8px 2px}.dong span:last-child{flex:1;overflow-wrap:anywhere}.o{width:16px;height:16px;border-radius:4px;flex:none}
+table{border-collapse:collapse;width:100%;margin:4px 0 12px}td{border-top:1px solid #e1e9e5;padding:5px 4px;vertical-align:top;overflow-wrap:anywhere}td:first-child{color:#4c6a5e;width:42%}
+.nho{font-size:13px;color:#4c6a5e}#bao{position:fixed;left:10px;right:10px;top:calc(62px + env(safe-area-inset-top));background:#fff7dd;border:1px solid #e2b93b;border-radius:8px;padding:8px 12px}#bao[hidden]{display:none}
+@media(min-width:700px){.bang{left:auto;right:76px;width:380px;border-radius:14px;bottom:12px}}
+</style>
+</head>
+<body>
+<div id="kh" aria-label="Bản đồ"><canvas id="c"></canvas></div>
+<header><b id="ten"></b><button id="n-gc">Ghi chú</button><button id="n-lop">Lớp</button><button id="n-ve" aria-label="Thông tin bản đồ">?</button></header>
+<div id="bao" role="status" hidden></div>
+<div id="cc"><button id="n-cong" aria-label="Phóng to">+</button><button id="n-tru" aria-label="Thu nhỏ">−</button><button id="n-het" aria-label="Xem toàn khu">Hết</button><button id="n-do" aria-pressed="false">Đo</button><button id="n-vt" aria-pressed="false">Vị trí</button></div>
+<div id="tl"><i id="thuoc"></i><span id="chu"></span></div>
+<section class="bang" id="b-lop" hidden></section><section class="bang" id="b-tt" hidden></section>
+<script id="dl" type="text/plain">__DU_LIEU__</script>
+<script>
+__MA__
+</script>
+</body>
+</html>

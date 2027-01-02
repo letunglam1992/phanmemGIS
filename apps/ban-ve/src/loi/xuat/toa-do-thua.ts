@@ -10,6 +10,7 @@ import { ghiDgn } from "./dgn";
 import { ghiDwg } from "./dwg";
 import { ghiDxf } from "./dxf";
 import { ghiKml, ghiKmz, type LopKml } from "./kml";
+import { chuGoc } from "../chu-goc";
 import { danhSoGoc, soToaDo } from "./so-do";
 import type { LopXuat } from "./chung";
 import type { AnhExcel } from "./anh-thua";
@@ -29,12 +30,9 @@ export const chuNguon = (n: NguonLop, tenTep?: string): string =>
   : n === "kml" || n === "kmz" ? `Tọa độ lấy từ tệp ${tenTep || "KML"} (vẽ trên Google Earth, Google Maps hoặc nguồn khác), chưa kiểm chứng bằng đo đạc thực địa`
   : `Tọa độ lấy từ ${tenTep ? `tệp ${tenTep}` : "lớp dữ liệu trong phần mềm"}`;
 
+export { chuGoc };
 /** Phương vị (độ, từ hướng Bắc theo chiều kim đồng hồ, 0 ≤ a < 360). */
 export const phuongVi = (a: ToaDo, b: ToaDo) => { const v = (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI; return v < 0 ? v + 360 : v; };
-export function chuGoc(d: number): string {
-  const g = Math.round(d * 3600) % 1296000, h = (n: number) => String(n).padStart(2, "0");
-  return `${Math.floor(g / 3600)}°${h(Math.floor(g / 60) % 60)}′${h(g % 60)}″`;
-}
 
 /** `ds`: vùng ở hệ phẳng `tc.he`. */
 export function lapBangDo(ds: DoiTuong[], tc: TuyChonDo): BangDo {

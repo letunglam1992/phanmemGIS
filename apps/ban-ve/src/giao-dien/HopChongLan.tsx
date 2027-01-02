@@ -1,4 +1,6 @@
 /** Thiết lập và chạy kiểm tra chồng lấn hình học (JSTS) giữa các lớp. Kết quả hiện ở bảng "Kết quả kiểm tra". */
+import { thongDiepLoi } from "../loi/thong-diep-loi";
+import { chuKhacHe } from "../loi/bang-thuoc-tinh";
 import { Fragment, useState } from "react";
 import { TEN_KET_QUA, TUY_CHON_MAC_DINH, type KetQuaChongLan, type LoaiKetQua, type ThongKe, type TuyChonPhanTich } from "../loi/phan-tich/chong-lan";
 import { LoiChuanBi, chonHePhanTich } from "../loi/phan-tich/chuan-bi";
@@ -110,7 +112,7 @@ export function HopChongLan({ duAn, tab, tabKhac, kieu, lopA, phamViLonLat, onCh
     try {
       chonHePhanTich(dsLop, he);
     } catch (e) {
-      return datLoi(e instanceof LoiChuanBi ? e.message : String(e));
+      return datLoi(thongDiepLoi(e));
     }
     // Sai số: để trống hết là không xét; đã khai một lớp thì phải khai đủ, phần mềm không tự lấy số thay.
     const coKhai = ds.some((x) => saiSo[x.id]!.m.trim());
@@ -210,7 +212,7 @@ export function HopChongLan({ duAn, tab, tabKhac, kieu, lopA, phamViLonLat, onCh
                 </select>
               </label>
             ) : <><small>Các lớp đang so ở kinh, vĩ độ hoặc chưa khai báo hệ, chưa có hệ phẳng để tính mét vuông.</small><button className="nho" onClick={onChonHe}>Chọn hệ làm việc…</button></>}
-            <small>Lớp khác hệ được đổi về hệ này trên bản sao, dữ liệu gốc giữ nguyên. Diện tích đo trên mặt phẳng chiếu của hệ này.</small>
+            <small>Lớp khác hệ được đổi về hệ này trên bản sao, dữ liệu gốc giữ nguyên. Diện tích đo trên mặt phẳng chiếu của hệ này.{chuKhacHe(ds.map((x) => x.lop), he)}</small>
           </fieldset>
         </div>
         <div className="cot">

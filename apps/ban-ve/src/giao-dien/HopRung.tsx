@@ -12,13 +12,14 @@ import { taiXuong, taiXuongDan } from "../tai-xuong";
 import { layGdalMemfs, type GdalMemfs } from "../loi/nhap/gdal-mapinfo";
 import { GoiXa, TachXa, type GoiDaMo } from "./HopRungXa";
 import { docCoordSys, goiYMaHoa, type MaHoaMapInfo } from "../loi/nhap/mapinfo";
-import { chuoiProj, hamDoi, tenHe, WGS84, type HeToaDo } from "../loi/he-toa-do";
+import { chuoiProj, hamDoi, laHeDiaLy, tenHe, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import { taoLop, type LopDuLieu, type ToaDo } from "../loi/kieu";
 import { docDauTab } from "../loi/rung/dat";
 import { NHOM_A, NHOM_B, TEN_VAI_TRO, TEN_VAN_DE, docTapMa, kiemTraCanDoi, moTaTap, type CauHinhRung, type KetQuaRung, type LoaiVanDe, type VaiTro } from "../loi/rung/phan-tich";
 import { csvHinhHoc, lopHienThi, NHAN_LOP_XUAT, TEN_LOP_XUAT, xuatGpkgRung, type LopXuatRung } from "../loi/rung/gdal-rung";
 import type { KetQuaPhanTichRung, DongTim } from "../loi/rung/nen-rung";
-import type { DoiChieuHinhHoc } from "../loi/rung/bao-cao-rung";
+import type { BanDoPdf } from "../loi/rung/bao-cao-rung-pdf";
+import type { DoiChieuHinhHoc, ThongTinBaoCaoRung } from "../loi/rung/bao-cao-rung";
 
 type Buoc = "mo" | "phan-tich" | "thuoc-tinh" | "tach-3lr" | "tach-ht" | "gpkg" | "ban-do" | "kiem-tra" | "tach-xa" | "goi-xa";
 const BUOC: { ma: Buoc; ten: string }[] = [
@@ -252,7 +253,7 @@ export function HopRung(p: PropsHopRung) {
   const [lopBanDo, datLopBanDo] = useState<LopXuatRung[]>(["A1", "A2", "A3"]);
   const [donGian, datDonGian] = useState("5");
   const truongMang = useMemo(() => (ch ? [ch.truong3LR, ch.truongSoSanh, ch.truongHT, ch.truongHTChu, ch.truongDienTich, ch.truongTieuKhu, ch.truongKhoanh, ch.truongLo, ch.truongXa, ch.truongHuyen].filter((t): t is string => !!t) : []), [ch]);
-  const napLop = async (ds: LopXuatRung[], tuyChon: { donGianHoa: number; khung?: [number, number, number, number]; dieuKienRieng?: { sql: string; ten: string }; hauTo?: string }) => {
+  const trichLop = async (ds: LopXuatRung[], tuyChon: { donGianHoa: number; khung?: [number, number, number, number]; dieuKienRieng?: { sql: string; ten: string }; hauTo?: string }) => {
     const { gdal, ds: g } = await layDs();
     const tenTep = `${tenBang.split("/").pop()}.TAB`;
     const moi: LopDuLieu[] = [];
@@ -272,6 +273,10 @@ export function HopRung(p: PropsHopRung) {
       moi.push(lop);
     }
     datTienDo("");
+    return moi;
+  };
+  const napLop = async (...v: Parameters<typeof trichLop>) => {
+    const moi = await trichLop(...v), tenTep = `${tenBang.split("/").pop()}.TAB`;
     p.onThemLop(moi, `Module rừng: thêm ${moi.length} lớp từ ${tenTep} (${moi.reduce((s, l) => s + l.doiTuong.length, 0).toLocaleString("vi-VN")} đối tượng)`);
   };
   const duaLenBanDo = () =>
@@ -316,11 +321,42 @@ export function HopRung(p: PropsHopRung) {
       p.onMoChongLan();
     });
 
+  const thongTinBaoCao = (): ThongTinBaoCaoRung => {
+    const kieu = hh ? Object.entries(hh.kieuHinhHoc).map(([k, v]) => `${k}: ${nguyen(v)}`).join("; ") : "Chưa kiểm tra hình học (bước 8)";
+    return { tenTep: `${tenBang}.TAB`, ngay: new Date().toLocaleDateString("vi-VN"), heKhaiTrongTep: heTep?.goc ?? "—", heXacNhan: he ? tenHe(he) : "Chưa xác nhận", soTruong: pt!.dau.truong.length, kieuHinhHoc: kieu, tenTruong: { nguonGoc: pt!.nhanDien.nguonGoc[0]?.truong ?? null } };
+  };
+  const tenBaoCao = (duoi: string) => `Bao_cao_ban_do_rung_${tenBang.split("/").pop()}_${new Date().toISOString().slice(0, 10)}.${duoi}`;
   const xuatBaoCao = () =>
     chay("Lập báo cáo Excel (luồng nền)…", async () => {
-      const kieu = hh ? Object.entries(hh.kieuHinhHoc).map(([k, v]) => `${k}: ${nguyen(v)}`).join("; ") : "Chưa kiểm tra hình học (bước 8)";
-      const bytes = await goiNen("rungBaoCao", [kq!, ch!, { tenTep: `${tenBang}.TAB`, ngay: new Date().toLocaleDateString("vi-VN"), heKhaiTrongTep: heTep?.goc ?? "—", heXacNhan: he ? tenHe(he) : "Chưa xác nhận", soTruong: pt!.dau.truong.length, kieuHinhHoc: kieu, tenTruong: { nguonGoc: pt!.nhanDien.nguonGoc[0]?.truong ?? null } }, hh]);
-      await taiXuong(bytes, `Bao_cao_ban_do_rung_${tenBang.split("/").pop()}_${new Date().toISOString().slice(0, 10)}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      const bytes = await goiNen("rungBaoCao", [kq!, ch!, thongTinBaoCao(), hh]);
+      await taiXuong(bytes, tenBaoCao("xlsx"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    });
+
+  /** PDF: bản đồ 03 loại rừng, bản đồ hiện trạng, rồi các bảng cùng số với bản Excel. */
+  const xuatBaoCaoPdf = () =>
+    chay("Lập báo cáo PDF kèm bản đồ…", async () => {
+      const [{ veAnhBanDo }, { docPhongPdf, phamViLop }] = await Promise.all([import("./anh-ban-do"), import("./HopBanIn")]), banDo: BanDoPdf[] = [];
+      if (he && !laHeDiaLy(he)) {
+        // nét gọn vừa đủ cho cỡ trang A4: sai lệch dưới nửa điểm ảnh
+        const gon = kq!.hopLe.dienTich > 0 ? Math.sqrt(kq!.hopLe.dienTich * 1e4) / 3200 : 5;
+        const nhom: { tieuDe: string; ds: { ma: LopXuatRung; ten: string; so: number }[] }[] = [
+          { tieuDe: "BẢN ĐỒ QUY HOẠCH 03 LOẠI RỪNG", ds: [...NHOM_A.map((n) => ({ ma: n.ma as LopXuatRung, ten: n.nhan, so: kq!.nhomA[n.ma].so })), { ma: "A_cho", ten: "Chưa xác định, chờ kiểm tra", so: kq!.nhomA.choKiemTra.so }] },
+          { tieuDe: "BẢN ĐỒ HIỆN TRẠNG RỪNG", ds: ch!.truongHT ? [...NHOM_B.map((n) => ({ ma: n.ma as LopXuatRung, ten: n.nhan, so: kq!.nhomB[n.ma].so })), { ma: "B_cho", ten: "Chưa xác định, chờ kiểm tra", so: kq!.nhomB.choKiemTra.so }] : [] },
+        ];
+        for (const n of nhom) {
+          const co = n.ds.filter((x) => x.so > 0);
+          if (!co.length) continue;
+          const lop = await trichLop(co.map((x) => x.ma), { donGianHoa: gon }), pv = phamViLop(lop, he);
+          if (!pv) continue;
+          datTienDo(`Đang vẽ ${n.tieuDe.toLocaleLowerCase("vi")}…`);
+          for (const l of lop) l.kieu = { ...l.kieu, doDucNen: 0.85, netDay: 0.3 };
+          banDo.push({ tieuDe: n.tieuDe, ...(await veAnhBanDo(lop, pv, he)), chuGiai: co.map((x) => ({ ten: x.ten, mau: mau[x.ma] ?? "#9e9e9e" })) });
+        }
+        datTienDo("");
+      }
+      const bytes = await goiNen("rungBaoCaoPdf", [kq!, ch!, thongTinBaoCao(), hh, banDo, await docPhongPdf()]);
+      await taiXuong(bytes, tenBaoCao("pdf"), "application/pdf");
+      if (!banDo.length) p.onBao("canh-bao", "Báo cáo PDF chỉ có bảng số liệu, chưa có bản đồ: cần xác nhận hệ tọa độ phẳng ở bước 2.");
     });
 
   useEffect(() => () => void (gdalDs.current = null), []);
@@ -345,6 +381,7 @@ export function HopRung(p: PropsHopRung) {
       chan={<>
         <span className="chu-phu" style={{ marginRight: "auto" }}>{dang ? <><span className="quay" /> {dang} {tienDo}</> : tienDo}</span>
         {kq && <button onClick={xuatBaoCao} disabled={!!dang} data-nut="rung-bao-cao">Xuất báo cáo Excel</button>}
+        {kq && <button onClick={xuatBaoCaoPdf} disabled={!!dang} title="Bản đồ 03 loại rừng, bản đồ hiện trạng và các bảng số liệu, khổ A4 ngang" data-nut="rung-bao-cao-pdf">Xuất báo cáo PDF kèm bản đồ</button>}
         <button onClick={p.onDong}>Đóng</button>
       </>}>
       <div className="rung">

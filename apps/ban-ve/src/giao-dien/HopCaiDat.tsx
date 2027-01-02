@@ -4,12 +4,12 @@ import { Hop } from "./Hop";
 import { ChonHe } from "./ChonHe";
 import { CAI_DAT_GOC, chuDienTich, type CaiDat } from "../loi/cai-dat";
 
-export function HopCaiDat({ cd, chuaCoHe, onLuu, onDong }: { cd: CaiDat; chuaCoHe: boolean; onLuu(c: CaiDat, apDuAn: boolean): void; onDong(): void }) {
+export function HopCaiDat({ cd, chuaCoHe, onLuu, onDoToc, onDong }: { cd: CaiDat; chuaCoHe: boolean; onLuu(c: CaiDat, apDuAn: boolean): void; onDoToc(): void; onDong(): void }) {
   const [c, datC] = useState(cd);
   const [lan, datLan] = useState(0);
   const [ap, datAp] = useState(true);
   const doi = (x: Partial<CaiDat>) => datC((y) => ({ ...y, ...x }));
-  const chk = (k: "hienNhan" | "nhanXa" | "tuBatXa" | "hienTaiXuong", nhan: string) => (
+  const chk = (k: "hienNhan" | "nhanXa" | "tuBatXa" | "hienTaiXuong" | "mayYeu", nhan: string) => (
     <label className="chk"><input type="checkbox" checked={c[k]} onChange={(e) => doi({ [k]: e.target.checked })} data-truong={`cd-${k}`} /> {nhan}</label>
   );
   return (
@@ -75,6 +75,12 @@ export function HopCaiDat({ cd, chuaCoHe, onLuu, onDong }: { cd: CaiDat; chuaCoH
         {chk("nhanXa", "Báo dữ liệu nằm ở xã nào khi nhập")}
         {chk("tuBatXa", "Mở bảng chọn \"Bản đồ theo xã\" khi khởi động")}
         {chk("hienTaiXuong", "Hiện danh sách tải xuống sau khi xuất tệp")}
+      </fieldset>
+      <fieldset>
+        <legend>Tốc độ</legend>
+        {chk("mayYeu", "Máy cấu hình yếu: bản đồ nhẹ hơn, bỏ hiệu ứng")}
+        <small>Bản đồ vẽ ở độ nét thường (màn hình phóng to 125% trở lên sẽ thấy nét kém hơn), dùng ít bộ nhớ hơn. Số liệu đo, tính không đổi. Mở lại phần mềm để áp dụng đủ.</small>
+        <div className="hang-nut"><button onClick={onDoToc} data-nut="do-toc-do">Đo tốc độ máy này…</button></div>
       </fieldset>
     </Hop>
   );

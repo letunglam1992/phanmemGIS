@@ -1,4 +1,5 @@
 /** Nút và khung "Tải xuống gần đây": sau khi xuất tệp hiện tên, nơi lưu, mở tệp, mở thư mục — như trình duyệt. */
+import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { useEffect, useRef, useState } from "react";
 import { chuCo, chuLuc, docNhatKyTai, luuNhatKyTai, SU_KIEN_TAI, type TepDaTai } from "../loi/nhat-ky-tai";
 import { docCaiDat } from "../loi/cai-dat";
@@ -43,7 +44,7 @@ export function TaiXuongGanDay() {
     try {
       await moTepDaLuu(t.noi!, cach);
     } catch (e) {
-      datLoi({ id: t.id, s: String(e) });
+      datLoi({ id: t.id, s: thongDiepLoi(e) });
     }
   };
   const cai = laBanCai();

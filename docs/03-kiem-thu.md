@@ -1,5 +1,42 @@
 # Kiểm thử
 
+## Đối chiếu vùng biến động, ghi chú thực địa trên điện thoại, bản 1.1.21 (02/01/2027)
+- Đối chiếu, chạy thật: xã Mường La, 2023 so với 2026, 679 vùng, hai gói (rừng, quy hoạch tỉnh): 55 giây rồi còn 19 giây sau khi chia vùng nhiều đỉnh thành ô nhỏ. So cách mới với cách cũ trên đủ 679 vùng: 2.245 số, lệch nhiều nhất 0,00000003 m², không khác loại nào.
+- Tính lại độc lập bằng shapely với gói rừng thật, 60 vùng ngẫu nhiên: 204 số khớp, lệch dưới 0,000001 m².
+- Lỗi tìm ra và đã sửa ở Vùng biến động bản 1.1.19: khu nằm vắt trên hai mảnh ảnh (như xã Mường La) chạy lại thì số vùng xê dịch nhẹ (679 rồi 673), vì chỗ hai mảnh đè nhau lấy điểm ảnh từ mảnh tải xong trước, và cảnh nào đọc mô tả bị lỗi mạng thì bị bỏ qua không báo. Nay mỗi điểm lấy trọn từ một mảnh theo thứ tự cố định; lỗi mạng thì thử lại bốn lần rồi báo. Chạy hai lần trùng nhau từng đỉnh; tính lại bằng Python (rasterio, scipy) ra đúng số vùng và số điểm ảnh từng loại.
+- Ghi chú: mở tệp HTML trong Chromium giả lập Pixel 7, ngắt mạng: ghi, sửa, xóa, đóng mở lại trang vẫn còn, lưu tệp, nạp vào phần mềm, nạp lại không nhân đôi, dán nội dung bị cắt thì báo. Điểm đặt bằng GPS về đúng chỗ dưới 5 cm.
+- **Hạn chế**: chưa thử trên điện thoại thật. Một số trình duyệt không giữ ghi chú của tệp mở từ bộ nhớ máy; trang có báo và nhắc lưu tệp trước khi đóng, nhưng chưa kiểm trên máy thật. Chưa chạy trên Windows thật.
+
+## Vùng biến động, so bằng thanh trượt, bản đồ cho điện thoại, bản 1.1.19 (01/01/2027)
+- Vùng biến động, chạy thật với kho ảnh Sentinel-2: khu 42 km² khoảng 9 giây; xã Mường La (341,66 km²) 35 giây, tải 372 MB. Tính lại độc lập bằng Python (rasterio, scipy) từ chính các cảnh đó: số vùng và số điểm ảnh từng loại khớp hoàn toàn, 60 vùng không vùng nào hỏng hình.
+- Kết quả phụ thuộc số ngày ảnh: cùng xã, cùng kỳ, ghép 4 ngày ra 666,71 ha, ghép 3 ngày ra 745,70 ha. Vì vậy phần mềm luôn ghép tới 4 ngày, ưu tiên ngày năm sau gần cùng thời điểm với năm trước, và cảnh báo khi hai năm lệch nhau từ 10 ngày.
+- Bản đồ cho điện thoại: mở tệp HTML trong Chromium giả lập Pixel 7, ngắt mạng: chạm xem thửa, đo, định vị chạy; không có yêu cầu mạng nào. Diện tích thửa có lỗ đúng, tọa độ đúng tới 1 cm, đổi vị trí GPS sang VN-2000 thêm sai số dưới 1 cm trên khu 60 km. KMZ đọc lại bằng GDAL, khung ảnh phủ kín đối tượng.
+- Thanh trượt: kéo bằng chuột, bằng phím, chọn hai mốc ảnh, chọn lớp, chụp ảnh ghép hai bên, chuyển 3D.
+- **Hạn chế**: chưa mở trên điện thoại thật và Windows thật. Trên điện thoại thật, trình duyệt có thể không cho tệp lưu trong máy dùng định vị. Ảnh cũ của Esri thử với ô ảnh giả vì môi trường kiểm thử không vào được máy chủ Esri. Độ đúng của vùng biến động so với thực địa chưa được kiểm chứng.
+
+## Quét nhiều khu, so hai bản gói, PDF bản đồ rừng, mở bảng nhanh hơn, bản 1.1.18 (01/01/2027)
+Đo trong trình duyệt, 10 xã nặng nhất bật cùng lúc, CPU giảm 4 lần; số là lần khựng dài nhất.
+- Hiện hết: 375 → 54–89 ms. Ẩn hết: 169 → 54–58 ms. Mở Bảng dữ liệu: 442 → dưới 50–91 ms. Phóng bản đồ: 75–90 ms. Nguyên nhân trước đây: gửi hình của mọi lớp sang luồng vẽ trong một lần, dựng đủ dòng bảng ngay khi mở, tự lưu ghi gói lớn. Nay chia thành từng phần nhỏ.
+- Bộ nhớ của tiến trình giao diện: bật 20 xã 1.363 MB, cao nhất khi lưu 1.709 MB (tệp 134 MB, 12,5 giây). Phiếu cũ trên Windows ghi 5.275 MB; hai cách đo khác nhau nên chỉ so gần đúng.
+- `tools/do-toc`: đo sáu việc trên dữ liệu tự sinh (30 lớp, 5 triệu đỉnh), so với `moc.json`, chạy ở mỗi lần đẩy mã. Chậm hơn mốc 1,5 lần và quá 50 ms thì cảnh báo, không chặn phát hành. Thử với bản 1.1.17: báo đúng mục Bảng dữ liệu (157 ms so với mốc 49 ms).
+- So hai bản gói: 76 xã không lỗi. Đối chiếu bằng shapely 468 số: 465 khớp, 3 số lệch nhiều nhất 18,8 m² trên vùng 80 đến 1.046 ha. Bản mới dùng để thử là gói có đổi loại nhân tạo; 84 vùng không dựng được hình thì phần mềm nêu số.
+- Quét bốn khu với sáu bản đồ: 3,4 giây; bốn phiếu Word: 1,2 giây.
+- **Hạn chế**: chưa chạy trên Windows thật. PDF bản đồ rừng mới thử với bộ mẫu, chưa thử bảng MapInfo toàn tỉnh. Ảnh theo thời gian trên 3D thử với ô ảnh giả vì môi trường kiểm thử không vào được máy chủ Esri. Phép đo trong CI không bắt được mức khựng của "Hiện hết" như dữ liệu thật.
+
+## Dễ dùng: màn hình nhỏ, bàn phím, lời báo lỗi, bản 1.1.17 (01/01/2027)
+- Làm năm việc như người mới, đếm mọi lần bấm: mở bản vẽ và khai hệ 3; nạp gói bản đồ 3 (một lần cho mỗi máy); kiểm khu đất chồng quy hoạch nào 3; xuất báo cáo Word 4; in sơ đồ khu đất 3; gửi bản vẽ DGN 3. Chỗ dễ nhầm nhất là nút chính nhập bản vẽ khi chưa khai hệ; nay nút chính chỉ hiện sau khi đã chọn hệ.
+- Mở hết các hộp thoại ở năm cỡ cửa sổ (1366×768 và 1920×1080 ở mức phóng 100%, 125%, 150%): không hộp nào tràn. Cửa sổ 911×440 trước đây không còn chỗ cho bản đồ, nay còn 651×150.
+- Bàn phím: Tab không ra ngoài hộp, Esc đóng hộp trên cùng, Enter bấm nút chính; hộp xóa dữ liệu không nhận Enter.
+- 26 tệp hỏng hoặc sai loại (cắt cụt, nội dung rác, rỗng): không tệp nào làm treo; lời báo nói tệp hỏng, dữ liệu đang mở còn nguyên và việc cần làm.
+- **Hạn chế**: cỡ cửa sổ nhỏ nhất (860×420) và mức phóng chỉ giả lập trong trình duyệt, chưa xem trên máy Windows thật.
+
+## Đối chiếu độc lập, khứ hồi mọi định dạng, một con số cho mọi nơi, bản 1.1.16 (01/01/2027)
+- `npm run doi-chieu` (khoảng 15 giây): phần mềm tính 400 cặp hình khó và xuất mọi định dạng, sau đó shapely, PROJ, GDAL, ezdxf, openpyxl tính lại và đọc lại. 43 mục, mỗi mục có ngưỡng kèm lý do, vượt ngưỡng thì lệnh báo lỗi. Chạy trong CI, không đạt thì không đóng gói bộ cài.
+- Kết quả: diện tích và chồng lấn lệch dưới 0,0000001 m²; chuyển hệ lệch dưới 0,00000001 m; SHP, GeoPackage, DXF, DWG giữ nguyên tọa độ; MapInfo TAB lệch 0,000002 m.
+- Lỗi tìm ra và đã sửa: bảng màu AutoCAD trong phần mềm lệch so với bảng thật nên một số màu chọn sai mã gần nhất; đối tượng đường không có nhãn khi xuất DGN, DXF, DWG.
+- `test/mot-con-so.test.ts`: cùng một thửa, 10 cách tính trong phần mềm khớp nhau dưới 0,001 m²; Word và Excel ghi cùng số. Khi hệ của lớp khác Hệ làm việc, màn hình ghi rõ hai diện tích thuộc hệ nào.
+- **Hạn chế**: DWG chỉ đọc lại bằng thư viện của phần mềm, chưa mở bằng AutoCAD thật. Nhãn DGN có dấu kiểm trực tiếp trong tệp vì GDAL không giải mã được.
+
 ## Tự động (vitest, `npm -w @gpmb/ban-ve test`): 312 kiểm thử (+7 với tệp thật khi đặt `BVTD_DWG_MAU`, `BVTD_LIBREDWG`, `BVTD_DWG_MPOLYGON`)
 | Tệp | Nội dung |
 |---|---|
@@ -225,6 +262,44 @@ Cùng máy ảo và dữ liệu như mục trên.
 - `test/dot-22.test.ts`: GeoPackage ghi thẳng so với GDAL trên dữ liệu hỗn hợp (lỗ, nhiều phần, đường, điểm, nhiều hệ tọa độ, cột trống, cột ngày); dữ liệu phải để GDAL ghi; bấm chọn ở lớp nặng 3D; lô tự cắt khi thống kê.
 - 3D (Chromium, dựng hình bằng phần mềm): có và không có địa hình, ẩn hiện lớp, phóng gần, về 2D rồi quay lại.
 - **Chưa kiểm**: trên Windows; máy có card đồ họa.
+
+## Tốc độ, bản 1.1.14
+Đo bằng Chromium trên máy chủ 4 luồng, không có card đồ họa, với gói quy hoạch tỉnh và hiện trạng rừng 2025 thật. Cùng kịch bản trước và sau; "máy yếu" là bộ xử lý giả lập chậm 4 lần, 10 xã nặng nhất (92.527 đối tượng).
+
+| Việc | 1.1.13 | 1.1.14 |
+|---|---|---|
+| Tích liên tiếp 20 xã nặng nhất (165.355 đối tượng) tới khi xong | 21,9 giây | 6,9 giây |
+| Giao diện khựng (cộng các lần trên 50 ms) khi bật 20 xã | 6.073 ms | 339 ms |
+| Bộ nhớ JavaScript của giao diện sau khi bật 20 xã | 218 MB | 114 MB |
+| Mở tab Bảng dữ liệu, máy yếu: lần khựng dài nhất | 1.912 ms | 377 ms |
+| Hiện hết, máy yếu | 592 ms | 227 ms |
+| Mở hộp chồng lấn, máy yếu | 511 ms | 88 ms |
+| Kéo bản đồ, máy yếu: trung bình mỗi khung, khung chậm nhất | 26 ms, 233 ms | 17 ms, 33 ms |
+| Phóng bản đồ, máy yếu: trung bình mỗi khung, khung chậm nhất | 34 ms, 200 ms | 27 ms, 117 ms |
+| Tệp mã chính | 5,86 MB | 1,92 MB |
+
+- `test/dot-31.test.ts`: tìm cảnh Sentinel-2, ghép mốc, khoanh vùng có lỗ, mặt nạ khu; tệp HTML, KMZ cho điện thoại.
+- `test/dot-32.test.ts`: đối chiếu vùng biến động với lớp khác, chia ô rồi cộng lại, xếp thứ tự; đọc, gộp ghi chú thực địa, tệp hỏng.
+- `test/dot-30.test.ts`: bảng tọa độ cắt trang mọi cỡ bằng bảng đầy đủ (kể cả lỗ, phần thêm); diện tích đo khi hỏi tới bằng đo ngay; ước tính bộ nhớ cộng dồn bằng tính từ đầu; cài đặt, kết quả đo.
+- Playwright: tích 6 xã liền, bỏ tích xã đang chờ và xã đang đọc, tích lại; ẩn hết rồi hiện hết cho ảnh bản đồ giống từng điểm ảnh; bảng cuộn đủ 300 và 200 dòng; đo tốc độ, lưu tệp; bật chế độ máy yếu. 60 kịch bản đều đạt; sau chỉnh sửa cuối (giữ hình lớp ẩn, nhịp tự lưu) chạy lại 11 kịch bản liên quan, đều đạt.
+- **Chưa kiểm**: bản cài trên Windows, máy cấu hình thấp thật, màn hình phóng 125% ở chế độ máy yếu.
+
+## Quét mọi bản đồ, lọc vùng đỏ, đọc PDF, tác động khi thay gói, mẫu tìm khu, bản 1.1.13
+- `test/dot-29.test.ts`: quét (chỗ trùng tính một lần, vùng có mặt ở hai xã tính một lần, điểm, đường, ranh hỏng), khớp với Hiện trạng dự án; so gói cũ, mới; lọc theo loại, diện tích; PDF nhiều trang, trang sau chỉ còn một hai dòng, hai bảng hai khu, xoay ngang, ảnh chụp, tệp hỏng.
+- Đối chiếu ngoài phần mềm: ranh 240,5 ha ở Phường Mộc Châu quét với gói Mộc Châu và quy hoạch tỉnh thật, 9 loại khớp shapely (lệch dưới 0,05 m²).
+- Playwright: quét, đưa lên bản đồ, sang Hiện trạng; thay gói quy hoạch tỉnh bằng gói đã đổi màu để thử, có cảnh báo và Excel; ẩn bản đồ không có dữ liệu ở Tà Xùa; lọc vùng đỏ; PDF do LibreOffice xuất từ Word (45 điểm, dấu chấm và dấu phẩy); lưu mẫu, đổi xã, lập hiện trạng cho khu tìm được.
+- Hạn chế: PDF nhúng thiếu phông có thể sai dấu tiếng Việt ở phần chữ, số không bị ảnh hưởng.
+- **Chưa kiểm**: PDF hồ sơ thật của chủ đầu tư, PDF quét có lớp nhận dạng chữ; trên Windows.
+
+## Thoát kiểm tra chồng lấn, bản 1.1.12
+- Playwright: thoát từ nút trên bản đồ, bảng kết quả, menu chuột phải; đếm điểm ảnh đỏ trên bản đồ về 0; lớp dữ liệu và lớp "Phần chồng lấn" đã đưa lên còn nguyên; chạy lại kiểm tra ra cùng số.
+
+## Xóa gói bản đồ, gom quy hoạch phân khu, bản 1.1.11
+- Playwright với gói quy hoạch tỉnh, mỏ thật và 11 gói phân khu tạo từ gói mỏ (đổi tên, chỉ để thử): xóa một, xóa nhiều, gỡ hoặc giữ lớp, hoàn tác, đọc lại kho dữ liệu sau khi xóa; gom khung, nhớ trạng thái mở.
+
+## Thanh công cụ một hàng, bản 1.1.10
+- Bảy nhóm xổ xuống, năm nút hay dùng. Playwright: đủ 35 nút cũ, mở, đổi nhóm bằng rê chuột, đóng bằng Esc, bấm ngoài, bấm nút; đi bằng bàn phím; bài hướng dẫn khoanh đúng nhóm chứa nút; không tràn ở bề rộng 1100–1920.
+- Bốn nút Tài khoản, Cài đặt, Hướng dẫn, Giới thiệu gộp một thanh: Playwright mở đúng từng hộp.
 
 ## Ranh giới xã, phường thành bản đồ riêng, bản 1.1.9
 - Khung riêng trong hộp "Bản đồ theo xã" và dòng riêng ở bảng trái. Playwright: bỏ ranh thì lớp quy hoạch rừng còn nguyên, bỏ quy hoạch thì ranh còn nguyên, tích lại và hoàn tác đúng, chế độ 75 xã đúng.

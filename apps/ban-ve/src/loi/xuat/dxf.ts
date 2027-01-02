@@ -10,6 +10,7 @@
  */
 import { bangMauAci } from "@gpmb/gis";
 import { mauDoiTuong, nhanDiem, rgb, TUY_CHON_BAN_VE, type LopXuat, type TuyChonBanVe } from "./chung";
+import { choNhan } from "./cho-nhan";
 import { khungBao, moiToaDo, vanhCua, type ToaDo } from "../kieu";
 
 const ACI = bangMauAci();
@@ -184,13 +185,11 @@ export function ghiDxf(dsLop: LopXuat[], tuyChon: Partial<TuyChonBanVe> = {}): s
         }
         case "duong":
           polyline(l.tenDxf, d.toaDo, false);
+          if (tc.hienNhan && d.nhan) text(l.tenDxf, ...choNhan(d), d.nhan, tc.chieuCaoChu);
           break;
         case "vung":
           for (const v of vanhCua(d)) polyline(l.tenDxf, v, true);
-          if (tc.hienNhan && d.nhan) {
-            const kbv = khungBao(d.toaDo)!;
-            text(l.tenDxf, (kbv[0] + kbv[2]) / 2, (kbv[1] + kbv[3]) / 2, d.nhan, tc.chieuCaoChu);
-          }
+          if (tc.hienNhan && d.nhan) text(l.tenDxf, ...choNhan(d), d.nhan, tc.chieuCaoChu);
           break;
       }
     }

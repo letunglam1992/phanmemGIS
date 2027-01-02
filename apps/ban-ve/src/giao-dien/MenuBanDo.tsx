@@ -35,12 +35,16 @@ export function MenuBanDo(p: {
   thanhTren: boolean;
   bangTrai: boolean;
   chiBanDo: boolean;
+  /** đang hiện kết quả kiểm tra chồng lấn */
+  coKetQua: boolean;
+  onThoatKetQua(): void;
   /** lý do không sửa được lớp, null = sửa được */
   khongSua(l: LopDuLieu): string | null;
   onDong(): void;
   onChon(c: DoiTuongChon): void;
   onPhongDt(c: DoiTuongChon): void;
   onPhieu(c: DoiTuongChon | null): void;
+  onQuet(c: DoiTuongChon): void;
   onTach(c: DoiTuongChon): void;
   onXoaDt(c: DoiTuongChon): void;
   onAnLop(l: LopDuLieu): void;
@@ -73,11 +77,13 @@ export function MenuBanDo(p: {
           <hr />
         </>
       )}
+      {p.coKetQua && <><MucMenu ma="mb-thoat-chong-lan" chu="Thoát kiểm tra chồng lấn (bỏ vùng đỏ)" onBam={p.onThoatKetQua} /><hr /></>}
       {dau && (
         <>
           <MucMenu ma="mb-thuoc-tinh" chu="Xem thuộc tính" onBam={() => p.onChon(dau.c)} />
           <MucMenu ma="mb-phong-dt" chu="Phóng tới đối tượng" onBam={() => p.onPhongDt(dau.c)} />
           {!dau.l.tenTep?.startsWith("rung-xa:") && dau.d.loai !== "chu" && <MucMenu ma="mb-phieu-dt" chu="Kiểm tra rừng, quy hoạch, mỏ tại đây…" onBam={() => p.onPhieu(dau.c)} />}
+          {(!dau.l.tenTep?.startsWith("rung-xa:") || dau.l.tenTep.endsWith(":ranh")) && dau.l.he && dau.d.loai === "vung" && <MucMenu ma="mb-quet" chu="Quét ranh này với mọi bản đồ…" onBam={() => p.onQuet(dau.c)} />}
           {!khongSua && !p.la3d && dau.d.loai === "vung" && <MucMenu ma="mb-tach" chu="Tách thửa…" onBam={() => p.onTach(dau.c)} />}
           {!khongSua && <MucMenu ma="mb-xoa-dt" chu="Xóa đối tượng" nguyHiem onBam={() => p.onXoaDt(dau.c)} />}
           {dt.length > 1 && <div className="tieu-de">Đối tượng khác tại đây</div>}

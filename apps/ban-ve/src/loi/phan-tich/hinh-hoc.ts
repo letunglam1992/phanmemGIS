@@ -62,8 +62,27 @@ function phep(a: Hinh, b: Hinh, op: number): Hinh {
   try {
     return chuan(a, b, op);
   } catch {
-    return bat(a, b, op); // lỗi topo do số thực: thử lại có bắt điểm (snap)
+    try {
+      return bat(a, b, op); // lỗi topo do số thực: thử lại có bắt điểm (snap)
+    } catch (e) {
+      // các đỉnh gần như trùng nhau (lệch dưới phần tỷ mét, sinh ra từ phép hợp trước): đưa cả hai hình về lưới 0,1 mm, còn vướng thì 1 mm rồi 1 cm
+      for (const o of [1e4, 1e3, 1e2]) {
+        try {
+          const [x, y] = [veLuoi(a, o), veLuoi(b, o)];
+          if (x && y) return chuan(x, y, op);
+        } catch { /* thử lưới thưa hơn */ }
+      }
+      throw e;
+    }
   }
+}
+/** Hình vùng với tọa độ tròn 1/`o` mét, dựng lại cho hợp lệ; null nếu không phải hình vùng. */
+function veLuoi(g: Hinh, o: number): Hinh | null {
+  const p = cacPhan(g, "Polygon").map((x) => tachVung(x)).filter((x) => !!x);
+  if (!p.length) return null;
+  const t = (v: ToaDo[]) => v.map(([x, y]): ToaDo => [Math.round(x * o) / o, Math.round(y * o) / o]);
+  const ra = p.flatMap((x) => lamHopLe({ id: "luoi", loai: "vung", toaDo: t(x.ngoai), ...(x.lo.length ? { lo: x.lo.map(t) } : {}), thuocTinh: {} }) ?? []);
+  return ra.length ? chiLay(ra.length === 1 ? ra[0]! : ra.reduce((m, h) => chuan(m, h, OverlayOp.UNION as number)), "Polygon") : null;
 }
 /** Điểm nằm trong hoặc trên biên vùng. */
 export const diemThuocVung = ([x, y]: ToaDo, g: Hinh): boolean => (RelateOp as unknown as { intersects(a: unknown, b: unknown): boolean }).intersects(g, gf.createPoint(new Coordinate(x, y)));

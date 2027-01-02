@@ -5,15 +5,18 @@
 import type { HamNen } from "./ham-nen";
 import type { GhiGpkg } from "../loi/xuat/gis";
 import type { DoiTuong } from "../loi/kieu";
-import { LoiNhap } from "../loi/nhap/tep";
+import { docCaiDat } from "../loi/cai-dat";
+import { LoiNhap } from "../loi/nhap/loi-nhap";
 import { LoiMapInfo } from "../loi/nhap/mapinfo";
 import { LoiChuanBi } from "../loi/phan-tich/chuan-bi";
 import { dongGoi, moGoi } from "../loi/hinh-gon";
 
 type Cho = { ok: (v: unknown) => void; loi: (e: Error) => void; dau?: { kq: { doiTuong: unknown[] } }; conGoi?: number };
 /** `chinh`: tính toán, nút Hủy dừng được. `ghi`: lưu dự án, xuất tệp; chạy riêng để không phải chờ và không bị hủy theo việc tính toán. */
-type Kenh = "chinh" | "ghi";
-const may: Record<Kenh, { w: Worker | null; cho: Map<number, Cho>; hen?: ReturnType<typeof setTimeout> }> = { chinh: { w: null, cho: new Map() }, ghi: { w: null, cho: new Map() } };
+type Kenh = "chinh" | "ghi" | `doc${number}`;
+type MayNen = { w: Worker | null; cho: Map<number, Cho>; hen?: ReturnType<typeof setTimeout> };
+/** `doc…`: đọc nhiều xã của gói bản đồ cùng lúc. */
+const may: { chinh: MayNen; ghi: MayNen } & Partial<Record<Kenh, MayNen>> = { chinh: { w: null, cho: new Map() }, ghi: { w: null, cho: new Map() } };
 let dem = 0;
 /** Luồng ghi rảnh quá lâu thì đóng để trả bộ nhớ. */
 const NGHI_GHI = 20_000;
@@ -27,7 +30,7 @@ function dungLoi(l: { ten: string; thongBao: string }): Error {
 
 function layWorker(kenh: Kenh): Worker | null {
   if (typeof Worker === "undefined" || typeof window === "undefined") return null;
-  const m = may[kenh], cho = m.cho;
+  const m = (may[kenh] ??= { w: null, cho: new Map() }), cho = m.cho;
   if (!m.w) {
     const w = (m.w = new Worker(new URL("./nen.worker.ts", import.meta.url), { type: "module", name: "ban-ve-nen" }));
     w.onmessage = (e: MessageEvent<{ id: number; kq?: unknown; loi?: { ten: string; thongBao: string }; soGoi?: number; goi?: unknown[] }>) => {
@@ -48,7 +51,7 @@ function layWorker(kenh: Kenh): Worker | null {
       cho.delete(e.data.id);
       if (e.data.loi) c.loi(dungLoi(e.data.loi));
       else c.ok(moGoi(e.data.kq));
-      if (kenh === "ghi" && !cho.size) m.hen = setTimeout(() => dongMay(kenh), NGHI_GHI);
+      if (kenh !== "chinh" && !cho.size) m.hen = setTimeout(() => dongMay(kenh), NGHI_GHI);
     };
     w.onerror = (e) => {
       // Luồng nền sập (thường do hết bộ nhớ với tệp quá lớn): báo mọi lệnh đang chờ, lần sau tạo luồng mới.
@@ -62,8 +65,9 @@ function layWorker(kenh: Kenh): Worker | null {
   return m.w;
 }
 function dongMay(kenh: Kenh) {
-  may[kenh].w?.terminate();
-  may[kenh].w = null;
+  const m = may[kenh];
+  m?.w?.terminate();
+  if (m) m.w = null;
 }
 
 /** Dừng mọi việc nền đang chạy (nút Hủy). */
@@ -84,7 +88,7 @@ export async function goiNen<K extends keyof HamNen>(ham: K, doiSo: Parameters<H
   }
   return new Promise<Awaited<ReturnType<HamNen[K]>>>((ok, loi) => {
     const id = ++dem;
-    may[kenh].cho.set(id, { ok: ok as (v: unknown) => void, loi });
+    may[kenh]!.cho.set(id, { ok: ok as (v: unknown) => void, loi });
     wk.postMessage({ id, ham, doiSo: dongGoi(doiSo) }, chuyenGiao);
   });
 }
@@ -102,3 +106,10 @@ export const gpkgNen: GhiGpkg = {
 /** Nén một khối của dự án đang lưu; khối chuyển hẳn sang luồng ghi, không sao chép. */
 export const nenKhoiNen = (tho: Uint8Array) => goiNen("nenKhoi", [tho], [tho.buffer as ArrayBuffer], "ghi");
 export const moDuAnNen = (u8: Uint8Array) => goiGhi("moDuAn", [u8]);
+/** Việc chỉ đọc gói bản đồ: chia đều cho vài luồng, chừa nhân máy cho giao diện và luồng vẽ. Một việc lẻ dùng chung luồng ghi nếu luồng đó đang rảnh. */
+export function goiDoc<K extends keyof HamNen>(ham: K, doiSo: Parameters<HamNen[K]>): Promise<Awaited<ReturnType<HamNen[K]>>> {
+  const nhieu = docCaiDat().mayYeu ? 1 : Math.min(3, Math.max(1, (globalThis.navigator?.hardwareConcurrency || 2) - 2));
+  const ds: Kenh[] = ["ghi", ...Array.from({ length: nhieu - 1 }, (_, i): Kenh => `doc${i}`)];
+  const soCho = (k: Kenh) => may[k]?.cho.size ?? 0;
+  return goiNen(ham, doiSo, [], ds.reduce((a, b) => (soCho(b) < soCho(a) ? b : a)));
+}

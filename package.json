@@ -11,6 +11,7 @@
     "build": "npm -w @gpmb/ban-ve run build",
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "mau": "npm -w @gpmb/ban-ve run mau"
+    "mau": "npm -w @gpmb/ban-ve run mau",
+    "doi-chieu": "npm -w @gpmb/ban-ve run doi-chieu"
   }
 }

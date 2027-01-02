@@ -7,3 +7,6 @@ __pycache__/
 *.dgn
 *.DGN
 du-lieu-that/
+
+# Tệp tạm của npm run doi-chieu
+.doi-chieu/

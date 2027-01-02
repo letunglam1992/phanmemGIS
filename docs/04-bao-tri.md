@@ -41,6 +41,7 @@ npm -w @gpmb/ban-ve run mau
 - Quy hoạch Khu du lịch quốc gia Mộc Châu từ DWG: `npx tsx tools/dong-goi-qh-dwg.mts <Xref_SDD_bao00.dwg> <ranh75.geojson> <ra.gpmbrung> 104 3 <Xref_SDD_00.dwg>` (tệp cuối bổ sung các vùng ở lớp `DAT_…` không ghi giai đoạn); CI: ô `kdl_rar` của workflow "Dựng gói dữ liệu theo xã".
 - Mỏ khoáng sản từ shapefile: `npx tsx tools/dong-goi-mo-ks.mts <thư mục VN2000_KTT104_mui3> <ranh75.geojson> <ra.gpmbrung> <ngày dữ liệu>`. Đối tượng điểm lưu thành vành một đỉnh (`diemCuaLo`); `veChamNho` để bản đồ cả tỉnh vẽ hình nhỏ thành chấm. Bộ WGS84 đi kèm dữ liệu dùng dấu góc xoay ngược với định nghĩa EPSG:6960 (lệch đến 0,74 m), nên chỉ dùng bộ VN-2000.
 - Các gói từ bản vẽ, shapefile: `NODE_OPTIONS="--max-old-space-size=12000"`; tọa độ gốc là số thực → lưới 1 mm, sai số ≤ 0,5 mm, kiểm lại từng điểm.
+- Đo tốc độ giao diện: `node tools/do-toc/do.cjs <thư mục bản dựng>` so với `tools/do-toc/moc.json`; thêm `--ghi` để ghi mốc mới khi chủ ý đổi. Cần Playwright và Chromium.
 - Ảnh nền ngoại tuyến: `python3 tools/dong-goi-nen-ngoai-tuyen.py public/du-lieu/ranh-75-xa-phuong-son-la.geojson <ra.gisnen>` (cần numpy, pillow, shapely, rasterio; khoảng 5 phút). Đổi năm ảnh thì sửa danh sách `NGAY`. Trên CI: ô `nen` của workflow "Dựng gói dữ liệu theo xã", gõ `co`. Mã đọc ở `src/loi/nen/goi-nen.ts`, kho `gis-nen` ở `src/giao-dien/kho-nen.ts`.
 - Bảng giá đất, phí, lệ phí, căn cứ: `node tools/doi-bang-gia-dat.mjs <thư mục mã nguồn trang tra cứu TTHC đất đai>` ghi `public/du-lieu/bang-gia-dat-son-la.json`. Có nghị quyết mới thì cập nhật ở trang tra cứu trước, chạy lại lệnh, rồi chạy `test/dot-12.test.ts`. Mã tính ở `src/loi/gia-dat/`.
 - **Không đưa gói hay dữ liệu rừng thật vào kho.**
@@ -58,6 +59,14 @@ npm -w @gpmb/ban-ve run mau
 - Vẽ thửa, xuất tọa độ: `src/loi/xuat/toa-do-thua.ts` (gộp mốc chung, mọi định dạng lấy từ một bảng đã làm tròn) + `HopToaDoThua.tsx`. Không nhúng ảnh Google: điều khoản Google Maps Platform mục 3.2.3 cấm số hóa từ nội dung Google Maps và dùng cùng bản đồ khác.
 - Hướng dẫn F1 đọc thẳng `docs/02-huong-dan-su-dung.md` lúc dựng: sửa tài liệu là sửa luôn hướng dẫn. Mỗi mục là một tiêu đề `##`.
 - Tên cột hiển thị: `src/loi/ten-cot.ts`; tệp GIS xuất ra giữ tên trường gốc.
+
+## Vùng biến động, bản đồ cho điện thoại
+- `loi/bien-dong/sentinel.ts` tìm và đọc cảnh từ bucket `sentinel-cogs` (không cần khóa), chỉ đọc đoạn ảnh cần. Đổi kho thì sửa `KHO_SENTINEL` và `connect-src` trong `tauri.conf.json`.
+- `loi/bien-dong/khoanh.ts` ghép mốc, khoanh vùng; `nen/bien-dong-nen.ts` giữ ảnh đã đọc ở luồng nền để khoanh lại không phải tải.
+- `dien-thoai/xem.html`, `xem.js` là khuôn của tệp HTML xuất ra; không dùng thư viện ngoài, CSP trong tệp chặn mọi yêu cầu mạng. `loi/xuat/dien-thoai.ts` nhét dữ liệu nén vào khuôn.
+- `loi/ghi-chu-thuc-dia.ts` đọc tệp ghi chú do `xem.js` lưu ra. Đổi trường trong tệp thì sửa cả hai nơi và tăng `phien_ban`; bản cũ từ chối tệp có `phien_ban` lớn hơn. Lớp ghi chú nhận ra qua `tenTep = ghi-chu-dt:<mã bản đồ>`.
+- `loi/bien-dong/doi-chieu.ts`: vùng quá 200 đỉnh được chia ô trước khi giao với bản đồ (`chiaO`) rồi cộng lại (`gopO`). Không chia thì vùng lớn ranh răng cưa chậm gấp nhiều lần.
+- So bằng thanh trượt: `SoTruot.tsx`, hai bản đồ dùng chung một `View`, bản bên phải cắt bằng `clip-path`.
 
 ## Tài nguyên lớn
 `vite.config.ts` phục vụ/chép lúc dựng: `/cesium/`, `/gdal/` (gdal3.js ~40 MB WebAssembly), `/ocr/` (Tesseract + dữ liệu tiếng Việt), `/phong/`, `/fonts/` (thư mục `apps/ban-ve/tai-nguyen/`). Không tải gì từ Internet lúc chạy, trừ nền bản đồ.

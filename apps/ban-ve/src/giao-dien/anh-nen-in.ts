@@ -114,3 +114,15 @@ export const canvasSangTep = (c: HTMLCanvasElement, loai: "image/jpeg" | "image/
       loi(e as Error);
     }
   });
+
+/** Ảnh chụp khi đang so bằng thanh trượt: bên trái vạch lấy ảnh thứ nhất, bên phải lấy ảnh thứ hai. */
+export async function ghepHaiAnh(trai: Uint8Array, phai: { anh: Uint8Array; vach: number }): Promise<Uint8Array> {
+  const [a, b] = await Promise.all([trai, phai.anh].map((u) => createImageBitmap(new Blob([u as Uint8Array<ArrayBuffer>], { type: "image/png" })))), c = document.createElement("canvas"), x = Math.round(a!.width * phai.vach);
+  (c.width = a!.width), (c.height = a!.height);
+  const g = c.getContext("2d")!;
+  g.drawImage(a!, 0, 0);
+  g.drawImage(b!, x, 0, c.width - x, c.height, x, 0, c.width - x, c.height);
+  g.fillStyle = "#fff";
+  g.fillRect(x - 1, 0, 3, c.height);
+  return canvasSangTep(c, "image/png");
+}

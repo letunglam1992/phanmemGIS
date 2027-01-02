@@ -5,17 +5,20 @@
  * Lớp của xã được nhận ra qua `tenTep = rung-xa:<mã>:…` (gói cũ: `rung-xa:<mã>:qh|ht`, gói mới: `rung-xa:<mã>:<chủ đề>:<lớp>`,
  * ranh: `rung-xa:<mã>:ranh`) nên vẫn đúng sau khi lưu/mở lại dự án.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { taoLop, type DoiTuong, type LopDuLieu, type ToaDo } from "../loi/kieu";
 import { WGS84 } from "../loi/he-toa-do";
-import { chuDeCua, CHU_DE_MAC_DINH, lopCuaGoi, type ChiMucGoiRung, type MoTaLopGoi } from "../loi/rung/goi-du-lieu";
-import { docCacGoiRung, napGoiRung, SU_KIEN_GOI, xoaGoiRung } from "./kho-rung";
+import { chuDeCua, CHU_DE_MAC_DINH, lopCuaGoi, moGoi, type ChiMucGoiRung, type MoTaLopGoi } from "../loi/rung/goi-du-lieu";
+import { docCacGoiRung, ghiGoiDaMo, SU_KIEN_GOI, xoaGoiRung } from "./kho-rung";
+import { canXem, chuTacDong, docTacDong, napKemTacDong, SU_KIEN_TAC_DONG } from "./tac-dong";
 import { taiRanh } from "./ranh-xa";
 import { hoiBoNho } from "./bo-nho";
-import { goiGhi } from "../nen/may-nen";
+import { goiDoc } from "../nen/may-nen";
 import type { ChonToanTinh, TienDoToanTinh } from "./toan-tinh-ban-do";
 import { createPortal } from "react-dom";
-import { TheGap } from "./TheGap";
+import { TheGap, useMoThe } from "./TheGap";
+import { HopXoaGoi } from "./HopXoaGoi";
+import { ghiDaXoaGoi } from "./tu-nap-goi";
 import { Hop } from "./Hop";
 import { BieuTuong } from "./BieuTuong";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
@@ -29,7 +32,9 @@ interface Props {
   onGoLop(ids: string[], moTa: string): void;
   /** Thay nội dung các lớp (giữ mã, tên, thứ tự, ẩn hiện, kiểu vẽ). */
   onThayLop(ds: Map<string, LopDuLieu>, moTa: string): void;
-  onBao(kieu: "loi" | "thong-tin", noiDung: string): void;
+  /** mở bảng dự án bị đổi số liệu khi thay gói */
+  onTacDong(): void;
+  onBao(kieu: "loi" | "canh-bao" | "thong-tin", noiDung: string): void;
   /** mở hộp đặt thư mục tự nạp gói */
   onThuMuc(): void;
   /** mở hộp kiểm tra gói mới trên trang tải */
@@ -72,6 +77,10 @@ export function lopKhacGoi(l: Pick<LopDuLieu, "ngayGoi" | "canhBao">, ngayTao: s
   const ngay = /gói tạo (\d{4}-\d\d-\d\d)/.exec(l.canhBao.join(" "))?.[1];
   return !!ngay && ngay !== ngayTao.slice(0, 10);
 }
+/** Các gói "Quy hoạch phân khu …" gom một khung, mỗi gói một dòng. */
+const LA_PHAN_KHU = /^quy hoạch phân khu\s+(?=\S)/i;
+const tenPhanKhu = (g: ChiMucGoiRung) => { const t = tenChuDeNgan(g).normalize("NFC").replace(LA_PHAN_KHU, ""); return t.charAt(0).toUpperCase() + t.slice(1); };
+const tenCot = (t: string) => (t === "Toàn bộ bản đồ" ? "Toàn bộ" : t === "Chỉ phần quy hoạch" ? "Phần quy hoạch" : t);
 interface XaHop {
   ma: string;
   ten: string;
@@ -88,7 +97,18 @@ const BIEU_TUONG_GOI: Record<string, string> = { [CHU_DE_MAC_DINH]: "rungDac", "
 export function BangRungXa(p: Props) {
   const [goi, datGoi] = useState<ChiMucGoiRung[] | undefined>(undefined);
   const [dang, datDang] = useState<string | null>(null);
+  /** xã đã tích, đang chờ hoặc đang đọc dữ liệu */
+  const [dangMo, datDangMo] = useState<ReadonlySet<string>>(new Set());
+  const hangMo = useRef<XaHop[]>([]), boMo = useRef(new Set<string>()), dangChayMo = useRef(false);
+  const nay = useRef<{ p: Props; dangDung: Record<string, boolean>; lopDangChon(x: XaHop, c: Record<string, boolean>): { g: ChiMucGoiRung; l: MoTaLopGoi }[] }>(null!);
   const [loc, datLoc] = useState("");
+  const [tacDong, datTacDong] = useState(docTacDong);
+  useEffect(() => { const f = () => datTacDong(docTacDong()); window.addEventListener(SU_KIEN_TAC_DONG, f); return () => window.removeEventListener(SU_KIEN_TAC_DONG, f); }, []);
+  /** hiện cả bản đồ không có dữ liệu ở các xã đang bật */
+  const [hienHet, datHienHet] = useState(false);
+  const [moPhanKhu, datMoPhanKhu] = useMoThe("phan-khu", false);
+  /** đang mở hộp xóa gói; `cd`: gói tích sẵn */
+  const [xoa, datXoa] = useState<{ cd?: string } | null>(null);
   const [chon, datChon] = useState<Record<string, boolean>>(() => {
     try {
       return JSON.parse(localStorage.getItem(KHOA_CHON) ?? "{}") as Record<string, boolean>;
@@ -117,14 +137,16 @@ export function BangRungXa(p: Props) {
   }, []);
 
   const lopCuaXa = (ma: string) => p.lop.filter((l) => l.tenTep?.startsWith(`rung-xa:${ma}:`));
-  const dangBat = (ma: string) => lopCuaXa(ma).length > 0;
+  const maBat = useMemo(() => new Set(p.lop.flatMap((l) => /^rung-xa:([^:]*):/.exec(l.tenTep ?? "")?.[1] ?? [])), [p.lop]);
+  const dangBat = (ma: string) => maBat.has(ma);
 
   const nap = async (fs: File[]) => {
     for (const f of fs) {
       datDang(`Đang nạp ${f.name} (${(f.size / 1e6).toFixed(0)} MB) vào máy…`);
       try {
-        const c = await napGoiRung(new Uint8Array(await f.arrayBuffer()));
+        const g = moGoi(new Uint8Array(await f.arrayBuffer())), c = g.chiMuc, r = await napKemTacDong(c, () => ghiGoiDaMo(g), datDang);
         p.onBao("thong-tin", `Đã nạp "${c.tenChuDe ?? "Dữ liệu rừng"}": ${c.xa.length} đơn vị, ${c.xa.reduce((s, x) => s + x.soLo, 0).toLocaleString("vi-VN")} đối tượng — lần sau mở phần mềm đã có sẵn.`);
+        if (r.tacDong) p.onBao(canXem(r.tacDong) ? "canh-bao" : "thong-tin", chuTacDong(r.tacDong));
       } catch (e) {
         p.onBao("loi", `Không nạp được ${f.name}: ${thongDiepLoi(e)}`);
       }
@@ -138,7 +160,7 @@ export function BangRungXa(p: Props) {
       const moi: LopDuLieu[] = [];
       const theoGoi = new Map<string, MoTaLopGoi[]>(), dtCua = new Map<MoTaLopGoi, DoiTuong[]>();
       for (const { g, l } of ds) (theoGoi.get(chuDeCua(g)) ?? theoGoi.set(chuDeCua(g), []).get(chuDeCua(g))!).push(l);
-      for (const [cd, ls] of theoGoi) (await goiGhi("giaiXa", [cd, x.ma, ls.map((l) => ({ l, tienTo: `rx${x.ma}${cd}${l.ma}` }))])).forEach((d, i) => dtCua.set(ls[i]!, d));
+      for (const [cd, ls] of theoGoi) (await goiDoc("giaiXa", [cd, x.ma, ls.map((l) => ({ l, tienTo: `rx${x.ma}${cd}${l.ma}` }))])).forEach((d, i) => dtCua.set(ls[i]!, d));
       for (const { g, l } of ds) {
         const dt = dtCua.get(l)!;
         if (!dt.length) continue;
@@ -193,16 +215,41 @@ export function BangRungXa(p: Props) {
     const lopChon = lopDangChon(x, dangDung);
     if (!lopChon.length && !dangChon("ranh")) return p.onBao("loi", "Chọn ít nhất một bản đồ ở bước 1 rồi tích xã.");
     if (!hoiBoNho(p.lop, `Bật thêm ${x.ten}`)) return;
-    datDang(`Đang mở ${x.ten}…`);
+    hangMo.current.push(x);
+    datDangMo((s) => new Set(s).add(x.ma));
+    if (!dangChayMo.current) await chayHangMo();
+  };
+  /** Mở các xã đang chờ. Xã tích thêm trong lúc mở thì gom vào lượt sau: đọc cùng lúc, thêm vào bản vẽ một lần (hoàn tác một lần). */
+  const chayHangMo = async () => {
+    dangChayMo.current = true;
     try {
-      const moi = await dungLop(x, lopChon, dangChon("ranh"), p.thuTuLop);
-      p.onThemLop(moi, `Bản đồ theo xã: bật ${x.ten} (${moi.length} lớp)`, moi.find((l) => l.tenTep?.endsWith(":ranh"))?.id);
-    } catch (e) {
-      p.onBao("loi", `Không mở được dữ liệu ${x.ten}: ${thongDiepLoi(e)}`);
+      while (hangMo.current.length) {
+        const dot = hangMo.current.splice(0), q = nay.current;
+        datDang(dot.length === 1 ? `Đang mở ${dot[0]!.ten}…` : `Đang mở ${dot.length} xã…`);
+        const kq = await Promise.allSettled(dot.map((x) => dungLop(x, q.lopDangChon(x, q.dangDung), !!q.dangDung.ranh, q.p.thuTuLop)));
+        const xong: XaHop[] = [], moi: LopDuLieu[] = [];
+        kq.forEach((r, i) => {
+          const x = dot[i]!, bo = boMo.current.delete(x.ma);
+          if (r.status === "rejected") q.p.onBao("loi", `Không mở được dữ liệu ${x.ten}: ${thongDiepLoi(r.reason)}`);
+          else if (!bo) (xong.push(x), moi.push(...r.value));
+        });
+        const ten = xong.length <= 3 ? xong.map((x) => x.ten).join(", ") : `${xong.length} xã (${xong.slice(0, 2).map((x) => x.ten).join(", ")}…)`;
+        if (moi.length) nay.current.p.onThemLop(moi, `Bản đồ theo xã: bật ${ten} (${moi.length} lớp)`, moi.filter((l) => l.tenTep?.endsWith(":ranh")).at(-1)?.id);
+        datDangMo((s) => new Set([...s].filter((ma) => !dot.some((x) => x.ma === ma))));
+      }
     } finally {
+      dangChayMo.current = false;
       datDang(null);
     }
   };
+  /** Bỏ tích xã còn đang chờ mở. */
+  const thoiMo = (x: XaHop) => {
+    const i = hangMo.current.findIndex((v) => v.ma === x.ma);
+    if (i >= 0) hangMo.current.splice(i, 1);
+    else boMo.current.add(x.ma);
+    datDangMo((s) => new Set([...s].filter((ma) => ma !== x.ma)));
+  };
+  nay.current = { p, dangDung, lopDangChon };
   // Bật xã theo yêu cầu từ danh sách lớp
   useEffect(() => {
     const y = p.yeuCau;
@@ -239,6 +286,30 @@ export function BangRungXa(p: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [goi, khoaDung]);
 
+  const lopCuaGoiTrenBanVe = (g: ChiMucGoiRung) => {
+    const duoi = new Set(lopCuaGoi(g).map((l) => tenTepLop(g, l, "").slice("rung-xa::".length)));
+    return p.lop.filter((l) => duoi.has(/^rung-xa:[^:]+:(.+)$/.exec(l.tenTep ?? "")?.[1] ?? ""));
+  };
+  const xoaGoi = async (ds: ChiMucGoiRung[], goLop: boolean) => {
+    const daXoa: ChiMucGoiRung[] = [];
+    for (const g of ds)
+      try {
+        await xoaGoiRung(chuDeCua(g));
+        ghiDaXoaGoi(chuDeCua(g), g.ngayTao);
+        daXoa.push(g);
+      } catch (e) {
+        p.onBao("loi", `Không xóa được gói "${tenChuDeNgan(g)}": ${thongDiepLoi(e)}`);
+      }
+    const ids = goLop ? daXoa.flatMap((g) => lopCuaGoiTrenBanVe(g).map((l) => l.id)) : [];
+    if (ids.length) p.onGoLop(ids, `Bản đồ theo xã: gỡ ${ids.length} lớp của gói vừa xóa`);
+    // nạp lại gói sau này thì không tự bật
+    datChon((c) => Object.fromEntries(Object.entries(c).filter(([k]) => !daXoa.some((g) => k.startsWith(`${chuDeCua(g)}:`)))));
+    if (daXoa.length) p.onBao("thong-tin", `Đã xóa khỏi máy: ${daXoa.map(tenChuDeNgan).join(", ")}.`);
+    await docLai();
+    window.dispatchEvent(new Event(SU_KIEN_GOI));
+    datXoa(null);
+  };
+
   const tat = (x: XaHop) => {
     const ids = lopCuaXa(x.ma).map((l) => l.id);
     if (ids.length) p.onGoLop(ids, `Bản đồ theo xã: tắt ${x.ten}`);
@@ -258,12 +329,8 @@ export function BangRungXa(p: Props) {
     if (!hoiBoNho(p.lop, `Thêm lớp ${ten} cho ${xaBat.length} xã`)) return datChon(chon);
     datDang(`Đang thêm lớp ${ten}…`);
     try {
-      const moi: LopDuLieu[] = [];
-      for (const x of xaBat) {
-        if (p.lop.some((l) => l.tenTep === tenTepCua(x))) continue;
-        if (gl && !gl.g.xa.some((v) => v.ma === x.ma)) continue;
-        moi.push(...(await dungLop(x, gl ? [gl] : [], !gl, p.thuTuLop + moi.length)));
-      }
+      const can = xaBat.filter((x) => !p.lop.some((l) => l.tenTep === tenTepCua(x)) && (!gl || gl.g.xa.some((v) => v.ma === x.ma)));
+      const moi = (await Promise.all(can.map((x, i) => dungLop(x, gl ? [gl] : [], !gl, p.thuTuLop + i)))).flat();
       if (moi.length) p.onChenLop(moi, `Bản đồ theo xã: thêm lớp ${ten} (${moi.length} lớp)`);
     } catch (e) {
       p.onBao("loi", `Không thêm được lớp ${ten}: ${thongDiepLoi(e)}`);
@@ -340,13 +407,29 @@ export function BangRungXa(p: Props) {
         : "Bấm vào bản đồ để xem thông tin, diện tích từng lô. Trang in bản đồ in được các lớp này. Muốn sửa, xuất tệp: tích riêng xã đó."}
     </div>
   );
+  const coMoi = p.goiCoMoi.filter((cd) => goi?.some((g) => chuDeCua(g) === cd));
+  const soDuAnDoi = new Set(tacDong.flatMap((t) => t.duAn.map((d) => d.id))).size;
   const nhacGoi = (
     <>
-      {p.goiCoMoi.length > 0 && <div className="nhac-goi" role="status" data-goi-moi={p.goiCoMoi.length}>Có bản mới của {p.goiCoMoi.length} gói bản đồ. <button className="nho" onClick={p.onGoiMang}>Xem và cập nhật</button></div>}
+      {tacDong.length > 0 && <div className="nhac-goi" role="status" data-tac-dong-so={soDuAnDoi}>{soDuAnDoi ? `${soDuAnDoi} dự án trong danh mục đổi số liệu do vừa thay bản đồ.` : "Vừa thay bản đồ nhưng chưa so được số liệu dự án trong danh mục."} <button className="nho" onClick={p.onTacDong} data-nut="xem-tac-dong">Xem</button></div>}
+      {coMoi.length > 0 && <div className="nhac-goi" role="status" data-goi-moi={coMoi.length}>Có bản mới của {coMoi.length} gói bản đồ. <button className="nho" onClick={p.onGoiMang}>Xem và cập nhật</button></div>}
       {lopLech.length > 0 && <div className="nhac-goi" role="status" data-lop-lech={lopLech.length}>{lopLech.length} lớp đang bật không khớp gói trong máy (lấy từ bản khác). <button className="nho" onClick={() => void capNhatLop()} disabled={!!dang} data-nut="cap-nhat-lop-goi">Cập nhật các lớp này</button></div>}
     </>
   );
   const nhacChon = !goi?.length ? "" : dsDung.length && !soBat && !p.toanTinh ? "Đã chọn bản đồ. Tích xã ở bước 2 để hiện lên." : !dsDung.length && (soBat || p.toanTinh) ? "Mới hiện ranh giới. Tích bản đồ cần xem ở bước 1." : `${dsDung.length} bản đồ, ${p.toanTinh ? "toàn bộ 75 xã, phường" : `${soBat} xã đang bật`}`;
+
+  const oLop = (g: ChiMucGoiRung, gon = false) => lopCuaGoi(g).map((l) => (
+    <label key={khoaLop(g, l)} className="chk" title={l.ten}><input type="checkbox" checked={dangChon(khoaLop(g, l))} disabled={!!dang} onChange={(e) => void doiChon(khoaLop(g, l), e.target.checked, tenLopNgan(g, l), { g, l })} data-truong={`rung-xa-${g === goiRung ? l.ma : khoaLop(g, l)}`} /> {gon ? tenCot(tenLopNgan(g, l)) : tenLopNgan(g, l)}</label>
+  ));
+  const nutXoa = (g: ChiMucGoiRung) => <button className="nut-xoa-goi" onClick={() => datXoa({ cd: chuDeCua(g) })} disabled={!!dang} title="Xóa gói này khỏi máy" aria-label={`Xóa gói ${tenChuDeNgan(g)}`} data-nut="xoa-goi"><BieuTuong ten="xoa" co={16} /></button>;
+  // Chỉ bày bản đồ có dữ liệu ở các xã đang bật; bản đồ đã chọn luôn để lại để còn bỏ tích được
+  const xaBat = p.toanTinh ? [] : dsXa.filter((x) => dangBat(x.ma));
+  const coOXa = (g: ChiMucGoiRung) => !xaBat.length || g.xa.some((v) => v.soLo > 0 && xaBat.some((x) => x.ma === v.ma)) || lopCuaGoi(g).some((l) => dangChon(khoaLop(g, l)));
+  const goiAn = (goi ?? []).filter((g) => !coOXa(g)), goiBay = hienHet ? (goi ?? []) : (goi ?? []).filter(coOXa);
+  const laPhanKhu = goiBay.filter((g) => LA_PHAN_KHU.test(tenChuDeNgan(g).normalize("NFC")));
+  const phanKhu = laPhanKhu.length > 1 ? laPhanKhu.sort((a, b) => tenPhanKhu(a).localeCompare(tenPhanKhu(b), "vi", { numeric: true })) : [];
+  const goiLe = goiBay.filter((g) => !phanKhu.includes(g)).sort((a, b) => Number(b === goiRung) - Number(a === goiRung));
+  const soPKChon = phanKhu.filter((g) => lopCuaGoi(g).some((l) => dangChon(khoaLop(g, l)))).length;
 
   const hop = (
     <Hop tieuDe="Bản đồ theo xã" rong={940} onDong={() => p.onMoHop(false)}
@@ -366,18 +449,30 @@ export function BangRungXa(p: Props) {
             <div className="hai-buoc">
               <section>
                 <h3>1. Chọn bản đồ cần xem</h3>
+                {goiAn.length > 0 && <p className="tt loc-goi" role="status" data-goi-an={hienHet ? 0 : goiAn.length}>{hienHet ? `${goiAn.length} bản đồ không có dữ liệu ở` : `Đang ẩn ${goiAn.length} bản đồ không có dữ liệu ở`} {xaBat.length > 2 ? `${xaBat.length} xã đang bật` : xaBat.map((x) => x.ten).join(", ")}. <button className="nho" onClick={() => datHienHet(!hienHet)} data-nut="hien-het-goi">{hienHet ? "Ẩn bớt" : "Hiện hết"}</button></p>}
                 {oRanh}
-                {[...goi].sort((a, b) => Number(b === goiRung) - Number(a === goiRung)).map((g) => (
+                {goiLe.map((g) => (
                   <fieldset key={chuDeCua(g)} className="goi-chon" data-the={`goi-${chuDeCua(g)}`} title={`${g.nguon.tep} · ${g.moTaHe}`}>
                     <legend><BieuTuong ten={BIEU_TUONG_GOI[chuDeCua(g)] ?? "banDo"} co={16} /> {tenChuDeNgan(g)}</legend>
-                    <div className="than cac-o">
-                      {lopCuaGoi(g).map((l) => (
-                        <label key={khoaLop(g, l)} className="chk" title={l.ten}><input type="checkbox" checked={dangChon(khoaLop(g, l))} disabled={!!dang} onChange={(e) => void doiChon(khoaLop(g, l), e.target.checked, tenLopNgan(g, l), { g, l })} data-truong={`rung-xa-${g === goiRung ? l.ma : khoaLop(g, l)}`} /> {tenLopNgan(g, l)}</label>
-                      ))}
-                    </div>
+                    <div className="than cac-o">{oLop(g)}</div>
+                    {nutXoa(g)}
                   </fieldset>
                 ))}
-                <div className="hang-nap">{oNap("+ Nạp thêm gói bản đồ…")}<button onClick={p.onGoiMang} title="Kiểm tra gói bản đồ mới trên trang tải" aria-label="Kiểm tra gói bản đồ mới" data-nut="goi-mang"><BieuTuong ten="taiVe" co={17} /></button><button onClick={p.onThuMuc} title="Tự nạp từ thư mục: đặt thư mục (vd. Google Drive trên máy) để phần mềm tự nạp gói mới" aria-label="Tự nạp từ thư mục" data-nut="thu-muc-goi"><BieuTuong ten="moTep" co={17} /></button></div>
+                {phanKhu.length > 0 && (
+                  <fieldset className="goi-chon phan-khu" data-the="phan-khu">
+                    <button className="dau-nhom" onClick={() => datMoPhanKhu(!moPhanKhu)} aria-expanded={moPhanKhu} data-nut="mo-phan-khu">
+                      <BieuTuong ten="banDo" co={16} /><b>Quy hoạch phân khu</b><span className="tt">{phanKhu.length} bản đồ{soPKChon ? `, đang chọn ${soPKChon}` : ""}</span><BieuTuong ten={moPhanKhu ? "len" : "xuong"} co={16} />
+                    </button>
+                    <ul hidden={!moPhanKhu}>
+                      {phanKhu.map((g) => (
+                        <li key={chuDeCua(g)} data-the={`goi-${chuDeCua(g)}`} title={`${tenChuDeNgan(g)}\n${g.nguon.tep} · ${g.moTaHe}`}>
+                          <span className="ten">{tenPhanKhu(g)}</span><span className="cac-lop">{oLop(g, true)}</span>{nutXoa(g)}
+                        </li>
+                      ))}
+                    </ul>
+                  </fieldset>
+                )}
+                <div className="hang-nap">{oNap("+ Nạp thêm gói bản đồ…")}<button onClick={p.onGoiMang} title="Kiểm tra gói bản đồ mới trên trang tải" aria-label="Kiểm tra gói bản đồ mới" data-nut="goi-mang"><BieuTuong ten="taiVe" co={17} /></button><button onClick={p.onThuMuc} title="Tự nạp từ thư mục: đặt thư mục (vd. Google Drive trên máy) để phần mềm tự nạp gói mới" aria-label="Tự nạp từ thư mục" data-nut="thu-muc-goi"><BieuTuong ten="moTep" co={17} /></button><button onClick={() => datXoa({})} disabled={!!dang} title="Xóa gói bản đồ đã nạp khỏi máy" aria-label="Xóa gói bản đồ" data-nut="xoa-nhieu-goi"><BieuTuong ten="xoa" co={17} /></button></div>
               </section>
               <section>
                 <h3>2. Chọn xã, phường <small className="tt">{soBat}/{dsXa.length} đang bật</small></h3>
@@ -388,15 +483,15 @@ export function BangRungXa(p: Props) {
                 {tienDoTT}
                 <ul className="ds-xa">
                   {ds.map((x) => {
-                    const b = dangBat(x.ma);
+                    const cho = dangMo.has(x.ma), b = dangBat(x.ma);
                     const tong = Object.values(x.so).reduce((a, v) => a + v, 0);
                     return (
                       <li key={x.ma} className={b ? "dang-bat" : undefined}>
                         <label className="chk" title={Object.entries(x.so).map(([k, v]) => `${k}: ${v.toLocaleString("vi-VN")}`).join("\n")}>
-                          <input type="checkbox" checked={b} disabled={!!dang} onChange={() => (b ? tat(x) : void bat(x))} data-xa={x.ma} />
+                          <input type="checkbox" checked={b || cho} disabled={!!dang && !dangChayMo.current} onChange={() => (b ? tat(x) : cho ? thoiMo(x) : void bat(x))} data-xa={x.ma} />
                           <span className="ten">{x.ten}</span>
                           {p.xaCoDuLieu?.has(x.ma) && <span className="nhan-o-day" title={`Dữ liệu của bạn nằm ở xã này: ${p.xaCoDuLieu.get(x.ma)!.join(", ")}`}>{b ? <BieuTuong ten="viTri" co={14} /> : "có dữ liệu"}</span>}
-                          {b && <span className="nhan-bat">Đang bật</span>}
+                          {b ? <span className="nhan-bat">Đang bật</span> : cho && <span className="nhan-bat cho">Đang mở…</span>}
                           <span className="vien-so">{tong.toLocaleString("vi-VN")}</span>
                         </label>
                       </li>
@@ -408,7 +503,7 @@ export function BangRungXa(p: Props) {
               </section>
             </div>
             <details className="chu-giai">
-              <summary>Chú giải màu, nguồn dữ liệu, xóa gói</summary>
+              <summary>Chú giải màu, nguồn dữ liệu</summary>
               {goi.map((g) => (
                 <div key={chuDeCua(g)} className="goi" data-goi={chuDeCua(g)}>
                   <b>{g.tenChuDe ?? "Dữ liệu rừng (QH 3 loại rừng, hiện trạng)"}</b>
@@ -421,7 +516,6 @@ export function BangRungXa(p: Props) {
                     </div>
                   ))}
                   {g.ghiChu.map((t) => <p key={t} className="tt">{t}</p>)}
-                  <button className="nho" onClick={() => window.confirm(`Xóa gói "${g.tenChuDe ?? "Dữ liệu rừng"}" khỏi máy? (Lớp đã bật trong dự án không bị xóa; muốn dùng lại phải nạp lại gói.)`) && void xoaGoiRung(chuDeCua(g)).then(docLai)} data-nut="xoa-goi">Xóa gói này khỏi máy</button>
                 </div>
               ))}
             </details>
@@ -456,7 +550,7 @@ export function BangRungXa(p: Props) {
         {dsDung.length > 0 && !soBat && !p.toanTinh && <div className="tt">Chưa bật xã nào.</div>}
         {p.toanTinh && <div className="toan-tinh-gon"><b>Đang hiện toàn bộ 75 xã, phường</b> <button className="nho" onClick={() => p.onToanTinh(null)} data-nut="tat-toan-tinh">Tắt</button>{!p.moHop && tienDoTT}</div>}
       </TheGap>
-      {p.moHop && createPortal(hop, document.body)}
+      {p.moHop && createPortal(xoa && goi ? <HopXoaGoi goi={[...goi].sort((a, b) => Number(b === goiRung) - Number(a === goiRung) || Number(LA_PHAN_KHU.test(tenChuDeNgan(a))) - Number(LA_PHAN_KHU.test(tenChuDeNgan(b))) || (LA_PHAN_KHU.test(tenChuDeNgan(a)) ? tenPhanKhu(a).localeCompare(tenPhanKhu(b), "vi", { numeric: true }) : 0))} tenGoi={tenChuDeNgan} chonSan={xoa.cd} soLop={(g) => lopCuaGoiTrenBanVe(g).length} onXoa={xoaGoi} onDong={() => datXoa(null)} /> : hop, document.body)}
     </div>
   );
 }

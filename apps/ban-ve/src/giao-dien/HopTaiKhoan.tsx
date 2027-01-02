@@ -1,4 +1,5 @@
 /** Tài khoản đang đăng nhập: sửa thông tin, đổi mật khẩu, đăng xuất. */
+import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { useState } from "react";
 import { Hop } from "./Hop";
 import { OChu } from "./CuaVao";
@@ -18,7 +19,7 @@ export function HopTaiKhoan({ tk, onDoi, onDangXuat, onSaoLuu, onDong }: { tk: T
       datBao({ loi: false, s });
       return true;
     } catch (e) {
-      datBao({ loi: true, s: e instanceof Error ? e.message : String(e) });
+      datBao({ loi: true, s: thongDiepLoi(e) });
       return false;
     } finally {
       datDang(false);

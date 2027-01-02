@@ -1,4 +1,6 @@
 /** Hộp "Hiện trạng dự án": chọn ranh, chọn bản đồ đối chiếu → bảng diện tích theo loại, theo xã; xuất Word, Excel; đưa kết quả lên bản đồ. */
+import { chuKhacHe } from "../loi/bang-thuoc-tinh";
+import { chuDienTich } from "../loi/cai-dat";
 import { useEffect, useMemo, useState } from "react";
 import { goiNen, huyViecNen } from "../nen/may-nen";
 import type { ChonNguon, RanhVao } from "../nen/hien-trang-nen";
@@ -169,7 +171,7 @@ export function HopHienTrang({ duAn, lopChon, chon, bao, onThemLop, onDong }: {
       <Hop tieuDe={`Hiện trạng: ${kq.kq.ten}`} rong={940} onDong={() => (dang && huyViecNen(), onDong())}
         chan={<>{loi && <span className="loi">{loi}</span>}{dang && <span className="tt"><span className="quay" aria-hidden /> {dang}</span>}<button onClick={() => datKq(null)} disabled={!!dang}>{loat ? "Về bảng tổng hợp" : "Chọn lại"}</button>{!loat && nutNiem(() => void niem([kq.kq], kq.tt, (maNiem) => datKq({ ...kq, tt: { ...kq.tt, maNiem } })))}<button onClick={themLop} disabled={!!dang} data-nut="ht-them-lop">Đưa kết quả lên bản đồ</button><button onClick={() => void xuat("xlsx")} disabled={!!dang} data-nut="ht-excel">Xuất Excel</button><button className="chinh" onClick={() => datMoMau(true)} disabled={!!dang} data-nut="ht-word">Xuất Word…</button></>}>
         <div data-ket-qua-ht>
-          <p>Diện tích theo ranh: <b data-dt-ranh={kq.kq.dienTich}>{f(kq.kq.dienTich, 1)} m²</b> ({f(kq.kq.dienTich / 1e4, 4)} ha), {kq.kq.soVung} vùng. {kq.kq.xa.length ? `Thuộc: ${kq.kq.xa.map((x) => `${x.ten} ${f(x.dienTich / 1e4, 4)} ha`).join("; ")}.` : "Không giao xã, phường nào trong ranh 75 xã."}</p>
+          <p>Diện tích theo ranh: <b data-dt-ranh={kq.kq.dienTich}>{chuDienTich(kq.kq.dienTich)}</b>, {kq.kq.soVung} vùng. {kq.kq.xa.length ? `Thuộc: ${kq.kq.xa.map((x) => `${x.ten} ${f(x.dienTich / 1e4, 4)} ha`).join("; ")}.` : "Không giao xã, phường nào trong ranh 75 xã."}</p>
           {kq.kq.nguon.map((n) => (
             <section key={n.ma} data-nguon-ht={n.ma}>
               <h3>{n.ten}</h3>
@@ -258,7 +260,7 @@ export function HopHienTrang({ duAn, lopChon, chon, bao, onThemLop, onDong }: {
           );
         })}
       </fieldset>
-      <p className="tt">Tính trên {tenHe(he)}. Kết quả chỉ nêu số liệu đo trên bản đồ và nguồn dữ liệu, không kết luận pháp lý.</p>
+      <p className="tt">Tính trên {tenHe(he)}.{chuKhacHe(ranh ? [ranh] : [], he)} Kết quả chỉ nêu số liệu đo trên bản đồ và nguồn dữ liệu, không kết luận pháp lý.</p>
     </Hop>
   );
 }

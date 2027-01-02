@@ -44,6 +44,11 @@ export const MUC_HD = tachMuc(vanBan);
 export function layPhan(ten: string, dau?: string): string[] | null {
   const m = MUC_HD.find((x) => x.ten.startsWith(ten));
   if (!m || !dau) return m?.dong ?? null;
+  const de = m.dong.findIndex((d) => d.startsWith(`### ${dau}`));
+  if (de >= 0) {
+    const het = m.dong.slice(de + 1).findIndex((d) => d.startsWith("### "));
+    return m.dong.slice(de, het < 0 ? undefined : de + 1 + het);
+  }
   const i = m.dong.findIndex((d) => d.startsWith(`**${dau}`));
   if (i < 0) return null;
   const n = m.dong.slice(i + 1).findIndex((d) => d.startsWith("**"));
@@ -78,6 +83,10 @@ export const PHAN_CUA_HOP: [RegExp, string, string?][] = [
   [/^Giá đất, tiền đất/, "Tra giá đất"],
   [/^Báo lỗi/, "Báo lỗi"],
   [/^Bản đồ (rừng )?MapInfo|^Mở bản đồ MapInfo/, "Quản lý bản đồ rừng MapInfo"],
+  [/^Đối chiếu vùng biến động/, "Quét mọi bản đồ", "Đối chiếu vùng biến động"],
+  [/^Ghi chú thực địa/, "Xuất", "Ghi chú thực địa"],
+  [/^Vùng biến động/, "Quét mọi bản đồ", "Vùng biến động"],
+  [/^Bản đồ cho điện thoại/, "Xuất", "Bản đồ cho điện thoại"],
   [/^(Xuất bản vẽ CAD|Xuất KML|Xuất dữ liệu GIS|In bản đồ|Xuất báo cáo Word)/, "Xuất"],
 ];
 export const phanCuaHop = (tieuDe: string) => { const p = PHAN_CUA_HOP.find(([r]) => r.test(tieuDe)); return p ? layPhan(p[1], p[2]) : null; };

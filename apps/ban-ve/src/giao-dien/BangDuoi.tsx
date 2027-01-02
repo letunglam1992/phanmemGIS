@@ -10,15 +10,18 @@ import { docSo } from "../loi/nhap/bang";
 import { laHeDiaLy, tenHe } from "../loi/he-toa-do";
 import { TabKetQua } from "./BangChongLan";
 import type { KetQuaChongLan } from "../loi/phan-tich/chong-lan";
+import type { LocKq } from "../loi/phan-tich/loc-ket-qua";
 import { goiGhi } from "../nen/may-nen";
 import { cacPhanVung, doiVanh, taoId, vanhCua, type DoiTuong, type DuAn, type LopDuLieu } from "../loi/kieu";
 import { TabBang } from "./TabBang";
 import { TabLoiHinh } from "./TabLoiHinh";
 import type { PhienKiemTra } from "./HopPhanTich";
-import { doDoiTuong, heDo } from "../loi/bang-thuoc-tinh";
+import { doDoiTuong, heDo, khacHeLamViec } from "../loi/bang-thuoc-tinh";
 import type { DongNhatKy } from "../loi/du-an";
 import { chuDienTich } from "../loi/cai-dat";
 import { taiXuong } from "../tai-xuong";
+import { soDinhCua } from "../loi/hinh-gon";
+import { useCuonDan } from "./cuon-dan";
 
 export type Tab = "toa-do" | "du-lieu" | "thuoc-tinh" | "ket-qua" | "loi-hinh" | "nhat-ky";
 
@@ -47,6 +50,9 @@ interface Props {
   onChonDoiTuong(c: DoiTuongChon): void;
   onChonKetQua(k: KetQuaChongLan): void;
   onXoaKetQua(): void;
+  loc: LocKq;
+  onLoc(l: LocKq): void;
+  ketQuaHien: KetQuaChongLan[];
   onNiem(ma: string): void;
   onChayLai(): void;
   chupBanDo(): Promise<Uint8Array>;
@@ -104,26 +110,45 @@ const tenVanh = (d: DoiTuong): string[] => {
   return phan.flatMap((p, i) => [nhieu ? ` (phần ${i + 1})` : "", ...(p.lo ?? []).map((_, j) => (nhieu ? ` (phần ${i + 1}, lỗ ${j + 1})` : ` (lỗ ${j + 1})`))]);
 };
 
+interface DongToaDo { d: DoiTuong; iDt: number; vanh: number; ten: string; dinh: number; x: number; y: number }
+/** Các dòng `tu` .. `den` - 1 của bảng tọa độ; `dau[i]`: số đỉnh đứng trước đối tượng i. */
+export function dongToaDo(doiTuong: readonly DoiTuong[], dau: Float64Array, tu: number, den: number): DongToaDo[] {
+  const ra: DongToaDo[] = [];
+  let a = 0, b = doiTuong.length;
+  while (a < b) { const g = (a + b) >> 1; if (dau[g + 1]! <= tu) a = g + 1; else b = g; }
+  for (let iDt = a; iDt < doiTuong.length && dau[iDt]! < den; iDt++) {
+    const d = doiTuong[iDt]!, ten = tenVanh(d);
+    let n = dau[iDt]!;
+    vanhCua(d).forEach((v, k) => {
+      for (let dinh = Math.max(0, tu - n); dinh < v.length && n + dinh < den; dinh++) { const [x, y] = v[dinh]!; ra.push({ d, iDt, vanh: k, ten: ten[k]!, dinh, x, y }); }
+      n += v.length;
+    });
+  }
+  return ra;
+}
+
 function TabToaDo({ lop, chon, suaLop, onSuaDinh, giuRanh, onGiuRanh, onChonDoiTuong, bao }: Props) {
   const [trangChon, datTrang] = useState(0);
   const [moi, datMoi] = useState({ ten: "", x: "", y: "" });
   /** Đang chèn đỉnh sau đỉnh nào (khóa dòng) và hai số đang gõ. */
   const [chen, datChen] = useState<{ khoa: string; x: string; y: string } | null>(null);
   useEffect(() => datChen(null), [lop?.id]);
-  const dong = useMemo(() => {
-    const ds: { d: DoiTuong; iDt: number; vanh: number; ten: string; dinh: number; x: number; y: number }[] = [];
-    lop?.doiTuong.forEach((d, iDt) => {
-      const ten = tenVanh(d);
-      vanhCua(d).forEach((v, k) => v.forEach(([x, y], dinh) => ds.push({ d, iDt, vanh: k, ten: ten[k]!, dinh, x, y })));
-    });
-    return ds;
-  }, [lop]);
+  /** Số đỉnh cộng dồn theo đối tượng: lớp hàng triệu đỉnh chỉ mở tọa độ của đối tượng có trong trang đang xem. */
+  const doiTuong = lop?.doiTuong;
+  const dau = useMemo(() => {
+    const r = new Float64Array((doiTuong?.length ?? 0) + 1);
+    doiTuong?.forEach((d, i) => (r[i + 1] = r[i]! + soDinhCua(d)));
+    return r;
+  }, [doiTuong]);
+  const tongDinh = dau[dau.length - 1]!, soTrang = Math.max(1, Math.ceil(tongDinh / TRANG));
+  const trang = Math.min(trangChon, soTrang - 1); // đổi sang lớp ít đỉnh hơn: không đứng ở trang không còn
+  const dong = useMemo(() => dongToaDo(doiTuong ?? [], dau, trang * TRANG, (trang + 1) * TRANG), [doiTuong, dau, trang]);
+  const coDinh = useMemo(() => !!doiTuong?.some((d) => d.loai === "vung" || d.loai === "duong"), [doiTuong]);
+  const { soDong, moc } = useCuonDan(dong.length, `${lop?.id}|${trang}`);
   if (!lop) return <div className="trong tt">Chọn một lớp ở bảng bên trái để xem tọa độ.</div>;
   if (lop.anh) return <div className="trong tt">Lớp ảnh — tham số nắn: {lop.anh.affine.map((v) => v.toPrecision(10)).join("; ")}. {lop.canhBao[0]}</div>;
   const dia = lop.he ? laHeDiaLy(lop.he) : false;
   const tp = dia ? 9 : 3;
-  const soTrang = Math.max(1, Math.ceil(dong.length / TRANG));
-  const trang = Math.min(trangChon, soTrang - 1); // đổi sang lớp ít đỉnh hơn: không đứng ở trang không còn
   /** Chỉ ghi khi người dùng thật sự gõ khác: ô hiện số đã làm tròn, rời ô mà ghi lại sẽ làm tròn mất tọa độ gốc. */
   const roi = (o: HTMLInputElement, iDt: number, vanh: number, dinh: number, truc: 0 | 1, cu: number) => {
     if (o.value.trim() === o.defaultValue) return;
@@ -152,7 +177,6 @@ function TabToaDo({ lop, chon, suaLop, onSuaDinh, giuRanh, onGiuRanh, onChonDoiT
     if (x === null || y === null) return bao("canh-bao", `Nhập đủ hai số ${dia ? "vĩ độ và kinh độ" : "X (Bắc) và Y (Đông)"} của đỉnh mới.`);
     if (onSuaDinh({ kieu: "them-sau", vanh: r.vanh, dinh: r.dinh, moi: [y, x], lopId: lop.id, dtIds: [r.d.id] })) datChen(null);
   };
-  const coDinh = lop.doiTuong.some((d) => d.loai === "vung" || d.loai === "duong");
   const themDiem = () => {
     const [x, y] = [docSo(moi.x), docSo(moi.y)];
     if (x === null || y === null) return bao("canh-bao", "Nhập đủ hai số X (Bắc) và Y (Đông).");
@@ -171,7 +195,7 @@ function TabToaDo({ lop, chon, suaLop, onSuaDinh, giuRanh, onGiuRanh, onChonDoiT
   return (
     <>
       <div className="thanh-nho">
-        <span className="tt">{lop.doiTuong.length} đối tượng · {dong.length} đỉnh · {tenHe(lop.he)} · {dia ? "kinh/vĩ độ" : "X = Bắc, Y = Đông (m)"}</span>
+        <span className="tt">{lop.doiTuong.length} đối tượng · {tongDinh} đỉnh · {tenHe(lop.he)} · {dia ? "kinh/vĩ độ" : "X = Bắc, Y = Đông (m)"}</span>
         <span className="gian" />
         {soTrang > 1 && (
           <>
@@ -186,7 +210,7 @@ function TabToaDo({ lop, chon, suaLop, onSuaDinh, giuRanh, onGiuRanh, onChonDoiT
       <table className="bang">
         <thead><tr><th>#</th><th>Đối tượng</th><th>Loại</th><th>Đỉnh</th><th>{dia ? "Vĩ độ" : "X (Bắc)"}</th><th>{dia ? "Kinh độ" : "Y (Đông)"}</th><th /></tr></thead>
         <tbody>
-          {dong.slice(trang * TRANG, (trang + 1) * TRANG).map((r, i) => {
+          {dong.slice(0, soDong).map((r, i) => {
             const laChon = chon?.dtId === r.d.id, suaDuoc = r.d.loai === "vung" || r.d.loai === "duong", khoa = `${r.d.id}-${r.vanh}-${r.dinh}`;
             return (
               <Fragment key={`${khoa}-${r.x}-${r.y}`}>
@@ -214,6 +238,7 @@ function TabToaDo({ lop, chon, suaLop, onSuaDinh, giuRanh, onGiuRanh, onChonDoiT
               </Fragment>
             );
           })}
+          {soDong < dong.length && <tr ref={moc} className="moc-cuon" key={`moc-${soDong}`}><td colSpan={7} /></tr>}
         </tbody>
       </table>
       <form className="thanh-nho them-diem" onSubmit={(e) => (e.preventDefault(), themDiem())}>
@@ -234,6 +259,7 @@ function TabThuocTinh({ duAn, chon }: Props) {
   // Lớp ở hệ địa lý (độ): đo trên hệ làm việc phẳng của dự án nếu có.
   const he = heDo(lop.he, duAn.heLamViec);
   const { dienTich: dt, dai: cd } = doDoiTuong(d, lop.he, he);
+  const dtLv = khacHeLamViec(lop.he, duAn.heLamViec) ? doDoiTuong(d, lop.he, duAn.heLamViec).dienTich : null;
   const anh = lop.anhChup?.[String(d.thuocTinh.anh)];
   return (
     <div className={anh ? "tt-co-anh" : undefined}>
@@ -244,6 +270,7 @@ function TabThuocTinh({ duAn, chon }: Props) {
         <tr><th>Loại</th><td>{TEN_LOAI[d.loai]} · {vanhCua(d).reduce((s, v) => s + v.length, 0)} đỉnh{d.phanThem?.length ? ` · ${d.phanThem.length + 1} phần` : ""}{cacPhanVung(d).some((x) => x.lo?.length) ? ` · ${cacPhanVung(d).reduce((s, x) => s + (x.lo?.length ?? 0), 0)} lỗ` : ""}</td></tr>
         {d.nhan && <tr><th>Nhãn</th><td>{d.nhan}</td></tr>}
         {dt !== null && <tr><th>Diện tích (phẳng)</th><td>{chuDienTich(dt)}{he !== lop.he ? ` — trên ${tenHe(he)}` : ""}</td></tr>}
+        {dtLv !== null && <tr title="Chồng lấn, Hiện trạng dự án tính trên Hệ làm việc"><th>Theo Hệ làm việc</th><td data-dt-lv>{chuDienTich(dtLv)}, {tenHe(duAn.heLamViec)}</td></tr>}
         {cd !== null && <tr><th>{d.loai === "vung" ? "Chu vi" : "Chiều dài"} (phẳng)</th><td>{so(cd, 3)} m</td></tr>}
         {!he && (d.loai === "vung" || d.loai === "duong") && <tr><th>Diện tích, chiều dài</th><td>Chưa tính được: {lop.he ? "chọn Hệ làm việc phẳng (VN-2000/UTM) cho dự án" : "khai báo hệ tọa độ cho lớp"}.</td></tr>}
         {Object.entries(d.thuocTinh).map(([k, v]) => { const m = lop.kieu.mauTheo; return <tr key={k}><th title={tenCot(k) !== k ? `Tên trường gốc: ${k}` : undefined}>{tenCot(k)}</th><td>{(m?.truong === k && m.nhan?.[String(v)]) || String(v)}</td></tr>; })}

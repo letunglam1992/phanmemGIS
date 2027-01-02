@@ -7,7 +7,7 @@ const nut = (ma: string) => `[data-nut="${ma}"]`, tr = (ma: string) => `[data-tr
 
 const bai = {
   "lam-quen": { ten: "Làm quen màn hình", moTa: "Các khu vực chính và cách đi giữa chúng.", buoc: [
-    { tim: ".thanh-cong-cu", chu: "Thanh công cụ chia nhóm theo việc: Tệp, Tọa độ, Kiểm tra và xử lý, Bản đồ tỉnh, Đất đai, Hồ sơ dự án, In và xuất tệp. Để chuột lên một nút để xem nút đó làm gì." },
+    { tim: ".thanh-cong-cu", chu: "Thanh công cụ chia nhóm theo việc: Tệp, Tọa độ, Kiểm tra và xử lý, Bản đồ tỉnh, Đất đai, Hồ sơ dự án, In và xuất tệp. Bấm tên nhóm để xổ các nút, để chuột lên một nút để xem nút đó làm gì. Bên phải là các nút hay dùng." },
     { tim: nut("he-lam-viec"), chu: "Hệ làm việc của dự án: hệ tọa độ dùng để đo, tính diện tích và so các lớp khác hệ. Bấm vào để chọn nhanh; tích \"Dùng cho cả các dự án sau\" thì chỉ phải chọn một lần." },
     { tim: ".bang-lop", chu: "Bảng lớp: mỗi bản vẽ, bảng tọa độ mở vào là một lớp. Tích để hiện, nháy đúp để phóng tới, chuột phải để mở thêm lệnh. Kéo mép phải của bảng để nới rộng." },
     { tim: '[aria-label="Công cụ bản đồ"]', chu: "Công cụ trên bản đồ: chọn đối tượng, đo dài, đo diện tích, vẽ, sửa đỉnh, tách thửa." },

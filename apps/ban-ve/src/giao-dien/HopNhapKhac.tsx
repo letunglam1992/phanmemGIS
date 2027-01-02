@@ -36,7 +36,8 @@ export function HopNhapCad(p: { tenTep: string; nguon: NguonLop; kq: KetQuaNhapC
     <Hop tieuDe={`Mở bản vẽ — ${p.tenTep}`} rong={720} onDong={p.onDong}
       chan={<>
         <button onClick={p.onDong}>Hủy</button>
-        <button className="chinh" onClick={nhap} data-nut="nhap-cad">{he ? "Nhập và hiển thị trên bản đồ" : "Nhập (chưa khai báo hệ)"}</button>
+        {!he && <span className="tt">Bấm một hệ ở mục Chọn nhanh để bản vẽ nằm đúng chỗ.</span>}
+        <button className={he ? "chinh" : ""} onClick={nhap} data-nut="nhap-cad">{he ? "Nhập và hiển thị trên bản đồ" : "Nhập, khai hệ sau"}</button>
       </>}>
       <p className="tt">{p.kq.doiTuong.length} đối tượng · {p.kq.thongTin.theoLop.size} Level/Layer · đơn vị {p.kq.thongTin.donVi}. Tệp CAD không lưu hệ tọa độ — để chồng lên ảnh vệ tinh cần khai báo hệ của bản vẽ (VN-2000 cần đúng kinh tuyến trục của tỉnh/vùng lập bản đồ).</p>
       <ChonHe giaTri={he} onDoi={datHe} nhan="Hệ tọa độ của bản vẽ" mau={mau} />
@@ -90,7 +91,8 @@ export function HopNhapMapInfo(p: { tenTep: string; lop: LopGdal[]; quaGdal: boo
     <Hop tieuDe={`Mở bản đồ MapInfo — ${p.tenTep}`} rong={980} onDong={p.onDong}
       chan={<>
         <button onClick={p.onDong}>Hủy</button>
-        <button className="chinh" disabled={!Array.isArray(doc)} onClick={nhap} data-nut="nhap-mapinfo">{he ? "Nhập và hiển thị trên bản đồ" : "Nhập (chưa khai báo hệ)"}</button>
+        {!he && Array.isArray(doc) && <span className="tt">Bấm một hệ ở mục Chọn nhanh để bản đồ nằm đúng chỗ.</span>}
+        <button className={he ? "chinh" : ""} disabled={!Array.isArray(doc)} onClick={nhap} data-nut="nhap-mapinfo">{he ? "Nhập và hiển thị trên bản đồ" : "Nhập, khai hệ sau"}</button>
       </>}>
       {doc === null ? (
         <div className="tt">Đang đọc {p.lop.length > 1 ? `${p.lop.length} lớp` : p.tenTep} ở luồng nền…</div>

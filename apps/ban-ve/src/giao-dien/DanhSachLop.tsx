@@ -261,7 +261,7 @@ function HopNhom({ lop, cu, ids, nhomCo, onLuu, onDong }: { lop: LopDuLieu[]; cu
   return (
     <Hop tieuDe={cu === null ? "Tạo nhóm lớp" : `Sửa nhóm "${cu}"`} rong={480} onDong={onDong}
       chan={<>{ly && <span className="tt">{ly}</span>}<button onClick={onDong}>Hủy</button><button className="chinh" disabled={!!ly} onClick={luu} data-nut="luu-nhom">{cu === null ? "Tạo nhóm" : "Lưu nhóm"}</button></>}>
-      <label>Tên nhóm<input value={ten} onChange={(e) => datTen(e.target.value)} onKeyDown={(e) => e.key === "Enter" && luu()} placeholder="Ví dụ: Bản vẽ chủ đầu tư gửi" maxLength={80} data-truong="ten-nhom" /></label>
+      <label>Tên nhóm<input value={ten} onChange={(e) => datTen(e.target.value)} placeholder="Ví dụ: Bản vẽ chủ đầu tư gửi" maxLength={80} data-truong="ten-nhom" /></label>
       <fieldset>
         <legend>Lớp trong nhóm ({chon.size})</legend>
         <div className="ds-chon">{lop.map((l) => <label key={l.id} className="chk"><input type="checkbox" checked={chon.has(l.id)} onChange={(e) => datChon((c) => { const n = new Set(c); e.target.checked ? n.add(l.id) : n.delete(l.id); return n; })} data-lop-nhom={l.ten} /> {l.ten}{l.nhom && l.nhom !== cu && <small className="tt"> đang ở nhóm {l.nhom}</small>}</label>)}</div>

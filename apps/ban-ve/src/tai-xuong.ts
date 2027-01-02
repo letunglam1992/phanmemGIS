@@ -27,6 +27,7 @@ const MO_TA: Record<string, string> = {
   txt: "Văn bản",
   geojson: "GeoJSON",
   zip: "Tệp nén ZIP",
+  html: "Bản đồ xem trên điện thoại",
   gisluu: "Sao lưu GIS Sơn La",
 };
 

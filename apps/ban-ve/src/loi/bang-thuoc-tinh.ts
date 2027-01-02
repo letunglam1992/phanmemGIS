@@ -1,5 +1,5 @@
 /** Bảng thuộc tính của lớp: cột, lọc, sắp xếp, thống kê theo trường, tô màu theo trường. Hàm thuần — không sửa dữ liệu vào. */
-import { hamDoi, laHeDiaLy, type HeToaDo } from "./he-toa-do";
+import { chuoiProj, hamDoi, laHeDiaLy, type HeToaDo } from "./he-toa-do";
 import { chieuDai, dienTichDoiTuong, doiToaDo, vanhCua, type DoiTuong, type KieuHienThi } from "./kieu";
 
 export interface DongBang {
@@ -16,6 +16,14 @@ export function heDo(heLop: HeToaDo | null, heDuAn: HeToaDo | null): HeToaDo | n
   return heLop && heDuAn && !laHeDiaLy(heDuAn) ? heDuAn : null;
 }
 
+/** Lớp và Hệ làm việc cùng là hệ phẳng nhưng khác nhau: diện tích đo trên hai hệ lệch nhau chút ít do hệ số chiếu. */
+export const khacHeLamViec = (heLop: HeToaDo | null, he: HeToaDo | null): boolean => !!heLop && !!he && !laHeDiaLy(heLop) && !laHeDiaLy(he) && chuoiProj(heLop) !== chuoiProj(he);
+/** Câu giải thích khi phép tính chạy trên hệ khác hệ của lớp; rỗng nếu không có lớp nào khác. */
+export function chuKhacHe(ds: { ten: string; he: HeToaDo | null }[], he: HeToaDo | null): string {
+  const k = ds.filter((l) => khacHeLamViec(l.he, he)).map((l) => `"${l.ten}"`);
+  return k.length ? ` Lớp ${k.slice(0, 3).join(", ")}${k.length > 3 ? ` và ${k.length - 3} lớp khác` : ""} dùng hệ khác, nên diện tích ở đây lệch chút ít so với diện tích ghi ở thuộc tính và sơ đồ khu đất (tính trên hệ của lớp).` : "";
+}
+
 /** Diện tích, chiều dài/chu vi của một đối tượng, đo trong hệ `do` (đổi hệ trên bản sao). */
 export function doDoiTuong(d: DoiTuong, heLop: HeToaDo | null, he: HeToaDo | null): { dienTich: number | null; dai: number | null } {
   if (!he || !heLop || d.loai === "diem" || d.loai === "chu") return { dienTich: null, dai: null };
@@ -25,11 +33,19 @@ export function doDoiTuong(d: DoiTuong, heLop: HeToaDo | null, he: HeToaDo | nul
   return { dienTich: dienTichDoiTuong(m), dai: vanhCua(m).reduce((s, v) => s + chieuDai(v, true), 0) };
 }
 
+/** Diện tích, chu vi chỉ tính khi có chỗ hỏi tới, và chỉ tính một lần. */
+class Dong implements DongBang {
+  private do: { dienTich: number | null; dai: number | null } | null = null;
+  constructor(readonly d: DoiTuong, readonly i: number, private heLop: HeToaDo | null, private he: HeToaDo | null) {}
+  get dienTich() { return (this.do ??= doDoiTuong(this.d, this.heLop, this.he)).dienTich; }
+  get dai() { return (this.do ??= doDoiTuong(this.d, this.heLop, this.he)).dai; }
+}
+
 export function lapBang(ds: DoiTuong[], heLop: HeToaDo | null, heDuAn: HeToaDo | null): { dong: DongBang[]; cot: string[] } {
   const cot = new Set<string>(), he = heDo(heLop, heDuAn);
   const dong = ds.map((d, i) => {
     for (const k in d.thuocTinh) cot.add(k);
-    return { d, i, ...doDoiTuong(d, heLop, he) };
+    return new Dong(d, i, heLop, he);
   });
   return { dong, cot: [...cot] };
 }

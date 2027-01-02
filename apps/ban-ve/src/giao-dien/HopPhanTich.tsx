@@ -1,4 +1,5 @@
 /** Hộp "Kiểm tra lỗi hình học" và "Cắt, gộp lớp" (cắt, giao, trừ, gộp, vùng đệm, đường khép kín → vùng). Tính ở luồng nền; kết quả luôn là lớp mới. */
+import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { chuDienTich } from "../loi/cai-dat";
 import { useState } from "react";
 import { goiNen, huyViecNen } from "../nen/may-nen";
@@ -41,7 +42,7 @@ export function HopKiemTra({ duAn, lopChon, onXong, onDong }: { duAn: DuAn; lopC
       const r = await goiNen("kiemTraLop", [l, duAn.heLamViec, v as Record<keyof typeof tc, number>]);
       onXong({ ...r, lopId: l.id, tenLop: l.ten, saiSo: v.saiSo!, doiTuong: l.doiTuong });
     } catch (e) {
-      datLoi((e as Error).message);
+      datLoi(thongDiepLoi(e));
       datDang(false);
     }
   };
@@ -108,7 +109,7 @@ export function HopXuLy({ duAn, lopChon, onXong, onDong }: { duAn: DuAn; lopChon
       l.canhBao = [tom, ...k.ghiChu];
       onXong(l, tom);
     } catch (e) {
-      datLoi((e as Error).message);
+      datLoi(thongDiepLoi(e));
       datDang(false);
     }
   };

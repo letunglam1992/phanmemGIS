@@ -17,6 +17,7 @@
  */
 import { SEED_2D_BASE64 } from "./seed-dgn";
 import { mauDoiTuong, nhanDiem, rgb, TUY_CHON_BAN_VE, type LopXuat, type TuyChonBanVe } from "./chung";
+import { choNhan } from "./cho-nhan";
 import { khungBao, moiToaDo, vanhCua, type ToaDo } from "../kieu";
 
 export class LoiGhiDgn extends Error {}
@@ -304,15 +305,15 @@ export function ghiDgn(dsLop: LopXuat[], tuyChon: Partial<TuyChonDgn> = {}): Uin
           break;
         }
         case "duong":
-          if (d.toaDo.length >= 2) ghiDuongHoacVung(lop, d.toaDo, false, mau, nd, kn);
+          if (d.toaDo.length >= 2) {
+            ghiDuongHoacVung(lop, d.toaDo, false, mau, nd, kn);
+            if (tc.hienNhan && d.nhan) ghiChu(lop, ...choNhan(d), d.nhan, tc.chieuCaoChu, 0, mau);
+          }
           break;
         case "vung":
           if (d.toaDo.length >= 3) {
             for (const v of vanhCua(d)) if (v.length >= 3) ghiDuongHoacVung(lop, v, true, mau, nd, kn);
-            if (tc.hienNhan && d.nhan) {
-              const k = khungBao(d.toaDo)!;
-              ghiChu(lop, (k[0] + k[2]) / 2, (k[1] + k[3]) / 2, d.nhan, tc.chieuCaoChu, 0, mau);
-            }
+            if (tc.hienNhan && d.nhan) ghiChu(lop, ...choNhan(d), d.nhan, tc.chieuCaoChu, 0, mau);
           }
           break;
       }

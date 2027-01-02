@@ -31,13 +31,13 @@ export const laDxfNhiPhan = (u8: Uint8Array) => new TextDecoder("latin1").decode
 export const laDwg = (u8: Uint8Array) => /^AC10\d\d/.test(new TextDecoder("latin1").decode(u8.subarray(0, 6)));
 
 export const HUONG_DAN_DWG =
-  "Tệp DWG là định dạng đóng của AutoCAD, phần mềm chưa đọc trực tiếp được. Lưu sang DXF rồi nạp lại: trong AutoCAD (hoặc phần mềm CAD khác) chọn Save As → AutoCAD DXF (*.dxf); hoặc dùng ODA File Converter (miễn phí) đổi DWG → DXF. MicroStation: File → Save As → DXF, hoặc giữ tệp DGN.";
+  "Lấy lại tệp gốc, hoặc lưu sang DXF rồi mở lại: trong AutoCAD (hoặc phần mềm CAD khác) chọn Save As → AutoCAD DXF (*.dxf); hoặc dùng ODA File Converter (miễn phí) đổi DWG → DXF. MicroStation: File → Save As → DXF, hoặc giữ tệp DGN.";
 
 type Nhom = [number, string];
 
-/** Bảng màu AutoCAD (ACI 0–255) xấp xỉ — dùng khi tô theo màu gốc. ACI 7 (trắng/đen) tô đen trên nền sáng. */
+/** Bảng màu AutoCAD (ACI 0–255); sinh theo cách AutoCAD dựng bảng, đã đối chiếu với ezdxf. ACI 7 (trắng/đen) tô đen trên nền sáng. */
 export function bangMauAci(): string[] {
-  const hex = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("")}`;
+  const hex = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => Math.floor(Math.max(0, Math.min(255, v)) + 1e-6).toString(16).padStart(2, "0")).join("")}`;
   const hsv = (h: number, s: number, v: number) => {
     const f = (n: number) => {
       const k = (n + h / 60) % 6;
@@ -46,12 +46,12 @@ export function bangMauAci(): string[] {
     return hex(f(5) * 255, f(3) * 255, f(1) * 255);
   };
   const out: string[] = ["#000000", "#ff0000", "#ffff00", "#00ff00", "#00ffff", "#0000ff", "#ff00ff", "#202020", "#808080", "#c0c0c0"];
-  const V = [1, 1, 0.8, 0.8, 0.6, 0.6, 0.5, 0.5, 0.3, 0.3];
+  const V = [255, 255, 165, 165, 127, 127, 76, 76, 38, 38].map((v) => v / 255);
   for (let i = 10; i < 250; i++) {
     const j = (i - 10) % 10;
     out.push(hsv(Math.floor((i - 10) / 10) * 15, j % 2 ? 0.5 : 1, V[j]!));
   }
-  for (const g of [0.2, 0.33, 0.46, 0.6, 0.73, 1]) out.push(hex(g * 255, g * 255, g * 255));
+  for (const g of [51, 80, 105, 130, 190, 255]) out.push(hex(g, g, g));
   return out;
 }
 

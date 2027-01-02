@@ -65,7 +65,10 @@ function tieuDe(ws: ExcelJS.Worksheet, s: string) {
 const ha = (x: number) => Math.round(x * 100) / 100;
 const pt = (x: number, tong: number) => (tong > 0 ? Math.round((x / tong) * 10000) / 100 : 0);
 
-export async function xuatBaoCaoRung(kq: KetQuaRung, ch: CauHinhRung, tt: ThongTinBaoCaoRung, hh?: DoiChieuHinhHoc | null): Promise<Uint8Array> {
+export const xuatBaoCaoRung = async (...v: Parameters<typeof lapSoBaoCaoRung>): Promise<Uint8Array> => new Uint8Array(await lapSoBaoCaoRung(...v).xlsx.writeBuffer());
+
+/** Các trang số liệu của báo cáo; bản Excel và bản PDF cùng lấy từ đây nên luôn cùng số. */
+export function lapSoBaoCaoRung(kq: KetQuaRung, ch: CauHinhRung, tt: ThongTinBaoCaoRung, hh?: DoiChieuHinhHoc | null): ExcelJS.Workbook {
   const wb = new ExcelJS.Workbook();
   wb.creator = "GIS Sơn La";
   const tongLN = kq.nhomA.A1.dienTich + kq.nhomA.A2.dienTich + kq.nhomA.A3.dienTich;
@@ -150,5 +153,5 @@ export async function xuatBaoCaoRung(kq: KetQuaRung, ch: CauHinhRung, tt: ThongT
     tieuDe(ws, `LÔ LỆCH DIỆN TÍCH THUỘC TÍNH SO VỚI HÌNH HỌC QUÁ ${hh.nguongLechPhanTram}% (ngưỡng lọc do người dùng nhập)`);
     bang(ws, 4, ["STT bản ghi", "Diện tích thuộc tính (ha)", "Diện tích hình học (ha)", "Chênh (ha)", "Chênh (%)"], hh.lech.slice(0, 100000).map((l) => [l.stt, l.thuocTinhHa, Math.round(l.hinhHocHa * 10000) / 10000, Math.round((l.hinhHocHa - l.thuocTinhHa) * 10000) / 10000, l.thuocTinhHa ? Math.round(((l.hinhHocHa - l.thuocTinhHa) / l.thuocTinhHa) * 10000) / 100 : ""]), [14, 22, 22, 14, 12]);
   }
-  return new Uint8Array(await wb.xlsx.writeBuffer());
+  return wb;
 }

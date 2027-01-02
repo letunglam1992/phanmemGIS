@@ -7,6 +7,11 @@ import type { ReactNode } from "react";
 
 const P: Record<string, ReactNode> = {
   haiMan: <><rect x="3" y="4.5" width="18" height="15" rx="1.5" /><path d="M12 4.5v15" /><path d="M5.5 15l2-3 2 2M14.500 15l2-3 2 2" /></>,
+  soTruot: <><path d="M12 3.5v17" /><path d="M8.5 8.500L5 12l3.500 3.500M15.500 8.500L19 12l-3.500 3.500" /></>,
+  soTruotKhung: <><rect x="3" y="4.5" width="18" height="15" rx="1.5" /><path d="M12 3v18" /><path d="M9 10l-2 2 2 2M15 10l2 2-2 2" /></>,
+  bienDong: <><path d="M4 17c2-5 5-8 8-8s5 2 8-3" /><path d="M5 20h14" /><path d="M14 13.5l3 3M17 13.500l-3 3" /><circle cx="7" cy="6.500" r="2.500" /></>,
+  ghiChu: <><path d="M12 21s-6.500-6-6.500-11a6.500 6.500 0 0 1 13 0c0 5-6.500 11-6.500 11z" /><path d="M9.500 8.500h5M9.500 11.500h3.500" /></>,
+  dienThoai: <><rect x="7" y="2.800" width="10" height="18.400" rx="2" /><path d="M10.800 18.300h2.400" /><path d="M9.500 12l2-3 1.500 2 1-1.200 1 2.200" /></>,
   "bt-chon": <path d="M5 3.5l13 6.2-5.6 1.6 3.6 6.4-2.6 1.5-3.6-6.4L6 17z" />,
   "bt-chon-het": <><rect x="4" y="4" width="16" height="16" rx="1" strokeDasharray="3 2.4" /><path d="M8 12.5l2.8 2.8L16 9.5" /></>,
   "bt-duong": <><path d="M4 18l5-9 5 5 6-9" /><circle cx="4" cy="18" r="1.2" /><circle cx="20" cy="5" r="1.2" /></>,
@@ -95,6 +100,7 @@ const P: Record<string, ReactNode> = {
   tienDat: <><path d="M3.5 19.5l3.5-10h10l3.5 10z" /><circle cx="12" cy="14.5" r="2.4" /><path d="M12 9.5V3.5M9.5 5.5h5" /></>,
   hoSo: <><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M7.500 11.500h9M7.500 15h6" /></>,
   them: <path d="M12 5v14M5 12h14" />,
+  xoa: <><path d="M4.5 7h15M9.5 7V4.5h5V7" /><path d="M6.5 7l.9 12.5h9.2L17.5 7" /><path d="M10.2 10.5v5.5M13.8 10.5v5.5" /></>,
   tat: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
   bieuDo: <><path d="M4 20.500h16" /><path d="M6.500 17v-5M12 17V5M17.500 17V9" strokeWidth="3" /></>,
   bangTrai: <><rect x="3" y="4.500" width="18" height="15" rx="1.5" /><path d="M9.500 4.500v15" /></>,

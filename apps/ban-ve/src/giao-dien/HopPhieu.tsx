@@ -1,4 +1,5 @@
 /** Phiếu kiểm tra nhanh: dán tọa độ, lấy đối tượng đang chọn hoặc cả lớp → xã, rừng, quy hoạch, mỏ, dự án; khoảng cách đến cái gần nhất. */
+import { chuDienTich } from "../loi/cai-dat";
 import { useMemo, useState } from "react";
 import { goiNen, huyViecNen } from "../nen/may-nen";
 import { docDiemTuBang, goiYCot, tachVanBan, taoDoiTuong, type ThuTuTruc } from "../loi/nhap/bang";
@@ -126,7 +127,7 @@ export function HopPhieu({ duAn, heGoiY, lopChon, chon, dan, bao, onThemLop, onD
       <Hop tieuDe={`Phiếu kiểm tra: ${p.ten}`} rong={900} onDong={dong}
         chan={<>{loi && <span className="loi">{loi}</span>}{dang && <span className="tt"><span className="quay" aria-hidden /> {dang}</span>}<button onClick={() => (datKq(null), datLoi(null))} disabled={!!dang}>Kiểm tra vị trí khác</button>{kq.dan && <button onClick={themLop} disabled={!!dang} data-nut="phieu-them-lop">Đưa vị trí lên bản đồ</button>}<button className="chinh" onClick={() => void xuat()} disabled={!!dang} data-nut="phieu-word">Xuất Word</button></>}>
         <div data-phieu>
-          <p>{v ? <>Diện tích theo ranh: <b>{f(p.dienTich, 1)} m²</b> ({f(p.dienTich / 1e4, 4)} ha). </> : <>{p.diem.length} điểm. </>}{p.xa.length ? <>Thuộc <b>{p.xa.map((x) => (v && p.xa.length > 1 ? `${x.ten} ${f(x.dienTich / 1e4, 4)} ha` : x.ten)).join("; ")}</b>.</> : <b>Nằm ngoài ranh 75 xã, phường của tỉnh: kiểm tra lại hệ tọa độ.</b>}</p>
+          <p>{v ? <>Diện tích theo ranh: <b>{chuDienTich(p.dienTich)}</b>. </> : <>{p.diem.length} điểm. </>}{p.xa.length ? <>Thuộc <b>{p.xa.map((x) => (v && p.xa.length > 1 ? `${x.ten} ${f(x.dienTich / 1e4, 4)} ha` : x.ten)).join("; ")}</b>.</> : <b>Nằm ngoài ranh 75 xã, phường của tỉnh: kiểm tra lại hệ tọa độ.</b>}</p>
           {kq.xet && <p className={vuot.length ? "canh-bao" : "tt"} data-xet={vuot.length}><b>{chuXet(kq.xet)}.</b> {vuot.length ? `${vuot.length} khu mỏ, dự án trong khoảng này (tô màu ở bảng dưới).` : "Không có khu mỏ, dự án nào trong khoảng này."}</p>}
           <table className="bang bang-ht bang-phieu">
             <thead><tr><th>Bản đồ</th><th style={{ textAlign: "left" }}>Loại, đối tượng gần nhất</th><th>Vị trí</th></tr></thead>

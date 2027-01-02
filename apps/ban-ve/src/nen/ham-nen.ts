@@ -16,7 +16,11 @@ import { chuoiProj, laHeDiaLy, tenHe } from "../loi/he-toa-do";
 import type { KetQuaThua } from "../loi/gia-dat/tinh-tien";
 import type { BangDo, DangTep } from "../loi/xuat/toa-do-thua";
 import type { ThongTinTien } from "../loi/xuat/tien-dat-xuat";
-import { cacPhanVung, dienTichDoiTuong, type DoiTuong, type DuAn, type LopDuLieu } from "../loi/kieu";
+import { cacPhanVung, dienTichDoiTuong, type DoiTuong, type DuAn, type LopDuLieu, type ToaDo } from "../loi/kieu";
+import type { LopSo } from "../loi/bien-dong/doi-chieu";
+import type { Canh } from "../loi/bien-dong/sentinel";
+import type { VaoDienThoai } from "../loi/xuat/dien-thoai";
+import type { BanDoPdf } from "../loi/rung/bao-cao-rung-pdf";
 import type { MoTaLopGoi } from "../loi/rung/goi-du-lieu";
 import type { TuyChonBanVe } from "../loi/xuat/chung";
 import type { ThongTinBaoCao } from "../loi/xuat/bao-cao";
@@ -26,6 +30,7 @@ import type { NguonKhu, TieuChiKhu } from "./tim-khu-nen";
 import type { DoCaoLuoi } from "../loi/phan-tich/tim-khu";
 import type { KhaiHoSo, MucHinh, VanBanDoc } from "../loi/ho-so/kiem-dau-vao";
 import type { PhieuVao } from "./phieu-nen";
+import type { KetQuaQuet, RanhQuet } from "./quet-nen";
 import type { VaoChongLan, VaoHienTrang } from "./niem-phong-nen";
 import type { DuAnDanhMuc } from "../loi/danh-muc";
 import type { ChonNguon, RanhVao, RanhXa } from "./hien-trang-nen";
@@ -48,6 +53,16 @@ function heTinh(ds: LopDuLieu[], heDuAn: HeToaDo | null): HeToaDo {
   return h && !laHeDiaLy(h) && ds.every((l) => l.he && chuoiProj(l.he) === chuoiProj(h)) ? h : chonHePhanTich(ds, heDuAn);
 }
 const theoHe = (l: LopDuLieu, he: HeToaDo) => (chuoiProj(l.he!) === chuoiProj(he) ? l.doiTuong : doiHeDoiTuong(l.doiTuong, l.he!, he));
+
+/** Việc so hai gói đang dở (soGoiMo → soGoiXa từng xã → soGoiXong). */
+let dangSoGoi: import("./so-goi-nen").SoGoi | null = null;
+
+/** Việc khoanh vùng biến động đang mở: ảnh đã đọc giữ ở đây để đổi mức chênh không phải tải lại. */
+let bienDong: import("./bien-dong-nen").BienDong | null = null;
+const dangBienDong = () => {
+  if (!bienDong) throw new Error("Ảnh đã đọc không còn trong bộ nhớ. Bấm tìm lại.");
+  return bienDong;
+};
 
 export const HAM = {
   /** Mã các vùng tự cắt/không hợp lệ: diện tích tính theo đỉnh của chúng không dùng được. */
@@ -97,6 +112,70 @@ export const HAM = {
   async phieu(v: PhieuVao, ranhXa: RanhXa[], dm: DuAnDanhMuc[]) {
     const [{ tinhPhieu }, k] = await Promise.all([import("./phieu-nen"), import("../giao-dien/kho-rung")]);
     return tinhPhieu(v, ranhXa, dm, { cacGoi: k.docCacGoiRung, xa: k.docXaRung });
+  },
+  /** Quét ranh với mọi gói đã nạp (hoặc các chủ đề chỉ định). */
+  async quetGoi(ranh: RanhQuet[], he: HeToaDo, tc: { chuDe?: string[]; canManh?: boolean }) {
+    const [{ quetGoi }, k] = await Promise.all([import("./quet-nen"), import("../giao-dien/kho-rung")]);
+    return quetGoi(ranh, he, tc, { cacGoi: k.docCacGoiRung, xa: k.docXaRung });
+  },
+  /** Vùng biến động nằm trong loại nào của các gói đã nạp và các lớp trong dự án. */
+  async doiChieuVung(vung: DoiTuong[], he: HeToaDo, lop: LopSo[]): Promise<KetQuaQuet[]> {
+    const [{ quetGoi }, { chiaO, gopO, quetLop }, k] = await Promise.all([import("./quet-nen"), import("../loi/bien-dong/doi-chieu"), import("../giao-dien/kho-rung")]);
+    const o = chiaO(vung, he), ds = o.map((x) => x.dt), a = await quetGoi(ds.map((d) => ({ id: d.id, ten: d.id, doiTuong: [d], he })), he, { boKhong: true }, { cacGoi: k.docCacGoiRung, xa: k.docXaRung }), b = quetLop(ds, he, lop);
+    return gopO(vung, o, a.map((x, i) => ({ ...x, lop: [...x.lop, ...b[i]!.lop] })));
+  },
+  /** So hai bản của một gói bản đồ: mở hai bên, so từng xã, rồi gộp. Giữ trạng thái ở luồng nền giữa các lần gọi. */
+  async soGoiMo(...hai: [cu: { tep: File } | { chuDe: string }, moi: { tep: File } | { chuDe: string }]) {
+    const [{ SoGoi }, k, g] = await Promise.all([import("./so-goi-nen"), import("../giao-dien/kho-rung"), import("../loi/rung/goi-du-lieu")]);
+    dangSoGoi = null;
+    const mo = async (n: (typeof hai)[number]) => {
+      if ("tep" in n) {
+        const m = g.moGoi(new Uint8Array(await n.tep.arrayBuffer()));
+        return { chiMuc: m.chiMuc, xa: async (ma: string) => g.giaiMaXa(m.khoi[ma]!) };
+      }
+      const chiMuc = (await k.docCacGoiRung()).find((x) => g.chuDeCua(x) === n.chuDe);
+      if (!chiMuc) throw new Error("Gói này không còn trong máy.");
+      return { chiMuc, xa: (ma: string) => k.docXaRung(n.chuDe, ma) };
+    };
+    const [cu, moi] = [await mo(hai[0]), await mo(hai[1])];
+    dangSoGoi = new SoGoi(cu, moi);
+    return { cu: cu.chiMuc, moi: moi.chiMuc, xa: dangSoGoi.xa };
+  },
+  /** Vùng biến động giữa hai mốc ảnh: mở khu (WGS-84) và tìm ngày ảnh của hai mốc → đọc từng ngày → khoanh. */
+  async bienDongMo(vung: ToaDo[][][], moc: [{ nam: number; thang: number[] }, { nam: number; thang: number[] }]) {
+    bienDong = null;
+    const b = new (await import("./bien-dong-nen")).BienDong(vung);
+    const [cu, moi] = await Promise.all(moc.map((m) => b.tim(m.nam, m.thang)));
+    bienDong = b;
+    return [cu!, moi!] as const;
+  },
+  async bienDongNgay(moc: 0 | 1, canh: Canh[]) {
+    return dangBienDong().docNgay(moc, canh);
+  },
+  bienDongKhoanh(nguong: number, toiThieu: number, he: HeToaDo, ranh: RanhMa[]) {
+    return dangBienDong().khoanh(nguong, toiThieu, he, ranh);
+  },
+  async bienDongAnh() {
+    const b = dangBienDong();
+    return { he: b.heAnh, anh: [await b.anh(0), await b.anh(1)] as const };
+  },
+  /** Bản đồ một khu cho điện thoại: một tệp HTML tự xem, hoặc KMZ có ảnh nền. */
+  async dienThoai(dang: "html" | "kmz", v: VaoDienThoai) {
+    const m = await import("../loi/xuat/dien-thoai");
+    if (dang === "kmz") return m.lapKmz(v);
+    const [html, ma] = await Promise.all([import("../dien-thoai/xem.html?raw"), import("../dien-thoai/xem.js?raw")]);
+    return m.lapHtml(v, { html: html.default, ma: ma.default });
+  },
+  bienDongDong() {
+    bienDong = null;
+  },
+  async soGoiXa(ma: string) {
+    return dangSoGoi!.soXa(ma);
+  },
+  async soGoiXong(ranhXa: RanhXa[]) {
+    const r = dangSoGoi!.ketThuc(ranhXa);
+    dangSoGoi = null;
+    return r;
   },
   async soLieuRanh(ds: DoiTuong[], he: HeToaDo, heTinh: HeToaDo) {
     return (await import("./phieu-nen")).soLieuRanh(ds, he, heTinh);
@@ -241,6 +320,10 @@ export const HAM = {
   async rungBaoCao(kq: KetQuaRung, ch: CauHinhRung, tt: ThongTinBaoCaoRung, hh: DoiChieuHinhHoc | null) {
     const { xuatBaoCaoRung } = await import("../loi/rung/bao-cao-rung");
     return xuatBaoCaoRung(kq, ch, tt, hh);
+  },
+  async rungBaoCaoPdf(kq: KetQuaRung, ch: CauHinhRung, tt: ThongTinBaoCaoRung, hh: DoiChieuHinhHoc | null, banDo: BanDoPdf[], phong: { thuong: Uint8Array; dam: Uint8Array }) {
+    const { xuatBaoCaoRungPdf } = await import("../loi/rung/bao-cao-rung-pdf");
+    return xuatBaoCaoRungPdf(kq, ch, tt, hh, banDo, phong);
   },
   /** Các lớp của một xã trong gói đã nạp, tọa độ ở dạng gọn, các lớp chung một kho hình. */
   async giaiXa(chuDe: string, ma: string, lop: { l: MoTaLopGoi; tienTo: string }[]) {

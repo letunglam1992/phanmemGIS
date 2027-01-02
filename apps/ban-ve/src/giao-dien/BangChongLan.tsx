@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import type { PhienPhanTich } from "./HopChongLan";
 import { MUC_DO, TEN_KET_QUA, coDienTich, TEN_MUC_TIN, type ChongTheoNhom, type KhoangSaiSo, type KetQuaChongLan, type LoaiKetQua, type ThamChieu } from "../loi/phan-tich/chong-lan";
+import { dangLoc, LOC_TRONG, type LocKq } from "../loi/phan-tich/loc-ket-qua";
 import { lopPhanChong } from "../loi/phan-tich/lop-phan-chong";
 import { DUOI_NIEM } from "../loi/niem-phong";
 import { goiGhi, goiNen } from "../nen/may-nen";
@@ -19,6 +20,11 @@ interface Props {
   kqChon: string | null;
   onChonKetQua(k: KetQuaChongLan): void;
   onXoaKetQua(): void;
+  /** lọc đang dùng cho vùng đỏ trên bản đồ, cũng áp cho danh sách từng cặp */
+  loc: LocKq;
+  onLoc(l: LocKq): void;
+  /** các kết quả còn hiện sau khi lọc */
+  ketQuaHien: KetQuaChongLan[];
   onChayLai(): void;
   onThemLop(ds: LopDuLieu[], moTa: string): void;
   chupBanDo(): Promise<Uint8Array>;
@@ -44,14 +50,13 @@ export function TabKetQua(p: Props) {
   const { phien, kqChon, onChonKetQua, bao } = p;
   const [xemDat, datXem] = useState<Xem | null>(null);
   const [locDat, datLoc] = useState<LoaiKetQua | "" | "dien-tich" | null>(null);
-  const [anHep, datAnHep] = useState(false);
-  const [chiChac, datChiChac] = useState(false);
+  const { anHep, chiChac } = p.loc;
   const [dang, datDang] = useState(false);
   const theoMa = useMemo(() => new Map(phien?.ketQua.map((k) => [k.id, k])), [phien]);
   if (!phien) return <div className="trong tt">Chưa chạy kiểm tra. Bấm "Kiểm tra chồng lấn" hoặc "So hai lớp" trên thanh công cụ.</div>;
   const tk = phien.thongKe, coDt = tk.theoLop.length > 0;
   const xem: Xem = !coDt ? "cap" : (xemDat ?? "lop"), loc = locDat ?? (coDt ? "dien-tich" : "");
-  const ds = phien.ketQua.filter((k) => (loc === "" || (loc === "dien-tich" ? coDienTich(k) : k.loai === loc)) && !(anHep && k.daiHep) && !(chiChac && k.saiSo?.muc !== "chac"));
+  const ds = p.ketQuaHien.filter((k) => loc === "" || (loc === "dien-tich" ? coDienTich(k) : k.loai === loc)), loBot = dangLoc(p.loc);
   const nut = async (viec: () => Promise<void>) => {
     datDang(true);
     try {
@@ -68,6 +73,7 @@ export function TabKetQua(p: Props) {
     if (loai === "xlsx") u8 = await goiGhi("baoCaoChongLan", ["xlsx", phien.ketQua, tk, tt, null]);
     else {
       const lay = async (f: string) => new Uint8Array(await (await fetch(new URL(`./phong/${f}`, document.baseURI))).arrayBuffer());
+      if (loBot) tt.phamVi += `. Ảnh bản đồ chỉ vẽ ${p.ketQuaHien.length.toLocaleString("vi-VN")}/${phien.ketQua.length.toLocaleString("vi-VN")} kết quả đang được lọc, bảng số liệu đủ`;
       const anh = await p.chupBanDo().catch(() => undefined);
       u8 = await goiGhi("baoCaoChongLan", ["pdf", phien.ketQua, tk, tt, { thuong: await lay("LiberationSerif-Regular.ttf"), dam: await lay("LiberationSerif-Bold.ttf") }, anh]);
     }
@@ -97,10 +103,11 @@ export function TabKetQua(p: Props) {
           <button className="nho" disabled={dang} onClick={() => void xuat("xlsx")} data-nut="bao-cao-excel">Xuất Excel</button>
           <button className="nho" disabled={dang} onClick={() => void xuat("pdf")} data-nut="bao-cao-pdf">Xuất PDF</button>
           <button className="nho" disabled={dang} onClick={() => void niem()} data-nut="niem-phong" title="Lưu số liệu vào, tham số và kết quả thành một tệp; ai mở tệp cũng tính lại được đúng số này. Nên làm trước khi xuất báo cáo để báo cáo in kèm mã">Niêm phong số liệu</button>
-          <button className="nho" onClick={p.onXoaKetQua}>Xóa kết quả</button>
+          <button className="nho" onClick={p.onXoaKetQua} title="Bỏ các vùng đỏ và bảng kết quả này; lớp dữ liệu giữ nguyên" data-nut="thoat-chong-lan-bang">Thoát kiểm tra</button>
         </span>
       </div>
       {tk.canhBao.length > 0 && <div className="ds-loi">{tk.canhBao.map((c, i) => <div key={i} className="canh-bao">{c}</div>)}</div>}
+      {loBot && <div className="nhac-goi" role="status" data-dang-loc>Đang lọc: bản đồ và danh sách từng cặp hiện {p.ketQuaHien.length.toLocaleString("vi-VN")}/{phien.ketQua.length.toLocaleString("vi-VN")} kết quả. Tổng diện tích vẫn tính đủ. <button className="nho" onClick={() => p.onLoc(LOC_TRONG)}>Bỏ lọc</button></div>}
       <div className="thanh-nho">
         {coDt && <div className="cl-xem" role="group" aria-label="Cách xem">
           {([["lop", "Theo lớp"], ["doi-tuong", `Theo đối tượng (${tk.theoDoiTuong.length})`], ["cap", "Từng cặp"]] as [Xem, string][]).map(([k, t]) =>
@@ -112,8 +119,8 @@ export function TabKetQua(p: Props) {
             <option value="">Mọi loại, gồm chung ranh, chạm điểm, giao cắt ({phien.ketQua.length})</option>
             {(Object.keys(tk.theoLoai) as LoaiKetQua[]).map((k) => <option key={k} value={k}>{TEN_KET_QUA[k]} ({tk.theoLoai[k]})</option>)}
           </select>
-          {tk.daiHep.so > 0 && <label className="chk"><input type="checkbox" checked={anHep} onChange={(e) => datAnHep(e.target.checked)} data-truong="an-hep" /> Ẩn dải hẹp dọc ranh</label>}
-          {tk.mucTin && <label className="chk"><input type="checkbox" checked={chiChac} onChange={(e) => datChiChac(e.target.checked)} data-truong="chi-chac" /> Chỉ chỗ chắc chắn chồng</label>}
+          {tk.daiHep.so > 0 && <label className="chk"><input type="checkbox" checked={anHep} onChange={(e) => p.onLoc({ ...p.loc, anHep: e.target.checked })} data-truong="an-hep" /> Ẩn dải hẹp dọc ranh</label>}
+          {tk.mucTin && <label className="chk"><input type="checkbox" checked={chiChac} onChange={(e) => p.onLoc({ ...p.loc, chiChac: e.target.checked })} data-truong="chi-chac" /> Chỉ chỗ chắc chắn chồng</label>}
         </>}
         {xem !== "cap" && <span className="tt">{phien.tuyChon.phamVi ? "Diện tích tính phần nằm trong vùng khoanh. " : ""}{xem === "lop" ? "Mỗi vùng chỉ tính một lần dù bị nhiều vùng cùng chồng lên." : "Bấm một dòng để phóng tới chỗ chồng lớn nhất."}</span>}
       </div>

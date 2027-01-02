@@ -25,7 +25,7 @@ export function ChonNguonAnh({ tt, giaTri, onDoi }: { tt: TinhTrangAnh; giaTri: 
 }
 
 const dem = new Map<string, Promise<string>>();
-async function ghiNguon(ma: MaNguon, tt: TinhTrangAnh, khung: Khung, he: HeToaDo): Promise<string> {
+export async function ghiNguon(ma: MaNguon, tt: TinhTrangAnh, khung: Khung, he: HeToaDo): Promise<string> {
   const goc = NGUON_NEN[ma === "ngoai-tuyen" ? "ngoai-tuyen" : "ve-tinh"].ghiNguon;
   if (ma !== "lich-su" || !tt.moc) return ma === "ve-tinh" ? `${goc}; tải ngày ${new Date().toLocaleDateString("vi-VN")}` : goc;
   const [lon, lat] = hamDoi(he, WGS84)([(khung[0] + khung[2]) / 2, (khung[1] + khung[3]) / 2]), moc = tt.moc, k = `${moc.so}/${lon.toFixed(3)}/${lat.toFixed(3)}`;

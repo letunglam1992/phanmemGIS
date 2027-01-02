@@ -5,6 +5,7 @@
  * Đo đạc tính trên hệ phẳng làm việc của dự án nếu có (cùng cách tính với bản vẽ CAD); chưa có thì tính trắc địa trên mặt cầu
  * (ol/sphere) và ghi rõ trên kết quả.
  */
+import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import OlMap from "ol/Map";
 import View from "ol/View";
@@ -39,6 +40,7 @@ import { goiNen } from "../nen/may-nen";
 import { BanDoToanTinh, type ChonToanTinh, type LoChon, type TienDoToanTinh } from "./toan-tinh-ban-do";
 import { taiRanh } from "./ranh-xa";
 import { ganSuaDinh, type LopHien, type ThaoTacDinh } from "./sua-dinh-ban-do";
+import { docCaiDat } from "../loi/cai-dat";
 import { doiTuongTai, laLopNang, NguonNang, VeLopNang } from "./lop-nang";
 import type { BamPhai } from "./MenuBanDo";
 import { ganBienTap, type BienTapApi, type CauHinhBienTap } from "./bien-tap-ban-do";
@@ -86,6 +88,8 @@ export interface ApiBanDo {
   /** Dấu chữ thập chỉ vị trí con trỏ ở bản đồ bên kia; null = ẩn. */
   datDauTro(lonLat: [number, number] | null): void;
   tamNhin(): { lon: number; lat: number; z: number };
+  /** Kéo rồi phóng bản đồ qua lại, mỗi việc `ms`, ghi thời gian từng khung hình; xong trả về đúng chỗ đang xem. */
+  doKhung(ms: number, dung: () => boolean): Promise<{ keo: number[]; phong: number[]; veXong: number | null }>;
 }
 
 interface Props {
@@ -252,6 +256,7 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
       layers: [nen, kq, tam],
       view: new View({ center: fromLonLat([103.9, 21.3]), zoom: 9, maxZoom: 23 }),
       controls: [new ScaleLine({ units: "metric" })],
+      ...(docCaiDat().mayYeu ? { pixelRatio: 1 } : {}),
     });
     banDo.current = map;
     map.on("pointermove", (e) => props.current.onConTro(toLonLat(e.coordinate) as [number, number]));
@@ -445,9 +450,9 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
       }
     }
     try {
-      veNang.current!.dat(nhom);
+      veNang.current!.dat(nhom, p.duAn.lop.filter((l) => !l.hien && hien.get(l.id)?.nang));
     } catch (e) {
-      props.current.onLoiVe?.(`Không vẽ được lớp: ${(e as Error).message}`);
+      props.current.onLoiVe?.(`Không vẽ được lớp: ${thongDiepLoi(e)}`);
     }
     // nhãn dựng lại theo kiểu, dữ liệu mới
     for (const l of lopNhan.current.values()) map.removeLayer(l);
@@ -760,6 +765,45 @@ export const BanDo2D = forwardRef<ApiBanDo, Props>(function BanDo2D(p, ref) {
         banDo.current!.addOverlay(dauTro.current);
       }
       dauTro.current.setPosition(c ? fromLonLat(c) : undefined);
+    },
+    async doKhung(ms, dung) {
+      const map = banDo.current!, v = map.getView(), tam = v.getCenter()!, res = v.getResolution()!, rong = (map.getSize()?.[0] ?? 800) * res;
+      // đổi khung nhìn từng khung hình như khi kéo bằng chuột: bản đồ coi là đang thao tác
+      const chay = (f: (t: number) => void) => new Promise<number[]>((ok) => {
+        const ra: number[] = [], dau = performance.now();
+        let cu = 0;
+        const buoc = (n: number) => {
+          if (cu) ra.push(n - cu);
+          cu = n;
+          const t = (performance.now() - dau) / ms;
+          if (t >= 1 || dung()) return ok(ra.slice(1));
+          f(t);
+          map.renderSync();
+          requestAnimationFrame(buoc);
+        };
+        requestAnimationFrame(buoc);
+      });
+      v.beginInteraction();
+      let keo: number[] = [], phong: number[] = [], veXong: number | null = null;
+      try {
+        keo = await chay((t) => v.setCenter([tam[0]! + Math.sin(t * 4 * Math.PI) * rong * 0.3, tam[1]! + Math.sin(t * 2 * Math.PI) * rong * 0.15]));
+        v.setCenter(tam);
+        phong = await chay((t) => v.setResolution(res * 2 ** (Math.sin(t * 4 * Math.PI) * 1.5)));
+      } finally {
+        // dừng ở chỗ chưa vẽ (lệch gần một màn hình) để đo thời gian vẽ thật, xong mới về chỗ cũ
+        v.setCenter([tam[0]! + rong * 0.8, tam[1]!]);
+        v.setResolution(res);
+        const t = performance.now();
+        const xong = new Promise<number | null>((ok) => {
+          const h = setTimeout(() => ok(null), 15_000);
+          map.once("rendercomplete", () => (clearTimeout(h), ok(performance.now() - t)));
+        });
+        v.endInteraction(0);
+        map.render();
+        veXong = await xong;
+        v.setCenter(tam);
+      }
+      return { keo, phong, veXong };
     },
     tamNhin() {
       const v = banDo.current!.getView();

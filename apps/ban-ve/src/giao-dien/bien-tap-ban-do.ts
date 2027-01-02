@@ -15,7 +15,7 @@ import { bienGiuRanh, catVung, keoDaiVung, keoGian, saoChepDay } from "../loi/bi
 import { hamDoi, laHeDiaLy, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import { cacPhanVung, chieuDai, dienTichVanh, taoId, vanhCua, type DoiTuong, type LopDuLieu, type ToaDo } from "../loi/kieu";
 import { boDinhTrung } from "../loi/sua-dinh";
-import { chuGoc } from "../loi/xuat/toa-do-thua";
+import { chuGoc } from "../loi/chu-goc";
 import { tra, vanhQuanh, type LopHien } from "./sua-dinh-ban-do";
 
 export type CongCu = "chon" | "di-chuyen" | "sao-chep" | "xoay" | "ti-le" | "doi-xung" | "keo-gian" | "day" | "chep-tt" | "song-song" | "cat" | "keo-dai" | "be" | "bo-goc" | "duong" | "vung" | "chu-nhat" | "tron" | "cung" | "chu" | "kich-thuoc";
