@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync, strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { ghepMoc, khoanhVung, KHONG, matNa, type Luot, type Moc } from "../src/loi/bien-dong/khoanh";
-import { lechMua, manhPhu, theoNgay, timCanh, xepTheoMua, type Khung } from "../src/loi/bien-dong/sentinel";
+import { KhongCo, lechMua, manhPhu, theoNgay, timCanh, xepTheoMua, type Khung } from "../src/loi/bien-dong/sentinel";
 import { HE_DO_TINH } from "../src/loi/danh-muc";
 import { hamDoi, WGS84 } from "../src/loi/he-toa-do";
 import { taoLop, type DoiTuong, type ToaDo } from "../src/loi/kieu";
@@ -23,12 +23,14 @@ describe("tìm cảnh Sentinel-2", () => {
     const lay = async (u: string) => {
       if (u.includes("list-type")) return `<x>${ma.map((m) => `<Prefix>sentinel-s2-l2a-cogs/48/Q/UJ/2023/11/${m}/</Prefix>`).join("")}</x>`;
       const p = tt[u.split("/").pop()!.replace(".json", "")];
-      if (!p) throw new Error("404");
+      if (!p) throw new KhongCo("404");
       return JSON.stringify({ properties: p });
     };
     const [x, y] = hamDoi(WGS84, { loai: "UTM", mui: 48 })([103.9, 21.3]);
     const ds = await timCanh([x, y, x + 10, y + 10], 48, 21.3, 2023, [11], lay);
     expect(ds.map((c) => [c.ma, c.ngay, c.tru])).toEqual([[ma[2], "2023-11-07", 1000], [ma[1], "2023-11-02", 0]]);
+    // mạng lỗi khi đọc mô tả: báo lỗi, không lặng lẽ bỏ cảnh
+    await expect(timCanh([x, y, x + 10, y + 10], 48, 21.3, 2023, [11], async (u) => { if (u.endsWith(".json")) throw new TypeError("Failed to fetch"); return lay(u); })).rejects.toThrow(/Failed to fetch/);
   });
   it("năm sau ưu tiên ngày gần cùng mùa với năm trước", () => {
     const c = (ngay: string, may: number) => ({ goc: "", ma: ngay, ngay, may, tru: 0 });
@@ -78,7 +80,7 @@ describe("bản đồ cho điện thoại", () => {
   const E = 490000, N = 2356000, o = (x: number, y: number, r: number): ToaDo[] => [[x, y], [x + r, y], [x + r, y + r], [x, y + r]];
   const d = (id: string, toaDo: ToaDo[], them: Partial<DoiTuong> = {}): DoiTuong => ({ id, loai: "vung", toaDo, thuocTinh: { chu: "Ông $& </script>", so_thua: 7 }, ...them });
   const lop = taoLop("Thửa", "mapinfo", HE_DO_TINH, [d("a", o(E, N, 100), { lo: [o(E + 40, N + 40, 10)] }), d("ngoai", o(E + 5000, N, 50))]);
-  const vao: VaoDienThoai = { ten: "Khu <A> $&", he: HE_DO_TINH, ranh: [d("r", o(E - 10, N - 10, 200), { thuocTinh: {} })], khung: [E - 20, N - 20, E + 200, N + 200], lop: [lop], thuocTinh: true, anh: [{ khung: [E - 20, N - 20, E + 200, N + 200], jpg: new Uint8Array([255, 216, 255, 217]) }], ghiChu: ["thử"] };
+  const vao: VaoDienThoai = { ten: "Khu <A> $&", ma: "bd1", he: HE_DO_TINH, ranh: [d("r", o(E - 10, N - 10, 200), { thuocTinh: {} })], khung: [E - 20, N - 20, E + 200, N + 200], lop: [lop], thuocTinh: true, anh: [{ khung: [E - 20, N - 20, E + 200, N + 200], jpg: new Uint8Array([255, 216, 255, 217]) }], ghiChu: ["thử"] };
   const mau = { html: readFileSync(new URL("../src/dien-thoai/xem.html", import.meta.url), "utf8"), ma: readFileSync(new URL("../src/dien-thoai/xem.js", import.meta.url), "utf8") };
   const mo = (t: Uint8Array) => {
     const s = strFromU8(t);

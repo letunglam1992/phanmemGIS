@@ -10,6 +10,7 @@ const P: Record<string, ReactNode> = {
   soTruot: <><path d="M12 3.5v17" /><path d="M8.5 8.500L5 12l3.500 3.500M15.500 8.500L19 12l-3.500 3.500" /></>,
   soTruotKhung: <><rect x="3" y="4.5" width="18" height="15" rx="1.5" /><path d="M12 3v18" /><path d="M9 10l-2 2 2 2M15 10l2 2-2 2" /></>,
   bienDong: <><path d="M4 17c2-5 5-8 8-8s5 2 8-3" /><path d="M5 20h14" /><path d="M14 13.5l3 3M17 13.500l-3 3" /><circle cx="7" cy="6.500" r="2.500" /></>,
+  ghiChu: <><path d="M12 21s-6.500-6-6.500-11a6.500 6.500 0 0 1 13 0c0 5-6.500 11-6.500 11z" /><path d="M9.500 8.500h5M9.500 11.500h3.500" /></>,
   dienThoai: <><rect x="7" y="2.800" width="10" height="18.400" rx="2" /><path d="M10.800 18.300h2.400" /><path d="M9.500 12l2-3 1.500 2 1-1.200 1 2.200" /></>,
   "bt-chon": <path d="M5 3.5l13 6.2-5.6 1.6 3.6 6.4-2.6 1.5-3.6-6.4L6 17z" />,
   "bt-chon-het": <><rect x="4" y="4" width="16" height="16" rx="1" strokeDasharray="3 2.4" /><path d="M8 12.5l2.8 2.8L16 9.5" /></>,

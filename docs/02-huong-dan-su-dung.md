@@ -246,6 +246,16 @@ Mỗi năm ghép tối đa 4 ngày ít mây, nên một ngày còn sót mây ít
 
 Phần mềm chỉ gửi vị trí ô ảnh cần tải tới kho ảnh mở của AWS, không gửi ranh, tên hay dữ liệu dự án.
 
+### Đối chiếu vùng biến động với bản đồ khác
+Xem vùng biến động nào nằm trong rừng phòng hộ, quy hoạch, ranh dự án và xếp chỗ cần kiểm tra trước.
+1. Trong hộp Vùng biến động, bấm **Đối chiếu với bản đồ khác**. Dự án đã có lớp vùng biến động thì mở hộp này rồi bấm nút cùng tên, không cần tìm lại.
+2. Phần mềm so với mọi gói bản đồ đã nạp trong máy. Muốn so thêm với lớp trong dự án (ranh dự án, thửa đất) thì tích lớp đó; chọn cột để chia theo loại. Bấm **Đối chiếu**. Xã rộng có vài trăm vùng mất khoảng 20 giây.
+3. Chọn **loại thay đổi cần xem** (ví dụ chỉ Giảm thực vật) và tích **loại cần chú ý** (ví dụ Rừng phòng hộ). Phần mềm không tự chọn loại nào; lựa chọn được nhớ cho lần sau.
+4. Bảng xếp theo phần diện tích nằm trong loại đã tích, lớn trước. Hai bản đồ cùng phủ một chỗ thì lấy bản đồ có phần lớn hơn, không cộng hai lần.
+5. **Đánh số trên bản đồ** ghi thứ tự, diện tích và tên loại vào từng vùng (Hoàn tác được). **Xuất Excel** có đủ mọi loại mà từng vùng chạm.
+
+Nằm trong một loại bản đồ không có nghĩa là vi phạm. Ảnh 10 m có thể lệch vài mét nên phần chạm rất nhỏ ở sát ranh chưa chắc đúng.
+
 ## 18. So hai lớp, kiểm tra chồng lấn
 Phạm vi: tất cả lớp, hai bản vẽ, các lớp chọn, trong cùng lớp, vùng khoanh trên bản đồ. Ngưỡng dung sai (m), bỏ qua loại đối tượng.
 **Chọn lớp để so**: tất cả lớp, hai lớp (A và B), hoặc các lớp được tích; lấy được cả lớp của tab khác. **Tính trên hệ**: hệ phẳng dùng để tính mét vuông, là hệ làm việc hoặc hệ của một lớp đang so; các lớp khác hệ thì phải chọn.
@@ -424,6 +434,14 @@ In & xuất tệp → **Bản đồ điện thoại**. Gom các lớp và ảnh 
 - **KMZ**: mở bằng Google Earth hoặc ứng dụng bản đồ đọc KMZ. Dùng cho iPhone hoặc khi cần thấy mình đang đứng đâu.
 
 Đối tượng chạm khu được giữ nguyên hình, không cắt. Khu rộng nhất 60 km mỗi chiều. Tệp không có mật khẩu: ai có tệp đều xem được. Bỏ tích lớp không cần, bỏ bảng thuộc tính nếu có tên chủ đất, và xóa tệp khỏi điện thoại khi xong việc.
+
+### Ghi chú thực địa
+Ghi ngay trên bản đồ HTML ở điện thoại rồi nạp về máy, không phải chép tay.
+1. Trên điện thoại: chạm vào thửa hoặc một chỗ trên bản đồ, bấm **Ghi chú tại đây**. Chọn Đúng như bản đồ, Khác bản đồ hoặc Cần kiểm lại; ghi nội dung, tên người ghi. Đã bật **Vị trí** thì đặt được ghi chú tại chỗ đang đứng.
+2. Ghi chú giữ trong trình duyệt của điện thoại đó. Xóa dữ liệu trình duyệt thì mất, nên cuối buổi bấm **Ghi chú** → **Lưu tệp**. Trình duyệt không lưu được tệp thì bấm **Chép nội dung** và dán vào Zalo hoặc thư gửi cho mình.
+3. Trên máy tính: mở tệp như mọi tệp khác, hoặc Hồ sơ dự án → **Ghi chú thực địa** rồi chọn tệp hay dán nội dung. Bấm **Đưa lên bản đồ**.
+
+Ghi chú thành lớp điểm tô màu theo kết quả. Nạp lại cùng tệp không nhân đôi; ghi chú đã sửa thì lấy bản sửa sau. Nhiều người ghi trên cùng một tệp bản đồ thì nạp lần lượt, tất cả vào một lớp. Ô tích ở cuối hộp ghi kết quả vào hai cột của thửa, vùng mà ghi chú gắn với. Bản KMZ không có phần ghi chú. Ảnh chụp thì nạp bằng Ảnh hiện trường.
 
 ## 27. Cập nhật phần mềm
 Khi có bản mới, góc phải thanh trạng thái hiện nút cam **"Cập nhật phần mềm (x.y.z)"**. Bấm → xem nội dung thay đổi → **Cập nhật ngay**: phần mềm tải bộ cài, kiểm tra chữ ký số, cài đè rồi tự mở lại; dữ liệu, gói bản đồ theo xã, thiết lập giữ nguyên. Nên Lưu dự án trước. Bấm số phiên bản ở góc phải, hoặc nút Giới thiệu, để kiểm tra thủ công. Máy không ra được Internet thì cài tay bộ cài như cũ.

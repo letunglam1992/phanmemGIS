@@ -83,6 +83,8 @@ export const PHAN_CUA_HOP: [RegExp, string, string?][] = [
   [/^Giá đất, tiền đất/, "Tra giá đất"],
   [/^Báo lỗi/, "Báo lỗi"],
   [/^Bản đồ (rừng )?MapInfo|^Mở bản đồ MapInfo/, "Quản lý bản đồ rừng MapInfo"],
+  [/^Đối chiếu vùng biến động/, "Quét mọi bản đồ", "Đối chiếu vùng biến động"],
+  [/^Ghi chú thực địa/, "Xuất", "Ghi chú thực địa"],
   [/^Vùng biến động/, "Quét mọi bản đồ", "Vùng biến động"],
   [/^Bản đồ cho điện thoại/, "Xuất", "Bản đồ cho điện thoại"],
   [/^(Xuất bản vẽ CAD|Xuất KML|Xuất dữ liệu GIS|In bản đồ|Xuất báo cáo Word)/, "Xuất"],

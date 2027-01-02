@@ -46,11 +46,12 @@ export class BienDong {
   }
   /** Đọc một ngày ảnh cho mốc 0 hoặc 1. Trả về tỷ lệ khu thấy rõ trong ngày và đã đủ ảnh cho mốc chưa. */
   async docNgay(moc: 0 | 1, canh: Canh[]): Promise<{ ro: number; dung: boolean; du: boolean }> {
-    const n = this.trong.length, scl = new Uint16Array(n), co: Canh[] = [];
-    for (const c of canh) {
+    const n = this.trong.length, scl = new Uint16Array(n), manh = new Uint8Array(n), co: Canh[] = [];
+    // hai mảnh đè nhau thì mỗi điểm lấy trọn từ một mảnh, mảnh có mã nhỏ trước: kết quả không phụ thuộc mảnh nào tải xong trước
+    for (const c of [...canh].sort((a, b) => a.ma.localeCompare(b.ma))) {
       const s = await docBang(c, "SCL", this.khung);
       let them = false;
-      for (let i = 0; i < n; i++) if (s[i] && !scl[i]) (scl[i] = s[i]!), (them = true);
+      for (let i = 0; i < n; i++) if (s[i] && !scl[i]) (scl[i] = s[i]!), (manh[i] = co.length), (them = true);
       if (them) co.push(c);
     }
     let ro = 0;
@@ -58,9 +59,9 @@ export class BienDong {
     const tyLe = ro / this.soTrong, dung = tyLe >= IT_NHAT;
     if (dung) {
       const l: Luot = { do: new Uint16Array(n), can: new Uint16Array(n), scl };
-      await Promise.all(co.flatMap((c) => (["B04", "B08"] as const).map(async (b) => {
+      await Promise.all(co.flatMap((c, t) => (["B04", "B08"] as const).map(async (b) => {
         const a = await docBang(c, b, this.khung), ra = b === "B04" ? l.do : l.can;
-        for (let i = 0; i < n; i++) if (a[i] && !ra[i]) ra[i] = Math.max(0, a[i]! - c.tru);
+        for (let i = 0; i < n; i++) if (a[i] && scl[i] && manh[i] === t) ra[i] = Math.max(0, a[i]! - c.tru);
       })));
       // chỗ thiếu một trong hai lớp ảnh: coi như không có ảnh
       for (let i = 0; i < n; i++) if (!l.do[i] && !l.can[i]) scl[i] = 0;

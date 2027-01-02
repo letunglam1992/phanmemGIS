@@ -20,6 +20,8 @@ const TEN: Record<string, string> = {
   loai: "Loại", dien_tich_m2: "Diện tích (m²)", chu_vi_m: "Chu vi (m)", bien_dong: "Biến động", loai_truoc: "Loại trước", loai_sau: "Loại sau", ten: "Tên", stt: "Số thứ tự", nguon: "Nguồn", tach_tu: "Tách từ",
   lop_a: "Lớp A", doi_tuong_a: "Đối tượng A", loai_a: "Loại của A", loai_b: "Loại của B", ty_le_a: "Tỷ lệ so với A (%)", lop_b: "Lớp B", doi_tuong_b: "Đối tượng B", ty_le_b: "Tỷ lệ so với B (%)", dai_hep: "Dải hẹp dọc ranh",
   chu_dau_tu: "Chủ đầu tư", tinh_trang: "Tình trạng", dien_tich_ho_so_ha: "Diện tích theo hồ sơ (ha)", ghi_chu: "Ghi chú",
+  ndvi_truoc: "Chỉ số thực vật trước", ndvi_sau: "Chỉ số thực vật sau", thu_tu_kiem_tra: "Thứ tự cần kiểm tra", trong_loai_chu_y_ha: "Nằm trong loại chú ý (ha)", nam_trong: "Nằm trong",
+  ket_qua_td: "Kết quả thực địa", ghi_chu_td: "Ghi chú thực địa", nguoi_ghi: "Người ghi", luc_ghi: "Lúc ghi", vi_tri_td: "Cách lấy vị trí", sai_so_dinh_vi_m: "Sai số định vị (m)", lop_ban_do: "Lớp trên bản đồ", doi_tuong: "Đối tượng", luc_sua_goc: "Lúc sửa (giờ quốc tế)",
 };
 export const tenCot = (c: string): string => (Object.hasOwn(TEN, c) ? TEN[c]! : c);
 /** Tiêu đề cho cả bảng: hai trường cùng tên hiển thị thì ghi kèm tên gốc để không lẫn. */

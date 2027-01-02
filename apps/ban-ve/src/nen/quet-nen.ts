@@ -38,7 +38,7 @@ function khungSang(k: Khung, tu: HeToaDo, den: HeToaDo): Khung {
   return [r[0] - d, r[1] - d, r[2] + d, r[3] + d];
 }
 
-export async function quetGoi(ranh: RanhQuet[], he: HeToaDo, tc: { chuDe?: string[]; canManh?: boolean }, kho: KhoGoi): Promise<KetQuaQuet[]> {
+export async function quetGoi(ranh: RanhQuet[], he: HeToaDo, tc: { chuDe?: string[]; canManh?: boolean; /** không cần phần ranh mà bản đồ thiếu dữ liệu: bớt một lượt hợp, trừ hình */ boKhong?: boolean }, kho: KhoGoi): Promise<KetQuaQuet[]> {
   if (laHeDiaLy(he)) throw new Error("Cần hệ phẳng (mét) để tính diện tích: chọn Hệ làm việc là VN-2000 hoặc UTM.");
   const R = ranh.map((r) => {
     const kq: KetQuaQuet = { id: r.id, ten: r.ten, dienTich: 0, lop: [], ...(tc.canManh ? { manh: [] } : {}) };
@@ -107,7 +107,7 @@ export async function quetGoi(ranh: RanhQuet[], he: HeToaDo, tc: { chuDe?: strin
           return { ...q.nhom, dienTich: g ? g.getArea() : 0, dai: q.dai, soDiem: q.soDiem, so: q.so.size, ten: [...q.ten].slice(0, 5) };
         });
         muc.sort((a, b) => b.dienTich - a.dienTich || b.dai - a.dai || b.soDiem - a.soDiem);
-        const khong = laKhu || !tatCa.length || l.loc ? null : truHinh(r.g, tatCa.length > 1 ? hopHinh(tatCa) : tatCa[0]!).getArea();
+        const khong = tc.boKhong || laKhu || !tatCa.length || l.loc ? null : truHinh(r.g, tatCa.length > 1 ? hopHinh(tatCa) : tatCa[0]!).getArea();
         r.kq.lop.push({ chuDe: cd, ma: l.ma, goi: goi.tenChuDe ?? "Bản đồ rừng (3 loại rừng, hiện trạng)", ngayTao: goi.ngayTao, ten: l.ten, khong, muc });
       });
   }

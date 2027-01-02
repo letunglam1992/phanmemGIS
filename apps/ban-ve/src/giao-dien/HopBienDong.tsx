@@ -13,6 +13,7 @@ import { taiXuong } from "../tai-xuong";
 import type { DoiTuongChon } from "./BanDo2D";
 import { useKhu, vungKhu } from "./ChonKhu";
 import { Hop } from "./Hop";
+import { laLopBienDong } from "./HopDoiChieuVung";
 import { layRanh } from "./vi-tri";
 
 const so = (v: number, n = 2) => v.toLocaleString("vi-VN", { minimumFractionDigits: n, maximumFractionDigits: n });
@@ -24,9 +25,9 @@ const LUU_Y = "Kết quả chỉ gợi ý chỗ cần kiểm tra. Mùa vụ, ch�
 
 interface Kq { ten: string; lopId?: string; ngay: [string[], string[]]; nam: [number, number]; thang: string; v: KetQuaVung; nguong: number; toiThieu: number }
 
-export function HopBienDong({ duAn, lopChon, chon, khungNhin, bao, onThemLop, onDong }: {
+export function HopBienDong({ duAn, lopChon, chon, khungNhin, bao, onThemLop, onDoiChieu, onDong }: {
   duAn: DuAn; lopChon: string | null; chon: DoiTuongChon | null; khungNhin: [number, number, number, number];
-  bao(muc: "thong-tin" | "canh-bao" | "loi", s: string): void; onThemLop(ds: LopDuLieu[], moTa: string, idPhong?: string): void; onDong(): void;
+  bao(muc: "thong-tin" | "canh-bao" | "loi", s: string): void; onThemLop(ds: LopDuLieu[], moTa: string, idPhong?: string): void; /** mở hộp đối chiếu với bản đồ khác cho lớp này */ onDoiChieu(lopId?: string): void; onDong(): void;
 }) {
   const khu = useKhu(duAn, lopChon, chon, khungNhin), nay = new Date(), namNay = nay.getFullYear();
   // mặc định hai tháng đầu mùa khô (ít mây) của năm gần nhất đã qua các tháng đó, so với năm liền trước
@@ -84,7 +85,7 @@ export function HopBienDong({ duAn, lopChon, chon, khungNhin, bao, onThemLop, on
     const { v } = kq, lech = lechMua(kq.ngay[0], kq.ngay[1]), doi = nguong !== kq.nguong || haNho !== kq.toiThieu, moTaKy = `${kq.thang} năm ${kq.nam[0]} và ${kq.nam[1]}`;
     const tong = LOAI.map((l) => ({ l, ds: v.vung.filter((x) => x.loai === l) })).filter((x) => x.ds.length);
     const ngayChu = (m: 0 | 1) => kq.ngay[m].map(ngayVn).join(", ");
-    const len = () => lam("Đang đưa lên bản đồ…", async () => {
+    const len = (doiChieu = false) => lam("Đang đưa lên bản đồ…", async () => {
       const l = taoLop(`Vùng biến động ${kq.nam[0]}–${kq.nam[1]} · ${kq.ten}`, "ket-qua", v.he, v.doiTuong, duAn.lop.length);
       l.kieu = { ...l.kieu, netDay: 2, doDucNen: 0.15, hienNhan: false, mau: "#9e9e9e", mauTheo: { truong: "loai", bang: Object.fromEntries(LOAI.map((t) => [TEN_LOAI[t], MAU_LOAI[t]])) } };
       l.canhBao = [`Ảnh Sentinel-2 năm ${kq.nam[0]}: ${ngayChu(0)}. Năm ${kq.nam[1]}: ${ngayChu(1)}.`, LUU_Y];
@@ -98,7 +99,7 @@ export function HopBienDong({ duAn, lopChon, chon, khungNhin, bao, onThemLop, on
           ds.splice(m, 0, x);
         }
       }
-      onThemLop(ds, `Đưa vùng biến động ${kq.nam[0]}–${kq.nam[1]} của "${kq.ten}" lên bản đồ`, l.id), onDong();
+      onThemLop(ds, `Đưa vùng biến động ${kq.nam[0]}–${kq.nam[1]} của "${kq.ten}" lên bản đồ`, l.id), doiChieu ? onDoiChieu(l.id) : onDong();
     });
     const excel = () => lam("Đang ghi tệp Excel…", async () => {
       const u8 = await xuatDanhSach({
@@ -113,7 +114,7 @@ export function HopBienDong({ duAn, lopChon, chon, khungNhin, bao, onThemLop, on
     });
     return (
       <Hop tieuDe={`Vùng biến động: ${kq.ten}`} rong={860} onDong={dong}
-        chan={<>{chung}<button onClick={() => (datKq(null), datLoi(null))} disabled={!!dang}>Chọn khu, năm khác</button><button onClick={() => void excel()} disabled={!!dang || doi || !v.vung.length} data-nut="bd-excel">Xuất Excel</button><button className="chinh" onClick={() => void len()} disabled={!!dang || doi || (!v.vung.length && !kemAnh)} data-nut="bd-len">Đưa lên bản đồ</button></>}>
+        chan={<>{chung}<button onClick={() => (datKq(null), datLoi(null))} disabled={!!dang}>Chọn khu, năm khác</button><button onClick={() => void excel()} disabled={!!dang || doi || !v.vung.length} data-nut="bd-excel">Xuất Excel</button><button onClick={() => void len(true)} disabled={!!dang || doi || !v.vung.length} title="Đưa lên bản đồ rồi xem vùng nào nằm trong rừng, quy hoạch, dự án" data-nut="bd-doi-chieu">Đối chiếu với bản đồ khác</button><button className="chinh" onClick={() => void len()} disabled={!!dang || doi || (!v.vung.length && !kemAnh)} data-nut="bd-len">Đưa lên bản đồ</button></>}>
         <div data-bd={v.vung.length}>
           <p>So ảnh {moTaKy}, khu rộng khoảng {so(v.dienTichKhu / 1e4)} ha. {v.vung.length ? <><b>{v.vung.length.toLocaleString("vi-VN")}</b> vùng thay đổi, cộng <b>{so(v.vung.reduce((s, x) => s + x.dienTich, 0) / 1e4)}</b> ha.</> : <b>Không thấy vùng nào thay đổi tới mức đã đặt.</b>}</p>
           {tong.length > 0 && <table className="bang bang-ht bang-phieu"><thead><tr><th style={{ textAlign: "left" }}>Thay đổi</th><th className="phai">Số vùng</th><th className="phai">Diện tích (ha)</th></tr></thead>
@@ -138,6 +139,7 @@ export function HopBienDong({ duAn, lopChon, chon, khungNhin, bao, onThemLop, on
     <Hop tieuDe="Vùng biến động trên ảnh vệ tinh" rong={620} onDong={dong}
       chan={<>{saiKy ? <span className="canh-bao">{saiKy}</span> : chung}<button onClick={() => (dang ? huyViecNen() : onDong())}>{dang ? "Dừng" : "Đóng"}</button><button className="chinh" onClick={() => void tim()} disabled={!!dang || !!saiKy || haSai} data-nut="bd-tim">Tìm vùng biến động</button></>}>
       <p className="tt">So ảnh Sentinel-2 (10 m một điểm ảnh) của hai năm, khoanh chỗ mất hoặc thêm thực vật, mặt nước, và tính ha.</p>
+      {duAn.lop.some(laLopBienDong) && <p>Dự án đã có lớp vùng biến động. <button className="nho" onClick={() => onDoiChieu()} disabled={!!dang} data-nut="bd-doi-chieu-cu">Đối chiếu với bản đồ khác…</button></p>}
       {khu.o}
       <fieldset><legend>Hai mốc ảnh</legend>
         <div className="luoi-2">{chonNam("Năm trước", 0, "bd-nam-0")}{chonNam("Năm sau", 1, "bd-nam-1")}{chonThang("Từ", tu, datTu, "bd-tu")}{chonThang("Đến hết", den, datDen, "bd-den")}</div>

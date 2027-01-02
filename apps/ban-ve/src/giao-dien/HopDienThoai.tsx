@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { HE_DO_TINH } from "../loi/danh-muc";
 import { hamDoi, laHeDiaLy, tenHe, WGS84 } from "../loi/he-toa-do";
-import { doiToaDo, khungBao, moiToaDo, taoLop, type DuAn, type LopDuLieu } from "../loi/kieu";
+import { doiToaDo, khungBao, moiToaDo, taoId, taoLop, type DuAn, type LopDuLieu } from "../loi/kieu";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
 import type { AnhKhu } from "../loi/xuat/dien-thoai";
 import { goiNen } from "../nen/may-nen";
@@ -68,7 +68,7 @@ export function HopDienThoai({ duAn, lopChon, chon, khungNhin, tt, bao, onDong }
         if (nen) ghiChu.push(`Ảnh nền: ${await ghiNguon(nguon, tt, khung, he)}.`);
       }
       datDang("Đang ghi tệp…");
-      const r = await goiNen("dienThoai", [dang_, { ten: ten.trim() || "Bản đồ khu", he, ranh: k.cach === "khung" ? null : ranh, khung, lop, thuocTinh, anh, ghiChu }]);
+      const r = await goiNen("dienThoai", [dang_, { ten: ten.trim() || "Bản đồ khu", ma: taoId("bd"), he, ranh: k.cach === "khung" ? null : ranh, khung, lop, thuocTinh, anh, ghiChu }]);
       const noi = await taiXuong(r.tep, `${(ten.trim() || "ban-do-khu").replace(/[\\/:*?"<>|]+/g, "_").slice(0, 80)}_dien-thoai.${dang_}`, dang_ === "html" ? "text/html" : "application/vnd.google-earth.kmz");
       if (!noi) return;
       const mb = r.tep.length / 1048576;
@@ -88,8 +88,8 @@ export function HopDienThoai({ duAn, lopChon, chon, khungNhin, tt, bao, onDong }
       <label>Tên bản đồ<input value={ten} onChange={(e) => datTen(e.target.value)} data-truong="dt-ten" /></label>
       {khu.o}
       <fieldset role="radiogroup" aria-label="Loại tệp"><legend>Loại tệp</legend>
-        <label className="chk"><input type="radio" name="dt-dang" checked={dang_ === "html"} onChange={() => datDangTep("html")} /> HTML: mở bằng Chrome trên Android, chạm để xem thuộc tính, đo, xem X, Y</label>
-        <label className="chk"><input type="radio" name="dt-dang" checked={dang_ === "kmz"} onChange={() => datDangTep("kmz")} data-truong="dt-kmz" /> KMZ: cho Google Earth và ứng dụng bản đồ đọc KMZ; dùng cho iPhone hoặc khi cần định vị</label>
+        <label className="chk"><input type="radio" name="dt-dang" checked={dang_ === "html"} onChange={() => datDangTep("html")} /> HTML: mở bằng Chrome trên Android, chạm để xem thuộc tính, đo, xem X, Y, <b>ghi chú thực địa</b> rồi nạp về máy</label>
+        <label className="chk"><input type="radio" name="dt-dang" checked={dang_ === "kmz"} onChange={() => datDangTep("kmz")} data-truong="dt-kmz" /> KMZ: cho Google Earth và ứng dụng bản đồ đọc KMZ; dùng cho iPhone hoặc khi cần định vị; không có phần ghi chú</label>
       </fieldset>
       <fieldset><legend>Lớp đưa vào</legend>
         {dsLop.length + dsAnh.length ? <div className="ds-chon ngan" data-khung="dt-lop">{[...dsLop, ...dsAnh].map(oLop)}</div> : <p className="tt">Dự án chưa có lớp nào có hệ tọa độ.</p>}

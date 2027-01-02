@@ -50,6 +50,16 @@
   const anh = (await Promise.all(D.anh.map((a) => new Promise((ok) => { const i = new Image(); i.onload = () => ok({ ...a, i }); i.onerror = () => ok(null); i.src = a.src; })))).filter(Boolean);
   let batAnh = true;
 
+  // ghi chú thực địa: giữ trong trình duyệt theo mã bản đồ, lưu ra tệp để nạp về máy tính
+  const KQ = { dung: ["Đúng như bản đồ", "#2e7d32"], khac: ["Khác bản đồ", "#c62828"], lai: ["Cần kiểm lại", "#ef6c00"] }, KHOA = "gisSonLa:ghi-chu:" + D.ma;
+  let gc = [], giuDuoc = true, chuaLuu = false, nguoi = "";
+  const phanTich = (s) => { try { const j = JSON.parse(s); return j && Array.isArray(j.gc) ? j : null; } catch { return null; } };
+  try { localStorage.setItem(KHOA + ":thu", "1"); localStorage.removeItem(KHOA + ":thu"); const j = phanTich(localStorage.getItem(KHOA)); if (j) { gc = j.gc; chuaLuu = !!j.chuaLuu; } nguoi = localStorage.getItem("gisSonLa:nguoi-ghi") || ""; } catch { giuDuoc = false; }
+  const KHONG_GIU = "Trình duyệt này không giữ ghi chú khi đóng trang. Bấm Lưu tệp trước khi đóng.";
+  const capGc = () => { $("n-gc").textContent = gc.length ? "Ghi chú " + gc.length : "Ghi chú"; };
+  const giuGc = () => { capGc(); if (giuDuoc) try { if (gc.length) localStorage.setItem(KHOA, JSON.stringify({ gc, chuaLuu })); else localStorage.removeItem(KHOA); if (nguoi) localStorage.setItem("gisSonLa:nguoi-ghi", nguoi); } catch { giuDuoc = false; } if (!giuDuoc && chuaLuu) bao(KHONG_GIU); };
+  addEventListener("beforeunload", (e) => { if (!giuDuoc && chuaLuu) { e.preventDefault(); e.returnValue = ""; } });
+
   let W = 0, H = 0, tl = 1, tam = [0, 0], s0 = 1, cho = 0, tVe = 0, veCuoi = null;
   let gps = null, theo = 0, doDs = null, bam = null;
   const X = (x) => (x - tam[0]) * tl + W / 2, Y = (y) => (y - tam[1]) * tl + H / 2;
@@ -96,6 +106,13 @@
       g.lineWidth = 3; g.strokeStyle = "#e65100"; g.stroke(); g.fillStyle = "#e65100";
       for (const p of doDs) { g.beginPath(); g.arc(X(p[0]), Y(p[1]), 4, 0, 7); g.fill(); }
     }
+    for (const q of gc) {
+      const x = X(q.p[0]), y = Y(q.p[1]);
+      if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x - 7, y - 12); g.arc(x, y - 18, 9, Math.PI * 0.8, Math.PI * 0.2); g.closePath();
+      g.fillStyle = KQ[q.kq][1]; g.fill(); g.lineWidth = 2; g.strokeStyle = "#fff"; g.stroke();
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y - 18, 3, 0, 7); g.fill();
+    }
     if (gps) {
       const x = X(gps.p[0]), y = Y(gps.p[1]);
       g.beginPath(); g.arc(x, y, Math.max(6, gps.sai * tl), 0, 7); g.fillStyle = "#1a73e833"; g.fill(); g.lineWidth = 1; g.strokeStyle = "#1a73e8"; g.stroke();
@@ -132,6 +149,8 @@
   function cham(px, py) {
     const x = (px - W / 2) / tl + tam[0], y = (py - H / 2) / tl + tam[1], e = 14 / tl;
     if (doDs) { doDs.push([x, y]); return ve(); }
+    const cu = [...gc].reverse().find((q) => Math.abs(X(q.p[0]) - px) < 20 && py > Y(q.p[1]) - 36 && py < Y(q.p[1]) + 10);
+    if (cu) return moGhi(cu);
     const ds = [];
     for (const l of [...D.lop].reverse()) { if (!l.bat) continue; for (const d of l.dt) if (x >= d.k[0] - e && x <= d.k[2] + e && y >= d.k[1] - e && y <= d.k[3] + e && (d.l === "v" ? trongVung(d, x, y) : ganDuong(d, x, y, e))) ds.push([l, d]); if (ds.length > 20) break; }
     bam = { p: [x, y], d: ds[0] && ds[0][1] };
@@ -139,10 +158,79 @@
     dauBang(b, ds.length ? ds[0][1].n ? ds[0][1].n.split("\n")[0] : ds[0][0].ten : "Điểm vừa chạm");
     const t = the("table"), ll = da(D.ra, E0 + x, N0 - y);
     hang(t, "X (Bắc), Y (Đông)", so(N0 - y, 1) + "; " + so(E0 + x, 1)); hang(t, "Vĩ độ, kinh độ", ll[1].toFixed(6) + ", " + ll[0].toFixed(6));
-    b.append(t);
+    const ng = the("button", "Ghi chú tại đây"), hn = the("div"); ng.className = "chinh"; ng.id = "n-ghi"; hn.className = "nutH"; hn.append(ng);
+    ng.onclick = () => moGhi({ p: [x, y], kq: "", nd: "", ...(ds[0] ? { lop: ds[0][0].id, tenLop: ds[0][0].ten, dt: ds[0][1].i, tenDt: tenDt(ds[0][0], ds[0][1]) } : {}) }, true);
+    b.append(t, hn);
     for (const [l, d] of ds) { b.append(the("b", l.ten)); const g = the("table"); if (d.n) hang(g, "Nhãn", d.n); if (d.s) hang(g, d.l === "v" ? "Diện tích" : "Chiều dài", d.l === "v" ? so(d.s, 1) + " m² (" + so(d.s / 1e4, 4) + " ha)" : so(d.s, 1) + " m"); (d.t || []).forEach((v, i) => { if (v !== null && v !== "") hang(g, l.cot[i], typeof v === "number" ? v.toLocaleString("vi-VN", { maximumFractionDigits: 4 }) : String(v)); }); b.append(g); }
     $("b-lop").hidden = true; b.hidden = false; ve();
   }
+
+  const tenDt = (l, d) => (d.n || "").split("\n")[0] || l.ten + " số " + (l.dt.indexOf(d) + 1);
+  const gio = (s) => new Date(s).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  /** Ô nhập một ghi chú. `moi`: chưa có trong danh sách. */
+  function moGhi(q, moi) {
+    const b = $("b-tt");
+    bam = { p: q.p, d: null };
+    dauBang(b, moi ? "Ghi chú mới" : "Ghi chú lúc " + gio(q.luc));
+    if (q.tenDt) { const p = the("p", "Gắn với: " + q.tenDt); p.className = "nho"; b.append(p); }
+    let kq = q.kq, viTri = q.dv ? "giu" : "cham";
+    const mocChon = (nhom, gt, ten, chon, doi, mau) => { const l = the("label"), i = the("input"); i.type = "radio"; i.name = nhom; i.value = gt; i.checked = chon; i.onchange = doi; l.append(i); if (mau) { const o = the("span"); o.className = "o"; o.style.background = mau; l.append(o); } l.append(the("span", ten)); b.append(l); };
+    for (const k in KQ) mocChon("kq", k, KQ[k][0], kq === k, () => { kq = k; loi.textContent = ""; }, KQ[k][1]);
+    const o = (ten, e, gt) => { const l = the("label", ten); l.className = "cot"; e.value = gt; l.append(e); b.append(l); return e; };
+    const nd = o("Nội dung", the("textarea"), q.nd); nd.rows = 3; nd.maxLength = 2000; nd.id = "gc-nd";
+    if (gps) {
+      mocChon("vt", "cham", moi ? "Đặt tại chỗ vừa chạm" : "Giữ nguyên chỗ cũ", true, () => (viTri = q.dv ? "giu" : "cham"));
+      mocChon("vt", "gps", "Đặt tại vị trí của tôi (sai số " + so(gps.sai, 0) + " m)", false, () => (viTri = "gps"));
+    }
+    const i = the("input"); i.type = "text"; i.maxLength = 100; i.id = "gc-nguoi"; o("Người ghi (không bắt buộc)", i, q.nguoi ?? nguoi);
+    const loi = the("p"), h = the("div"), luu = the("button", "Xong"); loi.style.color = "#b3261e"; loi.setAttribute("role", "alert"); h.className = "nutH"; luu.className = "chinh"; luu.id = "gc-xong";
+    luu.onclick = () => {
+      if (!kq) { loi.textContent = "Chọn một trong ba kết quả ở trên."; b.scrollTop = 0; b.insertBefore(loi, b.children[1]); return; }
+      const t = new Date().toISOString(), r = { ...q, kq, nd: nd.value.trim(), nguoi: i.value.trim(), sua: t, luc: q.luc || t, id: q.id || (self.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12)) };
+      if (viTri === "gps" && gps) { r.p = [...gps.p]; r.dv = 1; r.sai = gps.sai; }
+      nguoi = r.nguoi || nguoi;
+      const k = gc.findIndex((v) => v.id === r.id);
+      if (k < 0) gc.push(r); else gc[k] = r;
+      chuaLuu = true; bam = null; b.hidden = true; giuGc(); ve();
+    };
+    h.append(luu);
+    if (!moi) { const x = the("button", "Xóa ghi chú"); let chac = false; x.className = "xoa"; x.onclick = () => { if (!chac) { chac = true; x.textContent = "Bấm lần nữa để xóa"; return; } gc = gc.filter((v) => v.id !== q.id); chuaLuu = gc.length > 0; bam = null; b.hidden = true; giuGc(); ve(); }; h.append(x); }
+    b.append(loi, h);
+    $("b-lop").hidden = true; b.hidden = false; ve();
+  }
+  const xuatGc = () => JSON.stringify({
+    type: "FeatureCollection", gis_son_la: "ghi-chu-thuc-dia", phien_ban: 1, ma: D.ma, ten: D.ten, he: D.he, luc_luu: new Date().toISOString(),
+    features: gc.map((q) => { const E = E0 + q.p[0], N = N0 - q.p[1], ll = da(D.ra, E, N); return { type: "Feature", geometry: { type: "Point", coordinates: [+ll[0].toFixed(8), +ll[1].toFixed(8)] }, properties: { id: q.id, ket_qua: q.kq, noi_dung: q.nd, nguoi_ghi: q.nguoi, luc_ghi: q.luc, luc_sua: q.sua, vi_tri: q.dv ? "dinh-vi" : "cham", ...(q.dv ? { sai_so: q.sai } : {}), x: +N.toFixed(3), y: +E.toFixed(3), lop_id: q.lop || "", lop: q.tenLop || "", dt_id: q.dt || "", doi_tuong: q.tenDt || "" } }; }),
+  });
+  function moDs() {
+    const b = $("b-lop");
+    dauBang(b, gc.length ? gc.length + " ghi chú" : "Ghi chú thực địa");
+    const nho = (s) => { const p = the("p", s); p.className = "nho"; b.append(p); return p; };
+    if (!gc.length) nho("Chạm vào thửa hoặc một chỗ trên bản đồ, rồi bấm Ghi chú tại đây.");
+    else {
+      const h = the("div"), l = the("button", "Lưu tệp"), c2 = the("button", "Chép nội dung"); h.className = "nutH"; l.className = "chinh"; l.id = "gc-luu"; c2.id = "gc-chep";
+      const tb = nho(!giuDuoc ? KHONG_GIU : chuaLuu ? "Có ghi chú chưa lưu ra tệp. Ghi chú vẫn giữ trong trình duyệt của điện thoại này." : "Đã lưu ra tệp. Ghi chú vẫn giữ trong trình duyệt của điện thoại này.");
+      l.onclick = () => {
+        const a = the("a"), u = URL.createObjectURL(new Blob([xuatGc()], { type: "application/geo+json" })), n = new Date(), hai = (v) => String(v).padStart(2, "0");
+        a.href = u; a.download = "Ghi-chu_" + D.ten.replace(/[\\/:*?"<>|]+/g, "_").slice(0, 60) + "_" + n.getFullYear() + hai(n.getMonth() + 1) + hai(n.getDate()) + "-" + hai(n.getHours()) + hai(n.getMinutes()) + ".geojson";
+        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+        chuaLuu = false; giuGc();
+        tb.textContent = "Tìm tệp " + a.download + " trong thư mục Tải xuống, gửi về máy tính rồi mở bằng GIS Sơn La. Không thấy tệp thì bấm Chép nội dung.";
+      };
+      c2.onclick = async () => {
+        const s = xuatGc(); let ok = false;
+        try { await navigator.clipboard.writeText(s); ok = true; } catch { const t = the("textarea"); t.value = s; b.append(t); t.select(); try { ok = document.execCommand("copy"); } catch {} t.remove(); }
+        tb.textContent = ok ? "Đã chép. Dán vào Zalo hoặc thư gửi cho mình, rồi dán vào hộp Ghi chú thực địa của GIS Sơn La." : "Trình duyệt không cho chép. Dùng Lưu tệp.";
+      };
+      h.append(l, c2); b.append(h);
+      for (const q of [...gc].reverse()) { const d = the("button"), o = the("span"); d.className = "dong"; o.className = "o"; o.style.background = KQ[q.kq][1]; d.append(o, the("span", KQ[q.kq][0] + (q.tenDt ? ", " + q.tenDt : "") + (q.nd ? ": " + q.nd.slice(0, 80) : ""))); d.onclick = () => { theo = 0; tam = [...q.p]; if (tl < 0.5) tl = 0.5; moGhi(q); }; b.append(d); }
+      const x = the("button", "Xóa hết ghi chú khỏi điện thoại"), hx = the("div"); let chac = false; hx.className = "nutH"; x.className = "xoa"; x.id = "gc-xoa-het";
+      x.onclick = () => { if (!chac) { chac = true; x.textContent = (chuaLuu ? "Còn ghi chú chưa lưu tệp. " : "") + "Bấm lần nữa để xóa hết"; return; } gc = []; chuaLuu = false; giuGc(); bam = null; moDs(); ve(); };
+      hx.append(x); b.append(hx);
+    }
+    $("b-tt").hidden = true; b.hidden = false;
+  }
+  $("n-gc").onclick = () => { if (doDs) $("n-do").click(); moDs(); };
 
   const ngon = new Map();
   let dau = null, daKeo = false;
@@ -199,6 +287,7 @@
     }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
   };
   addEventListener("resize", () => { coMan(); ve(); });
+  capGc(); if (!giuDuoc && gc.length) bao(KHONG_GIU);
   coMan(); hetKhu();
   document.body.dataset.xong = "1";
 })();

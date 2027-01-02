@@ -1,5 +1,12 @@
 # Kiểm thử
 
+## Đối chiếu vùng biến động, ghi chú thực địa trên điện thoại, bản 1.1.20 (02/01/2027)
+- Đối chiếu, chạy thật: xã Mường La, 2023 so với 2026, 679 vùng, hai gói (rừng, quy hoạch tỉnh): 55 giây rồi còn 19 giây sau khi chia vùng nhiều đỉnh thành ô nhỏ. So cách mới với cách cũ trên đủ 679 vùng: 2.245 số, lệch nhiều nhất 0,00000003 m², không khác loại nào.
+- Tính lại độc lập bằng shapely với gói rừng thật, 60 vùng ngẫu nhiên: 204 số khớp, lệch dưới 0,000001 m².
+- Lỗi tìm ra và đã sửa ở Vùng biến động bản 1.1.19: khu nằm vắt trên hai mảnh ảnh (như xã Mường La) chạy lại thì số vùng xê dịch nhẹ (679 rồi 673), vì chỗ hai mảnh đè nhau lấy điểm ảnh từ mảnh tải xong trước, và cảnh nào đọc mô tả bị lỗi mạng thì bị bỏ qua không báo. Nay mỗi điểm lấy trọn từ một mảnh theo thứ tự cố định; lỗi mạng thì thử lại bốn lần rồi báo. Chạy hai lần trùng nhau từng đỉnh; tính lại bằng Python (rasterio, scipy) ra đúng số vùng và số điểm ảnh từng loại.
+- Ghi chú: mở tệp HTML trong Chromium giả lập Pixel 7, ngắt mạng: ghi, sửa, xóa, đóng mở lại trang vẫn còn, lưu tệp, nạp vào phần mềm, nạp lại không nhân đôi, dán nội dung bị cắt thì báo. Điểm đặt bằng GPS về đúng chỗ dưới 5 cm.
+- **Hạn chế**: chưa thử trên điện thoại thật. Một số trình duyệt không giữ ghi chú của tệp mở từ bộ nhớ máy; trang có báo và nhắc lưu tệp trước khi đóng, nhưng chưa kiểm trên máy thật. Chưa chạy trên Windows thật.
+
 ## Vùng biến động, so bằng thanh trượt, bản đồ cho điện thoại, bản 1.1.19 (01/01/2027)
 - Vùng biến động, chạy thật với kho ảnh Sentinel-2: khu 42 km² khoảng 9 giây; xã Mường La (341,66 km²) 35 giây, tải 372 MB. Tính lại độc lập bằng Python (rasterio, scipy) từ chính các cảnh đó: số vùng và số điểm ảnh từng loại khớp hoàn toàn, 60 vùng không vùng nào hỏng hình.
 - Kết quả phụ thuộc số ngày ảnh: cùng xã, cùng kỳ, ghép 4 ngày ra 666,71 ha, ghép 3 ngày ra 745,70 ha. Vì vậy phần mềm luôn ghép tới 4 ngày, ưu tiên ngày năm sau gần cùng thời điểm với năm trước, và cảnh báo khi hai năm lệch nhau từ 10 ngày.
@@ -272,6 +279,7 @@ Cùng máy ảo và dữ liệu như mục trên.
 | Tệp mã chính | 5,86 MB | 1,92 MB |
 
 - `test/dot-31.test.ts`: tìm cảnh Sentinel-2, ghép mốc, khoanh vùng có lỗ, mặt nạ khu; tệp HTML, KMZ cho điện thoại.
+- `test/dot-32.test.ts`: đối chiếu vùng biến động với lớp khác, chia ô rồi cộng lại, xếp thứ tự; đọc, gộp ghi chú thực địa, tệp hỏng.
 - `test/dot-30.test.ts`: bảng tọa độ cắt trang mọi cỡ bằng bảng đầy đủ (kể cả lỗ, phần thêm); diện tích đo khi hỏi tới bằng đo ngay; ước tính bộ nhớ cộng dồn bằng tính từ đầu; cài đặt, kết quả đo.
 - Playwright: tích 6 xã liền, bỏ tích xã đang chờ và xã đang đọc, tích lại; ẩn hết rồi hiện hết cho ảnh bản đồ giống từng điểm ảnh; bảng cuộn đủ 300 và 200 dòng; đo tốc độ, lưu tệp; bật chế độ máy yếu. 60 kịch bản đều đạt; sau chỉnh sửa cuối (giữ hình lớp ẩn, nhịp tự lưu) chạy lại 11 kịch bản liên quan, đều đạt.
 - **Chưa kiểm**: bản cài trên Windows, máy cấu hình thấp thật, màn hình phóng 125% ở chế độ máy yếu.

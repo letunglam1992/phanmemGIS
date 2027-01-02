@@ -64,6 +64,8 @@ npm -w @gpmb/ban-ve run mau
 - `loi/bien-dong/sentinel.ts` tìm và đọc cảnh từ bucket `sentinel-cogs` (không cần khóa), chỉ đọc đoạn ảnh cần. Đổi kho thì sửa `KHO_SENTINEL` và `connect-src` trong `tauri.conf.json`.
 - `loi/bien-dong/khoanh.ts` ghép mốc, khoanh vùng; `nen/bien-dong-nen.ts` giữ ảnh đã đọc ở luồng nền để khoanh lại không phải tải.
 - `dien-thoai/xem.html`, `xem.js` là khuôn của tệp HTML xuất ra; không dùng thư viện ngoài, CSP trong tệp chặn mọi yêu cầu mạng. `loi/xuat/dien-thoai.ts` nhét dữ liệu nén vào khuôn.
+- `loi/ghi-chu-thuc-dia.ts` đọc tệp ghi chú do `xem.js` lưu ra. Đổi trường trong tệp thì sửa cả hai nơi và tăng `phien_ban`; bản cũ từ chối tệp có `phien_ban` lớn hơn. Lớp ghi chú nhận ra qua `tenTep = ghi-chu-dt:<mã bản đồ>`.
+- `loi/bien-dong/doi-chieu.ts`: vùng quá 200 đỉnh được chia ô trước khi giao với bản đồ (`chiaO`) rồi cộng lại (`gopO`). Không chia thì vùng lớn ranh răng cưa chậm gấp nhiều lần.
 - So bằng thanh trượt: `SoTruot.tsx`, hai bản đồ dùng chung một `View`, bản bên phải cắt bằng `clip-path`.
 
 ## Tài nguyên lớn

@@ -19,6 +19,8 @@ type Khung = [number, number, number, number];
 export interface AnhKhu { khung: Khung; jpg: Uint8Array }
 export interface VaoDienThoai {
   ten: string;
+  /** mã của bản đồ này: ghi chú trên điện thoại giữ riêng theo mã, nạp về máy tính thì gộp đúng lớp */
+  ma: string;
   he: HeToaDo;
   /** ranh khu ở hệ `he`; null = lấy cả khung chữ nhật */
   ranh: DoiTuong[] | null;
@@ -110,13 +112,13 @@ export function lapHtml(v: VaoDienThoai, mau: { html: string; ma: string }): Ket
   const lop = locTheoKhu(v.lop, v.he, v.khung, v.ranh).map(({ lop: l, dt }) => {
     const cot = v.thuocTinh ? [...dt.reduce((s, d) => (Object.keys(d.thuocTinh).forEach((c) => s.add(c)), s), new Set<string>())] : [], mt = l.kieu.mauTheo;
     return {
-      ten: l.ten, hien: l.hien, mau: l.kieu.mau, net: l.kieu.netDay, duc: l.kieu.doDuc, nen: l.kieu.doDucNen, nhan: l.kieu.hienNhan, cot: tenCacCot(cot),
+      id: l.id, ten: l.ten, hien: l.hien, mau: l.kieu.mau, net: l.kieu.netDay, duc: l.kieu.doDuc, nen: l.kieu.doDucNen, nhan: l.kieu.hienNhan, cot: tenCacCot(cot),
       dt: dt.map((d) => {
         soDoiTuong++;
         const diem = d.loai === "diem" || d.loai === "chu", n = d.nhan || (diem ? nhanDiem(d) : "");
         const trong = !!mt && (mt.bang[String(d.thuocTinh[mt.truong] ?? "")] ?? mt.khac) === "none", s = d.loai === "vung" ? dienTichDoiTuong(d) : d.loai === "duong" ? chieuDai(d.toaDo) : 0;
         return {
-          l: diem ? "p" : d.loai === "duong" ? "d" : "v", m: maMau(mauDoiTuong({ mau: l.kieu.mau, mauTheo: mt }, d), trong),
+          i: d.id, l: diem ? "p" : d.loai === "duong" ? "d" : "v", m: maMau(mauDoiTuong({ mau: l.kieu.mau, mauTheo: mt }, d), trong),
           v: d.loai === "vung" ? cacPhanVung(d).flatMap((p) => [vanh(p.toaDo, 1), ...(p.lo ?? []).map((x) => vanh(x, -1))]) : [vanh(d.toaDo, 0)],
           ...(n ? { n } : {}), ...(s ? { s: Number(s.toFixed(2)) } : {}),
           ...(cot.length ? { t: cot.map((c) => (d.thuocTinh[c] === undefined ? null : gonSo(d.thuocTinh[c]!))) } : {}),
@@ -135,7 +137,7 @@ export function lapHtml(v: VaoDienThoai, mau: { html: string; ma: string }): Ket
     saiGps = Math.max(saiGps, Math.hypot(p - r, q - t));
   }
   const dl = {
-    ten: v.ten, goc: [x0, y1], rong: [x1 - x0, y1 - y0], mau: mauDs, lop, vao: dVao, ra: dRa,
+    ten: v.ten, ma: v.ma, he: v.he, goc: [x0, y1], rong: [x1 - x0, y1 - y0], mau: mauDs, lop, vao: dVao, ra: dRa,
     ghiChu: [`Tọa độ X, Y: ${tenHe(v.he)}.`, ...v.ghiChu],
     anh: v.anh.map((a) => ({ k: [a.khung[0] - x0, y1 - a.khung[3], a.khung[2] - x0, y1 - a.khung[1]], src: `data:image/jpeg;base64,${b64(a.jpg)}` })),
   };

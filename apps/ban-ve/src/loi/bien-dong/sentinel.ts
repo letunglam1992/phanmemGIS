@@ -21,10 +21,23 @@ export interface Canh {
   tru: number;
 }
 export type LayChu = (url: string) => Promise<string>;
+/** Kho trả lời rõ là không có tệp, khác với mạng lỗi. */
+export class KhongCo extends Error {}
 const layChuMacDinh: LayChu = async (url) => {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`Kho ảnh Sentinel-2 trả lời HTTP ${r.status}`);
-  return r.text();
+  for (let lan = 1; ; lan++) {
+    let loi: Error;
+    try {
+      const r = await fetch(url);
+      if (r.ok) return await r.text();
+      if (r.status === 403 || r.status === 404) throw new KhongCo(`Kho ảnh Sentinel-2 không có ${url}`);
+      loi = new Error(`Kho ảnh Sentinel-2 trả lời HTTP ${r.status}`);
+    } catch (e) {
+      if (e instanceof KhongCo) throw e;
+      loi = e as Error;
+    }
+    if (lan >= 4) throw loi;
+    await new Promise((x) => setTimeout(x, 400 * 2 ** lan));
+  }
 };
 
 const COT = ["ABCDEFGH", "JKLMNPQR", "STUVWXYZ"], HANG = "ABCDEFGHJKLMNPQRSTUV", DAI = "CDEFGHJKLMNPQRSTUVWX";
@@ -51,18 +64,24 @@ export async function timCanh(k: Khung, mui: number, lat: number, nam: number, t
   const cho = [...moi.values()];
   const lam = async () => {
     for (let c = cho.pop(); c; c = cho.pop()) {
-      let p: Record<string, unknown>;
+      let chu: string, p: Record<string, unknown> | undefined;
       try {
-        p = (JSON.parse(await layChu(`${KHO_SENTINEL}/${c.goc}/${c.ma}.json`)) as { properties: Record<string, unknown> }).properties;
-      } catch {
-        continue; // cảnh không có mô tả thì không biết đã trừ 1000 hay chưa: bỏ qua
+        chu = await layChu(`${KHO_SENTINEL}/${c.goc}/${c.ma}.json`);
+      } catch (e) {
+        // mạng lỗi thì phải báo: bỏ qua thì thiếu cảnh mà kết quả vẫn ra, mỗi lần một khác
+        if (e instanceof KhongCo) continue;
+        throw e;
       }
+      try {
+        p = (JSON.parse(chu) as { properties?: Record<string, unknown> }).properties;
+      } catch { /* mô tả hỏng: như không có */ }
+      if (!p) continue; // không biết đã trừ 1000 hay chưa
       const n = /_(\d{4})(\d{2})(\d{2})_/.exec(c.ma)!, ban = Number(p["s2:processing_baseline"] ?? 0);
       ra.push({ ...c, ngay: `${n[1]}-${n[2]}-${n[3]}`, may: Number(p["eo:cloud_cover"] ?? 100), tru: ban >= 4 && p["earthsearch:boa_offset_applied"] === false ? 1000 : 0 });
     }
   };
   await Promise.all(Array.from({ length: 8 }, lam));
-  return ra.sort((a, b) => a.may - b.may || a.ngay.localeCompare(b.ngay));
+  return ra.sort((a, b) => a.may - b.may || a.ngay.localeCompare(b.ngay) || a.ma.localeCompare(b.ma));
 }
 
 /** Gom các mảnh chụp cùng ngày thành một lượt, ít mây trước. */

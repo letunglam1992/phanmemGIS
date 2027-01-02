@@ -17,6 +17,7 @@ import type { KetQuaThua } from "../loi/gia-dat/tinh-tien";
 import type { BangDo, DangTep } from "../loi/xuat/toa-do-thua";
 import type { ThongTinTien } from "../loi/xuat/tien-dat-xuat";
 import { cacPhanVung, dienTichDoiTuong, type DoiTuong, type DuAn, type LopDuLieu, type ToaDo } from "../loi/kieu";
+import type { LopSo } from "../loi/bien-dong/doi-chieu";
 import type { Canh } from "../loi/bien-dong/sentinel";
 import type { VaoDienThoai } from "../loi/xuat/dien-thoai";
 import type { BanDoPdf } from "../loi/rung/bao-cao-rung-pdf";
@@ -29,7 +30,7 @@ import type { NguonKhu, TieuChiKhu } from "./tim-khu-nen";
 import type { DoCaoLuoi } from "../loi/phan-tich/tim-khu";
 import type { KhaiHoSo, MucHinh, VanBanDoc } from "../loi/ho-so/kiem-dau-vao";
 import type { PhieuVao } from "./phieu-nen";
-import type { RanhQuet } from "./quet-nen";
+import type { KetQuaQuet, RanhQuet } from "./quet-nen";
 import type { VaoChongLan, VaoHienTrang } from "./niem-phong-nen";
 import type { DuAnDanhMuc } from "../loi/danh-muc";
 import type { ChonNguon, RanhVao, RanhXa } from "./hien-trang-nen";
@@ -116,6 +117,12 @@ export const HAM = {
   async quetGoi(ranh: RanhQuet[], he: HeToaDo, tc: { chuDe?: string[]; canManh?: boolean }) {
     const [{ quetGoi }, k] = await Promise.all([import("./quet-nen"), import("../giao-dien/kho-rung")]);
     return quetGoi(ranh, he, tc, { cacGoi: k.docCacGoiRung, xa: k.docXaRung });
+  },
+  /** Vùng biến động nằm trong loại nào của các gói đã nạp và các lớp trong dự án. */
+  async doiChieuVung(vung: DoiTuong[], he: HeToaDo, lop: LopSo[]): Promise<KetQuaQuet[]> {
+    const [{ quetGoi }, { chiaO, gopO, quetLop }, k] = await Promise.all([import("./quet-nen"), import("../loi/bien-dong/doi-chieu"), import("../giao-dien/kho-rung")]);
+    const o = chiaO(vung, he), ds = o.map((x) => x.dt), a = await quetGoi(ds.map((d) => ({ id: d.id, ten: d.id, doiTuong: [d], he })), he, { boKhong: true }, { cacGoi: k.docCacGoiRung, xa: k.docXaRung }), b = quetLop(ds, he, lop);
+    return gopO(vung, o, a.map((x, i) => ({ ...x, lop: [...x.lop, ...b[i]!.lop] })));
   },
   /** So hai bản của một gói bản đồ: mở hai bên, so từng xã, rồi gộp. Giữ trạng thái ở luồng nền giữa các lần gọi. */
   async soGoiMo(...hai: [cu: { tep: File } | { chuDe: string }, moi: { tep: File } | { chuDe: string }]) {
