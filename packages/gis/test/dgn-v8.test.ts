@@ -18,7 +18,7 @@ import {
   CAU_HINH_CU,
   type PhanTuChu,
 } from "../src/index.js";
-import { datMau, datPhamViO, ptBangMau, ptMucLop, ptBanSaoO, ptChu, ptChuKhongDau, ptCung, ptDinhNghiaO, ptDuong, ptKichThuoc, ptKieu, ptNutChu, ptPhuc, vietCfb, vietDgnV8 } from "./viet-dgn-v8.js";
+import { GOC_Y, UOR, datMau, datPhamViO, ptBangMau, ptMucLop, ptBanSaoO, ptChu, ptChuKhongDau, ptCung, ptDinhNghiaO, ptDuong, ptKichThuoc, ptKieu, ptNutChu, ptPhuc, vietCfb, vietDgnV8 } from "./viet-dgn-v8.js";
 
 describe("Tệp ghép CFB", () => {
   test("đọc lại luồng nhỏ (mini stream) và luồng lớn (FAT), kho lồng nhau", () => {
@@ -154,6 +154,33 @@ describe("DGN V8", () => {
     expect(chu[0]!.chieuCao).toBeCloseTo(3.33, 6);
     expect(chu[0]!.lop).toBe(62);
     expect(b.phanTu.filter((e) => e.loai === "KHAC" && e.kieu === 17)).toHaveLength(2);
+  });
+
+  test.each([
+    ["FF FD", 0xfd],
+    ["FF FE", 0xfe],
+  ])("tọa độ Y có byte 164-165 là %s: không nhận nhầm tọa độ là dấu mở đầu chữ", (_ten, byteSau) => {
+    // Gốc chữ: X @152, Y @160…167; dữ liệu chữ chỉ có thể bắt đầu từ @168
+    const datY = (b: Uint8Array): Uint8Array => {
+      b.set([0xff, byteSau], 164);
+      return b;
+    };
+    const mau = datY(ptChu("ONT", X0 + 1, Y0 + 2, { lop: 1 }));
+    const y = (new DataView(mau.buffer).getFloat64(160, true) - GOC_Y) / UOR;
+    const b = docDgn(
+      vietDgnV8([[
+        mau,
+        datY(ptChu("Bản Mé", X0 + 1, Y0 + 2, { lop: 2, unicode: true })),
+        datY(ptChuKhongDau("CD 35", X0 + 1, Y0 + 2, { lop: 3 })),
+        datY(ptKieu(17, 176, { lop: 64 })), // phần tử điều khiển, không phải nhãn
+      ]]),
+    );
+    const chu = b.phanTu.filter((e): e is PhanTuChu => e.loai === "CHU");
+    expect(chu.map((c) => giaiMaNhan(c))).toEqual(["ONT", "Bản Mé", "CD 35"]);
+    for (const c of chu) {
+      expect(c.goc.x).toBeCloseTo(X0 + 1, 6);
+      expect(c.goc.y).toBeCloseTo(y, 6);
+    }
   });
 });
 

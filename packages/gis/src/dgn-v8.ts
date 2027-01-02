@@ -169,7 +169,8 @@ function docHinh(z: Uint8Array, dv: DataView, p: number, dai: number, coSo: Omit
     // uint16 @110 = số byte dữ liệu chữ tính từ dấu
     const soByte = dv.getUint16(p + 110, true);
     let tuDau = -1;
-    for (let q = p + 164; q <= p + 176 && q + 1 < p + dai; q++)
+    // Tìm từ @168: trước đó là tọa độ Y của gốc chữ (@160…167), có thể tình cờ chứa FF FD, FF FE
+    for (let q = p + 168; q <= p + 176 && q + 1 < p + dai; q++)
       if (z[q] === 0xff && (z[q + 1] === 0xfe || z[q + 1] === 0xfd)) {
         tuDau = q;
         break;
