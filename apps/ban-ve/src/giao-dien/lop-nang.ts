@@ -14,6 +14,7 @@ import { gonDoiTuong, khungCua, laLopXa, NGUONG_GON, soDinhCua, soVanhCua, viCua
 import type { DoiTuong, LopDuLieu, ToaDo } from "../loi/kieu";
 import { docCaiDat } from "../loi/cai-dat";
 import { fromLonLat } from "ol/proj";
+import { docNet, TRAN_2D } from "./tran-do-hoa";
 import { LOAI_VE, type KieuVe } from "../nen/ve-nang";
 import type { AnhNang, ViecNang } from "../nen/ve-nang.worker";
 
@@ -212,7 +213,7 @@ interface Muc {
   anh: { a: AnhNang | null; yc: YC } | null;
   dang: YC | null;
 }
-interface YC { khung: Khung; res: number; pr: number; lop: LopDuLieu }
+interface YC { khung: Khung; res: number; pr: number; /** phần độ nét của màn hình đã dùng */ net: number; lop: LopDuLieu }
 const chua = (a: Khung, b: Khung) => a[0] <= b[0] && a[1] <= b[1] && a[2] >= b[2] && a[3] >= b[3];
 /** Phần vẽ rộng hơn khung nhìn: kéo nhẹ không phải vẽ lại. */
 const RONG = 1.3;
@@ -225,6 +226,8 @@ export class VeLopNang {
   private nhom: { ids: string[]; layer: ImageLayer<ImageCanvasSource>; src: ImageCanvasSource }[] = [];
   private giu: { lop: LopDuLieu; dk: DangKy }[] = [];
   private hen = 0;
+  /** dưới 1: tổng ảnh các lớp vượt trần bộ nhớ nên vẽ bớt nét */
+  private net = 1;
   private ma = ++demBanDo;
   constructor(private map: OlMap, private onLoi: (s: string) => void) {}
 
@@ -279,7 +282,8 @@ export class VeLopNang {
     this.choBo = cu.filter((g) => !con.has(g.dk));
   }
   private choBo: { lop: LopDuLieu; dk: DangKy }[] = [];
-  private ve(i: number, e: Khung, res: number, pr: number, size: [number, number]): HTMLCanvasElement {
+  private ve(i: number, e: Khung, res: number, prManHinh: number, size: [number, number]): HTMLCanvasElement {
+    const pr = prManHinh * this.net;
     const c = document.createElement("canvas"), n = this.nhom[i]!;
     c.width = Math.round(size[0]);
     c.height = Math.round(size[1]);
@@ -289,7 +293,7 @@ export class VeLopNang {
       const m = this.muc.get(id);
       if (!m) continue;
       const du = (y: YC | null | undefined) => !!y && y.lop.kieu === m.lop.kieu && y.lop.doiTuong === m.lop.doiTuong && y.pr === pr && Math.abs(y.res / res - 1) < 1e-6 && chua(y.khung, nhin);
-      if (!du(m.anh?.yc) && !du(m.dang)) this.yeuCau(id, m, { khung: e, res, pr, lop: m.lop });
+      if (!du(m.anh?.yc) && !du(m.dang)) this.yeuCau(id, m, { khung: e, res, pr, net: this.net, lop: m.lop });
       const a = m.anh?.a;
       if (a) g.drawImage(a.anh, (a.khung[0] - e[0]) * tl, (e[3] - a.khung[3]) * tl, (a.khung[2] - a.khung[0]) * tl, (a.khung[3] - a.khung[1]) * tl);
     }
@@ -305,6 +309,7 @@ export class VeLopNang {
         if (this.muc.get(id) !== m) return void a?.anh.close();
         m.anh?.a?.anh.close();
         m.anh = { a, yc };
+        this.xemTran();
         if (m.dang === yc) m.dang = null;
         this.hen ||= window.setTimeout(() => {
           this.hen = 0;
@@ -318,6 +323,12 @@ export class VeLopNang {
         this.map.render();
         if (err.message !== DA_BO) this.onLoi(`Không vẽ được lớp "${m.lop.ten}": ${err.message}`);
       });
+  }
+  /** Ảnh từng lớp giữ riêng để bật tắt, xếp lại không phải vẽ; nhiều lớp phủ kín màn hình thì tổng có thể tới hàng GB. */
+  private xemTran() {
+    let tong = 0;
+    for (const m of this.muc.values()) if (m.anh?.a) tong += (m.anh.a.anh.width * m.anh.a.anh.height * 4) / (m.anh.yc.net * m.anh.yc.net);
+    this.net = docNet(tong, TRAN_2D(docCaiDat().mayYeu));
   }
   private conDang = () => [...this.muc.values()].some((m) => m.dang);
   /** Bản đồ chỉ coi là vẽ xong (để chụp ảnh báo cáo) khi mọi lớp nặng đã có ảnh. */
@@ -343,24 +354,26 @@ export class OAnhNang {
   constructor(private lop: LopDuLieu) {
     this.dk = dangKy(lop.doiTuong, lop.he!);
   }
-  /** undefined: đang nhiều việc chờ, bộ gọi hỏi lại sau. */
-  ve(z: number, x: number, y: number, co: number): Promise<HTMLCanvasElement> | undefined {
-    if (this.dk.m.cho.length >= 8) return undefined;
-    const c = document.createElement("canvas"), rong = (2 * NUA_VONG) / 2 ** z, k: Khung = [x * rong - NUA_VONG, NUA_VONG - (y + 1) * rong, (x + 1) * rong - NUA_VONG, NUA_VONG - y * rong], pr = co / 256;
-    c.width = c.height = co;
-    if (this.daGo) return Promise.resolve(c);
+  /** Luồng vẽ đang nhiều việc chờ: bộ gọi nên hỏi lại sau. */
+  get ban() {
+    return this.dk.m.cho.length >= 8;
+  }
+  /** Hình của lớp trong một ô; trả hàm chép hình lên ô `co` điểm ảnh. */
+  ve(z: number, x: number, y: number, co: number): Promise<(g: CanvasRenderingContext2D) => void> {
+    const rong = (2 * NUA_VONG) / 2 ** z, k: Khung = [x * rong - NUA_VONG, NUA_VONG - (y + 1) * rong, (x + 1) * rong - NUA_VONG, NUA_VONG - y * rong], pr = co / 256;
+    if (this.daGo) return Promise.resolve(() => undefined);
     // luồng vẽ vừa sập: đăng ký lại ở luồng mới
     if (!may.includes(this.dk.m)) this.dk = dangKy(this.lop.doiTuong, this.lop.he!);
     return xepViec(this.dk.m, { viec: "ve", so: ++dem, lop: this.dk.id, kieu: kieuVe(this.lop), khung: k, res: rong / 256, pr }, `${this.ma}|${z}/${x}/${y}`)
       .then((a) => {
-        if (a) {
-          c.getContext("2d")!.drawImage(a.anh, ((a.khung[0] - k[0]) / rong) * co, ((k[3] - a.khung[3]) / rong) * co, ((a.khung[2] - a.khung[0]) / rong) * co, ((a.khung[3] - a.khung[1]) / rong) * co);
+        return (g: CanvasRenderingContext2D) => {
+          if (!a) return;
+          g.drawImage(a.anh, ((a.khung[0] - k[0]) / rong) * co, ((k[3] - a.khung[3]) / rong) * co, ((a.khung[2] - a.khung[0]) / rong) * co, ((a.khung[3] - a.khung[1]) / rong) * co);
           a.anh.close();
-        }
-        return c;
+        };
       })
       .catch((e: Error) => {
-        if (e.message === DA_BO) return c;
+        if (e.message === DA_BO) return () => undefined;
         throw e;
       });
   }

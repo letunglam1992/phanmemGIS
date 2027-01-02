@@ -20,6 +20,7 @@ import { coGoiMaXaTinh, luoiDoCao, NGUON_DO_CAO } from "./do-cao";
 import { docTtNen } from "./kho-nen";
 import { veONgoaiTuyen } from "./tai-o-nen";
 import { batDau3D, ghiSuKien } from "../nen/nhat-ky-may";
+import { chiaNhom, CHI_TIET_THO_NHAT, DINH_DAN, giamChiTiet, TRAN_3D } from "./tran-do-hoa";
 import { docCaiDat } from "../loi/cai-dat";
 import type { BamPhai } from "./MenuBanDo";
 import { NGUON_NEN, type ApiBanDo, type DoiTuongChon, type NenBanDo } from "./BanDo2D";
@@ -73,7 +74,7 @@ const nguonDiaHinh = (loi: (coGoi: boolean) => void) => new Cesium.CustomHeightm
 });
 
 /** Nguồn ảnh cho lớp lớn trải trên địa hình. */
-function nguonDan(ve: (z: number, x: number, y: number, co: number) => HTMLCanvasElement | Promise<HTMLCanvasElement> | undefined, kh: [number, number, number, number]): Cesium.ImageryProvider {
+function nguonDan(ve: (z: number, x: number, y: number, co: number) => Promise<HTMLCanvasElement> | undefined, kh: [number, number, number, number]): Cesium.ImageryProvider {
   const CO = 512, ts = new Cesium.WebMercatorTilingScheme(), [tx, ty] = chuanHoa([kh[0], kh[3]]), [px, py] = chuanHoa([kh[2], kh[1]]);
   // mức nhỏ nhất: cả lớp nằm gọn trong tối đa 4 ô. Ô thô hơn chỉ còn vài điểm ảnh, kéo giãn ra thành mảng màu đặc
   const nhoNhat = Math.max(0, Math.min(18, Math.floor(-Math.log2(Math.max(px! - tx!, py! - ty!, 1e-7)))));
@@ -81,8 +82,7 @@ function nguonDan(ve: (z: number, x: number, y: number, co: number) => HTMLCanva
     tileWidth: CO, tileHeight: CO, maximumLevel: 20, minimumLevel: nhoNhat, tilingScheme: ts, rectangle: Cesium.Rectangle.fromDegrees(...kh), errorEvent: new Cesium.Event(), hasAlphaChannel: true, credit: undefined, proxy: undefined, tileDiscardPolicy: undefined,
     getTileCredits: () => [], pickFeatures: () => undefined,
     requestImage: (x: number, y: number, z: number) => {
-      const c = ve(z, x, y, CO);
-      return c && Promise.resolve(c);
+      return ve(z, x, y, CO);
     },
   };
   return n as unknown as Cesium.ImageryProvider;
@@ -100,19 +100,39 @@ function tenCard(c: HTMLCanvasElement): string {
 }
 /** Ô ảnh đang nằm trên card, cộng từ bộ đệm của từng lớp ảnh. Cesium không công bố số này: bản sau đổi tên trường thì ra 0. */
 function anhTrenCard(v: Cesium.Viewer): { o: number; mb: number } {
+  type Anh = { sizeInBytes?: number };
   let o = 0, b = 0;
   for (let i = 0; i < v.imageryLayers.length; i++)
-    for (const a of Object.values((v.imageryLayers.get(i) as unknown as { _imageryCache?: Record<string, { texture?: { sizeInBytes?: number } }> })._imageryCache ?? {}))
-      if (a.texture) o++, (b += a.texture.sizeInBytes ?? 0);
+    for (const a of Object.values((v.imageryLayers.get(i) as unknown as { _imageryCache?: Record<string, { texture?: Anh; textureWebMercator?: Anh }> })._imageryCache ?? {})) {
+      // ô nhỏ chỉ có bản Web Mercator, ô lớn có bản đã nắn theo kinh vĩ độ, có lúc có cả hai
+      const ds = new Set([a.texture, a.textureWebMercator].filter((x): x is Anh => !!x));
+      if (ds.size) o++;
+      for (const x of ds) b += x.sizeInBytes ?? 0;
+    }
   return { o, mb: b / 2 ** 20 };
 }
 
-const veDan = (l: LopDan) => (z: number, x: number, y: number, co: number) => {
-  const c = document.createElement("canvas");
-  c.width = c.height = co;
-  veODan(c.getContext("2d")!, l, z, x, y, co);
-  return c;
+type KhungDo = [number, number, number, number];
+/** Hình của một lớp trải trên đất; nhiều lớp liền nhau vẽ chung vào một bộ ô ảnh. */
+interface LoHinh { lop: LopDuLieu; dan?: LopDan; nang?: OAnhNang; khung: KhungDo; bao: Cesium.BoundingSphere }
+/** Vẽ một ô từ các lớp của nhóm, lớp dưới trước. */
+const veNhom = (ds: LoHinh[]) => {
+  const k = ds.map((m) => { const [a, b] = chuanHoa([m.khung[0], m.khung[3]]), [c, d] = chuanHoa([m.khung[2], m.khung[1]]); return [a!, b!, c!, d!]; });
+  return (z: number, x: number, y: number, co: number): Promise<HTMLCanvasElement> | undefined => {
+    const n = 2 ** z, cham = ds.filter((_, i) => k[i]![0]! <= (x + 1) / n && k[i]![2]! >= x / n && k[i]![1]! <= (y + 1) / n && k[i]![3]! >= y / n);
+    if (cham.some((m) => m.nang?.ban)) return undefined;
+    // một lớp lỗi (luồng vẽ sập) thì thử lại một lần rồi bỏ riêng lớp đó, các lớp cùng nhóm vẫn hiện
+    const veNang = (o: OAnhNang) => o.ve(z, x, y, co).catch(() => o.ve(z, x, y, co)).catch(() => () => undefined);
+    return Promise.all(cham.map((m) => (m.nang ? veNang(m.nang) : (g: CanvasRenderingContext2D) => veODan(g, m.dan!, z, x, y, co)))).then((ve) => {
+      const c = document.createElement("canvas");
+      c.width = c.height = co;
+      const g = c.getContext("2d")!;
+      for (const v of ve) g.save(), v(g), g.restore();
+      return c;
+    });
+  };
 };
+const hopKhung = (ds: LoHinh[]) => ds.reduce<KhungDo>((a, { khung: b }) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])], [180, 90, -180, -90]);
 
 /** Màu nền theo bảng phân loại của lớp (như bản đồ 2D); "none" = chỉ vẽ viền. */
 const mauCua = (lop: LopDuLieu, d: DoiTuong) => {
@@ -125,12 +145,10 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
   const viewer = useRef<Cesium.Viewer | null>(null);
   const daToi = useRef(false);
   /** Lô hình của lớp lớn; giữ lại khi lớp không đổi để không dựng lại lúc bật tắt lớp khác. */
-  const loHinh = useRef(new Map<string, { lop: LopDuLieu; dan?: LopDan; nang?: OAnhNang; anh?: Cesium.ImageryLayer; bao: Cesium.BoundingSphere }>());
+  const loHinh = useRef(new Map<string, LoHinh>());
+  /** Ảnh trải trên đất theo nhóm lớp, từ dưới lên. `cu`: ảnh trước đó, còn hiện tới khi ảnh mới tải xong để lớp khác không nháy. */
+  const nhomAnh = useRef<{ ds: LoHinh[]; anh: Cesium.ImageryLayer; cu?: Cesium.ImageryLayer[]; khungVe: number; luc: number }[]>([]);
   const anhNen = useRef<Cesium.ImageryLayer | null>(null);
-  const goLo = (m: { nang?: OAnhNang; anh?: Cesium.ImageryLayer }) => {
-    if (m.anh) viewer.current!.imageryLayers.remove(m.anh);
-    m.nang?.go();
-  };
   const props = useRef(p);
   props.current = p;
   const [diaHinh, datDiaHinh] = useState(() => localStorage.getItem("bvtd-dia-hinh-3d") !== "0");
@@ -189,6 +207,16 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
     v.scene.renderError.addEventListener((_: unknown, e: unknown) => hong((v.scene as unknown as { context?: { _gl?: WebGLRenderingContext } }).context?._gl?.isContextLost() ? MAT_DO_HOA : `Địa cầu 3D vẽ lỗi nên đã đóng, về bản đồ 2D. Dữ liệu không bị ảnh hưởng. (${e instanceof Error ? e.message : String(e)})`));
     // ô ảnh, độ cao tự cấp và hình trải trên đất xong lúc nào Cesium không biết để vẽ lại: còn việc dở thì vẽ tiếp theo nhịp, xong thì thôi
     v.scene.postRender.addEventListener(() => {
+      // nhóm ảnh mới đã tải đủ (hoặc chờ quá 4 giây): hiện lên, bỏ ảnh cũ
+      for (const n of nhomAnh.current) {
+        if (!n.cu) continue;
+        if ((++n.khungVe > 3 && v.scene.globe.tilesLoaded) || performance.now() - n.luc > 4000) {
+          n.anh.alpha = 1;
+          n.cu.forEach((a) => v.imageryLayers.remove(a));
+          n.cu = undefined;
+        }
+        henTai ||= window.setTimeout(() => ((henTai = 0), v.isDestroyed() || v.scene.requestRender()), NHIP_TAI);
+      }
       if (!henTai && (!v.scene.globe.tilesLoaded || !v.dataSourceDisplay.ready)) henTai = window.setTimeout(() => ((henTai = 0), v.isDestroyed() || v.scene.requestRender()), NHIP_TAI);
     });
     // số đo cho nhật ký máy
@@ -200,6 +228,18 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
       hinh = lauNhat = 0;
       return r;
     });
+    // trần ảnh trên card: vượt thì bớt chi tiết, Cesium tự bỏ các ô không còn dùng
+    const tran = TRAN_3D(nhe);
+    const henTran = window.setInterval(() => {
+      if (document.hidden || daHong) return;
+      const g = v.scene.globe, { mb } = anhTrenCard(v), moi = giamChiTiet(mb, tran, g.maximumScreenSpaceError);
+      if (moi === g.maximumScreenSpaceError) return;
+      if (g.tileCacheSize > 20) props.current.onCanhBao?.(`Địa cầu 3D dùng nhiều bộ nhớ card đồ họa (${Math.round(mb)} MB) nên đã tự giảm độ chi tiết. Tắt bớt lớp, hoặc về 2D rồi mở lại 3D để nét như cũ.`);
+      g.maximumScreenSpaceError = moi;
+      g.tileCacheSize = 20;
+      ghiSuKien(`3D vượt trần ${tran} MB ảnh trên card, giảm chi tiết còn ${moi.toFixed(1)}/${CHI_TIET_THO_NHAT}`);
+      v.scene.requestRender();
+    }, 3000);
     const anHien = () => {
       if (daHong) return;
       v.useDefaultRenderLoop = !document.hidden;
@@ -253,6 +293,8 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
       loHinh.current.forEach((m) => m.nang?.go());
       loHinh.current.clear();
       thoiDo();
+      clearInterval(henTran);
+      nhomAnh.current = [];
       clearTimeout(henTai);
       document.removeEventListener("visibilitychange", anHien);
       v.scene.canvas.removeEventListener("webglcontextlost", matNguCanh);
@@ -306,7 +348,7 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
     // Ảnh trải trên đất luôn nằm dưới hình vẽ rời: lớp nằm dưới một lớp ảnh thì cũng trải thành ảnh, thứ tự mới đúng như bản đồ 2D
     const laAnh = new Set<string>();
     for (const l of [...p.duAn.lop].reverse())
-      if (l.he && l.hien && (laLopNang(l) || l.doiTuong.length >= DAN_TU || (laAnh.size && l.doiTuong.some((d) => d.loai === "vung" || d.loai === "duong")))) laAnh.add(l.id);
+      if (l.he && l.hien && (laLopNang(l) || l.doiTuong.length >= DAN_TU || (!l.doiTuong.some((d) => d.loai === "diem" || d.loai === "chu") && l.doiTuong.reduce((s, d) => s + soDinhCua(d), 0) > DINH_DAN) || (laAnh.size && l.doiTuong.some((d) => d.loai === "vung" || d.loai === "duong")))) laAnh.add(l.id);
     for (const [thuTu, lop] of p.duAn.lop.entries()) {
       if (!lop.he || !lop.hien) continue;
       const anh = laAnh.has(lop.id);
@@ -322,14 +364,14 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
         if (!cu || cu.lop.doiTuong !== lop.doiTuong || cu.lop.kieu !== lop.kieu || cu.lop.he !== lop.he || !!cu.nang !== nang) {
           const f = sangWgs84(lop.he) as (d: ToaDo) => ToaDo;
           if (nang) {
-            const o = new OAnhNang(lop), kh = khungWgs84(lop.doiTuong, lop.he, 0)!;
-            loHinh.current.set(lop.id, { lop, nang: o, anh: v.imageryLayers.addImageryProvider(nguonDan((z, x, y, co) => o.ve(z, x, y, co), kh)), bao: Cesium.BoundingSphere.fromRectangle3D(Cesium.Rectangle.fromDegrees(...kh)) });
+            const kh = khungWgs84(lop.doiTuong, lop.he, 0)!;
+            loHinh.current.set(lop.id, { lop, nang: new OAnhNang(lop), khung: kh, bao: Cesium.BoundingSphere.fromRectangle3D(Cesium.Rectangle.fromDegrees(...kh)) });
           } else {
             const dan = dungLopDan(lop.doiTuong, f, (d) => mauCua(lop, d), lop.kieu), kh = khungWgs84(lop.doiTuong, lop.he, 0)!;
-            loHinh.current.set(lop.id, { lop, dan, anh: v.imageryLayers.addImageryProvider(nguonDan(veDan(dan), kh)), bao: Cesium.BoundingSphere.fromRectangle3D(Cesium.Rectangle.fromDegrees(...kh)) });
+            loHinh.current.set(lop.id, { lop, dan, khung: kh, bao: Cesium.BoundingSphere.fromRectangle3D(Cesium.Rectangle.fromDegrees(...kh)) });
           }
           // gỡ hình cũ sau khi đã có hình mới: lớp nặng chỉ đổi màu thì luồng vẽ giữ nguyên hình đã chiếu
-          if (cu) goLo(cu);
+          cu?.nang?.go();
         }
       }
       const f = sangWgs84(lop.he);
@@ -364,9 +406,27 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
         }
       }
     }
-    for (const [id, m] of loHinh.current) if (!dungLo.has(id)) goLo(m), loHinh.current.delete(id);
+    for (const [id, m] of loHinh.current) if (!dungLo.has(id)) m.nang?.go(), loHinh.current.delete(id);
     // `lop` xếp từ dưới lên (cuối danh sách = đầu bảng lớp): đưa lên lần lượt thì lớp cuối nằm trên cùng, như bản đồ 2D
-    for (const l of p.duAn.lop) { const a = loHinh.current.get(l.id)?.anh; if (a) v.imageryLayers.raiseToTop(a); }
+    const cuNhom = nhomAnh.current, dung = new Set<(typeof cuNhom)[number]>();
+    const moi = chiaNhom(p.duAn.lop.map((l) => l.id), dungLo).map((ids) => {
+      const ds = ids.map((i) => loHinh.current.get(i)!), co = cuNhom.find((n) => !dung.has(n) && n.ds.length === ds.length && n.ds.every((m, i) => m === ds[i]));
+      if (co) return dung.add(co), co;
+      const kh = hopKhung(ds);
+      return { ds, anh: v.imageryLayers.addImageryProvider(nguonDan(veNhom(ds), kh)), khungVe: 0, luc: performance.now() } as (typeof cuNhom)[number];
+    });
+    for (const n of cuNhom) {
+      if (dung.has(n)) continue;
+      // nhóm mới có chung lớp với nhóm cũ: nhóm cũ hiện tiếp cho tới khi nhóm mới đủ ảnh
+      const ke = moi.filter((m) => !dung.has(m) && m.ds.some((x) => n.ds.some((y) => y.lop.id === x.lop.id)) && (m.ds.length > 1 || n.ds.length > 1)), thay = ke[0];
+      if (!thay) { [n.anh, ...(n.cu ?? [])].forEach((a) => v.imageryLayers.remove(a)); continue; }
+      // ảnh chưa kịp hiện thì bỏ, giữ ảnh đang hiện trước nó
+      if (n.cu) v.imageryLayers.remove(n.anh);
+      for (const m of ke) (m.cu ??= []), (m.anh.alpha = 0);
+      thay.cu!.push(...(n.cu ?? [n.anh]));
+    }
+    nhomAnh.current = moi;
+    for (const n of moi) for (const a of [...(n.cu ?? []), n.anh]) v.imageryLayers.raiseToTop(a);
     if (boQua.length) p.onCanhBao?.(`Địa cầu 3D không vẽ ${boQua.join(", ")} vì quá lớn (giới hạn ${GIOI_HAN_DINH.toLocaleString("vi-VN")} đỉnh, ${GIOI_HAN_DIEM.toLocaleString("vi-VN")} điểm mỗi lớp) — xem ở bản đồ 2D.`);
     if (p.heKetQua) {
       const f = hamDoi(p.heKetQua, WGS84);

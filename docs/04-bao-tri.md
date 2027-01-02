@@ -99,6 +99,8 @@ CSP (`tauri.conf.json`) chỉ mở máy chủ ảnh nền Esri/OSM, Esri Wayback
 
 **Đồ họa, bộ nhớ.** `DiaCau3D.tsx` chạy `requestRenderMode`: sửa gì làm đổi hình 3D mà không qua camera hay lớp ảnh thì phải gọi `veLai()`, nếu không màn hình đứng ở hình cũ. Ngữ cảnh WebGL không giữ bộ đệm, nên chụp ảnh phải vẽ và chụp trong cùng một lượt. `src-tauri/src/may.rs` đặt biến `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` trước khi tạo cửa sổ khi bật Chế độ đồ họa nhẹ; không dùng `additionalBrowserArgs` của Tauri vì nó thay hết tham số mặc định. Các cửa sổ mở cùng lúc phải cùng tham số, nên lựa chọn mới chờ tới khi mọi cửa sổ đã đóng. Cầu chì RAM: `src/nen/cau-chi-bo-nho.ts`, không bao giờ dừng luồng `ghi`.
 
+**Trần đồ họa.** Các mức ở `src/giao-dien/tran-do-hoa.ts`. 3D: lớp trải ảnh gộp tối đa `NHOM_3D` nhóm liền nhau theo vị trí trong bảng lớp; `henTran` trong `DiaCau3D.tsx` tăng `maximumScreenSpaceError` khi vượt `TRAN_3D`. Đếm ảnh trên card phải cộng cả `texture` và `textureWebMercator` của Cesium. 2D: `VeLopNang.xemTran` giảm độ nét khi tổng ảnh vượt `TRAN_2D`.
+
 **Nhật ký máy.** `src/nen/nhat-ky-may.ts` và `src-tauri/src/nhat_ky.rs`. Thêm hàm nền nặng thì thêm tên vào `TEN_VIEC`. Chỉ gửi số đếm và tên chức năng, không gửi tên lớp, tên tệp, tọa độ. Lối thoát nào không qua `RunEvent::Exit` (như bộ cập nhật) phải tự gọi `nhat_ky::ket_thuc`, nếu không lần sau sẽ báo nhầm là tắt đột ngột.
 
 ## CI

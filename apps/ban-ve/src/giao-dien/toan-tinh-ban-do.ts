@@ -20,6 +20,8 @@ import { BK_CHAM, luoiChieu, RES_NHO } from "../nen/toan-tinh";
 import type { AnhNho, GoiVe, LoTim, ViecVe } from "../nen/toan-tinh.worker";
 import type { Ranh } from "./ranh-xa";
 import type { ToaDo } from "../loi/kieu";
+import { docCaiDat } from "../loi/cai-dat";
+import { O_TOAN_TINH } from "./tran-do-hoa";
 import { canCatRanh, type ThongKeXa } from "../nen/thong-ke-xa";
 
 export interface LopToanTinh { g: ChiMucGoiRung; l: MoTaLopGoi }
@@ -193,7 +195,7 @@ export class BanDoToanTinh {
     const m = {
       x, anh,
       nho: new ImageLayer({ source: nguon, opacity: mo, maxZoom: ZOOM_GAN }),
-      gan: new TileLayer({ source: gan, opacity: mo, ...(x.l.veChamNho ? {} : { minZoom: ZOOM_GAN }) }),
+      gan: new TileLayer({ source: gan, opacity: mo, cacheSize: O_TOAN_TINH(docCaiDat().mayYeu), ...(x.l.veChamNho ? {} : { minZoom: ZOOM_GAN }) }),
     };
     this.map.addLayer(m.nho);
     this.map.addLayer(m.gan);

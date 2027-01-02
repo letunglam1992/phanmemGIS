@@ -1,5 +1,13 @@
 # Kiểm thử
 
+## Trần bộ nhớ card và ảnh, bản 1.1.26 (02/01/2027)
+- 3D, 10 lớp × 400 vùng, cùng một góc nhìn xiên ở độ cao 350 m: ảnh trên card 185 MB khi mỗi lớp một bộ ô, 64 MB khi gộp 3 nhóm. Ảnh chụp trước và sau khác nhau 0,4% số điểm, chỉ ở mép nét.
+- Trần 3D: bản thử đặt trần 60 MB thì giảm chi tiết một bậc còn 46 MB và hiện thông báo. Trần thật 1.200 MB (chế độ nhẹ 400 MB) chưa chạm tới trong phép thử.
+- Trần 2D: 12 lớp nặng, màn hình 2560 × 1440 độ nét gấp đôi cần 234 MB, chưa tới trần 600 MB nên vẽ đủ nét; bản thử đặt trần 60 MB thì còn 59 MB.
+- Số "ảnh trên card" trong nhật ký của bản 1.1.25 thấp hơn thực tế vì chưa đếm ảnh giữ ở lưới Web Mercator; từ 1.1.26 đã đếm đủ.
+- Ảnh thửa: khung luôn 4:3 nên cao nhất 3.000 điểm ảnh; đã có kiểm thử giữ điều này (`test/tran-do-hoa.test.ts`).
+- **Chưa kiểm**: card thật (GTX 1660 SUPER, UHD 730), dự án thật nhiều lớp nặng.
+
 ## Nhật ký máy, bản 1.1.25 (02/01/2027)
 - Chạy phần mềm thật trên Linux (màn hình ảo): tắt ngang bằng lệnh của hệ điều hành thì lần mở sau ghi nhận tắt đột ngột; đóng bằng nút X thì không báo nhầm.
 - Chromium giả lập bản cài: ghi tên việc trước khi chạy, 3D 5 giây một dòng, đứng yên thì thôi, tệp báo lỗi có kèm nhật ký, không lộ tên tệp, tên lớp.
