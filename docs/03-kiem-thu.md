@@ -1,6 +1,6 @@
 # Kiểm thử
 
-## Đối chiếu vùng biến động, ghi chú thực địa trên điện thoại, bản 1.1.20 (02/01/2027)
+## Đối chiếu vùng biến động, ghi chú thực địa trên điện thoại, bản 1.1.21 (02/01/2027)
 - Đối chiếu, chạy thật: xã Mường La, 2023 so với 2026, 679 vùng, hai gói (rừng, quy hoạch tỉnh): 55 giây rồi còn 19 giây sau khi chia vùng nhiều đỉnh thành ô nhỏ. So cách mới với cách cũ trên đủ 679 vùng: 2.245 số, lệch nhiều nhất 0,00000003 m², không khác loại nào.
 - Tính lại độc lập bằng shapely với gói rừng thật, 60 vùng ngẫu nhiên: 204 số khớp, lệch dưới 0,000001 m².
 - Lỗi tìm ra và đã sửa ở Vùng biến động bản 1.1.19: khu nằm vắt trên hai mảnh ảnh (như xã Mường La) chạy lại thì số vùng xê dịch nhẹ (679 rồi 673), vì chỗ hai mảnh đè nhau lấy điểm ảnh từ mảnh tải xong trước, và cảnh nào đọc mô tả bị lỗi mạng thì bị bỏ qua không báo. Nay mỗi điểm lấy trọn từ một mảnh theo thứ tự cố định; lỗi mạng thì thử lại bốn lần rồi báo. Chạy hai lần trùng nhau từng đỉnh; tính lại bằng Python (rasterio, scipy) ra đúng số vùng và số điểm ảnh từng loại.
