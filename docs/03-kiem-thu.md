@@ -1,5 +1,11 @@
 # Kiểm thử
 
+## Nhật ký máy, bản 1.1.25 (02/01/2027)
+- Chạy phần mềm thật trên Linux (màn hình ảo): tắt ngang bằng lệnh của hệ điều hành thì lần mở sau ghi nhận tắt đột ngột; đóng bằng nút X thì không báo nhầm.
+- Chromium giả lập bản cài: ghi tên việc trước khi chạy, 3D 5 giây một dòng, đứng yên thì thôi, tệp báo lỗi có kèm nhật ký, không lộ tên tệp, tên lớp.
+- `test/nhat-ky-may.test.ts` (6 kiểm thử), Rust `nhat_ky.rs` (4): hai cửa sổ cùng chạy không báo nhầm nhau, mỗi lần sập chỉ báo một lần, tệp không quá 1 MB.
+- **Chưa kiểm**: sập máy, mất điện thật trên Windows; Windows tắt khi phần mềm còn mở; đóng để cài bản cập nhật.
+
 ## Giảm tải card đồ họa, quét không treo máy, bản 1.1.24 (02/01/2027)
 - Nguyên nhân quét làm cạn RAM: một vùng hỏng trong gói quy hoạch tỉnh (số thứ tự 38165, 9.579 đỉnh, tự cắt 480.114 chỗ) làm phép dựng lại hình phình tới nhiều GB. Nay đếm trước số chỗ tự cắt, trên 20.000 thì bỏ và báo.
 - Quét cả một phường với gói quy hoạch tỉnh: trước trên 75 giây (chưa xong) và 3,5 GB; nay 1,1 đến 1,4 giây, khoảng 240 MB. Gói rừng: 14 giây.

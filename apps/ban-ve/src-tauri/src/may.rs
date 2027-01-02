@@ -54,7 +54,7 @@ const TEP_CHON: &str = "do-hoa-nhe";
 const TEP_DANG_DUNG: &str = "do-hoa-nhe-dang-dung";
 const TEP_KHOA: &str = "do-hoa-nhe.khoa";
 
-fn thu_muc() -> Option<PathBuf> {
+pub fn thu_muc() -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("vn.sonla.banve-toado"))
 }
 

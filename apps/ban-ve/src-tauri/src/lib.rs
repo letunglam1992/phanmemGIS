@@ -7,6 +7,7 @@ mod cong_cu;
 mod dong_cua_so;
 mod goi_mang;
 mod may;
+mod nhat_ky;
 
 use cong_cu::{doc_doan_goi_trong, duoc_mo, liet_ke_goi_trong, giai_ma, tham_so_oda, ten_tep_an_toan, tim_oda, HUONG_DAN_ODA};
 use std::fs;
@@ -392,14 +393,20 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().pubkey(cap_nhat::KHOA_CONG_KHAI.trim()).build())
         .manage(goi_mang::HuyTai::default())
         .manage(cap_nhat::BanCho::default())
+        .manage(nhat_ky::NhatKy::default())
         .manage(ThuMucGhi::default())
         .manage(TepDaLuu::default())
         .manage(TepGhiDan::default())
         .manage(dong_cua_so::TrangThaiDong::default())
         .on_window_event(dong_cua_so::su_kien)
-        .invoke_handler(tauri::generate_handler![luu_tep_chon_noi, mo_tep_ghi_lai, goi_cloudflare_ai, mo_bang_ung_dung_mac_dinh, mo_tep_da_luu, chuyen_dwg, chon_thu_muc_ghi, ghi_vao_thu_muc, chon_thu_muc_goi, chon_tep_du_an, doc_tep_du_an, liet_ke_goi, doc_doan_goi, mo_tep_ghi_dan, ghi_tiep, dong_tep_ghi_dan, cap_nhat::cap_nhat_kiem_tra, cap_nhat::cap_nhat_cai_dat, goi_mang::goi_mang_danh_muc, goi_mang::goi_mang_tai, goi_mang::goi_mang_dung, goi_mang::goi_mang_don, dong_cua_so::dat_chua_luu, dong_cua_so::da_nhan_hoi_dong, dong_cua_so::dong_phan_mem, may::bo_nho_may, may::dat_do_hoa_nhe])
-        .run(tauri::generate_context!())
-        .expect("Không khởi động được ứng dụng");
+        .invoke_handler(tauri::generate_handler![luu_tep_chon_noi, mo_tep_ghi_lai, goi_cloudflare_ai, mo_bang_ung_dung_mac_dinh, mo_tep_da_luu, chuyen_dwg, chon_thu_muc_ghi, ghi_vao_thu_muc, chon_thu_muc_goi, chon_tep_du_an, doc_tep_du_an, liet_ke_goi, doc_doan_goi, mo_tep_ghi_dan, ghi_tiep, dong_tep_ghi_dan, cap_nhat::cap_nhat_kiem_tra, cap_nhat::cap_nhat_cai_dat, goi_mang::goi_mang_danh_muc, goi_mang::goi_mang_tai, goi_mang::goi_mang_dung, goi_mang::goi_mang_don, dong_cua_so::dat_chua_luu, dong_cua_so::da_nhan_hoi_dong, dong_cua_so::dong_phan_mem, may::bo_nho_may, may::dat_do_hoa_nhe, nhat_ky::nhat_ky_mo, nhat_ky::nhat_ky_ghi, nhat_ky::nhat_ky_doc])
+        .build(tauri::generate_context!())
+        .expect("Không khởi động được ứng dụng")
+        .run(|app, e| {
+            if let tauri::RunEvent::Exit = e {
+                nhat_ky::ket_thuc(&app.state::<nhat_ky::NhatKy>(), "Đóng phần mềm");
+            }
+        });
 }
 
 #[cfg(test)]

@@ -19,6 +19,7 @@ import { soDinhCua } from "../loi/hinh-gon";
 import { coGoiMaXaTinh, luoiDoCao, NGUON_DO_CAO } from "./do-cao";
 import { docTtNen } from "./kho-nen";
 import { veONgoaiTuyen } from "./tai-o-nen";
+import { batDau3D, ghiSuKien } from "../nen/nhat-ky-may";
 import { docCaiDat } from "../loi/cai-dat";
 import type { BamPhai } from "./MenuBanDo";
 import { NGUON_NEN, type ApiBanDo, type DoiTuongChon, type NenBanDo } from "./BanDo2D";
@@ -93,6 +94,19 @@ const FPS_3D = 30;
 const NHIP_TAI = 60;
 const MAT_DO_HOA = "Card đồ họa vừa ngắt nên đã đóng địa cầu 3D, về bản đồ 2D. Dữ liệu không bị ảnh hưởng. Bấm 3D để mở lại; nếu lặp lại, bật \"Chế độ đồ họa nhẹ\" trong Cài đặt.";
 
+function tenCard(c: HTMLCanvasElement): string {
+  const gl = (c.getContext("webgl2") ?? c.getContext("webgl")) as WebGLRenderingContext | null, x = gl?.getExtension("WEBGL_debug_renderer_info");
+  return gl ? String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : "";
+}
+/** Ô ảnh đang nằm trên card, cộng từ bộ đệm của từng lớp ảnh. Cesium không công bố số này: bản sau đổi tên trường thì ra 0. */
+function anhTrenCard(v: Cesium.Viewer): { o: number; mb: number } {
+  let o = 0, b = 0;
+  for (let i = 0; i < v.imageryLayers.length; i++)
+    for (const a of Object.values((v.imageryLayers.get(i) as unknown as { _imageryCache?: Record<string, { texture?: { sizeInBytes?: number } }> })._imageryCache ?? {}))
+      if (a.texture) o++, (b += a.texture.sizeInBytes ?? 0);
+  return { o, mb: b / 2 ** 20 };
+}
+
 const veDan = (l: LopDan) => (z: number, x: number, y: number, co: number) => {
   const c = document.createElement("canvas");
   c.width = c.height = co;
@@ -165,6 +179,7 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
     const hong = (s: string) => {
       if (daHong) return;
       daHong = true;
+      ghiSuKien(s === MAT_DO_HOA ? "Card đồ họa ngắt, đóng 3D" : "3D vẽ lỗi, đóng 3D");
       v.useDefaultRenderLoop = false;
       // ra khỏi lượt vẽ đang lỗi rồi mới gỡ địa cầu
       setTimeout(() => viewer.current === v && props.current.onHong(s), 0);
@@ -175,6 +190,15 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
     // ô ảnh, độ cao tự cấp và hình trải trên đất xong lúc nào Cesium không biết để vẽ lại: còn việc dở thì vẽ tiếp theo nhịp, xong thì thôi
     v.scene.postRender.addEventListener(() => {
       if (!henTai && (!v.scene.globe.tilesLoaded || !v.dataSourceDisplay.ready)) henTai = window.setTimeout(() => ((henTai = 0), v.isDestroyed() || v.scene.requestRender()), NHIP_TAI);
+    });
+    // số đo cho nhật ký máy
+    let hinh = 0, lauNhat = 0, t0 = 0;
+    v.scene.preRender.addEventListener(() => void (t0 = performance.now()));
+    v.scene.postRender.addEventListener(() => (hinh++, void (lauNhat = Math.max(lauNhat, performance.now() - t0))));
+    const thoiDo = batDau3D(tenCard(v.scene.canvas), () => {
+      const r = { hinh, lauNhat, ...anhTrenCard(v) };
+      hinh = lauNhat = 0;
+      return r;
     });
     const anHien = () => {
       if (daHong) return;
@@ -228,6 +252,7 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
       h.destroy();
       loHinh.current.forEach((m) => m.nang?.go());
       loHinh.current.clear();
+      thoiDo();
       clearTimeout(henTai);
       document.removeEventListener("visibilitychange", anHien);
       v.scene.canvas.removeEventListener("webglcontextlost", matNguCanh);

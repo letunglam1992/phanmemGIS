@@ -1,15 +1,21 @@
 /** Lập tệp báo lỗi: người dùng xem, sửa nội dung, tự dán ảnh màn hình, lưu ra một tệp ZIP rồi tự gửi. */
-import { useEffect, useState } from "react";
-import { docLoi, dongGoiBaoLoi, noiDungBaoLoi, xoaLoi } from "../loi/bao-loi";
+import { useEffect, useRef, useState } from "react";
+import { docLoi, dongGoiBaoLoi, noiDungBaoLoi, xoaLoi, type LoiChuongTrinh } from "../loi/bao-loi";
 import type { DongNhatKy } from "../loi/du-an";
+import { docNhatKyMay } from "../nen/nhat-ky-may";
 import { thongDiepLoi } from "../loi/thong-diep-loi";
 import { taiXuong } from "../tai-xuong";
 import { Hop } from "./Hop";
 
+/** Khoảng nửa giờ khi 3D chạy liên tục; đủ thấy cả lần sập trước lẫn lần đang mở. */
+const DONG_KEM = 400;
 interface AnhDinh { id: number; duoi: string; u8: Uint8Array; url: string }
 export function HopBaoLoi({ nhatKy, trangThai, onDong }: { nhatKy: DongNhatKy[]; /** số lớp, chế độ xem… không kèm tên */ trangThai: string[]; onDong(): void }) {
   const [moTa, datMoTa] = useState("");
-  const [nd, datNd] = useState(() => noiDungBaoLoi({ phienBan: __PHIEN_BAN__, ngayDung: __NGAY_DUNG__, heThong: navigator.userAgent, manHinh: `${screen.width} × ${screen.height}, cửa sổ ${innerWidth} × ${innerHeight}, tỷ lệ ${devicePixelRatio}`, trangThai }, nhatKy, docLoi(), new Date()));
+  const lap = (loi: LoiChuongTrinh[], may = "") => noiDungBaoLoi({ phienBan: __PHIEN_BAN__, ngayDung: __NGAY_DUNG__, heThong: navigator.userAgent, manHinh: `${screen.width} × ${screen.height}, cửa sổ ${innerWidth} × ${innerHeight}, tỷ lệ ${devicePixelRatio}`, trangThai }, nhatKy, loi, new Date(), may);
+  const [nd, datNd] = useState(() => lap(docLoi())), may = useRef("");
+  useEffect(() => void docNhatKyMay(DONG_KEM).then((m) => { if (m) (may.current = m), datNd((cu) => (cu === dau.current ? lap(docLoi(), m) : `${cu}\r\n\r\nNHẬT KÝ MÁY (các dòng cuối)\r\n${m.split("\n").join("\r\n")}`)); }), []);
+  const dau = useRef(nd);
   const [anh, datAnh] = useState<AnhDinh[]>([]);
   const [kq, datKq] = useState<{ loi: boolean; s: string } | null>(null);
   const them = async (ds: File[]) => {
@@ -48,7 +54,7 @@ export function HopBaoLoi({ nhatKy, trangThai, onDong }: { nhatKy: DongNhatKy[];
       </fieldset>
       <label>Nội dung kỹ thuật kèm theo (xem lại, xóa bớt được)
         <textarea rows={11} value={nd} onChange={(e) => datNd(e.target.value)} spellCheck={false} style={{ fontFamily: "Consolas, monospace", fontSize: 12 }} data-truong="bl-noi-dung" /></label>
-      <small>Tệp không kèm dự án, bản vẽ. Tên lớp, tên tệp, đường dẫn, tọa độ trong nhật ký đã được che. Phần mềm không tự gửi đi đâu; tệp chỉ lưu trên máy này. {docLoi().length > 0 && <button className="nho" onClick={() => (xoaLoi(), datNd(noiDungBaoLoi({ phienBan: __PHIEN_BAN__, ngayDung: __NGAY_DUNG__, heThong: navigator.userAgent, manHinh: `${screen.width} × ${screen.height}`, trangThai }, nhatKy, [], new Date())))}>Xóa lỗi cũ đã ghi</button>}</small>
+      <small>Tệp không kèm dự án, bản vẽ. Tên lớp, tên tệp, đường dẫn, tọa độ trong nhật ký đã được che. Phần mềm không tự gửi đi đâu; tệp chỉ lưu trên máy này. {docLoi().length > 0 && <button className="nho" onClick={() => (xoaLoi(), datNd(lap([], may.current)))}>Xóa lỗi cũ đã ghi</button>}</small>
     </Hop>
   );
 }

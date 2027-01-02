@@ -3,7 +3,7 @@
 //! Phần mềm chỉ tải tệp `latest.json` công khai và chỉ cài bản có chữ ký khớp `khoa-cap-nhat.pub` — không gửi dữ liệu dự án.
 use serde::Serialize;
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 /// Khóa công khai minisign (tệp .pub do `tauri signer generate` tạo). Trống = chưa bật cập nhật.
@@ -59,16 +59,20 @@ struct TienDo {
 pub async fn cap_nhat_cai_dat(app: AppHandle, cho: State<'_, BanCho>) -> Result<(), String> {
     let ban = cho.0.lock().map_err(|e| e.to_string())?.take().ok_or("Chưa có bản mới — bấm Kiểm tra cập nhật trước")?;
     let mut da_tai = 0usize;
-    let a = app.clone();
+    let (a, b) = (app.clone(), app.clone());
     ban.download_and_install(
         move |n, tong| {
             da_tai += n;
             let _ = a.emit("cap-nhat-tien-do", TienDo { da_tai, tong });
         },
-        || {},
+        // tải xong là chạy bộ cài và thoát ngay, không qua sự kiện đóng phần mềm
+        || crate::nhat_ky::ket_thuc(&b.state::<crate::nhat_ky::NhatKy>(), "Đóng để cài bản cập nhật"),
     )
     .await
-    .map_err(|e| format!("Không cài được bản mới: {e}"))?;
+    .map_err(|e| {
+        crate::nhat_ky::ghi_lai(&app.state::<crate::nhat_ky::NhatKy>());
+        format!("Không cài được bản mới: {e}")
+    })?;
     app.restart();
 }
 

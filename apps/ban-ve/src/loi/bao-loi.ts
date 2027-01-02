@@ -39,12 +39,13 @@ export function cheThongTin(s: string): string {
     .replace(/\d[\d.,]{6,}\d|\d{6,}/g, "(số)");
 }
 export interface MayBao { phienBan: string; ngayDung: string; heThong: string; manHinh: string; trangThai: string[] }
-export function noiDungBaoLoi(m: MayBao, nhatKy: DongNhatKy[], loi: LoiChuongTrinh[], luc: Date): string {
+export function noiDungBaoLoi(m: MayBao, nhatKy: DongNhatKy[], loi: LoiChuongTrinh[], luc: Date, /** nhật ký máy của bản cài, đã không có tên, tọa độ */ may = ""): string {
   const g = (t: string) => new Date(t).toLocaleString("vi-VN"), nk = nhatKy.filter((n) => n.muc !== "thong-tin").slice(0, 40);
   return [
     `Phần mềm: GIS Sơn La ${m.phienBan} (dựng ngày ${m.ngayDung})`, `Lập lúc: ${luc.toLocaleString("vi-VN")}`, `Máy: ${m.heThong}`, `Màn hình: ${m.manHinh}`, ...m.trangThai,
     "", `LỖI CHƯƠNG TRÌNH (${loi.length})`, ...(loi.length ? loi.map((l) => `- ${g(l.luc)}, bản ${l.phienBan}: ${l.noiDung}`) : ["Không có"]),
     "", `CẢNH BÁO, LỖI TRONG PHIÊN NÀY (${nk.length})`, ...(nk.length ? nk.map((n) => `- ${g(n.thoiGian)}, ${n.muc === "loi" ? "lỗi" : "cảnh báo"}: ${cheThongTin(n.noiDung)}`) : ["Không có"]),
+    ...(may ? ["", "NHẬT KÝ MÁY (các dòng cuối)", ...may.split("\n")] : []),
   ].join("\r\n");
 }
 export function dongGoiBaoLoi(moTa: string, noiDung: string, anh: { duoi: string; u8: Uint8Array }[]): Uint8Array {

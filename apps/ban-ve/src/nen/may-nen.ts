@@ -10,6 +10,7 @@ import { LoiNhap } from "../loi/nhap/loi-nhap";
 import { LoiMapInfo } from "../loi/nhap/mapinfo";
 import { LoiChuanBi } from "../loi/phan-tich/chuan-bi";
 import { dongGoi, moGoi } from "../loi/hinh-gon";
+import { batDauViec, ghiSuKien, themBuoc } from "./nhat-ky-may";
 import { hoiBoNho, LOI_CAN_BO_NHO, taoCauChi } from "./cau-chi-bo-nho";
 
 type Cho = { ok: (v: unknown) => void; loi: (e: Error) => void; dau?: { kq: { doiTuong: unknown[] } }; conGoi?: number };
@@ -38,7 +39,7 @@ function layWorker(kenh: Kenh): Worker | null {
   if (!m.w) {
     const w = (m.w = new Worker(new URL("./nen.worker.ts", import.meta.url), { type: "module", name: "ban-ve-nen" }));
     w.onmessage = (e: MessageEvent<{ id: number; kq?: unknown; loi?: { ten: string; thongBao: string }; soGoi?: number; goi?: unknown[]; tienDo?: string }>) => {
-      if (e.data.tienDo) return nghe.forEach((f) => f(e.data.tienDo!));
+      if (e.data.tienDo) return themBuoc(), nghe.forEach((f) => f(e.data.tienDo!));
       const c = cho.get(e.data.id);
       if (!c) return;
       if (e.data.soGoi) {
@@ -96,7 +97,9 @@ async function canhBoNho() {
     for (const cauChi = taoCauChi(); kenhDung().length; await new Promise((ok) => setTimeout(ok, NHIP_DO))) {
       const b = await hoiBoNho();
       if (!b) return;
-      if (cauChi(b)) for (const k of kenhDung()) dungKenh(k, new Error(LOI_CAN_BO_NHO));
+      if (!cauChi(b)) continue;
+      ghiSuKien("Tự dừng việc nền vì máy sắp hết RAM");
+      for (const k of kenhDung()) dungKenh(k, new Error(LOI_CAN_BO_NHO));
     }
   } finally {
     dangCanh = false;
@@ -111,8 +114,21 @@ export async function goiNen<K extends keyof HamNen>(ham: K, doiSo: Parameters<H
   }
   return new Promise<Awaited<ReturnType<HamNen[K]>>>((ok, loi) => {
     const id = ++dem;
-    may[kenh]!.cho.set(id, { ok: ok as (v: unknown) => void, loi });
-    wk.postMessage({ id, ham, doiSo: dongGoi(doiSo) }, chuyenGiao);
+    const cho = may[kenh]!.cho, nk = batDauViec(ham), gui = () => wk.postMessage({ id, ham, doiSo: dongGoi(doiSo) }, chuyenGiao);
+    if (!nk) cho.set(id, { ok: ok as (v: unknown) => void, loi }), gui();
+    else {
+      cho.set(id, { ok: (v) => (nk.xong("xong"), ok(v as Awaited<ReturnType<HamNen[K]>>)), loi: (e) => (nk.xong("khong-xong"), loi(e)) });
+      // tên việc phải nằm trên đĩa trước khi máy bắt đầu nặng; trong lúc chờ mà bị hủy thì thôi, không gửi
+      void nk.ghiXong.then(() => {
+        try {
+          if (cho.has(id)) gui();
+        } catch (e) {
+          const c = cho.get(id);
+          cho.delete(id);
+          c?.loi(e as Error);
+        }
+      });
+    }
     if (kenh !== "ghi") void canhBoNho();
   });
 }

@@ -65,6 +65,7 @@ import { dienTichDoiTuong, doiToaDo, khungBao, moiToaDo, taoId, taoLop, veDinhGo
 import { laBanCai, moBangUngDung, moTepLuu, taiXuong, type TepGhiDan } from "../tai-xuong";
 import { BieuTuong } from "./BieuTuong";
 import { goiGhi, goiNen, huyViecNen, moDuAnNen, nenKhoiNen } from "../nen/may-nen";
+import { cauLanTruoc, datNguonSoLieu, layLanTruoc } from "../nen/nhat-ky-may";
 import { HopRung } from "./HopRung";
 import { BangRungXa } from "./BangRungXa";
 import { chuViKinh, MenuBanDo, type BamPhai } from "./MenuBanDo";
@@ -340,6 +341,8 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   useEffect(() => {
     void dsTuLuu().then(datTuLuu);
   }, []);
+  const [lanTruoc, datLanTruoc] = useState<string | null>(null);
+  useEffect(() => void layLanTruoc().then(cauLanTruoc).then((s) => s && (ghiNhatKy("canh-bao", s), datLanTruoc(s))), []);
   // Tự nạp gói bản đồ mới từ thư mục đã đặt (bản cài), đợi giao diện dựng xong.
   useEffect(() => {
     const t = docThuMucGoi();
@@ -1167,6 +1170,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   }, [conTro, heXem]);
 
   const soDoiTuong = duAn.lop.reduce((s, l) => s + l.doiTuong.length, 0);
+  useEffect(() => datNguonSoLieu(() => ({ lop: duAn.lop.length, lopHien: duAn.lop.filter((l) => l.hien).length, doiTuong: soDoiTuong, lop75Xa: !!toanTinh && !la3d })));
   const dangDoVe = !["chon", "khoanh"].includes(cheDo), khoaNhacHe = `${kho.tab.id}|${dangDoVe}`;
   const nhacHe = !duAn.heLamViec && (duAn.lop.length > 0 || dangDoVe) && !boNhacHe.has(khoaNhacHe);
   /** lớp có tọa độ, chưa khai hệ: khai được cả loạt (ảnh nền phải khai riêng) */
@@ -1350,6 +1354,13 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
           ))}
           {tabLanTruoc(tuLuu).length > 1 && <button onClick={() => void khoiPhuc(tabLanTruoc(tuLuu))} data-nut="khoi-phuc-het">Mở lại cả {tabLanTruoc(tuLuu).length} tab lần trước</button>}
           <button onClick={() => datTuLuu([])}>Để sau</button>
+        </div>
+      )}
+      {lanTruoc && hop?.loai !== "bat-dau" && (
+        <div className="bang-khoi-phuc" role="alert" data-lan-truoc>
+          {lanTruoc}{/3D/.test(lanTruoc) && !caiDat.mayYeu ? " Nên bật \"Chế độ đồ họa nhẹ\" trong Cài đặt." : ""}
+          <button onClick={() => (datLanTruoc(null), datHop({ loai: "bao-loi" }))} data-nut="lt-bao-loi">Xem nhật ký, lưu tệp báo lỗi…</button>
+          <button onClick={() => datLanTruoc(null)}>Đóng</button>
         </div>
       )}
       {napGoi && <div className="bang-khoi-phuc" role="status"><span className="quay" aria-hidden /> {napGoi}</div>}
