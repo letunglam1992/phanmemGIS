@@ -47,6 +47,7 @@ npm -w @gpmb/ban-ve run mau
 - **Không đưa gói hay dữ liệu rừng thật vào kho.**
 
 - Đọc, ghi ZIP theo đoạn: `src/loi/zip-doan.ts` (không ZIP64, dưới 4 GB). Tự nạp gói: `src/giao-dien/tu-nap-goi.ts` + lệnh Rust `liet_ke_goi`, `doc_doan_goi` (chỉ đuôi `.gpmbrung`, chỉ đọc). `ghiGoiTheoXa` ghi khóa tạm `tam:` rồi mới thay gói cũ trong một giao dịch.
+- Nhóm gói bản đồ: `src/loi/rung/nhom-goi.ts` (chia nhóm, không phụ thuộc giao diện), `src/giao-dien/HopNhomGoi.tsx`. Lưu localStorage `bvtd-nhom-goi` theo `chuDe` của gói nên thay gói vẫn giữ nhóm. Chưa lưu gì thì dùng `NHOM_SAN`.
 - Sao lưu `.gisluu`: `src/giao-dien/sao-luu.ts`. Thêm khóa cài đặt mới (localStorage) thì bổ sung vào `KHOA_RIENG` hoặc `KHOA_CHUNG` ở đó.
 - Cột, nhãn, nối Excel: `src/loi/cot-bang.ts` + `HopCot.tsx`; ô tìm: `src/loi/tim-kiem.ts` + `OTim.tsx`; GPX: `src/loi/nhap/gpx.ts`.
 - Tab dự án: `src/giao-dien/kho-du-an.ts` (`useDuAn` giữ danh sách `TabDuAn`; `capNhat`, `hoanTac` gắn với tab lúc dựng nên việc nền xong muộn vẫn ghi đúng tab), `ThanhTab.tsx`, mục "tab" trong `UngDung.tsx`. Trạng thái giao diện riêng từng tab nằm ở `GiaoDienTab`: thêm loại kết quả mới gắn với dự án thì bổ sung vào đó. Tự lưu: khóa `tab:<phiên>` trong IndexedDB `ban-ve-tu-luu`, `chonGiu` quyết định bản nào được giữ; hai khóa cũ `du-an`, `du-an-truoc` vẫn đọc được.

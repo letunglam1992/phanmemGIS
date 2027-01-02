@@ -217,7 +217,11 @@ Bật theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng, **hi�
 3. Màu: QH — đặc dụng xanh đậm, phòng hộ xanh lam, sản xuất xanh nhạt, ngoài quy hoạch chỉ viền; HT — rừng tự nhiên, rừng trồng, chưa có rừng chỉ viền; cam = chờ kiểm tra mã. Chú giải và nguồn dữ liệu ở mục "Chú giải màu, nguồn dữ liệu".
 4. Tọa độ giữ nguyên VN-2000 KTT 104°00′ múi 3° như dữ liệu gốc; ranh xã dùng WGS-84. Gói chỉ có số hiệu lô, mã loại đất loại rừng, diện tích, phân loại — không có tên chủ rừng hay thông tin cá nhân.
 5. **Xóa gói đã nạp**: bấm nút thùng rác ở góc gói đó, hoặc nút thùng rác cuối bước 1 để xóa nhiều gói một lần. Hộp xác nhận ghi ngày lập, số đối tượng từng gói và cho chọn gỡ luôn các lớp của gói trên bản vẽ đang mở (hoàn tác được). Chỉ xóa bản trong phần mềm, tệp `.gpmbrung` gốc còn nguyên.
-6. Có từ hai gói tên "Quy hoạch phân khu …" trở lên thì chúng gom vào một khung, mỗi bản đồ một dòng; bấm đầu khung để mở hoặc thu gọn, phần mềm nhớ cho lần sau.
+6. **Nhóm bản đồ**: gói tên "Quy hoạch chung …" và "Quy hoạch phân khu …" tự gom vào hai nhóm có sẵn, mỗi bản đồ một dòng. Bấm đầu nhóm để mở hoặc thu gọn. Dòng **Cả nhóm** tích hoặc bỏ mọi bản đồ trong nhóm một lần.
+   - Tạo nhóm của mình: bấm **Sắp xếp nhóm…** → **Tạo nhóm**, đặt tên, tích các gói cần đưa vào, bấm **Lưu nhóm**. Mỗi gói chỉ ở một nhóm.
+   - Điền ô **Tự đưa vào nhóm gói có tên bắt đầu bằng** thì gói nạp sau này có tên như vậy cũng tự vào nhóm.
+   - Xóa nhóm không xóa gói. Nhóm được giữ trên máy và có trong tệp sao lưu tài khoản.
+   - Nhóm tự gom mà chỉ còn một bản đồ có dữ liệu ở xã đang bật thì bản đồ đó hiện ở ngoài, khỏi phải mở nhóm.
 
 ## 16. Kiểm tra vị trí, danh mục dự án, tìm mỏ
 **Kiểm tra vị trí**: dán tọa độ (một điểm hoặc cả ranh) hay lấy từ lớp trên bản đồ. Kết quả một trang: diện tích, xã, loại rừng, quy hoạch, từng khu mỏ, dự án trong danh mục và khoảng cách gần nhất trong bán kính 1–20 km. Ô "Khoảng cách cần xét" do người dùng nhập kèm căn cứ, để trống được; phần mềm không tự đặt mức. Xuất được ra Word. Bản vẽ quy hoạch tỉnh chỉ xét chỗ nằm trong, không tính khoảng cách.

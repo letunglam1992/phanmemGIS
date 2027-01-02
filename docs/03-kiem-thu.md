@@ -1,5 +1,9 @@
 # Kiểm thử
 
+## Nhóm bản đồ ở hộp Bản đồ theo xã, bản 1.1.23 (02/01/2027)
+- Thử trong Chromium với 15 gói (11 gói dựng riêng để thử, đặt tên "Quy hoạch chung xã …"): tự gom, gói nạp sau tự vào nhóm, tích và bỏ cả nhóm một lần, tạo nhóm, chuyển gói giữa hai nhóm, hủy, xóa nhóm, mở lại phần mềm vẫn còn nhóm. Kịch bản nhóm phân khu cũ vẫn đạt.
+- **Hạn chế**: chưa thử với các gói quy hoạch chung thật của người dùng và trên Windows thật.
+
 ## Đối chiếu vùng biến động, ghi chú thực địa trên điện thoại, bản 1.1.21 (02/01/2027)
 - Đối chiếu, chạy thật: xã Mường La, 2023 so với 2026, 679 vùng, hai gói (rừng, quy hoạch tỉnh): 55 giây rồi còn 19 giây sau khi chia vùng nhiều đỉnh thành ô nhỏ. So cách mới với cách cũ trên đủ 679 vùng: 2.245 số, lệch nhiều nhất 0,00000003 m², không khác loại nào.
 - Tính lại độc lập bằng shapely với gói rừng thật, 60 vùng ngẫu nhiên: 204 số khớp, lệch dưới 0,000001 m².
