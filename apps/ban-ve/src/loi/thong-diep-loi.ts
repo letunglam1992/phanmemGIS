@@ -44,7 +44,7 @@ export function thongDiepLoi(e: unknown): string {
   const kem = (s: string) => `${s} ${CON} (Chi tiết: ${goc.slice(0, 200)})`;
   const ma = /\(os error (\d+)\)/.exec(goc);
   if (ma && MA_HE_THONG[Number(ma[1])]) return kem(MA_HE_THONG[Number(ma[1])]!);
-  if (/^(\{\}|\[\]|\[\{\}\]|)$/.test(goc) || /invalid zip|corrupted zip|central directory|xmldom|unexpected (eof|end of)|is not valid json|not recognized as (a supported|being in a supported)/i.test(goc))
+  if (/^(\{\}|\[\]|\[\{\}\]|)$/.test(goc) || /invalid zip|corrupted zip|central directory|xmldom|unexpected (eof|end of)|is not valid json|invalid (distance|block type|length\/literal|stored block)|unknown compression|data size mismatch|corrupted|incorrect header|attribute without value|unclosed|unexpected close tag|not recognized as (a supported|being in a supported)/i.test(goc))
     return `Tệp bị hỏng, tải về chưa đủ, hoặc nội dung không đúng với đuôi tệp. ${CON} Chép hoặc tải lại tệp gốc rồi mở lại.${goc.length > 4 ? ` (Chi tiết: ${goc.slice(0, 120)})` : ""}`;
   if (CO_DAU.test(goc)) return goc;
   if (ten === "QuotaExceededError" || /quota/i.test(goc)) return kem("Chỗ lưu của phần mềm trên máy đã đầy. Xóa bớt gói bản đồ không dùng (mục Bản đồ theo xã, nút Xóa gói), giải phóng ổ đĩa rồi làm lại.");

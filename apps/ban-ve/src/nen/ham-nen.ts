@@ -64,6 +64,9 @@ const dangBienDong = () => {
   return bienDong;
 };
 
+/** Luồng nền gắn hàm gửi; chạy ngoài Worker (kiểm thử) thì bỏ trống. */
+export const kenhTienDo: { gui?: (chu: string) => void } = {};
+
 export const HAM = {
   /** Mã các vùng tự cắt/không hợp lệ: diện tích tính theo đỉnh của chúng không dùng được. */
   vungHong(doiTuong: DoiTuong[]) {
@@ -116,12 +119,12 @@ export const HAM = {
   /** Quét ranh với mọi gói đã nạp (hoặc các chủ đề chỉ định). */
   async quetGoi(ranh: RanhQuet[], he: HeToaDo, tc: { chuDe?: string[]; canManh?: boolean }) {
     const [{ quetGoi }, k] = await Promise.all([import("./quet-nen"), import("../giao-dien/kho-rung")]);
-    return quetGoi(ranh, he, tc, { cacGoi: k.docCacGoiRung, xa: k.docXaRung });
+    return quetGoi(ranh, he, tc, { cacGoi: k.docCacGoiRung, xa: k.docXaRung }, (s) => kenhTienDo.gui?.(s));
   },
   /** Vùng biến động nằm trong loại nào của các gói đã nạp và các lớp trong dự án. */
   async doiChieuVung(vung: DoiTuong[], he: HeToaDo, lop: LopSo[]): Promise<KetQuaQuet[]> {
     const [{ quetGoi }, { chiaO, gopO, quetLop }, k] = await Promise.all([import("./quet-nen"), import("../loi/bien-dong/doi-chieu"), import("../giao-dien/kho-rung")]);
-    const o = chiaO(vung, he), ds = o.map((x) => x.dt), a = await quetGoi(ds.map((d) => ({ id: d.id, ten: d.id, doiTuong: [d], he })), he, { boKhong: true }, { cacGoi: k.docCacGoiRung, xa: k.docXaRung }), b = quetLop(ds, he, lop);
+    const o = chiaO(vung, he), ds = o.map((x) => x.dt), a = await quetGoi(ds.map((d) => ({ id: d.id, ten: d.id, doiTuong: [d], he })), he, { boKhong: true }, { cacGoi: k.docCacGoiRung, xa: k.docXaRung }, (s) => kenhTienDo.gui?.(s)), b = quetLop(ds, he, lop);
     return gopO(vung, o, a.map((x, i) => ({ ...x, lop: [...x.lop, ...b[i]!.lop] })));
   },
   /** So hai bản của một gói bản đồ: mở hai bên, so từng xã, rồi gộp. Giữ trạng thái ở luồng nền giữa các lần gọi. */

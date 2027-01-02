@@ -2,7 +2,7 @@
 import { hamDoi, laHeDiaLy, tenHe, WGS84, type HeToaDo } from "../loi/he-toa-do";
 import { cacPhanVung, doiToaDo, khungBao, type DoiTuong, type ToaDo } from "../loi/kieu";
 import { hinhRanh, soVoiDanhMuc, type DuAnDanhMuc, type TrungDanhMuc } from "../loi/danh-muc";
-import { chiLay, diemTrong, dungHinh, giaoHinh, hopHinh, khoangCachHinh, truHinh, vungHopLe, type Hinh } from "../loi/phan-tich/hinh-hoc";
+import { chiLay, diemTrong, dungHinh, giaoVoiRanh, hopHinh, khoangCachHinh, loiQuaRoi, truHinh, vungHopLe, type Hinh } from "../loi/phan-tich/hinh-hoc";
 import { chuDeCua, locLo, loSangDoiTuong, lopCuaGoi } from "../loi/rung/goi-du-lieu";
 import { nhomLo, type KhoGoi, type RanhXa } from "./hien-trang-nen";
 
@@ -66,7 +66,7 @@ export async function tinhPhieu(v: PhieuVao, ranhXa: RanhXa[], dm: DuAnDanhMuc[]
   const chu = gVung ? gVung : hopHinh(diem.map((toaDo) => dungHinh({ id: "", loai: "diem", toaDo: [toaDo], thuocTinh: {} })!));
   const e = chu.getEnvelopeInternal(), kc: Khung = [e.getMinX(), e.getMinY(), e.getMaxX(), e.getMaxY()];
   const S = gVung ? gVung.getArea() : 0;
-  const giao = (h: Hinh) => (gVung ? chiLay(giaoHinh(gVung, h), "Polygon") : null);
+  const gr = gVung && giaoVoiRanh(gVung), giao = (h: Hinh) => (gr ? chiLay(gr(h), "Polygon") : null);
 
   const xa: KetQuaPhieu["xa"] = [], k84 = khungSang(kc, he, WGS84, 100), fx = hamDoi(WGS84, he);
   for (const x of ranhXa) {
@@ -86,7 +86,7 @@ export async function tinhPhieu(v: PhieuVao, ranhXa: RanhXa[], dm: DuAnDanhMuc[]
     const cd = chuDeCua(goi), laKhu = goi.truong.includes("MA") && goi.truong.includes("TEN");
     const gn = ls.map((l): NguonPhieu => ({ ma: `${cd}:${l.ma}`, ten: l.ten, moTa: `gói "${goi.tenChuDe ?? "Bản đồ rừng 75 xã"}" lập ${goi.ngayTao.slice(0, 10).split("-").reverse().join("/")} từ tệp ${goi.nguon.tep}`, cach: laKhu ? "khu" : l.truongMau === "mau" ? "trong" : "loai", muc: [], khong: 0 }));
     const canGan = gn.some((n) => n.cach !== "trong"), pv = khungSang(kc, he, goi.he, (canGan ? v.banKinh * 1.002 : 0) + 50), sang = hamDoi(goi.he, he);
-    const thay = new Set<string>(), ung = gn.map((): { d: number; nhom: ReturnType<typeof nhomLo>; ten: string; ma: string; dt: DoiTuong[] }[] => []);
+    const thay = new Set<string>(), hong = new Set<DoiTuong>(), ung = gn.map((): { d: number; nhom: ReturnType<typeof nhomLo>; ten: string; ma: string; dt: DoiTuong[] }[] => []);
     for (const x of goi.xa) {
       if (cachKhung(x.khung, pv) > 0) continue;
       const lo = (await kho.xa(cd, x.ma)).filter((o) => {
@@ -114,7 +114,8 @@ export async function tinhPhieu(v: PhieuVao, ranhXa: RanhXa[], dm: DuAnDanhMuc[]
         const canDo = u.d === 0 && gVung; // có thể nằm trong ranh: phải tính diện tích
         if (u.d > (n.cach === "trong" ? 0 : v.banKinh) || (cu && cu.kc <= u.d && !canDo)) continue;
         for (const x of u.dt) {
-          const d2 = doiToaDo(x, sang), g = x.loai !== "vung" ? dungHinh(d2) : vungHopLe(d2).g;
+          const d2 = doiToaDo(x, sang), h = x.loai !== "vung" ? { g: dungHinh(d2) } : vungHopLe(d2), g = h.g;
+          if ("quaRoi" in h) hong.add(x);
           if (!g) continue;
           const kcach = cu?.kc === 0 && !canDo ? 0 : khoangCachHinh(chu, g);
           if (kcach > (n.cach === "trong" ? 0 : v.banKinh)) continue;
@@ -133,6 +134,7 @@ export async function tinhPhieu(v: PhieuVao, ranhXa: RanhXa[], dm: DuAnDanhMuc[]
       if (gVung && n.cach !== "khu" && !ls[i]!.hinh) n.khong = trong.length ? truHinh(gVung, hopHinh(trong)).getArea() : S;
       nguon.push(n);
     });
+    if (hong.size) ghiChu.push(loiQuaRoi(goi.tenChuDe ?? "Bản đồ rừng", hong.size));
   }
   return {
     ten: v.ten, he, banKinh: v.banKinh, dienTich: S, soVung: gVung ? Math.max(vungs, 1) : 0, diem: gVung ? [] : diem, tam: (gVung && diemTrong(gVung)) || diem[0]!, xa, nguon,

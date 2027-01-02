@@ -19,6 +19,7 @@ import { soDinhCua } from "../loi/hinh-gon";
 import { coGoiMaXaTinh, luoiDoCao, NGUON_DO_CAO } from "./do-cao";
 import { docTtNen } from "./kho-nen";
 import { veONgoaiTuyen } from "./tai-o-nen";
+import { docCaiDat } from "../loi/cai-dat";
 import type { BamPhai } from "./MenuBanDo";
 import { NGUON_NEN, type ApiBanDo, type DoiTuongChon, type NenBanDo } from "./BanDo2D";
 
@@ -36,6 +37,8 @@ interface Props {
   /** Báo lớp không vẽ ở 3D vì quá nhiều đối tượng. */
   onCanhBao?: (thongBao: string) => void;
   onConTro(lonLat: [number, number] | null): void;
+  /** Card đồ họa ngắt giữa chừng hoặc 3D vẽ lỗi: bên ngoài đóng 3D, quay về 2D. */
+  onHong(loi: string): void;
 }
 
 export type ApiDiaCau = Pick<ApiBanDo, "chupAnh" | "phongToiLonLat" | "phongToiKhung" | "tamNhin"> & { phongToi(lopId?: string): void };
@@ -84,6 +87,12 @@ function nguonDan(ve: (z: number, x: number, y: number, co: number) => HTMLCanva
   return n as unknown as Cesium.ImageryProvider;
 }
 
+/** 3D chỉ vẽ khi có thay đổi, nhiều nhất ngần này hình một giây. */
+const FPS_3D = 30;
+/** Còn ô, hình đang tải thì vẽ tiếp theo nhịp này. */
+const NHIP_TAI = 60;
+const MAT_DO_HOA = "Card đồ họa vừa ngắt nên đã đóng địa cầu 3D, về bản đồ 2D. Dữ liệu không bị ảnh hưởng. Bấm 3D để mở lại; nếu lặp lại, bật \"Chế độ đồ họa nhẹ\" trong Cài đặt.";
+
 const veDan = (l: LopDan) => (z: number, x: number, y: number, co: number) => {
   const c = document.createElement("canvas");
   c.width = c.height = co;
@@ -119,7 +128,10 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
 
   useEffect(() => {
     Cesium.Ion.defaultAccessToken = "";
-    const v = new Cesium.Viewer(khung.current!, {
+    const nhe = docCaiDat().mayYeu;
+    let v: Cesium.Viewer;
+    try {
+      v = new Cesium.Viewer(khung.current!, {
       baseLayer: false,
       baseLayerPicker: false,
       geocoder: false,
@@ -132,8 +144,44 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
       infoBox: false,
       selectionIndicator: false, // khung của Cesium nằm ở tâm hình, độ cao 0: lệch trên địa hình; đã có viền tô sáng
       terrainProvider: new Cesium.EllipsoidTerrainProvider(),
-      contextOptions: { webgl: { preserveDrawingBuffer: true } },
+      requestRenderMode: true,
+      maximumRenderTimeChange: Infinity,
+      targetFrameRate: FPS_3D,
+      msaaSamples: nhe ? 1 : 4,
+      showRenderLoopErrors: false,
+      // mặc định của Cesium là "high-performance" (ép card rời); xem bản đồ không cần tới
+      contextOptions: { webgl: { powerPreference: "low-power", antialias: !nhe } },
     });
+    } catch (e) {
+      props.current.onHong(`Không mở được địa cầu 3D trên máy này (${e instanceof Error ? e.message : String(e)}). Bản đồ 2D vẫn dùng bình thường.`);
+      return;
+    }
+    if (nhe) {
+      v.scene.globe.maximumScreenSpaceError = 3;
+      v.scene.globe.tileCacheSize = 40;
+      v.scene.globe.preloadAncestors = false;
+    }
+    let henTai = 0, daHong = false;
+    const hong = (s: string) => {
+      if (daHong) return;
+      daHong = true;
+      v.useDefaultRenderLoop = false;
+      // ra khỏi lượt vẽ đang lỗi rồi mới gỡ địa cầu
+      setTimeout(() => viewer.current === v && props.current.onHong(s), 0);
+    };
+    const matNguCanh = () => hong(MAT_DO_HOA);
+    v.scene.canvas.addEventListener("webglcontextlost", matNguCanh);
+    v.scene.renderError.addEventListener((_: unknown, e: unknown) => hong((v.scene as unknown as { context?: { _gl?: WebGLRenderingContext } }).context?._gl?.isContextLost() ? MAT_DO_HOA : `Địa cầu 3D vẽ lỗi nên đã đóng, về bản đồ 2D. Dữ liệu không bị ảnh hưởng. (${e instanceof Error ? e.message : String(e)})`));
+    // ô ảnh, độ cao tự cấp và hình trải trên đất xong lúc nào Cesium không biết để vẽ lại: còn việc dở thì vẽ tiếp theo nhịp, xong thì thôi
+    v.scene.postRender.addEventListener(() => {
+      if (!henTai && (!v.scene.globe.tilesLoaded || !v.dataSourceDisplay.ready)) henTai = window.setTimeout(() => ((henTai = 0), v.isDestroyed() || v.scene.requestRender()), NHIP_TAI);
+    });
+    const anHien = () => {
+      if (daHong) return;
+      v.useDefaultRenderLoop = !document.hidden;
+      if (!document.hidden) v.scene.requestRender();
+    };
+    document.addEventListener("visibilitychange", anHien);
     (v.cesiumWidget.creditContainer as HTMLElement).style.display = "none";
     v.scene.globe.baseColor = Cesium.Color.fromCssColorString("#1d2430");
     v.camera.setView({ destination: Cesium.Cartesian3.fromDegrees(103.9, 21.3, 250000) });
@@ -180,24 +228,36 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
       h.destroy();
       loHinh.current.forEach((m) => m.nang?.go());
       loHinh.current.clear();
+      clearTimeout(henTai);
+      document.removeEventListener("visibilitychange", anHien);
+      v.scene.canvas.removeEventListener("webglcontextlost", matNguCanh);
+      const cv = v.scene.canvas, gl = (cv.getContext("webgl2") ?? cv.getContext("webgl")) as WebGLRenderingContext | null;
       v.destroy();
       viewer.current = null;
       daToi.current = false;
+      // trả bộ nhớ card ngay, không chờ trình duyệt dọn
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
     };
   }, []);
 
+  /** Vẽ lại sau khi đổi dữ liệu, cách hiện. */
+  const veLai = () => viewer.current?.scene.requestRender();
   useEffect(() => {
-    const v = viewer.current!;
+    const v = viewer.current;
+    if (!v) return;
     localStorage.setItem("bvtd-dia-hinh-3d", diaHinh ? "1" : "0");
     datMatMang(false);
     v.terrainProvider = diaHinh ? nguonDiaHinh((g) => datMatMang(g ? "ngoai-goi" : "khong-goi")) : new Cesium.EllipsoidTerrainProvider();
     v.scene.globe.depthTestAgainstTerrain = diaHinh;
+    veLai();
   }, [diaHinh]);
   useEffect(() => {
-    viewer.current!.scene.verticalExaggeration = diaHinh ? heSo : 1;
+    if (viewer.current) viewer.current.scene.verticalExaggeration = diaHinh ? heSo : 1;
+    veLai();
   }, [diaHinh, heSo]);
   useEffect(() => {
-    const v = viewer.current!;
+    const v = viewer.current;
+    if (!v) return;
     if (anhNen.current) v.imageryLayers.remove(anhNen.current);
     anhNen.current = null;
     if (p.nen !== "khong") {
@@ -206,10 +266,12 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
       if (p.nen === "ngoai-tuyen") np.requestImage = (x, y, z) => veONgoaiTuyen(z, x, y);
       anhNen.current = v.imageryLayers.addImageryProvider(np, 0);
     }
+    veLai();
   }, [p.nen, p.anhLichSu]);
 
   useEffect(() => {
-    const v = viewer.current!;
+    const v = viewer.current;
+    if (!v) return;
     v.entities.suspendEvents();
     v.entities.removeAll();
     // có hay không có địa hình, mọi thứ đều trải lên mặt đất và xếp theo zIndex: đặt cùng độ cao 0 thì các lớp lẫn vào nhau
@@ -297,6 +359,7 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
       }
     }
     v.entities.resumeEvents();
+    veLai();
     // Lần đầu mở địa cầu: đưa máy ảnh tới dữ liệu thay vì để ở độ cao 250 km (bản vẽ vài trăm mét chỉ thấy một chấm)
     if (!daToi.current && (v.entities.values.length || loHinh.current.size)) {
       daToi.current = true;
@@ -309,8 +372,8 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
     return l && l.he && l.hien ? { he: l.he, d: l.doiTuong.find((x) => x.id === p.chon!.dtId) } : null;
   })();
   useEffect(() => {
-    const v = viewer.current!, d = dtChon?.d;
-    if (!d) return;
+    const v = viewer.current, d = dtChon?.d;
+    if (!v || !d) return;
     const f = sangWgs84(dtChon.he), nguon = new Cesium.CustomDataSource("dang-chon"), id = `${p.chon!.lopId}::${d.id}`;
     const vt = (td: ToaDo[]) => Cesium.Cartesian3.fromDegreesArray(td.flatMap((x) => f(x)));
     if (d.loai === "diem" || d.loai === "chu") nguon.entities.add({ id, position: vt(d.toaDo.slice(0, 1))[0], point: { pixelSize: 18, color: mau(MAU_CHON, 0.35), outlineColor: mau(MAU_CHON, 1), outlineWidth: 3, disableDepthTestDistance: 5000, heightReference: Cesium.HeightReference.CLAMP_TO_GROUND } });
@@ -318,8 +381,8 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
       (d.loai === "duong" ? [d.toaDo] : cacPhanVung(d).flatMap((ph) => [ph.toaDo, ...(ph.lo ?? [])]).map((r) => [...r, r[0]!])).forEach((r, i) => {
         if (r.length > 1) nguon.entities.add({ id: `${id}::${i}`, polyline: { positions: vt(r), width: 5, material: mau(MAU_CHON, 1), clampToGround: true, zIndex: Z_CHON } });
       });
-    void v.dataSources.add(nguon);
-    return () => { if (viewer.current === v) v.dataSources.remove(nguon, true); };
+    void v.dataSources.add(nguon).then(veLai);
+    return () => { if (viewer.current === v) v.dataSources.remove(nguon, true), veLai(); };
   }, [dtChon?.d, dtChon?.he]);
 
   /** Bay tới hình cầu bao ở độ cao 0; có địa hình thì nâng lên đúng mặt đất trước (nếu không máy ảnh sẽ chui dưới núi). */
@@ -367,6 +430,8 @@ export const DiaCau3D = forwardRef<ApiDiaCau, Props>(function DiaCau3D(p, ref) {
     },
     async chupAnh() {
       const v = viewer.current!;
+      // vẽ và chụp liền một mạch: không giữ sẵn bộ đệm hình nên chụp muộn hơn sẽ ra ảnh trống
+      v.scene.requestRender();
       v.render();
       const b = await new Promise<Blob | null>((ok) => v.scene.canvas.toBlob(ok, "image/png"));
       if (!b) throw new Error("Không chụp được địa cầu 3D");

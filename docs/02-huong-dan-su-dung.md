@@ -31,7 +31,7 @@ Nút hình người > **Sao lưu hoặc khôi phục**. Một tệp `.gisluu` g�
 - **Hệ tọa độ mặc định**: điền sẵn khi tạo dự án, nhập tọa độ, mở bản vẽ; vẫn đổi được từng lần, không đổi lớp hay dự án đã có. Hệ chọn lần đầu ở ô "Hệ làm việc" được ghi vào đây nếu để tích "Dùng cho cả các dự án sau".
 - **Diện tích**: hiện m², ha hoặc cả hai, số chữ số lẻ. Áp dụng cho số đo trên màn hình; bảng thống kê và báo cáo Word, Excel giữ đơn vị ghi ở từng cột.
 - Bản đồ nền khi mở, độ dày nét, độ đục nền, nhãn của lớp mới; báo xã khi nhập; mở bảng chọn "Bản đồ theo xã" khi khởi động; hiện danh sách tải xuống sau khi xuất.
-- **Máy cấu hình yếu**: bản đồ vẽ ở độ nét thường, bỏ hiệu ứng, dùng ít bộ nhớ hơn. Số liệu đo, tính không đổi. Mở lại phần mềm để áp dụng đủ.
+- **Chế độ đồ họa nhẹ** (trước đây là "Máy cấu hình yếu"): dành cho máy yếu, hoặc máy hay đen màn hình, quạt kêu to khi xem bản đồ. Bản đồ vẽ ở độ nét thường, bỏ hiệu ứng; địa cầu 3D bớt chi tiết; máy có hai card đồ họa thì phần mềm xin dùng card tiết kiệm điện. Số liệu đo, tính không đổi. Đóng hẳn mọi cửa sổ phần mềm rồi mở lại để áp dụng đủ.
 - **Đo tốc độ máy này…**: bật sẵn các xã hay dùng rồi bấm. Phần mềm tự kéo, phóng bản đồ, đọc thử một xã và ghi kết quả; **Lưu tệp kết quả** để gửi người phụ trách. Tệp chỉ có cấu hình máy, số lượng dữ liệu và thời gian.
 
 ## 4. Chọn hệ làm việc của dự án
@@ -91,7 +91,8 @@ Công cụ: chọn (xem thuộc tính), đo dài, đo diện tích, vẽ điểm
 **Thu gọn các thanh cho rộng bản đồ**: bấm nút mũi tên ở mép giữa bản đồ (mép trên: thanh công cụ; mép trái: bảng lớp), hoặc hai nút ở góc phải trên cùng. Bấm lại để hiện. Phần mềm nhớ cho lần mở sau. **F11** hoặc nút mũi tên chéo: chỉ xem bản đồ, ẩn cả thanh trên, bảng trái và bảng dưới; bấm F11 hoặc nút **Hiện lại các thanh** để trở về như trước.
 **Ô tìm** (góc phải trên bản đồ) nhận: vĩ độ, kinh độ; X Y theo hệ làm việc; tên xã; hoặc chữ có trong nhãn và bảng dữ liệu của các lớp đang hiện, như số thửa, tên chủ, mã mỏ. Gõ không dấu được. Bấm một dòng để phóng tới.
 **Bắt điểm** khi vẽ, đo dùng được cho lớp từ 20.000 đối tượng: phần mềm bắt vào phần đang nhìn thấy, ở xa quá thì nhắc phóng gần thêm. Sửa đỉnh, tách thửa trên lớp lớn cũng được.
-**Địa hình 3D**: ở chế độ 3D, tích "Địa hình núi, sông" để thấy núi, thung lũng; ranh và lớp trải lên mặt đất. Có thể phóng độ cao 1,5 đến 3 lần cho dễ nhìn. Dữ liệu độ cao mở, lưới khoảng 30 m, tải qua mạng; chỉ để xem, không dùng cho cao độ thiết kế hay tính khối lượng. Mất mạng thì hiện mặt phẳng, trừ khi máy đã có gói ảnh nền ngoại tuyến (dưới đây). Bản đồ theo xã (rừng, quy hoạch) cũng hiện ở 3D, bấm vào lô để xem thông tin. Lớp nào nằm trên ở bảng lớp thì nằm trên ở 3D. Đối tượng đang chọn có viền màu xanh lơ.
+**Địa hình 3D**: ở chế độ 3D, tích "Địa hình núi, sông" để thấy núi, thung lũng; ranh và lớp trải lên mặt đất. Có thể phóng độ cao 1,5 đến 3 lần cho dễ nhìn. Dữ liệu độ cao mở, lưới khoảng 30 m, tải qua mạng; chỉ để xem, không dùng cho cao độ thiết kế hay tính khối lượng. Mất mạng thì hiện mặt phẳng, trừ khi máy đã có gói ảnh nền ngoại tuyến (dưới đây). Bản đồ theo xã (rừng, quy hoạch) cũng hiện ở 3D, bấm vào lô để xem thông tin. Lớp nào nằm trên ở bảng lớp thì nằm trên ở 3D. Đối tượng đang chọn có viền màu xanh lơ.  
+3D chỉ vẽ khi có thay đổi, tối đa 30 hình một giây, và ngừng khi thu nhỏ cửa sổ. Nếu card đồ họa bị ngắt giữa chừng, phần mềm tự về 2D và báo; bấm **3D** để mở lại.
 **Dùng khi không có mạng**: bấm nút mũi tên tải xuống trong hộp "Bản đồ theo xã", mục "Ảnh nền, độ cao dùng khi không có mạng", bấm **Tải về** (khoảng 82 MB, một lần) hoặc nạp tệp `.gisnen` chép từ máy khác. Sau đó chọn nền "Ảnh vệ tinh ngoại tuyến": xem 2D, 3D có núi và in bản đồ không cần mạng. Ảnh Sentinel-2 mỗi điểm 10 m, đủ nhận ra đường, sông, khu dân cư, không thấy rõ từng nhà. Chỉ phủ tỉnh Sơn La. Đang dùng nền trực tuyến mà mất mạng, phần mềm hiện dòng nhắc có nút chuyển.
 Đo đạc tính trên mặt phẳng của hệ làm việc (nếu đã chọn), nếu không tính trắc địa trên mặt cầu — kết quả ghi rõ cách tính.
 - **Phóng sâu**: ảnh vệ tinh Esri cho phóng tới mức 20; nơi máy chủ chưa có ô ảnh ở mức đó ("Map data not yet available"), phần mềm lấy ô ảnh mức thấp hơn (tới 6 mức) phóng to lên thay vì để ô xám.
@@ -221,7 +222,7 @@ Bật theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng, **hi�
    - Tạo nhóm của mình: bấm **Sắp xếp nhóm…** → **Tạo nhóm**, đặt tên, tích các gói cần đưa vào, bấm **Lưu nhóm**. Mỗi gói chỉ ở một nhóm.
    - Điền ô **Tự đưa vào nhóm gói có tên bắt đầu bằng** thì gói nạp sau này có tên như vậy cũng tự vào nhóm.
    - Xóa nhóm không xóa gói. Nhóm được giữ trên máy và có trong tệp sao lưu tài khoản.
-   - Nhóm tự gom mà chỉ còn một bản đồ có dữ liệu ở xã đang bật thì bản đồ đó hiện ở ngoài, khỏi phải mở nhóm.
+   - Khi chỉ hiện bản đồ có dữ liệu ở xã đang bật, nhóm vẫn giữ nguyên và ghi số bản đồ đang hiện trên tổng số (ví dụ "1/12 bản đồ"). **Cả nhóm** áp dụng cho mọi bản đồ trong nhóm, kể cả bản đồ đang ẩn.
 
 ## 16. Kiểm tra vị trí, danh mục dự án, tìm mỏ
 **Kiểm tra vị trí**: dán tọa độ (một điểm hoặc cả ranh) hay lấy từ lớp trên bản đồ. Kết quả một trang: diện tích, xã, loại rừng, quy hoạch, từng khu mỏ, dự án trong danh mục và khoảng cách gần nhất trong bán kính 1–20 km. Ô "Khoảng cách cần xét" do người dùng nhập kèm căn cứ, để trống được; phần mềm không tự đặt mức. Xuất được ra Word. Bản vẽ quy hoạch tỉnh chỉ xét chỗ nằm trong, không tính khoảng cách.
@@ -232,6 +233,8 @@ Bật theo từng xã: quy hoạch 3 loại rừng, hiện trạng rừng, **hi�
 Nút **Quét mọi bản đồ** (nhóm Bản đồ tỉnh), hoặc bấm chuột phải vào ranh rồi chọn "Quét ranh này với mọi bản đồ…". Chọn ranh rồi bấm **Quét**: phần mềm dò tất cả gói đã nạp, không cần bật bản đồ nào.
 Bảng kết quả ghi từng bản đồ chạm ranh, từng loại, diện tích trong ranh và tỷ lệ; đường ghi chiều dài, điểm ghi số lượng; mỏ, khu thì có tên. Dòng "Bản đồ này không có dữ liệu" là phần ranh mà bản đồ không phủ. Các bản đồ không chạm gom ở cuối bảng. **Xuất Excel**, **Đưa phần chạm lên bản đồ**, **Lập báo cáo hiện trạng**.
 Chỗ trùng nhau trong cùng một loại chỉ tính một lần. Chạm không quá 0,05 m² coi là sai số khi cắt hình, không kể.
+Trong lúc quét, hộp ghi đang dò bản đồ nào, xã nào; bấm **Dừng** lúc nào cũng được. Ranh rộng cả xã có thể mất vài phút và dùng nhiều bộ nhớ. Bản cài trên Windows tự dừng việc đang tính và báo khi máy sắp hết RAM; dữ liệu đang mở không bị ảnh hưởng.
+**Hình hỏng trong dữ liệu gốc**: có vùng mà đường ranh tự cắt hàng chục nghìn chỗ, không dựng lại được. Phần mềm bỏ hình đó và ghi dòng lưu ý kèm số thứ tự trong kết quả, Excel, phiếu Word. Diện tích vùng đó KHÔNG có trong kết quả, cần xem ở bản vẽ gốc. Nếu chính ranh đem quét bị hỏng như vậy thì phần mềm dừng, không đưa ra số thiếu.
 
 **Nhiều khu một lượt**: trong hộp Quét chọn "Nhiều khu: mỗi vùng trong lớp" hoặc "Nhiều khu: mỗi lớp". Kết quả là bảng tổng hợp, mỗi khu một dòng; bấm **Xem** để mở chi tiết từng khu. **Xuất Excel** lấy bảng tổng hợp và chi tiết; phiếu Word từng khu kèm sơ đồ vị trí được gom trong một tệp ZIP. Khu trùng tên được đánh số "(2)", "(3)".
 

@@ -10,6 +10,7 @@ import { LoiNhap } from "../loi/nhap/loi-nhap";
 import { LoiMapInfo } from "../loi/nhap/mapinfo";
 import { LoiChuanBi } from "../loi/phan-tich/chuan-bi";
 import { dongGoi, moGoi } from "../loi/hinh-gon";
+import { hoiBoNho, LOI_CAN_BO_NHO, taoCauChi } from "./cau-chi-bo-nho";
 
 type Cho = { ok: (v: unknown) => void; loi: (e: Error) => void; dau?: { kq: { doiTuong: unknown[] } }; conGoi?: number };
 /** `chinh`: tính toán, nút Hủy dừng được. `ghi`: lưu dự án, xuất tệp; chạy riêng để không phải chờ và không bị hủy theo việc tính toán. */
@@ -18,6 +19,9 @@ type MayNen = { w: Worker | null; cho: Map<number, Cho>; hen?: ReturnType<typeof
 /** `doc…`: đọc nhiều xã của gói bản đồ cùng lúc. */
 const may: { chinh: MayNen; ghi: MayNen } & Partial<Record<Kenh, MayNen>> = { chinh: { w: null, cho: new Map() }, ghi: { w: null, cho: new Map() } };
 let dem = 0;
+const nghe = new Set<(chu: string) => void>();
+/** Nghe luồng nền báo đang làm tới đâu; trả hàm thôi nghe. */
+export const ngheTienDo = (f: (chu: string) => void) => (nghe.add(f), () => void nghe.delete(f));
 /** Luồng ghi rảnh quá lâu thì đóng để trả bộ nhớ. */
 const NGHI_GHI = 20_000;
 
@@ -33,7 +37,8 @@ function layWorker(kenh: Kenh): Worker | null {
   const m = (may[kenh] ??= { w: null, cho: new Map() }), cho = m.cho;
   if (!m.w) {
     const w = (m.w = new Worker(new URL("./nen.worker.ts", import.meta.url), { type: "module", name: "ban-ve-nen" }));
-    w.onmessage = (e: MessageEvent<{ id: number; kq?: unknown; loi?: { ten: string; thongBao: string }; soGoi?: number; goi?: unknown[] }>) => {
+    w.onmessage = (e: MessageEvent<{ id: number; kq?: unknown; loi?: { ten: string; thongBao: string }; soGoi?: number; goi?: unknown[]; tienDo?: string }>) => {
+      if (e.data.tienDo) return nghe.forEach((f) => f(e.data.tienDo!));
       const c = cho.get(e.data.id);
       if (!c) return;
       if (e.data.soGoi) {
@@ -70,14 +75,32 @@ function dongMay(kenh: Kenh) {
   if (m) m.w = null;
 }
 
+function dungKenh(kenh: Kenh, loi: Error) {
+  const m = may[kenh];
+  if (!m?.w) return;
+  dongMay(kenh);
+  for (const c of m.cho.values()) c.loi(loi);
+  m.cho.clear();
+}
 /** Dừng mọi việc nền đang chạy (nút Hủy). */
-export function huyViecNen() {
-  const { w, cho } = may.chinh;
-  if (!w) return;
-  dongMay("chinh");
-  const loi = new Error("Đã hủy theo yêu cầu.");
-  for (const c of cho.values()) c.loi(loi);
-  cho.clear();
+export const huyViecNen = () => dungKenh("chinh", new Error("Đã hủy theo yêu cầu."));
+
+/** Kênh dừng được khi máy cạn bộ nhớ. Không bao giờ gồm "ghi": lưu dự án, xuất tệp phải chạy cho xong. */
+const kenhDung = () => (Object.keys(may) as Kenh[]).filter((k) => k !== "ghi" && may[k]!.cho.size);
+const NHIP_DO = 1500;
+let dangCanh = false;
+async function canhBoNho() {
+  if (dangCanh) return;
+  dangCanh = true;
+  try {
+    for (const cauChi = taoCauChi(); kenhDung().length; await new Promise((ok) => setTimeout(ok, NHIP_DO))) {
+      const b = await hoiBoNho();
+      if (!b) return;
+      if (cauChi(b)) for (const k of kenhDung()) dungKenh(k, new Error(LOI_CAN_BO_NHO));
+    }
+  } finally {
+    dangCanh = false;
+  }
 }
 
 export async function goiNen<K extends keyof HamNen>(ham: K, doiSo: Parameters<HamNen[K]>, chuyenGiao: Transferable[] = [], kenh: Kenh = "chinh"): Promise<Awaited<ReturnType<HamNen[K]>>> {
@@ -90,6 +113,7 @@ export async function goiNen<K extends keyof HamNen>(ham: K, doiSo: Parameters<H
     const id = ++dem;
     may[kenh]!.cho.set(id, { ok: ok as (v: unknown) => void, loi });
     wk.postMessage({ id, ham, doiSo: dongGoi(doiSo) }, chuyenGiao);
+    if (kenh !== "ghi") void canhBoNho();
   });
 }
 /** Lưu dự án, xuất tệp: luồng riêng, không bị nút Hủy của việc tính toán dừng theo. */

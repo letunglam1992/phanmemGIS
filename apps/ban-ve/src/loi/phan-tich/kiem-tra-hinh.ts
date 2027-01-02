@@ -4,7 +4,7 @@
  * chỉ báo vị trí và diện tích để người dùng xử lý theo hồ sơ.
  */
 import STRtree from "jsts/org/locationtech/jts/index/strtree/STRtree.js";
-import { cacPhan, dungHinh, giaoHinh, hopHinh, lamHopLe, loiHinh, tachVung, type Hinh } from "./hinh-hoc";
+import { cacPhan, dungHinh, giaoHinh, hopHinh, lamHopLe, loiHinh, quaRoi, tachVung, type Hinh } from "./hinh-hoc";
 import { cacPhanVung, dienTichDoiTuong, dienTichVanh, hinhTuPhan, taoId, vanhCua, type DoiTuong, type ToaDo } from "../kieu";
 
 export type LoaiLoi = "TOA_DO_HONG" | "TU_CAT" | "THIEU_DINH" | "TRUNG_DOI_TUONG" | "DINH_TRUNG" | "GAI" | "VUNG_NHO" | "DUONG_HO" | "CHONG_TRONG_LOP" | "KHE_HO";
@@ -132,7 +132,7 @@ export function kiemTraHinh(ds: DoiTuong[], tuyChon: Partial<TuyChonKiemTra> = {
     if (l) {
       g = lamHopLe(d);
       const cu2 = dienTichDoiTuong(d);
-      them("TU_CAT", d, l.taiDiem, `${VIET[l.loai] ?? l.loai}. Diện tích theo đỉnh ${f(cu2)} m²; phần kín sau khi dựng lại ${f(g?.getArea() ?? 0)} m²`, g?.getArea() ?? 0);
+      them("TU_CAT", d, l.taiDiem, `${VIET[l.loai] ?? l.loai}. Diện tích theo đỉnh ${f(cu2)} m²; ${!g && quaRoi(d) ? "đường ranh tự cắt hàng chục nghìn chỗ, hỏng nặng nên không dựng lại được: cần vẽ lại hoặc xóa" : `phần kín sau khi dựng lại ${f(g?.getArea() ?? 0)} m²`}`, g?.getArea() ?? 0);
     }
     if (!g) continue;
     const s = g.getArea();

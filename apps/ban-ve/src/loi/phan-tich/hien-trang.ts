@@ -4,7 +4,7 @@
  * Mọi hình vào phải ở cùng một hệ phẳng (mét). Hàm không sửa dữ liệu vào.
  */
 import { hinhTuPhan, taoId, vanhCua, type DoiTuong } from "../kieu";
-import { cacPhan, chiLay, diemThuocVung, giaoHinh, hopHinh, tachVung, truHinh, vungHopLe, type Hinh } from "./hinh-hoc";
+import { cacPhan, chiLay, diemThuocVung, giaoHinh, giaoVoiRanh, hopHinh, LOI_RANH_ROI, loiQuaRoi, tachVung, truHinh, vungHopLe, type Hinh } from "./hinh-hoc";
 import { boChiMuc } from "./chi-muc";
 
 export interface LoVao {
@@ -69,6 +69,7 @@ export function vungCuaRanh(ds: DoiTuong[]): { g: Hinh | null; so: number; sua: 
   for (const d of ds) {
     if (d.loai !== "vung") continue;
     const r = vungHopLe(d);
+    if (r.quaRoi) throw new Error(LOI_RANH_ROI);
     if (!r.g || r.g.isEmpty()) continue;
     if (r.daSua) sua++;
     tong += dt(r.g);
@@ -80,14 +81,14 @@ export function vungCuaRanh(ds: DoiTuong[]): { g: Hinh | null; so: number; sua: 
 /** Bộ tra cứu dựng một lần, dùng cho nhiều ranh dự án (đối chiếu hàng loạt). */
 export function dungNguon(nguon: NguonVao[], xa: XaVao[]) {
   const dungLo = nguon.map((n) => {
-    const lo = n.lo.map((l) => ({ l, g: undefined as Hinh | null | undefined, sua: false }));
+    const lo = n.lo.map((l) => ({ l, g: undefined as Hinh | null | undefined, sua: false, hong: false }));
     return { n, lo, tim: boChiMuc(n.lo.map((l) => (l.d.loai === "diem" ? l.d.toaDo : vanhCua(l.d).flat()))) };
   });
   const vungXa = xa.map((x) => ({ ten: x.ten, g: vungCuaRanh(x.doiTuong).g })).filter((x): x is { ten: string; g: Hinh } => !!x.g);
   return (ten: string, ranh: DoiTuong[]): KetQuaHienTrang => {
     const r = vungCuaRanh(ranh);
     if (!r.g) throw new Error(`Ranh "${ten}" không có vùng nào tính được diện tích.`);
-    const P = r.g, tong = dt(P), ghiChu: string[] = [];
+    const P = r.g, giaoP = giaoVoiRanh(P), tong = dt(P), ghiChu: string[] = [];
     if (r.sua) ghiChu.push(`${r.sua} vùng ranh tự cắt đã được làm hợp lệ trên bản sao trước khi tính.`);
     const phanXa = vungXa.map((x) => ({ ten: x.ten, g: P.getEnvelopeInternal().intersects(x.g.getEnvelopeInternal()) ? chiLay(giaoHinh(P, x.g), "Polygon") : null })).filter((x) => x.g && dt(x.g) > VUN) as { ten: string; g: Hinh }[];
     phanXa.sort((a, b) => dt(b.g) - dt(a.g));
@@ -102,7 +103,7 @@ export function dungNguon(nguon: NguonVao[], xa: XaVao[]) {
     const daHop = new Map<string, number>();
     const kq = dungLo.map(({ n, lo, tim }): KetQuaNguon => {
       const nhom = new Map<string, NhomHT & { ma: Set<string> }>(), bangLo = new Map<string, LoHT & { xaDt: Record<string, number> }>(), manh: DoiTuong[] = [], phan: Hinh[] = [];
-      let sua = 0, soDiem = 0;
+      let sua = 0, soDiem = 0, hong = 0;
       for (const i of tim(khungP)) {
         const x = lo[i]!;
         // Đối tượng điểm (điểm mỏ chưa có ranh): đếm và liệt kê, không có diện tích
@@ -120,9 +121,11 @@ export function dungNguon(nguon: NguonVao[], xa: XaVao[]) {
           const v = vungHopLe(x.l.d);
           x.g = v.g;
           x.sua = v.daSua;
+          x.hong = !!v.quaRoi;
         }
+        if (x.hong) hong++;
         if (!x.g) continue;
-        const g = chiLay(giaoHinh(P, x.g), "Polygon"), a = dt(g);
+        const g = chiLay(giaoP(x.g), "Polygon"), a = dt(g);
         if (a <= VUN) continue;
         if (x.sua) sua++;
         phan.push(g);
@@ -144,6 +147,7 @@ export function dungNguon(nguon: NguonVao[], xa: XaVao[]) {
         if (x.g) b.ca += dt(x.g);
       }
       if (sua) ghiChu.push(`${n.ten}: ${sua} vùng tự cắt trong dữ liệu nguồn đã được làm hợp lệ trên bản sao.`);
+      if (hong) ghiChu.push(loiQuaRoi(n.ten, hong));
       if (soDiem) ghiChu.push(`${n.ten}: có ${soDiem} điểm nằm trong ranh. Dữ liệu chỉ có tọa độ điểm, không có ranh khu vực nên không tính được diện tích.`);
       const cong = phan.reduce((s, g) => s + dt(g), 0), khoaHop = [...bangLo.keys()].sort().join("\n");
       // hai bản đồ dựng từ cùng các lô (vd. 3 loại rừng và hiện trạng rừng của một gói) dùng chung phép gộp — phép tốn thời gian nhất

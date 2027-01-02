@@ -96,7 +96,7 @@ export function HopDoTocDo({ banDo, la3d, lop, onDong }: { banDo(): ApiBanDo | n
         <button className="chinh" onClick={() => void luu()} disabled={!chu} data-nut="do-luu">Lưu tệp kết quả</button>
       </>}>
       {buoc ? <p role="status"><span className="quay" aria-hidden /> {buoc}</p> : chu && <pre className="kq-do-toc" data-do-toc>{chu}</pre>}
-      {yeu && !buoc && <p className="canh-bao">Bản đồ dưới 30 hình/giây với dữ liệu đang mở. Nên bật "Máy cấu hình yếu" trong Cài đặt rồi đo lại để so.</p>}
+      {yeu && !buoc && <p className="canh-bao">Bản đồ dưới 30 hình/giây với dữ liệu đang mở. Nên bật "Chế độ đồ họa nhẹ" trong Cài đặt rồi đo lại để so.</p>}
       <small>Nên bật sẵn các xã hay dùng rồi mới đo. Kết quả chỉ có cấu hình máy, số lượng dữ liệu và thời gian, không có tên dự án, tên lớp, tọa độ. Phần mềm không tự gửi đi đâu.</small>
     </Hop>
   );

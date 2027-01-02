@@ -4,7 +4,7 @@
  * sẵn có — cùng quy tắc, cùng cảnh báo phần tử chưa hỗ trợ như khi mở DXF. Tệp gốc không bị sửa.
  */
 import {
-  CadHatchTemplate, DwgObjectReader, DwgReader, DxfWriter, Hatch, HatchPattern, Region, type XYZ,
+  CadHatchTemplate, DwgHandleReader, DwgObjectReader, DwgReader, DwgStreamReaderBase, DxfWriter, Hatch, HatchPattern, NotificationType, Region, type XYZ,
 } from "@node-projects/acad-ts";
 import { MAU_MPOLYGON } from "@gpmb/gis";
 
@@ -104,12 +104,52 @@ goc._readUnknownEntity = function (this: BoDocDoiTuong, lop) {
   return docLa.call(this, lop);
 };
 
+const LA_HINH = /^(LINE|XLINE|RAY|MLINE|LWPOLYLINE|POLYLINE(_\w+)?|VERTEX(_\w+)?|ARC|CIRCLE|ELLIPSE|SPLINE|HELIX|POINT|SOLID|TRACE|HATCH|MPOLYGON|REGION|BODY|3DSOLID|3DFACE|INSERT|MINSERT|TEXT|MTEXT|ATTRIB|ATTDEF|DIMENSION\w*|LEADER|MULTILEADER|WIPEOUT|IMAGE|TABLE|ACAD_TABLE)$/i;
+/** Bảng mã phần tử hỏng làm acad-ts đọc mãi không dừng. Mỗi lần đọc số tốn ít nhất một byte, nên quá xa cỡ phần này là hỏng. */
+const TOI_DA_DOC_MA = 50_000_000;
+const docMaGoc = DwgHandleReader.prototype.read;
+DwgHandleReader.prototype.read = function (this: unknown, ...a: unknown[]) {
+  const goc = DwgStreamReaderBase.prototype as unknown as Record<string, (...x: unknown[]) => unknown>, cu = new Map<string, (typeof goc)[string]>();
+  let n = 0;
+  for (const k of ["readModularChar", "readSignedModularChar", "readShortBigEndian"]) {
+    const f = goc[k]!;
+    cu.set(k, f);
+    goc[k] = function (this: unknown, ...x: unknown[]) { if (++n > gioiHanDoc) throw new Error("bảng mã phần tử của tệp bị hỏng"); return f.apply(this, x); };
+  }
+  try {
+    return (docMaGoc as (...x: unknown[]) => unknown).apply(this, a);
+  } finally {
+    for (const [k, f] of cu) goc[k] = f;
+  }
+} as typeof docMaGoc;
+let gioiHanDoc = TOI_DA_DOC_MA;
+/** Số lượng ghi sai trong một phần tử (ví dụ hàng tỷ liên kết) cũng làm vòng đọc chạy gần như mãi: đếm riêng từng phần tử. */
+let soLienKet = 0;
+{
+  const goc = DwgObjectReader.prototype as unknown as Record<"_readObject" | "_handleReference", (...x: unknown[]) => unknown>;
+  const docDoiTuong = goc._readObject, docLienKet = goc._handleReference;
+  goc._readObject = function (this: unknown, ...x: unknown[]) { soLienKet = 0; return docDoiTuong.apply(this, x); };
+  goc._handleReference = function (this: unknown, ...x: unknown[]) { if (++soLienKet > gioiHanDoc) throw new Error("một phần tử của tệp bị hỏng"); return docLienKet.apply(this, x); };
+}
+
 /** DWG → DXF (văn bản UTF-8) + cảnh báo phần tử không đọc được. Ném lỗi nếu acad-ts không đọc được (phiên bản quá cũ, tệp hỏng, mã hóa). */
 export function docDwg(u8: Uint8Array): { dxf: Uint8Array; vungNgoai: Float64Array[][]; canhBao: string[] } {
   kiemTraCatCut(u8);
   const dem = (khongDoc = new Map<string, number>()), vung = (vungNgoai = []);
+  // Tệp nén (2004 trở lên) bung ra gấp nhiều lần cỡ tệp
+  gioiHanDoc = Math.min(TOI_DA_DOC_MA, 200_000 + u8.length * 40);
+  let hong = 0, mat = 0, soBao = 0;
+  const nghe = (_: unknown, e: { notificationType: NotificationType; message: string }) => {
+    // Số mã lớn nhất ghi sai: thư viện dò hàng tỷ mã, mỗi mã một lời báo
+    if (++soBao > gioiHanDoc) throw new Error("bảng mã phần tử của tệp bị hỏng");
+    if (/^Class number -?\d+ not found/.test(e.message)) hong++;
+    const loai = /^Could not read (\w+)/.exec(e.message)?.[1];
+    // Từ điển, ô dữ liệu động, tay nắm khối…: không phải hình vẽ, thiếu cũng không sao
+    if (loai && LA_HINH.test(loai) && loai !== "MPOLYGON") dem.set(loai, (dem.get(loai) ?? 0) + 1);
+    else if (/^Invalid section sentinel|^Negative offset|^Table (BLOCK_RECORD|LAYER) not found/.test(e.message)) mat++;
+  };
   try {
-    const doc = DwgReader.readFromStream(u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength) as ArrayBuffer);
+    const doc = DwgReader.readFromStream(u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength) as ArrayBuffer, nghe as never);
     const phan: string[] = [];
     const ghi = new DxfWriter({ write: (s: string) => void phan.push(s) }, doc, false);
     // Không ghi phần OBJECTS (từ điển, khung in…): bộ đọc DXF của phần mềm không dùng, mà thư viện dừng hẳn khi gặp loại nó chưa ghi được (bản vẽ có xref)
@@ -121,7 +161,8 @@ export function docDwg(u8: Uint8Array): { dxf: Uint8Array; vungNgoai: Float64Arr
     for (const b of doc.blockRecords ?? [])
       for (const e of b.entities) if (e instanceof Region && e.isBinaryAcisData && e.binaryData?.length) nhiPhan.set(e.handle.toString(16).toUpperCase(), [...e.binaryData].map((x) => x.toString(16).padStart(2, "0")).join(""));
     if (nhiPhan.size) chu = chu.replace(/(\r?\n *0\r?\nREGION\r?\n *5\r?\n([0-9A-F]+)(\r?\n))/g, (m, dau: string, ma: string, xuong: string) => (nhiPhan.has(ma) ? `${dau}310${xuong}${nhiPhan.get(ma)}${xuong}` : m));
-    return { dxf: new TextEncoder().encode(chu), vungNgoai: vung, canhBao: dem.size ? [`CHƯA ĐỌC ĐƯỢC trong bản vẽ: ${[...dem].map(([k, n]) => `${k} (${n})`).join(", ")} — các phần tử này không có trong lớp vừa mở. Muốn lấy: mở bằng phần mềm đã tạo ra bản vẽ, phá khối (EXPLODE) hoặc xuất DXF rồi nạp lại.`] : [] };
+    const baoHong = hong || mat ? [`TỆP DWG CÓ PHẦN BỊ HỎNG${hong ? `: ${hong} phần tử không đọc được` : ""}. Bản đồ mở ra có thể THIẾU đối tượng, chưa dùng để tính diện tích. Lấy lại tệp gốc, hoặc mở bằng AutoCAD, gõ lệnh RECOVER rồi lưu lại.`] : [];
+    return { dxf: new TextEncoder().encode(chu), vungNgoai: vung, canhBao: [...baoHong, ...(dem.size ? [`CHƯA ĐỌC ĐƯỢC trong bản vẽ: ${[...dem].map(([k, n]) => `${k} (${n})`).join(", ")} — các phần tử này không có trong lớp vừa mở. Muốn lấy: mở bằng phần mềm đã tạo ra bản vẽ, phá khối (EXPLODE) hoặc xuất DXF rồi nạp lại.`] : [])] };
   } finally {
     khongDoc = null;
     vungNgoai = [];

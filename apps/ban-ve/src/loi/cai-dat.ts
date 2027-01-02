@@ -18,7 +18,7 @@ export interface CaiDat {
   hienTaiXuong: boolean;
   /** Mở tệp bản vẽ khi tab đang làm đã có dữ liệu, hoặc mở nhiều tệp một lúc. */
   moTepVao: "hoi" | "tab-nay" | "tab-moi";
-  /** Máy cấu hình thấp: bỏ hiệu ứng, vẽ bản đồ ở độ nét thường, ít luồng vẽ, không giữ sẵn hình của lớp đang ẩn. */
+  /** Chế độ đồ họa nhẹ: bỏ hiệu ứng, 3D bớt chi tiết và khử răng cưa, xin card tiết kiệm điện, vẽ bản đồ ở độ nét thường, ít luồng vẽ, không giữ sẵn hình của lớp đang ẩn. */
   mayYeu: boolean;
 }
 export const CAI_DAT_GOC: CaiDat = { heMacDinh: null, donViDt: "ca-hai", soLeM2: 2, soLeHa: 4, nen: "ve-tinh", netDay: 2, doDucNen: 0.25, hienNhan: true, nhanXa: true, tuBatXa: false, hienTaiXuong: true, moTepVao: "hoi", mayYeu: false };

@@ -247,6 +247,8 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
   const [moBangLop, datMoBangLop] = useMoThe("bang-lop");
   const [caiDat, datCaiDat] = useState(docCaiDat);
   useEffect(() => void document.documentElement.classList.toggle("may-yeu", caiDat.mayYeu), [caiDat.mayYeu]);
+  // card nào vẽ là do lúc khởi động quyết định: vỏ Windows nhớ lựa chọn cho lần mở sau
+  useEffect(() => void (laBanCai() && goiRust("dat_do_hoa_nhe", { bat: caiDat.mayYeu }).catch(() => undefined)), [caiDat.mayYeu]);
   const cn = useCapNhat();
   const [toanTinh, datToanTinh] = useState<ChonToanTinh | null>(null);
   const [batLon, datBatLon] = useState<"co" | "xa" | null>(null);
@@ -1530,7 +1532,7 @@ export function UngDung({ taiKhoan, vuaVao }: { taiKhoan: TaiKhoan; vuaVao: bool
             {dsLo.length > 0 && !la3d && <TheLo ds={dsLo} onDong={() => datDsLo([])} onBatXa={(c) => datYeuCauXa({ ma: c.lo.ma, ten: c.tenXa, duoiLop: "", lan: Date.now() })} onThem={themLo} />}
             {la3d && (
               <Suspense fallback={<div className="tt giua">Đang nạp địa cầu 3D…</div>}>
-                <DiaCau3D ref={ban3d} anhLichSu={moLichSu ? anhLichSu : null} onChuotPhai={datBamPhai} chon={chon} duAn={duAn} nen={nen} ketQua={ketQuaHien} heKetQua={phien?.he ?? null} onChon={(c) => (datChon(c), c && (datLopChon(c.lopId), datTab("thuoc-tinh")))} onConTro={datConTro} onCanhBao={(s) => bao("canh-bao", s)} />
+                <DiaCau3D ref={ban3d} anhLichSu={moLichSu ? anhLichSu : null} onChuotPhai={datBamPhai} chon={chon} duAn={duAn} nen={nen} ketQua={ketQuaHien} heKetQua={phien?.he ?? null} onChon={(c) => (datChon(c), c && (datLopChon(c.lopId), datTab("thuoc-tinh")))} onConTro={datConTro} onCanhBao={(s) => bao("canh-bao", s)} onHong={(s) => (datLa3d(false), bao("canh-bao", s))} />
               </Suspense>
             )}
             {!!phien?.ketQua.length && (
@@ -1898,7 +1900,7 @@ function HopNhapTay({ onTiep, onDong }: { onTiep(vb: string): void; onDong(): vo
     <Hop tieuDe="Nhập tọa độ" rong={720} onDong={onDong}
       chan={<><button onClick={onDong}>Hủy</button><button className="chinh" onClick={() => onTiep(vb)} disabled={vb.trim().split(/\n/).length < 2} data-nut="tiep-nhap-tay">Tiếp: chọn cột</button></>}>
       <p className="tt">Gõ hoặc dán bảng tọa độ (từ Excel, Word, PDF…): mỗi điểm một dòng, cột cách nhau bằng Tab, dấu chấm phẩy hoặc dấu phẩy. Bước sau chọn cột X/Y, quy ước trục và hệ tọa độ. Dòng trống ngăn cách các thửa/vùng.</p>
-      <textarea rows={16} value={vb} onChange={(e) => datVb(e.target.value)} className="nhap-tay" spellCheck={false} data-truong="nhap-tay" />
+      <textarea rows={16} value={vb} onChange={(e) => datVb(e.target.value)} className="nhap-tay" spellCheck={false} aria-label="Bảng tọa độ: STT, tên điểm, X (Bắc), Y (Đông)" data-truong="nhap-tay" />
     </Hop>
   );
 }

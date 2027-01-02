@@ -1,7 +1,7 @@
 /** Quét một ranh với mọi gói bản đồ đã nạp, không cần bật bản đồ nào: chạm bản đồ nào, loại nào, bao nhiêu. */
 import { chuDienTich } from "../loi/cai-dat";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { goiNen, huyViecNen } from "../nen/may-nen";
+import { goiNen, huyViecNen, ngheTienDo } from "../nen/may-nen";
 import type { KetQuaQuet, LopQuet, MucQuet } from "../nen/quet-nen";
 import { heDo } from "../loi/danh-muc";
 import { tenHe, type HeToaDo } from "../loi/he-toa-do";
@@ -21,6 +21,9 @@ const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 const tenTep = (s: string) => s.replace(/[\\/:*?"<>|]+/g, "_").trim().slice(0, 80) || "khu";
 const moTa = (l: LopQuet) => (l.ten.includes(l.goi) || l.goi === l.ten ? l.ten : `${l.goi}: ${l.ten}`);
 const LUU_Y = "Chỗ trùng nhau trong cùng một loại chỉ tính một lần. Số liệu đo trên bản đồ, không phải kết luận pháp lý.";
+/** Mỗi câu một lần, dù nhiều khu cùng chạm hình hỏng đó. */
+const gomLuuY = (ds: KetQuaQuet[]) => [...new Set(ds.flatMap((k) => k.luuY ?? []))];
+const LuuYHong = ({ ds }: { ds: string[] }) => <>{ds.map((y) => <p key={y} className="canh-bao" data-luu-y-hong>{y}</p>)}</>;
 export interface KhuQuet { k: KetQuaQuet; ranh: DoiTuong[]; heRanh: HeToaDo; lopId: string }
 
 /** Bảng tổng hợp nhiều khu: mỗi khu chạm bản đồ nào, loại nào; phiếu Word riêng từng khu. */
@@ -28,6 +31,7 @@ function KetQuaNhieu({ khu, he, nguon, chung, dang, datDang, datLoi, bao, thuTu,
   khu: KhuQuet[]; he: HeToaDo; nguon: string; chung: React.ReactNode; dang: string | null; datDang(s: string | null): void; datLoi(s: string | null): void; bao(muc: "thong-tin" | "canh-bao" | "loi", s: string): void; thuTu: number;
   onXem(x: KhuQuet): void; onLai(): void; onThemLop(ds: LopDuLieu[], moTa: string, idPhong?: string): void; onDong(): void;
 }) {
+  const luuY = gomLuuY(khu.map((x) => x.k));
   const [chiCham, datChiCham] = useState(false), dung = useRef(false);
   useEffect(() => () => void (dung.current = true), []);
   const tot = khu.filter((x) => !x.k.loi), cham = (x: KhuQuet) => x.k.lop.filter((l) => l.muc.length), soGoi = tot[0]?.k.lop.length ?? 0, coCham = tot.filter((x) => cham(x).length);
@@ -44,7 +48,7 @@ function KetQuaNhieu({ khu, he, nguon, chung, dang, datDang, datLoi, bao, thuTu,
   };
   const excel = () => lam("Đang ghi tệp Excel…", async () => taiXuong(await xuatDanhSach({
     tieuDe: `QUÉT ${tot.length} KHU ĐẤT VỚI CÁC BẢN ĐỒ ĐÃ NẠP`, trang: "Tổng hợp",
-    moTa: [`Nguồn ranh: ${nguon}. Diện tích tính trên ${tenHe(he)}.`, LUU_Y],
+    moTa: [`Nguồn ranh: ${nguon}. Diện tích tính trên ${tenHe(he)}.`, LUU_Y, ...luuY],
     cot: [{ ten: "Khu đất", rong: 30 }, { ten: "Diện tích khu (m²)", rong: 18, so: "#,##0.00" }, { ten: "Bản đồ", rong: 46 }, { ten: "Ngày lập gói", rong: 14 }, { ten: "Loại", rong: 40 }, { ten: "Diện tích chạm (m²)", rong: 18, so: "#,##0.00" }, { ten: "Tỷ lệ so với khu (%)", rong: 14, so: "0.00" }, { ten: "Chiều dài đường (m)", rong: 14, so: "#,##0.00" }, { ten: "Số điểm", rong: 10 }, { ten: "Tên khu, mỏ", rong: 40 }],
     dong: khu.flatMap(({ k }): (string | number | null)[][] => k.loi ? [[k.ten, null, k.loi, null, null, null, null, null, null, null]] : !k.lop.some((l) => l.muc.length) ? [[k.ten, +k.dienTich.toFixed(2), "Không chạm bản đồ nào", null, null, null, null, null, null, null]]
       : k.lop.flatMap((l) => l.muc.map((m) => [k.ten, +k.dienTich.toFixed(2), moTa(l), ngay(l.ngayTao), m.nhan, m.dienTich ? +m.dienTich.toFixed(2) : null, m.dienTich ? +((m.dienTich / k.dienTich) * 100).toFixed(2) : null, m.dai ? +m.dai.toFixed(2) : null, m.soDiem || null, m.ten.join("; ")]))),
@@ -71,6 +75,7 @@ function KetQuaNhieu({ khu, he, nguon, chung, dang, datDang, datLoi, bao, thuTu,
       <div data-kq-quet-nhieu={khu.length}>
         <p>{soGoi ? <><b>{coCham.length}</b> trong {tot.length} khu chạm ít nhất một bản đồ; đã xét {soGoi} bản đồ trong máy.</> : <b>Máy chưa nạp gói bản đồ nào.</b>}{khu.length > tot.length && <span className="canh-bao"> {khu.length - tot.length} khu không quét được.</span>}</p>
         {coCham.length > 0 && coCham.length < khu.length && <label className="chk"><input type="checkbox" checked={chiCham} onChange={(e) => datChiCham(e.target.checked)} /> Chỉ hiện khu có chạm bản đồ</label>}
+        <LuuYHong ds={luuY} />
         <table className="bang bang-ht bang-phieu">
           <thead><tr><th style={{ textAlign: "left" }}>Khu đất</th><th className="phai">Diện tích</th><th style={{ textAlign: "left" }}>Chạm bản đồ, loại</th><th /></tr></thead>
           <tbody>{(chiCham ? coCham : khu).slice(0, 500).map((x) => (
@@ -104,6 +109,9 @@ export function HopQuet({ duAn, lopChon, chon, bao, onThemLop, onHienTrang, onNa
   const [lopKhu, datLopKhu] = useState<Set<string>>(new Set());
   const [nhieu, datNhieu] = useState<{ khu: KhuQuet[]; he: HeToaDo; nguon: string } | null>(null);
   const lop = dsLop.find((l) => l.id === lopId), mot = chiChon && chon?.lopId === lopId ? lop?.doiTuong.find((d) => d.id === chon.dtId) : undefined;
+
+  // luồng nền báo đang quét bản đồ nào, xã nào
+  useEffect(() => ngheTienDo((s) => datDang((d) => (d ? s : d))), []);
 
   const vungCua = (l: LopDuLieu) => l.doiTuong.filter((d) => d.loai === "vung");
   const quetNhieu = async () => {
@@ -149,7 +157,7 @@ export function HopQuet({ duAn, lopChon, chon, bao, onThemLop, onHienTrang, onNa
     const len = () => {
       const l = taoLop(`Phần chạm bản đồ · ${k.ten}`, "ket-qua", he, k.manh!, duAn.lop.length);
       l.kieu = { ...l.kieu, netDay: 1, doDucNen: 0.5, hienNhan: false, mau: "#9e9e9e", mauTheo: { truong: "loai", bang: Object.fromEntries(k.manh!.map((d) => [String(d.thuocTinh.loai), d.thuocTinh.mau === "none" ? "#9e9e9e" : String(d.thuocTinh.mau)])) } };
-      l.canhBao = [`Quét ranh "${k.ten}" với ${k.lop.length} bản đồ đã nạp.`];
+      l.canhBao = [`Quét ranh "${k.ten}" với ${k.lop.length} bản đồ đã nạp.`, ...(k.luuY ?? [])];
       onThemLop([l], `Đưa phần chạm bản đồ của "${k.ten}" lên bản vẽ`, l.id), onDong();
     };
     const excel = async () => {
@@ -157,7 +165,7 @@ export function HopQuet({ duAn, lopChon, chon, bao, onThemLop, onHienTrang, onNa
       try {
         const u8 = await xuatDanhSach({
           tieuDe: `QUÉT RANH VỚI CÁC BẢN ĐỒ ĐÃ NẠP: ${k.ten.toLocaleUpperCase("vi")}`, trang: "Quét bản đồ",
-          moTa: [`Nguồn ranh: ${kq.nguon}. Diện tích ranh ${f(k.dienTich, 2)} m², tính trên ${tenHe(he)}.`, "Chỗ trùng nhau trong cùng một loại chỉ tính một lần. Số liệu đo trên bản đồ, không phải kết luận pháp lý."],
+          moTa: [`Nguồn ranh: ${kq.nguon}. Diện tích ranh ${f(k.dienTich, 2)} m², tính trên ${tenHe(he)}.`, "Chỗ trùng nhau trong cùng một loại chỉ tính một lần. Số liệu đo trên bản đồ, không phải kết luận pháp lý.", ...(k.luuY ?? [])],
           cot: [{ ten: "Bản đồ", rong: 50 }, { ten: "Ngày lập gói", rong: 14 }, { ten: "Loại", rong: 44 }, { ten: "Diện tích (m²)", rong: 18 }, { ten: "Tỷ lệ so với ranh (%)", rong: 14 }, { ten: "Chiều dài đường (m)", rong: 16 }, { ten: "Số điểm", rong: 10 }, { ten: "Mỏ, khu cụ thể", rong: 44 }],
           dong: [...cham.flatMap((l) => l.muc.map((m) => [moTa(l), ngay(l.ngayTao), m.nhan, m.dienTich ? +m.dienTich.toFixed(2) : null, m.dienTich ? +((m.dienTich / k.dienTich) * 100).toFixed(2) : null, m.dai ? +m.dai.toFixed(2) : null, m.soDiem || null, m.ten.join("; ")])), ...khong.map((l) => [moTa(l), ngay(l.ngayTao), "Không chạm", null, null, null, null, ""])],
         });
@@ -174,6 +182,7 @@ export function HopQuet({ duAn, lopChon, chon, bao, onThemLop, onHienTrang, onNa
         chan={<>{chung}<button onClick={() => (datKq(null), datLoi(null))} disabled={!!dang} data-nut="quet-lai">{nhieu ? "Về bảng các khu" : "Quét ranh khác"}</button><button onClick={() => onHienTrang(kq.lopId)} disabled={!!dang} title="Lập báo cáo Word, Excel chi tiết theo lô, theo xã" data-nut="quet-hien-trang">Lập báo cáo hiện trạng…</button><button onClick={() => void excel()} disabled={!!dang || !k.lop.length} data-nut="quet-excel">Xuất Excel</button><button className="chinh" onClick={len} disabled={!!dang || !k.manh?.length} data-nut="quet-len">Đưa phần chạm lên bản đồ</button></>}>
         <div data-kq-quet={cham.length}>
           <p>Ranh rộng <b>{chuDienTich(k.dienTich)}</b>. {!k.lop.length ? <b>Máy chưa nạp gói bản đồ nào.</b> : cham.length ? <>Chạm <b>{cham.length}</b> trong {k.lop.length} bản đồ đã nạp.</> : <b>Không chạm bản đồ nào trong {k.lop.length} bản đồ đã nạp.</b>}</p>
+          <LuuYHong ds={k.luuY ?? []} />
           {!k.lop.length && <p><button onClick={onNapGoi}>Nạp gói bản đồ…</button></p>}
           {cham.length > 0 && (
             <table className="bang bang-ht bang-phieu">
@@ -194,7 +203,7 @@ export function HopQuet({ duAn, lopChon, chon, bao, onThemLop, onHienTrang, onNa
     onXem={(x) => datKq({ k: x.k, he: nhieu.he, lopId: x.lopId, nguon: nhieu.nguon })} onLai={() => (datNhieu(null), datLoi(null))} onThemLop={onThemLop} onDong={dong} />;
   return (
     <Hop tieuDe="Quét mọi bản đồ" rong={600} onDong={dong} chan={<>{chung}<button onClick={() => (dang ? huyViecNen() : onDong())}>{dang ? "Dừng" : "Đóng"}</button><button className="chinh" onClick={() => void quet()} disabled={!!dang || (cach === "tung-lop" ? !lopKhu.size : !lop)} data-nut="quet-chay">Quét</button></>}>
-      <p className="tt">Đối chiếu ranh với tất cả gói bản đồ đã nạp trong máy, không cần bật bản đồ nào lên.</p>
+      <p className="tt">Đối chiếu ranh với tất cả gói bản đồ đã nạp trong máy, không cần bật bản đồ nào lên. Ranh rộng cả xã có thể mất vài phút và dùng nhiều bộ nhớ; bấm Dừng lúc nào cũng được.</p>
       {dsLop.length ? <>
         <div className="hang-nut" role="radiogroup" aria-label="Quét mấy khu đất">
           {([["mot", "Một khu đất"], ["tung-vung", "Nhiều khu: mỗi vùng trong lớp"], ["tung-lop", "Nhiều khu: mỗi lớp"]] as const).map(([m, t]) => <label key={m} className="chk"><input type="radio" name="quet-cach" checked={cach === m} onChange={() => datCach(m)} data-quet-cach={m} /> {t}</label>)}

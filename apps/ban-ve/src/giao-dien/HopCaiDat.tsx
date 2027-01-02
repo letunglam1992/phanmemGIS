@@ -77,9 +77,9 @@ export function HopCaiDat({ cd, chuaCoHe, onLuu, onDoToc, onDong }: { cd: CaiDat
         {chk("hienTaiXuong", "Hiện danh sách tải xuống sau khi xuất tệp")}
       </fieldset>
       <fieldset>
-        <legend>Tốc độ</legend>
-        {chk("mayYeu", "Máy cấu hình yếu: bản đồ nhẹ hơn, bỏ hiệu ứng")}
-        <small>Bản đồ vẽ ở độ nét thường (màn hình phóng to 125% trở lên sẽ thấy nét kém hơn), dùng ít bộ nhớ hơn. Số liệu đo, tính không đổi. Mở lại phần mềm để áp dụng đủ.</small>
+        <legend>Tốc độ, đồ họa</legend>
+        {chk("mayYeu", "Chế độ đồ họa nhẹ: cho máy yếu, hoặc máy hay đen màn hình, quạt kêu to")}
+        <small>Bản đồ vẽ ở độ nét thường, bỏ hiệu ứng; địa cầu 3D bớt chi tiết, viền hơi răng cưa; máy có hai card thì ưu tiên card tiết kiệm điện. Số liệu đo, tính không đổi. Đóng hẳn rồi mở lại phần mềm để áp dụng đủ.</small>
         <div className="hang-nut"><button onClick={onDoToc} data-nut="do-toc-do">Đo tốc độ máy này…</button></div>
       </fieldset>
     </Hop>

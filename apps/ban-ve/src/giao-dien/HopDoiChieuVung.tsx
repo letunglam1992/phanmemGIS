@@ -104,6 +104,7 @@ export function HopDoiChieuVung({ duAn, lopId: lopDau, bao, capNhat, onXem, onDo
         {tich.size > 0 && <p><b>{can.length}</b> trong {kqXet.length} vùng nằm trong loại đã tích, cộng <b>{ha(can.reduce((s, x) => s + x.chuY, 0))}</b> ha.</p>}
         {can.length > 0 && <table className="bang bang-ht"><thead><tr><th style={{ textAlign: "left" }}>Thứ tự</th><th style={{ textAlign: "left" }}>Thay đổi</th><th className="phai">Cả vùng (ha)</th><th className="phai">Trong loại chú ý (ha)</th><th style={{ textAlign: "left" }}>Nằm trong</th><th style={{ textAlign: "left" }}>Xã, phường</th></tr></thead>
           <tbody>{can.slice(0, 200).map((x) => { const d = theoId.get(x.id)!; return <tr key={x.id}><td>{x.thuTu}</td><td style={{ textAlign: "left" }}>{String(d.thuocTinh.loai ?? "")}</td><td className="phai">{ha(dtVung.get(x.id) ?? dienTichDoiTuong(d))}</td><td className="phai">{ha(x.chuY)}</td><td style={{ textAlign: "left" }}>{x.cham}</td><td style={{ textAlign: "left" }}>{String(d.thuocTinh.xa ?? "")}</td></tr>; })}</tbody></table>}
+        {[...new Set(kqXet.flatMap((k) => k.luuY ?? []))].map((y) => <p key={y} className="canh-bao">{y}</p>)}
         {can.length > 200 && <p className="tt">Hiện 200 trong {can.length} vùng; bản Excel có đủ.</p>}
         <p className="tt">Tính trên {tenHe(he!)}. {LUU_Y}</p>
       </div>

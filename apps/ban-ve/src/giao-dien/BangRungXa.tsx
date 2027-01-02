@@ -109,7 +109,7 @@ export function BangRungXa(p: Props) {
   const [hienHet, datHienHet] = useState(false);
   const [nhom, datNhom] = useState(() => docNhom(localStorage.getItem(KHOA_NHOM_GOI))), [xepNhom, datXepNhom] = useState(false);
   /** nhóm đang mở, nhớ cho lần sau */
-  const [, veLai] = useState(0), moNhom = (id: string) => localStorage.getItem(`bvtd-the-${id}`) === "1", datMoNhom = (id: string, mo: boolean) => (localStorage.setItem(`bvtd-the-${id}`, mo ? "1" : "0"), veLai((x) => x + 1));
+  const [, veLai] = useState(0), moNhom = (id: string, macDinh = false) => (localStorage.getItem(`bvtd-the-${id}`) ?? (macDinh ? "1" : "0")) === "1", datMoNhom = (id: string, mo: boolean) => (localStorage.setItem(`bvtd-the-${id}`, mo ? "1" : "0"), veLai((x) => x + 1));
   /** đang mở hộp xóa gói; `cd`: gói tích sẵn */
   const [xoa, datXoa] = useState<{ cd?: string } | null>(null);
   const [chon, datChon] = useState<Record<string, boolean>>(() => {
@@ -429,26 +429,34 @@ export function BangRungXa(p: Props) {
   const nutXoa = (g: ChiMucGoiRung) => <button className="nut-xoa-goi" onClick={() => datXoa({ cd: chuDeCua(g) })} disabled={!!dang} title="Xóa gói này khỏi máy" aria-label={`Xóa gói ${tenChuDeNgan(g)}`} data-nut="xoa-goi"><BieuTuong ten="xoa" co={16} /></button>;
   // Chỉ bày bản đồ có dữ liệu ở các xã đang bật; bản đồ đã chọn luôn để lại để còn bỏ tích được
   const xaBat = p.toanTinh ? [] : dsXa.filter((x) => dangBat(x.ma));
-  const coOXa = (g: ChiMucGoiRung) => !xaBat.length || g.xa.some((v) => v.soLo > 0 && xaBat.some((x) => x.ma === v.ma)) || lopCuaGoi(g).some((l) => dangChon(khoaLop(g, l)));
-  const goiAn = (goi ?? []).filter((g) => !coOXa(g)), goiBay = hienHet ? (goi ?? []) : (goi ?? []).filter(coOXa);
-  const tenCua = (g: ChiMucGoiRung) => ({ cd: chuDeCua(g), ten: tenChuDeNgan(g), g }), chia = chiaNhom(goiBay.map(tenCua), nhom);
-  const goiLe = chia.le.map((x) => x.g).sort((a, b) => Number(b === goiRung) - Number(a === goiRung));
+  const coChon = (g: ChiMucGoiRung) => lopCuaGoi(g).some((l) => dangChon(khoaLop(g, l)));
+  const coDuLieuOXa = (g: ChiMucGoiRung) => !xaBat.length || g.xa.some((v) => v.soLo > 0 && xaBat.some((x) => x.ma === v.ma));
+  const tenCua = (g: ChiMucGoiRung) => ({ cd: chuDeCua(g), ten: tenChuDeNgan(g), g }), chia = chiaNhom((goi ?? []).map(tenCua), nhom);
+  // Gói trong nhóm bỏ tích được ở dòng Cả nhóm, nên đã chọn mà không có dữ liệu ở xã đang bật thì vẫn ẩn cho gọn
+  const goiAn = [...chia.le.filter((x) => !coDuLieuOXa(x.g) && !coChon(x.g)), ...chia.nhom.flatMap((x) => x.goi.filter((y) => !coDuLieuOXa(y.g)))].map((x) => x.g);
+  const hien = (g: ChiMucGoiRung) => hienHet || !goiAn.includes(g);
+  const goiLe = chia.le.map((x) => x.g).filter(hien).sort((a, b) => Number(b === goiRung) - Number(a === goiRung));
   /** mọi gói, theo thứ tự đang bày: gói lẻ trước, rồi từng nhóm */
   const xepTheoNhom = () => { const c = chiaNhom((goi ?? []).map(tenCua), nhom); return [...c.le.map((x) => x.g).sort((a, b) => Number(b === goiRung) - Number(a === goiRung)), ...c.nhom.flatMap((x) => x.goi.map((y) => y.g))]; };
-  const khungNhom = ({ n, goi: cac }: (typeof chia.nhom)[number]) => {
-    const mo = moNhom(n.id), lop = cac.flatMap(({ g }) => lopCuaGoi(g).map((l) => ({ g, l, khoa: khoaLop(g, l), ten: tenLopNgan(g, l) })));
-    const soChon = cac.filter(({ g }) => lopCuaGoi(g).some((l) => dangChon(khoaLop(g, l)))).length;
+  const lopCuaNhom = (het: (typeof chia.nhom)[number]["goi"]) => het.flatMap(({ g }) => lopCuaGoi(g).map((l) => ({ g, l, khoa: khoaLop(g, l), ten: tenLopNgan(g, l) })));
+  /** bảng trái: nhiều bản đồ cùng nhóm đang chọn thì một dòng */
+  const dungNhom = chia.nhom.flatMap(({ n, goi: het }) => { const ds = lopCuaNhom(het).filter((x) => dangChon(x.khoa)); return [...new Set(ds.map((x) => x.ten))].map((t) => ({ n, t, ds: ds.filter((x) => x.ten === t) })).filter((x) => x.ds.length > 1); });
+  const khungNhom = ({ n, goi: het }: (typeof chia.nhom)[number]) => {
+    const cac = het.filter((x) => hien(x.g)), soChon = het.filter((x) => coChon(x.g)).length;
+    if (!cac.length && !soChon) return null;
+    // Đang lọc theo xã thì thường chỉ còn vài dòng: mở sẵn, nhớ riêng với lúc bày đủ
+    const loc = cac.length < het.length, khoaMo = loc ? `${n.id}-loc` : n.id, mo = moNhom(khoaMo, loc && cac.length <= 5), lop = lopCuaNhom(het);
     // gói chỉ có cột chuẩn thì một dòng; gói nhiều lớp thì các lớp xuống dòng dưới
-    const rong = lop.some((x) => !COT_NHOM.includes(x.ten));
+    const rong = lopCuaNhom(cac).some((x) => !COT_NHOM.includes(x.ten));
     const cot = COT_NHOM.map((t) => ({ t, ds: lop.filter((x) => x.ten === t) })).filter((c) => c.ds.length > 1);
     return (
       <fieldset key={n.id} className={`goi-chon phan-khu${rong ? " rong" : ""}`} data-the={n.id} data-nhom-goi={n.ten}>
-        <button className="dau-nhom" onClick={() => datMoNhom(n.id, !mo)} aria-expanded={mo} data-nut={`mo-${n.id}`}>
-          <BieuTuong ten="banDo" co={16} /><b>{n.ten}</b><span className="tt">{cac.length} bản đồ{soChon ? `, đang chọn ${soChon}` : ""}</span><BieuTuong ten={mo ? "len" : "xuong"} co={16} />
+        <button className="dau-nhom" onClick={() => datMoNhom(khoaMo, !mo)} aria-expanded={mo} data-nut={`mo-${n.id}`}>
+          <BieuTuong ten="banDo" co={16} /><b>{n.ten}</b><span className="tt">{loc ? `${cac.length}/${het.length}` : het.length} bản đồ{soChon ? `, đang chọn ${soChon}` : ""}</span><BieuTuong ten={mo ? "len" : "xuong"} co={16} />
         </button>
         {mo && cot.length > 0 && <div className="ca-nhom"><span className="ten">Cả nhóm</span><span className="cac-lop">{COT_NHOM.map((t) => {
             const c = cot.find((x) => x.t === t), so = c?.ds.filter((x) => dangChon(x.khoa)).length ?? 0;
-            return c ? <label key={t} className="chk" title={`${t}: cả ${c.ds.length} bản đồ`}><input type="checkbox" checked={so === c.ds.length} ref={(e) => { if (e) e.indeterminate = so > 0 && so < c.ds.length; }} disabled={!!dang} onChange={(e) => void doiChonNhieu(c.ds.map((x) => ({ khoa: x.khoa, gl: { g: x.g, l: x.l } })), e.target.checked, `${n.ten}, ${c.ds.length} bản đồ`)} data-truong={`ca-nhom-${n.id}-${COT_NHOM.indexOf(t)}`} /> {tenCot(t)}</label> : <span key={t} />;
+            return c ? <label key={t} className="chk" title={`${t}: cả ${c.ds.length} bản đồ${loc ? ", kể cả bản đồ đang ẩn; bật xã khác là có ngay" : ""}`}><input type="checkbox" checked={so === c.ds.length} ref={(e) => { if (e) e.indeterminate = so > 0 && so < c.ds.length; }} disabled={!!dang} onChange={(e) => void doiChonNhieu(c.ds.map((x) => ({ khoa: x.khoa, gl: { g: x.g, l: x.l } })), e.target.checked, `${n.ten}, ${c.ds.length} bản đồ`)} data-truong={`ca-nhom-${n.id}-${COT_NHOM.indexOf(t)}`} /> {tenCot(t)}</label> : <span key={t} />;
           })}</span><span className="cho-xoa" /></div>}
         <ul hidden={!mo}>
           {cac.map(({ g, cd, ten }) => (
@@ -556,7 +564,13 @@ export function BangRungXa(p: Props) {
                 <button onClick={() => void doiChon("ranh", false, "Ranh giới xã")} disabled={!!dang} title="Bỏ bản đồ này" aria-label="Bỏ Ranh giới xã, phường"><BieuTuong ten="tat" co={13} /></button>
               </li>
             )}
-            {dsDung.map(({ g, l, k, ten }) => (
+            {dungNhom.map(({ n, t, ds }) => (
+              <li key={`${n.id}-${t}`} data-dang-dung-nhom={n.id} title={ds.map((x) => tenChuDeNgan(x.g)).join("\n")}>
+                <BieuTuong ten="banDo" co={15} /><span>{n.ten} · {tenCot(t)} ({ds.length})</span>
+                <button onClick={() => void doiChonNhieu(ds.map((x) => ({ khoa: x.khoa, gl: { g: x.g, l: x.l } })), false, `${n.ten}, ${ds.length} bản đồ`)} disabled={!!dang} title="Bỏ các bản đồ này" aria-label={`Bỏ ${n.ten}, ${tenCot(t)}`}><BieuTuong ten="tat" co={13} /></button>
+              </li>
+            ))}
+            {dsDung.filter((x) => !dungNhom.some((y) => y.ds.some((z) => z.khoa === x.k))).map(({ g, l, k, ten }) => (
               <li key={k} data-dang-dung={k} title={l.ten}>
                 <BieuTuong ten={BIEU_TUONG_GOI[chuDeCua(g)] ?? "banDo"} co={15} /><span>{ten}</span>
                 <button onClick={() => void doiChon(k, false, tenLopNgan(g, l), { g, l })} disabled={!!dang} title="Bỏ bản đồ này" aria-label={`Bỏ ${ten}`}><BieuTuong ten="tat" co={13} /></button>

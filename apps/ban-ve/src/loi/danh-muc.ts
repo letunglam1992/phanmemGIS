@@ -1,7 +1,7 @@
 /** Danh mục dự án: thông tin quản lý và ranh của từng dự án, lưu trên máy; đối chiếu ranh mới với các dự án đã có. */
 import { hamDoi, laHeDiaLy, type HeToaDo } from "./he-toa-do";
 import { doiToaDo, khungBao, moiToaDo, type DoiTuong, type ToaDo } from "./kieu";
-import { chiLay, giaoHinh, hopHinh, khoangCachHinh, vungHopLe, type Hinh } from "./phan-tich/hinh-hoc";
+import { chiLay, giaoHinh, hopHinh, khoangCachHinh, LOI_RANH_ROI, vungHopLe, type Hinh } from "./phan-tich/hinh-hoc";
 import { duongThanhVung } from "./phan-tich/xu-ly";
 
 export interface DuAnDanhMuc {
@@ -30,7 +30,7 @@ export const heDo = (he: HeToaDo, heLamViec: HeToaDo | null): HeToaDo => (!laHeD
 /** Vùng của ranh (kể cả đường khép kín), đã làm hợp lệ và gộp, trên hệ `den`. null: không có vùng nào. */
 export function hinhRanh(ds: DoiTuong[], he: HeToaDo, den: HeToaDo): Hinh | null {
   const f = hamDoi(he, den);
-  const g = duongThanhVung(ds, laHeDiaLy(he) ? 1e-7 : 0.01).doiTuong.filter((d) => d.loai === "vung").map((d) => vungHopLe(doiToaDo(d, f)).g).filter((x): x is Hinh => !!x && !x.isEmpty());
+  const g = duongThanhVung(ds, laHeDiaLy(he) ? 1e-7 : 0.01).doiTuong.filter((d) => d.loai === "vung").map((d) => { const v = vungHopLe(doiToaDo(d, f)); if (v.quaRoi) throw new Error(LOI_RANH_ROI); return v.g; }).filter((x): x is Hinh => !!x && !x.isEmpty());
   return g.length ? hopHinh(g) : null;
 }
 
@@ -42,7 +42,8 @@ export function soVoiDanhMuc(g: Hinh, he: HeToaDo, dm: DuAnDanhMuc[], banKinh: n
   for (const d of dm) {
     const f = hamDoi(d.he, he), k = khungBao(d.ranh.flatMap((x) => [...moiToaDo(x)]).map((p) => f(p as ToaDo)));
     if (!k || k[0] > e.getMaxX() + n || k[2] < e.getMinX() - n || k[1] > e.getMaxY() + n || k[3] < e.getMinY() - n) continue;
-    const h = hinhRanh(d.ranh, d.he, he);
+    let h: Hinh | null = null;
+    try { h = hinhRanh(d.ranh, d.he, he); } catch { /* ranh trong danh mục hỏng nặng: bỏ dự án đó, các dự án khác vẫn so */ }
     if (!h) continue;
     const kc = khoangCachHinh(g, h);
     if (kc > banKinh) continue;

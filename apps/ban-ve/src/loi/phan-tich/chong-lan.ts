@@ -20,7 +20,7 @@ import BufferOp from "jsts/org/locationtech/jts/operation/buffer/BufferOp.js";
 import DistanceOp from "jsts/org/locationtech/jts/operation/distance/DistanceOp.js";
 import IsValidOp from "jsts/org/locationtech/jts/operation/valid/IsValidOp.js";
 import STRtree from "jsts/org/locationtech/jts/index/strtree/STRtree.js";
-import { dungHinh, giaoHinh, hopHinh, lamHopLe, type Hinh } from "./hinh-hoc";
+import { dungHinh, giaoHinh, hopHinh, lamHopLe, loiQuaRoi, quaRoi, type Hinh } from "./hinh-hoc";
 import type { DoiTuong, LocLoai, ToaDo } from "../kieu";
 import { chuLoc, tenLoai } from "./loai-tinh";
 
@@ -363,6 +363,7 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
   const ds: MucChiMuc[] = [];
   const cay = new STRtree();
   let soSua = 0;
+  const roi = new Map<string, number>();
   const tenSua: string[] = [];
   let soKin = 0;
   const duongHo: { lop: string; nhan: string; ho: number }[] = [];
@@ -385,6 +386,10 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
       if (!g) continue;
       if (dt.loai === "vung" && !J.hopLe(g)) {
         const sach = lamHopLe(dt) as unknown as Geometry | null;
+        if (!sach && quaRoi(dt)) {
+          roi.set(lop.ten, (roi.get(lop.ten) ?? 0) + 1);
+          continue;
+        }
         if (!bo) soSua++;
         if (!bo && tenSua.length < 5) tenSua.push(`"${dt.nhan || (dt.thuocTinh.ten ?? dt.thuocTinh.so_thua ?? (dt.thuocTinh.ban_ghi !== undefined ? `bản ghi ${dt.thuocTinh.ban_ghi}` : dt.id))}" (lớp ${lop.ten})`);
         if (!sach) continue;
@@ -407,6 +412,7 @@ export function phanTichChongLan(dsLop: LopPhanTich[], tuyChon: Partial<TuyChonP
   if (soKin) canhBao.push(`${soKin} đường khép kín (điểm cuối trùng điểm đầu, sai lệch ≤ ${tol} m) được coi là vùng để tính diện tích chồng lấn`);
   for (const h of duongHo.filter((x) => x.ho < 1000).slice(0, 5))
     canhBao.push(`Đường "${h.nhan}" (lớp ${h.lop}) không khép kín — điểm cuối cách điểm đầu ${so(h.ho, 2)} m — nên chỉ tính chiều dài đi qua vùng, không tính diện tích. Muốn tính diện tích: khép kín đường (hoặc vẽ thành vùng/polygon), hoặc tăng ngưỡng khoảng cách ≥ ${so(h.ho, 2)} m`);
+  for (const [ten, so] of roi) canhBao.push(loiQuaRoi(`Lớp "${ten}"`, so));
   if (soSua) canhBao.push(`${soSua} vùng tự cắt / không hợp lệ — đã dựng lại phần kín để phân tích (dữ liệu gốc giữ nguyên): ${tenSua.join(", ")}${soSua > tenSua.length ? "…" : ""}. Nên chạy "Kiểm tra lỗi hình" và sửa bản vẽ gốc vì diện tích của vùng tự cắt không chắc chắn`);
 
   const ss = tc.saiSo ? (m: MucChiMuc) => tc.saiSo![m.lop.id] ?? 0 : null;

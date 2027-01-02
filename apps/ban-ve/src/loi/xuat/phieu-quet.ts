@@ -22,6 +22,7 @@ export function xuatPhieuQuet(k: KetQuaQuet, tt: { nguon: string; he: HeToaDo; l
   ];
   if (dong.length) ra.push({ loai: "bang", cot: [50, 60, 30, 20], dau: ["Bản đồ", "Loại", "Phần trong ranh", "Tỷ lệ"], dong });
   if (khong.length) ra.push(doan(`Bản đồ không chạm ranh: ${khong.map(tenLop).join("; ")}.`));
+  for (const y of k.luuY ?? []) ra.push(doan(`Lưu ý: ${y}`, { dam: true }));
   if (anh) {
     const cao = Math.min(160 * anh.tyLeCao, 95);
     ra.push({ loai: "anh", png: anh.png, rongMm: cao / anh.tyLeCao, caoMm: cao, moTa: "Bản đồ vị trí" }, doan("Vị trí khu đất (màu đỏ) trong địa giới xã, phường", { nghieng: true, giua: true, co: 11 }));

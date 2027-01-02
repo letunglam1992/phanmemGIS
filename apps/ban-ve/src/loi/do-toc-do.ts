@@ -33,7 +33,7 @@ export function chuKetQuaDo(k: KetQuaDoToc): string {
   return [
     `GIS Sơn La ${k.phienBan}, đo lúc ${k.luc.toLocaleString("vi-VN")}`,
     `Máy: ${k.nhan ?? "?"} luồng xử lý; bộ nhớ ${k.ram ? `${k.ram >= 8 ? "từ " : ""}${k.ram} GB` : "không rõ"}; đồ họa ${k.doHoa}`,
-    `Cửa sổ ${k.cuaSo[0]} × ${k.cuaSo[1]}, tỷ lệ màn hình ${so(k.tyLeManHinh * 100)}%; chế độ máy yếu: ${k.mayYeu ? "bật" : "tắt"}`,
+    `Cửa sổ ${k.cuaSo[0]} × ${k.cuaSo[1]}, tỷ lệ màn hình ${so(k.tyLeManHinh * 100)}%; chế độ đồ họa nhẹ: ${k.mayYeu ? "bật" : "tắt"}`,
     `Đang mở: ${k.lopHien}/${k.soLop} lớp hiện, ${so(k.doiTuong)} đối tượng, ${so(k.dinh)} đỉnh${k.boNho ? `; giao diện dùng ${so(k.boNho / 1e6)} MB` : ""}`,
     "",
     hinh("Kéo bản đồ", k.keo),

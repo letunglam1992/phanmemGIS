@@ -1,6 +1,6 @@
 /** Đối chiếu vùng biến động với bản đồ khác: mỗi vùng chạm loại nào, bao nhiêu; xếp thứ tự theo loại người dùng chú ý. */
 import type { KetQuaQuet, LopQuet } from "../../nen/quet-nen";
-import { cacPhan, chiLay, dungHinh, giaoHinh, hopHinh, tachVung, vungHopLe, type Hinh } from "../phan-tich/hinh-hoc";
+import { cacPhan, chiLay, dungHinh, giaoHinh, hopHinh, loiQuaRoi, tachVung, vungHopLe, type Hinh } from "../phan-tich/hinh-hoc";
 import { hinhRanh } from "../danh-muc";
 import { hamDoi, type HeToaDo } from "../he-toa-do";
 import { doiToaDo, hinhTuPhan, khungBao, moiToaDo, type DoiTuong } from "../kieu";
@@ -17,15 +17,16 @@ export function quetLop(vung: DoiTuong[], he: HeToaDo, lop: LopSo[]): KetQuaQuet
     return { g, k: g ? khungBao([...moiToaDo(d)])! : null, kq: { id: d.id, ten: d.nhan ?? d.id, dienTich: g?.getArea() ?? 0, lop: [] as LopQuet[] } };
   });
   for (const l of lop) {
-    const f = hamDoi(l.he, he), gom = R.map(() => new Map<string, { h: Hinh[]; so: number }>());
+    const f = hamDoi(l.he, he), gom = R.map(() => new Map<string, { h: Hinh[]; so: number }>()), hong = R.map(() => 0);
     for (const d0 of l.doiTuong) {
       if (d0.loai !== "vung") continue;
       const d = doiToaDo(d0, f), k = khungBao([...moiToaDo(d)]);
       if (!k) continue;
-      let g: Hinh | null | undefined;
+      let g: Hinh | null | undefined, roi = false;
       R.forEach((r, i) => {
         if (!r.g || !r.k || r.k[0] > k[2] || r.k[2] < k[0] || r.k[1] > k[3] || r.k[3] < k[1]) return;
-        if (g === undefined) g = vungHopLe(d).g;
+        if (g === undefined) { const v = vungHopLe(d); g = v.g; roi = !!v.quaRoi; }
+        if (roi) hong[i]!++;
         if (!g || g.isEmpty()) return;
         const c = chiLay(giaoHinh(r.g, g), "Polygon");
         if (c.getArea() <= VUN) return;
@@ -33,6 +34,7 @@ export function quetLop(vung: DoiTuong[], he: HeToaDo, lop: LopSo[]): KetQuaQuet
         q.h.push(c), q.so++;
       });
     }
+    R.forEach((r, i) => { if (hong[i]) ((r.kq as KetQuaQuet).luuY ??= []).push(loiQuaRoi(l.ten, hong[i]!)); });
     R.forEach((r, i) => r.kq.lop.push({
       chuDe: CHU_DE_DU_AN, ma: l.id, goi: "Lớp trong dự án", ngayTao: "", ten: l.ten, khong: null,
       muc: [...gom[i]!].map(([gt, q]) => ({ khoa: gt, nhan: l.loai[gt]?.nhan ?? (gt || l.ten), mau: l.loai[gt]?.mau ?? "#9e9e9e", dienTich: hopHinh(q.h).getArea(), dai: 0, soDiem: 0, so: q.so, ten: [] })).sort((a, b) => b.dienTich - a.dienTich),
@@ -75,6 +77,7 @@ export function gopO(vung: DoiTuong[], o: OVung[], kq: KetQuaQuet[]): KetQuaQuet
     const r = ra[o[i]!.goc]!;
     r.dienTich += k.dienTich;
     if (k.loi) r.loi = k.loi;
+    for (const y of k.luuY ?? []) if (!r.luuY?.includes(y)) (r.luuY ??= []).push(y);
     k.lop.forEach((l, j) => {
       const c = (r.lop[j] ??= { ...l, khong: null, muc: [] });
       for (const m of l.muc) {

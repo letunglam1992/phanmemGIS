@@ -7,7 +7,7 @@ import { dienTichDoiTuong, moiToaDo, taoId, type DoiTuong, type ToaDo } from "..
 import { docDiemTuBang, docSo, goiYCot, khongDau, soChuSoThapPhan, taoDoiTuong, TU_X, TU_Y, type O } from "../nhap/bang";
 import { doiHeDoiTuong } from "../phan-tich/chuan-bi";
 import { vungCuaRanh } from "../phan-tich/hien-trang";
-import { giaoHinh, khoangCachHinh, type Hinh } from "../phan-tich/hinh-hoc";
+import { giaoHinh, khoangCachHinh, quaRoi, type Hinh } from "../phan-tich/hinh-hoc";
 import { kiemTraHinh } from "../phan-tich/kiem-tra-hinh";
 import { doiToaDoDs } from "../hinh-gon";
 import { trongXa, type RanhMa } from "../phan-tich/vi-tri-xa";
@@ -210,6 +210,7 @@ export function kiemHoSo(muc: MucHinh[], vanBan: VanBanDoc[], hong: { ten: strin
     for (const [cao, x] of [[true, l.filter((q) => LOI.has(q.loai))], [false, l.filter((q) => q.loai === "DINH_TRUNG")]] as const)
       if (x.length) them("LOI_HINH", cao ? "lam-ro" : "luu-y", m.tep, `${ten}: ${x.slice(0, 4).map((q) => `${q.nhan ? `${q.nhan}: ` : ""}${q.moTa[0]!.toLowerCase()}${q.moTa.slice(1)}`).join("; ")}${x.length > 4 ? ` và ${x.length - 4} lỗi khác` : ""}`, `Kiểm tra thứ tự các điểm góc ranh và lỗi hình học tại ${ten}.`);
     if (coVung.length > 500) continue;
+    if (coVung.some(quaRoi)) continue; // hình hỏng nặng: đã báo ở lỗi hình, không đo được
     const r = vungCuaRanh(coVung);
     if (!r.g) continue;
     dong.dienTich = hp === he || hePhang ? r.g.getArea() : null;

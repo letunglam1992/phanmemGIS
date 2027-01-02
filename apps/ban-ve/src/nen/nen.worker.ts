@@ -2,13 +2,14 @@
  * Luồng nền (Web Worker): đọc tệp bản vẽ lớn, đọc MIF/MID, chiếu hình để vẽ, chuẩn bị + phân tích chồng lấn —
  * để giao diện không bị treo khi mở bản đồ nặng (hàng trăm MB, hàng trăm nghìn đối tượng).
  */
-import { HAM, type HamNen } from "./ham-nen";
+import { HAM, kenhTienDo, type HamNen } from "./ham-nen";
 import { LoiNhap } from "../loi/nhap/tep";
 import { LoiMapInfo } from "../loi/nhap/mapinfo";
 import { LoiChuanBi } from "../loi/phan-tich/chuan-bi";
 import { boDemGoi, dongGoi, moGoi } from "../loi/hinh-gon";
 
 const GOI = 20_000;
+kenhTienDo.gui = (tienDo) => (self as unknown as Worker).postMessage({ id: 0, tienDo });
 
 /** Tìm ArrayBuffer trong kết quả để chuyển giao (không sao chép). */
 function layBoDem(x: unknown, ra: Set<ArrayBuffer>, sau = 0): Set<ArrayBuffer> {

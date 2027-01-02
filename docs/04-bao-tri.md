@@ -97,6 +97,8 @@ Bản phát hành tự đánh số trên CI (mục "Cập nhật phần mềm t�
 `src-tauri/Cargo.lock` ghim `tauri 2.12.0`, `tauri-macros 2.7.0`, `tauri-build 2.7.0` như phần mềm GPMB. Không `cargo update` tràn: tổ hợp tauri 2.11.x + tauri-macros 2.8.x không biên dịch được (lỗi `UnexpectedMenuKind`).
 CSP (`tauri.conf.json`) chỉ mở máy chủ ảnh nền Esri/OSM, Esri Wayback (wayback/metadata.maptiles.arcgis.com, s3-us-west-2.amazonaws.com cho tệp cấu hình), Gemini; `'wasm-unsafe-eval' 'unsafe-eval'` cần cho gdal3.js/Cesium. `Lưu` mở tệp bằng `mo_tep_ghi_lai` (chỉ đường dẫn người dùng đã chọn trong phiên, `TepDaLuu`) hoặc `mo_tep_ghi_dan` (hộp thoại), ghi từng đoạn bằng `ghi_tiep` vào tệp tạm cạnh tệp đích, `dong_tep_ghi_dan` mới đổi tên thay tệp cũ. Thêm nguồn nền mới phải thêm máy chủ vào CSP và `NGUON_NEN` (`BanDo2D.tsx`).
 
+**Đồ họa, bộ nhớ.** `DiaCau3D.tsx` chạy `requestRenderMode`: sửa gì làm đổi hình 3D mà không qua camera hay lớp ảnh thì phải gọi `veLai()`, nếu không màn hình đứng ở hình cũ. Ngữ cảnh WebGL không giữ bộ đệm, nên chụp ảnh phải vẽ và chụp trong cùng một lượt. `src-tauri/src/may.rs` đặt biến `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` trước khi tạo cửa sổ khi bật Chế độ đồ họa nhẹ; không dùng `additionalBrowserArgs` của Tauri vì nó thay hết tham số mặc định. Các cửa sổ mở cùng lúc phải cùng tham số, nên lựa chọn mới chờ tới khi mọi cửa sổ đã đóng. Cầu chì RAM: `src/nen/cau-chi-bo-nho.ts`, không bao giờ dừng luồng `ghi`.
+
 ## CI
 `.github/workflows/build-windows.yml`: kiểm thử (Ubuntu) → `cargo test` + bộ cài NSIS (Windows), tệp ở Artifacts `gis-son-la-windows-setup`. Chạy mỗi lần đẩy mã.
 

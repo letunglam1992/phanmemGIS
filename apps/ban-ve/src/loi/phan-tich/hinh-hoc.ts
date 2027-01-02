@@ -153,7 +153,45 @@ export function trongVanhKin(p: ToaDo, v: ToaDo[]): boolean {
   return tr;
 }
 
-/** Vùng không hợp lệ → vùng hợp lệ (có thể nhiều phần); xem ghi chú đầu tệp. null = không còn phần diện tích nào. */
+/**
+ * Số chỗ cạnh của các vành cắt nhau, đếm tới `toiDa` thì dừng. Chỉ tính chỗ cắt ở giữa hai cạnh.
+ */
+export function demCatNhau(vs: ToaDo[][], toiDa: number): number {
+  const n = vs.reduce((t, v) => t + v.length, 0), x1 = new Float64Array(n), y1 = new Float64Array(n), x2 = new Float64Array(n), y2 = new Float64Array(n);
+  let k = 0, dem = 0;
+  for (const v of vs) for (let i = 0; i < v.length; i++) {
+    const a = v[i]!, b = v[(i + 1) % v.length]!, doi = a[0] > b[0];
+    x1[k] = (doi ? b : a)[0], y1[k] = (doi ? b : a)[1], x2[k] = (doi ? a : b)[0], y2[k] = (doi ? a : b)[1], k++;
+  }
+  const t = Array.from({ length: n }, (_, i) => i).sort((a, b) => x1[a]! - x1[b]!);
+  for (let i = 0; i < n; i++) {
+    const a = t[i]!, ax = x1[a]!, ay = y1[a]!, dx = x2[a]! - ax, dy = y2[a]! - ay, duoi = Math.min(ay, ay + dy), tren = Math.max(ay, ay + dy);
+    for (let j = i + 1; j < n; j++) {
+      const b = t[j]!, bx = x1[b]!, by = y1[b]!, cx = x2[b]!, cy = y2[b]!;
+      if (bx > ax + dx) break;
+      if ((by < duoi && cy < duoi) || (by > tren && cy > tren)) continue;
+      if ((dx * (by - ay) - dy * (bx - ax)) * (dx * (cy - ay) - dy * (cx - ax)) < 0 && ((cx - bx) * (ay - by) - (cy - by) * (ax - bx)) * ((cx - bx) * (ay + dy - by) - (cy - by) * (ax + dx - bx)) < 0 && ++dem >= toiDa) return dem;
+    }
+  }
+  return dem;
+}
+
+/**
+ * Vùng tự cắt quá số chỗ này là hình hỏng trong tệp gốc (cung tròn quấn hàng chục vòng, nét tô dày), không phải ranh đất: diện tích
+ * không có nghĩa, mà dựng lại thì tốn hàng GB bộ nhớ tới treo máy. Vùng lỗi thường gặp trên bản đồ của tỉnh chỉ có vài chục chỗ.
+ */
+export const GIOI_HAN_TU_CAT = 20_000;
+export const quaRoi = (d: DoiTuong): boolean => d.loai === "vung" && cacPhanVung(d).some((p) => {
+  const vs = [p.toaDo, ...(p.lo ?? [])];
+  return vs.reduce((t, v) => t + v.length, 0) > 200 && demCatNhau(vs, GIOI_HAN_TU_CAT) >= GIOI_HAN_TU_CAT;
+});
+/** Câu báo khi bỏ các vùng quá rối; "" nếu không có. */
+export const loiQuaRoi = (ten: string, so: number) => so ? `${ten}: ${so} vùng trong dữ liệu gốc bị hỏng nặng (đường ranh tự cắt hàng chục nghìn chỗ), không tính được diện tích nên KHÔNG có trong kết quả.` : "";
+
+/** Ranh dùng để đo mà hỏng nặng thì dừng hẳn: bỏ bớt một vùng của ranh là sai số liệu. */
+export const LOI_RANH_ROI = "Ranh có vùng bị hỏng nặng (đường ranh tự cắt hàng chục nghìn chỗ) nên không đo được. Xóa hoặc vẽ lại vùng đó rồi chạy lại; \"Kiểm tra lỗi hình\" chỉ ra vùng nào.";
+
+/** Vùng không hợp lệ → vùng hợp lệ (có thể nhiều phần); xem ghi chú đầu tệp. null = không còn phần diện tích nào, hoặc hình quá rối (`quaRoi`). */
 export function lamHopLe(d: DoiTuong): Hinh | null {
   if (d.loai !== "vung" || !huuHan(d)) return null;
   if (d.phanThem?.length) {
@@ -165,6 +203,7 @@ export function lamHopLe(d: DoiTuong): Hinh | null {
   const [ox, oy] = d.toaDo[0]!;
   const dich = (v: ToaDo[]): ToaDo[] => v.map(([x, y]) => [x - ox, y - oy]);
   const ngoai = dich(d.toaDo), lo = (d.lo ?? []).map(dich).filter((v) => v.length >= 3);
+  if (quaRoi({ ...d, toaDo: ngoai, lo })) return null;
   const canh = [ngoai, ...lo].map(vanh).filter((v) => v.length >= 3).map((v) => gf.createLineString(v as never) as unknown as Hinh);
   if (!canh.length) return null;
   const nut = hopHinh(canh.length === 1 ? [canh[0]!, canh[0]!] : canh);
@@ -189,10 +228,70 @@ export function lamHopLe(d: DoiTuong): Hinh | null {
 }
 
 /** Dựng vùng hợp lệ để phân tích: hợp lệ sẵn → giữ nguyên; không → lamHopLe. */
-export function vungHopLe(d: DoiTuong): { g: Hinh | null; daSua: boolean } {
+export function vungHopLe(d: DoiTuong): { g: Hinh | null; daSua: boolean; quaRoi?: boolean } {
   const g = dungHinh(d);
   if (g && !loiHinh(g)) return { g, daSua: false };
-  return { g: lamHopLe(d), daSua: true };
+  const h = lamHopLe(d);
+  return { g: h, daSua: true, ...(!h && quaRoi(d) ? { quaRoi: true } : {}) };
+}
+
+/**
+ * Phần của vùng nằm quanh khung `k` [x0, y0, x1, y1]: cắt từng vành theo bốn cạnh (Sutherland–Hodgman). Bên trong khung giữ nguyên
+ * quy tắc chẵn–lẻ nên diện tích phần trong khung không đổi; dùng để không phải dựng lại cả vùng hàng chục nghìn đỉnh vì một góc nhỏ.
+ */
+export function catTheoKhung(d: DoiTuong, k: readonly [number, number, number, number]): DoiTuong | null {
+  const cat = (v: ToaDo[]): ToaDo[] => {
+    for (let c = 0; c < 4 && v.length; c++) {
+      const t = (c & 1) as 0 | 1, m = k[c]!, trong = (p: ToaDo) => (c < 2 ? p[t] >= m : p[t] <= m), ra: ToaDo[] = [];
+      for (let i = 0; i < v.length; i++) {
+        const a = v[(i || v.length) - 1]!, b = v[i]!, ta = trong(a), tb = trong(b);
+        if (ta !== tb) { const s = (m - a[t]) / (b[t] - a[t]); ra.push(t ? [a[0] + s * (b[0] - a[0]), m] : [m, a[1] + s * (b[1] - a[1])]); }
+        if (tb) ra.push(b);
+      }
+      v = ra;
+    }
+    return v.length >= 3 ? v : [];
+  };
+  const phan = cacPhanVung(d).map((p) => ({ toaDo: cat(p.toaDo), lo: (p.lo ?? []).map(cat).filter((v) => v.length) })).filter((p) => p.toaDo.length);
+  if (!phan.length) return null;
+  const [dau, ...them] = phan;
+  return { ...d, toaDo: dau!.toaDo, lo: dau!.lo.length ? dau!.lo : undefined, phanThem: them.length ? them : undefined };
+}
+
+/**
+ * Giao của một ranh với nhiều hình nhỏ, kết quả như `giaoHinh(ranh, h)`. Hình mà khung của nó không bị cạnh nào của ranh đi qua thì nằm
+ * trọn trong hoặc trọn ngoài, không phải cắt; hình ở mép chỉ cắt với đoạn ranh quanh nó. Ranh cả xã vài nghìn đỉnh với hàng nghìn lô
+ * nhanh hơn hàng chục lần.
+ */
+export interface GiaoRanh {
+  (h: Hinh): Hinh;
+  /** khung [x0, y0, x1, y1] so với ranh: 1 trọn trong, -1 trọn ngoài, 0 có thể bị ranh cắt */
+  viTri(k: readonly number[]): 1 | 0 | -1;
+}
+export function giaoVoiRanh(ranh: Hinh): GiaoRanh {
+  const phan = cacPhan(ranh, "Polygon").map((p) => tachVung(p)!).filter(Boolean), vs = phan.flatMap((p) => [p.ngoai, ...p.lo]), n = vs.reduce((t, v) => t + v.length, 0);
+  const canh = new Float64Array(n * 4);
+  let k = 0;
+  for (const v of vs) for (let i = 0; i < v.length; i++) {
+    const a = v[i]!, b = v[(i + 1) % v.length]!;
+    canh[k++] = Math.min(a[0], b[0]), canh[k++] = Math.min(a[1], b[1]), canh[k++] = Math.max(a[0], b[0]), canh[k++] = Math.max(a[1], b[1]);
+  }
+  const [dau, ...them] = phan.map((p) => ({ toaDo: p.ngoai, lo: p.lo }));
+  const goc: DoiTuong = { id: "", loai: "vung", ...dau!, phanThem: them.length ? them : undefined, thuocTinh: {} };
+  const demGan = (x0: number, y0: number, x1: number, y1: number) => {
+    let gan = 0;
+    for (let i = 0; i < canh.length; i += 4) if (canh[i]! <= x1 && canh[i + 2]! >= x0 && canh[i + 1]! <= y1 && canh[i + 3]! >= y0) gan++;
+    return gan;
+  };
+  const trong = (x: number, y: number) => vs.reduce((c, v) => c !== trongVanhKin([x, y], v), false);
+  const f = (h: Hinh): Hinh => {
+    const e = h.getEnvelopeInternal(), x0 = e.getMinX() - 1, y0 = e.getMinY() - 1, x1 = e.getMaxX() + 1, y1 = e.getMaxY() + 1, gan = demGan(x0, y0, x1, y1);
+    if (!gan) return trong((x0 + x1) / 2, (y0 + y1) / 2) ? h : rong();
+    if (n < 60 || gan > n / 2) return giaoHinh(ranh, h);
+    const d = catTheoKhung(goc, [x0, y0, x1, y1]), g = d && vungHopLe(d).g;
+    return g ? giaoHinh(g, h) : rong();
+  };
+  return Object.assign(f, { viTri: ([a, b, c, e]: readonly number[]): 1 | 0 | -1 => (demGan(a! - 1, b! - 1, c! + 1, e! + 1) ? 0 : trong((a! + c!) / 2, (b! + e!) / 2) ? 1 : -1) });
 }
 
 /** Polygon JSTS → vành ngoài + lỗ, không lặp điểm đầu ở cuối. */

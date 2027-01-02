@@ -1,5 +1,13 @@
 # Kiểm thử
 
+## Giảm tải card đồ họa, quét không treo máy, bản 1.1.24 (02/01/2027)
+- Nguyên nhân quét làm cạn RAM: một vùng hỏng trong gói quy hoạch tỉnh (số thứ tự 38165, 9.579 đỉnh, tự cắt 480.114 chỗ) làm phép dựng lại hình phình tới nhiều GB. Nay đếm trước số chỗ tự cắt, trên 20.000 thì bỏ và báo.
+- Quét cả một phường với gói quy hoạch tỉnh: trước trên 75 giây (chưa xong) và 3,5 GB; nay 1,1 đến 1,4 giây, khoảng 240 MB. Gói rừng: 14 giây.
+- So số cũ với số mới trên gói thật, 144 ranh ngẫu nhiên, 564 dòng loại đất: không dòng nào lệch quá 0,07 m². Hiện trạng dự án và Kiểm tra vị trí, ranh 2.509 ha, 2.000 đỉnh: số giống hệt bản cũ.
+- 3D trong Chromium (không có card thật): đứng yên thì số lệnh vẽ từ 38 mỗi giây còn 0; ẩn cửa sổ thì ngừng; đổi lớp, kéo thì vẽ lại; chụp ảnh không trống; giả lập card ngắt thì về 2D, báo tiếng Việt, mở lại 3D được. Chạy cả khi bật và tắt Chế độ đồ họa nhẹ.
+- `test/hinh-roi.test.ts` (8 kiểm thử), `test/tep-hong.test.ts` (3), Rust `may.rs` (bộ nhớ máy, chế độ của cửa sổ thứ hai, khóa tệp trên Windows).
+- **Chưa kiểm**: máy Windows có hai card thật; tác dụng của tham số `--force_low_power_gpu` với WebView2; cầu chì RAM khi máy thật sự cạn bộ nhớ (chỉ kiểm phần quyết định bằng số giả định và lệnh đọc bộ nhớ).
+
 ## Nhóm bản đồ ở hộp Bản đồ theo xã, bản 1.1.23 (02/01/2027)
 - Thử trong Chromium với 15 gói (11 gói dựng riêng để thử, đặt tên "Quy hoạch chung xã …"): tự gom, gói nạp sau tự vào nhóm, tích và bỏ cả nhóm một lần, tạo nhóm, chuyển gói giữa hai nhóm, hủy, xóa nhóm, mở lại phần mềm vẫn còn nhóm. Kịch bản nhóm phân khu cũ vẫn đạt.
 - **Hạn chế**: chưa thử với các gói quy hoạch chung thật của người dùng và trên Windows thật.

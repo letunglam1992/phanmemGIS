@@ -87,6 +87,7 @@ export function phanTuSangDoiTuong(ban: KetQuaDocDgn, tenTep: string): KetQuaNha
 export function nhapCad(u8: Uint8Array, tenTep: string, vungNgoai?: Float64Array[][]): KetQuaNhapCad {
   const ban = vungNgoai ? docDxf(u8, vungNgoai) : docDgn(u8);
   // DXF chữ luôn kết thúc bằng "EOF": thiếu → tệp bị cắt cụt (chép/tải dở). Phần tử cuối có thể mang tọa độ đứt → bỏ và báo rõ.
+  if (laDxf(u8) && u8[0] !== 0x41 && u8.includes(0)) ban.canhBao.unshift("TỆP DXF CÓ ĐOẠN BỊ HỎNG (có byte rỗng giữa phần chữ): bản đồ mở ra có thể THIẾU đối tượng, chưa dùng để tính diện tích. Chép hoặc tải lại tệp gốc rồi mở lại.");
   if (laDxf(u8) && !/\bEOF\s*$/.test(new TextDecoder("latin1").decode(u8.subarray(Math.max(0, u8.length - 64))))) {
     ban.phanTu.splice(-1, 1);
     ban.canhBao.unshift(`TỆP DXF BỊ CẮT CỤT (không có dấu kết thúc EOF): chỉ đọc được ${ban.phanTu.length} phần tử đầu, phần còn lại đã mất — sao chép/tải lại tệp gốc trước khi dùng số liệu.`);

@@ -26,7 +26,7 @@ export function tenTrongNhom(ten: string, n: Pick<NhomGoi, "dau">): string {
 /** Gói thuộc nhóm nào: nhóm tự đưa vào trước, rồi nhóm đầu tiên khớp tên. */
 export const nhomCua = (g: GoiTen, ds: readonly NhomGoi[]): NhomGoi | undefined => ds.find((n) => n.goi.includes(g.cd)) ?? ds.find((n) => khopDau(g.ten, n.dau) && !n.bo.includes(g.cd));
 
-/** Chia để bày. Nhóm tự gom mà chỉ có một gói đang bày thì để gói đó ở ngoài, khỏi phải mở nhóm. */
+/** Chia để bày. Nhóm tự gom mà trong máy chỉ có một gói thì để gói đó ở ngoài. */
 export function chiaNhom<T extends GoiTen>(goi: readonly T[], ds: readonly NhomGoi[]): { nhom: { n: NhomGoi; goi: T[] }[]; le: T[] } {
   const nhom = ds.map((n) => ({ n, goi: goi.filter((g) => nhomCua(g, ds) === n).sort((a, b) => tenTrongNhom(a.ten, n).localeCompare(tenTrongNhom(b.ten, n), "vi", { numeric: true })) })).filter((x) => x.goi.length > 1 || x.goi.some((g) => x.n.goi.includes(g.cd)));
   const co = new Set(nhom.flatMap((x) => x.goi));

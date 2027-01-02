@@ -70,7 +70,7 @@ small, .tt { color: var(--chu-phu); font-size: 12px; line-height: 1.45; }
 .canh-bao { color: var(--vang); font-size: 12px; }
 .gian { flex: 1; }
 .giua { position: absolute; inset: 0; display: grid; place-items: center; }
-details summary { cursor: pointer; font-size: 12px; color: var(--chu-phu); }
+details summary { cursor: pointer; font-size: 12px; color: #55635b; }
 .o-mau { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
 
 /* ---------- khung ---------- */
